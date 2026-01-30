@@ -1,0 +1,125 @@
+// services/services-list.js
+// ✅ Single source of truth for service icons/apps
+// ✅ i18n-ready: use labelKey/captionKey/badgeKey (fallback to nameZh/nameEn/badge)
+
+window.ServiceList = [
+  {
+    id: "clients",
+    labelKey: "svc.clients.label",
+    captionKey: "svc.clients.caption",
+    badgeKey: "svc.clients.badge",
+
+    nameZh: "客戶管理",   // fallback
+    nameEn: "Clients",   // fallback
+    badge: "Clients",    // fallback
+
+    iconUrl: "services/clients/icon.png",
+    entry: "services/clients/index.html",
+    kind: "legacy" // micro | legacy
+  },
+
+  {
+    id: "services",
+    labelKey: "svc.services.label",
+    captionKey: "svc.services.caption",
+    badgeKey: "svc.services.badge",
+
+    nameZh: "服務管理",
+    nameEn: "Services",
+    badge: "Services",
+
+    entry: "http://localhost:5173/",
+    iconUrl: "services/services/icon.png",
+    kind: "micro"
+  },
+
+  {
+    id: "users",
+    labelKey: "svc.users.label",
+    captionKey: "svc.users.caption",
+    badgeKey: "svc.users.badge",
+
+    nameZh: "使用者管理",
+    nameEn: "Users",
+    badge: "Users",
+
+    entry: "services/users/index.html",
+    iconUrl: "services/users/icon.png",
+    kind: "legacy"
+  },
+
+  {
+    id: "settings",
+    labelKey: "svc.settings.label",
+    captionKey: "svc.settings.caption",
+    badgeKey: "svc.settings.badge",
+
+    nameZh: "系統設定",
+    nameEn: "Settings",
+    badge: "Settings",
+
+    iconUrl: "services/settings/icon.png",
+    entry: "services/settings/index.html",
+    kind: "legacy"
+  },
+
+  {
+    id: "LIMS",
+    labelKey: "svc.lims.label",
+    captionKey: "svc.lims.caption",
+    badgeKey: "svc.lims.badge",
+
+    nameZh: "項目管理",
+    nameEn: "LIMS 1.5",
+    badge: "LIMS",
+
+    entry: "https://lims.cybersecurity.theonelab.co/",
+    iconUrl: "services/lims15/icon.png",
+    kind: "legacy"
+  },
+
+  {
+    id: "DailyReport",
+    labelKey: "svc.dailyReport.label",
+    captionKey: "svc.dailyReport.caption",
+    badgeKey: "svc.dailyReport.badge",
+
+    nameZh: "日報",
+    nameEn: "Daily Report",
+    badge: "DailyReport",
+
+    entry: "https://daily-report.theonelab.co/",
+    iconUrl: "services/dailyReport/icon.png",
+    kind: "legacy"
+  },
+
+  {
+    id: "PMSOperationPulse",
+    labelKey: "svc.operationPulse.label",
+    captionKey: "svc.operationPulse.caption",
+    badgeKey: "svc.operationPulse.badge",
+
+    nameZh: "案件圖表",
+    nameEn: "OperationPulse",
+    badge: "OperationPulse",
+
+    entry: "http://127.0.0.1:5500/services/analytics/ops-pulse.html",
+    iconUrl: "services/dailyReport/icon.png",
+    kind: "legacy"
+  },
+
+  {
+    id: "ui-playground",
+    labelKey: "svc.uiPlayground.label",
+    captionKey: "svc.uiPlayground.caption",
+    badgeKey: "svc.uiPlayground.badge",
+
+    nameZh: "按鈕設計",
+    nameEn: "UI Playground",
+    badge: "UIPlayground",
+
+    entry: "services/ui-playground/index.html",
+    iconUrl: "services/ui-playground/icon.png",
+    kind: "legacy"
+  }
+];

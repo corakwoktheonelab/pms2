@@ -1,0 +1,45 @@
+{
+  "app.title": "THE ONE · LIMS Admin Desktop",
+  "brand.adminTitle": "THE ONE · LIMS Admin",
+  "brand.subtitle": "Laboratory Project Management System",
+
+  "ui.search.placeholder": "Search… e.g. Client / User / System Settings",
+  "ui.toggleTheme": "Toggle Light / Dark Mode",
+
+  "user.role.systemAdmin": "Role: System Administrator",
+
+  "nav.settings": "Settings",
+  "nav.logout": "Logout",
+
+  "start.title": "Start",
+  "start.subtitle": "Admin",
+  "start.recentProjects": "Recent Projects",
+  "start.recentFiles": "Recent Files",
+  "start.quickCreateProject": "+ Quick Create Project",
+
+  "ctx.addShortcut": "Add Shortcut",
+  "ctx.refresh": "Refresh",
+  "ctx.displaySettings": "Display Settings",
+
+  "btn.save": "Save",
+  "btn.cancel": "Cancel",
+  "btn.delete": "Delete",
+
+  "tab.all": "All",
+  "tab.active": "Active",
+  "tab.pending": "Pending",
+  "tab.archived": "Archived",
+
+  "status.active": "Active",
+  "status.pending": "Pending",
+  "status.blocked": "Blocked",
+
+  "start.recentlyOpened": "Recently opened",
+  "start.type.app": "App",
+  "start.type.file": "File",
+  "start.owner": "Owner: {name}",
+  "start.demoOpenProject": "Demo: open project/file (connect routing later)",
+  "start.demoOpenFile": "Demo: open file (connect document center later)",
+  "start.demoLogout": "Demo: logout (connect auth/logout)",
+  "start.demoQuickCreate": "Demo: quick create wizard"
+}
