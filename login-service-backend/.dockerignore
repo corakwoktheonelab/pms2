@@ -1,0 +1,22 @@
+# Ignore node_modules and build outputs
+node_modules
+dist
+coverage
+
+# Ignore environment and config files
+.env
+*.env
+
+# Ignore version control and editor files
+.git
+.gitignore
+.vscode
+.idea
+
+# Ignore Docker-related files
+Dockerfile
+docker-compose.yml
+
+# Ignore logs and cache
+*.log
+*.tsbuildinfo
