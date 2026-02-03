@@ -22,7 +22,7 @@ export class AuthService {
   private async validateTenantAccess(companyCode: string) {
   const tenant = await this.prisma.tenantRegistry.findFirst({
     where: {
-      tenantCode: companyCode,
+      companyCode: companyCode,
       status: 'active',
       isDeleted: false,
     },
@@ -48,7 +48,7 @@ export class AuthService {
   // ✅ 關鍵修正在這
   const migration = await this.prisma.tenantSchemaMigration.findFirst({
     where: {
-      tenantCode: companyCode,
+      companyCode: companyCode,
       status: 'applied',
       isDeleted: false,
     },

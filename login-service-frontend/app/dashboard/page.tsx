@@ -50,16 +50,16 @@ const getMockData = (serviceId: string, userRole: string, companyCode?: string) 
       { loginId: "login_20260128_00002", email: "user@ectest.com", success: "false", loginAt: "2026-01-28 11:15:22", ipAddress: "192.168.1.101" },
     ],
     'tenant-registry': [
-      { tenantCode: "ECTEST", tenantName: "EC Test Lab", status: "active", createdAt: "2026-01-15", contactEmail: "admin@ectest.com" },
-      { tenantCode: "LAB-A", tenantName: "Laboratory A", status: "active", createdAt: "2026-01-10", contactEmail: "admin@laba.com" },
+      { companyCode: "ECTEST", tenantName: "EC Test Lab", status: "active", createdAt: "2026-01-15", contactEmail: "admin@ectest.com" },
+      { companyCode: "LAB-A", tenantName: "Laboratory A", status: "active", createdAt: "2026-01-10", contactEmail: "admin@laba.com" },
     ],
     'tenant-licenses': [
-      { tenantCode: "ECTEST", licenseType: "Enterprise", status: "active", expiresAt: "2026-12-31", maxUsers: "50" },
-      { tenantCode: "LAB-A", licenseType: "Professional", status: "active", expiresAt: "2026-06-30", maxUsers: "25" },
+      { companyCode: "ECTEST", licenseType: "Enterprise", status: "active", expiresAt: "2026-12-31", maxUsers: "50" },
+      { companyCode: "LAB-A", licenseType: "Professional", status: "active", expiresAt: "2026-06-30", maxUsers: "25" },
     ],
     'schema-migrations': [
-      { tenantCode: "ECTEST", version: "v2.1.0", status: "applied", appliedAt: "2026-01-20 14:30:00", duration: "45s" },
-      { tenantCode: "LAB-A", version: "v2.0.5", status: "applied", appliedAt: "2026-01-18 09:15:00", duration: "32s" },
+      { companyCode: "ECTEST", version: "v2.1.0", status: "applied", appliedAt: "2026-01-20 14:30:00", duration: "45s" },
+      { companyCode: "LAB-A", version: "v2.0.5", status: "applied", appliedAt: "2026-01-18 09:15:00", duration: "32s" },
     ],
     'users': userRole === 'tenant_admin' ? [
       { email: `admin@${companyCode?.toLowerCase()}.com`, role: "tenant_admin", status: "active", lastLogin: "2026-01-28 10:30:00" },
@@ -82,8 +82,8 @@ const getMockData = (serviceId: string, userRole: string, companyCode?: string) 
       { reportId: "RPT-002", name: "User Activity", type: "Audit", generatedAt: "2026-01-27", status: "Ready" },
     ] : [],
     'tenant-registration-form': userRole === 'central_admin' ? [
-      { tenantCode: "ECTEST", organizationName: "EC Test Lab", contactEmail: "admin@ectest.com", licenseType: "Enterprise", status: "approved", submittedAt: "2026-01-15" },
-      { tenantCode: "LAB-A", organizationName: "Laboratory A", contactEmail: "admin@laba.com", licenseType: "Professional", status: "pending", submittedAt: "2026-01-20" },
+      { companyCode: "ECTEST", organizationName: "EC Test Lab", contactEmail: "admin@ectest.com", licenseType: "Enterprise", status: "approved", submittedAt: "2026-01-15" },
+      { companyCode: "LAB-A", organizationName: "Laboratory A", contactEmail: "admin@laba.com", licenseType: "Professional", status: "pending", submittedAt: "2026-01-20" },
     ] : [], // For tenant_admin, this will be handled by special form content
   };
   return mockDataMap[serviceId] || [];

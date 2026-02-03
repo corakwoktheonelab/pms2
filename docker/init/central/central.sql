@@ -17,13 +17,12 @@ DROP TABLE IF EXISTS id_sequence_tracker;
 CREATE TABLE id_sequence_tracker (
   id SERIAL PRIMARY KEY,
   table_name TEXT NOT NULL,
-  company_code TEXT,
   current_seq BIGINT NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
 
   -- Each table has its own daily sequence per company code
-  UNIQUE (table_name, company_code)
+  UNIQUE (table_name)
 );
 
 CREATE INDEX idx_idseqtracker_table ON id_sequence_tracker(table_name);
@@ -38,8 +37,7 @@ CREATE INDEX idx_idseqtracker_table ON id_sequence_tracker(table_name);
 -- =====================================================================
 
 CREATE OR REPLACE FUNCTION gen_nano_id(
-    tbl TEXT,
-    company_code_param TEXT DEFAULT NULL
+    tbl TEXT
 ) RETURNS TEXT
 LANGUAGE plpgsql
 AS $$
@@ -53,14 +51,13 @@ BEGIN
   SELECT current_seq, date_trunc('day', updated_at)::date
   INTO seq_val, last_reset_date
   FROM id_sequence_tracker
-  WHERE table_name = tbl
-    AND (company_code IS NOT DISTINCT FROM company_code_param);
+  WHERE table_name = tbl;
 
   IF NOT FOUND THEN
     seq_val := 1;
 
-    INSERT INTO id_sequence_tracker (table_name, company_code, current_seq, updated_at)
-    VALUES (tbl, company_code_param, seq_val, now());
+    INSERT INTO id_sequence_tracker (table_name,  current_seq, updated_at)
+    VALUES (tbl,  seq_val, now());
 
   ELSE
     IF last_reset_date < CURRENT_DATE THEN
@@ -71,16 +68,13 @@ BEGIN
 
     UPDATE id_sequence_tracker
        SET current_seq = seq_val, updated_at = now()
-     WHERE table_name = tbl
-       AND (company_code IS NOT DISTINCT FROM company_code_param);
+     WHERE table_name = tbl;
   END IF;
 
   padded_seq := LPAD(seq_val::TEXT, 5, '0');
 
  
-
-  
-    RETURN tbl || '_' || today || '_' || padded_seq;
+  RETURN tbl || '_' || today || '_' || padded_seq;
 
 END;
 $$;
@@ -111,7 +105,7 @@ BEGIN
   -- 🔑 Resolve actor ONCE (same rule as tenant DB)
   v_actor := COALESCE(
     current_setting('app.login_id', true),
-    'system'
+    system_user_id
   );
 
   INSERT INTO central_audit_logs (
@@ -215,7 +209,7 @@ BEGIN
   END IF;
 
   IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'central_user_role_enum') THEN
-    CREATE TYPE central_user_role_enum AS ENUM ('superadmin','admin','auditor','developer');
+    CREATE TYPE central_user_role_enum AS ENUM ('superadmin','central_admin','tenant_admin','tenant_user');
   END IF;
 
   IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'tenant_license_status_enum') THEN
@@ -234,6 +228,57 @@ BEGIN
     CREATE TYPE central_user_status_enum AS ENUM ('active','inactive','locked');
   END IF;
 
+  -- =========================================================
+-- Tenant user approval
+-- =========================================================
+ IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'tenant_user_approval_status_enum') THEN
+  CREATE TYPE tenant_user_approval_status_enum AS ENUM ('pending','approved','rejected');
+ END IF;
+-- =========================================================
+-- Tenant subscription plan
+-- =========================================================
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'tenant_plan_enum') THEN
+    CREATE TYPE tenant_plan_enum AS ENUM (
+    'starter',
+    'professional',
+    'enterprise'
+);
+  END IF;
+-- =========================================================
+-- Database ownership
+-- =========================================================
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'db_ownership_enum') THEN
+    CREATE TYPE db_ownership_enum AS ENUM ('provider','client');
+  END IF;
+-- =========================================================
+-- Database architecture
+-- =========================================================
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'db_architecture_enum') THEN
+    CREATE TYPE db_architecture_enum AS ENUM (
+    'standard',
+    'external'
+  );
+  END IF;
+
+-- =========================================================
+-- Tenant DB provisioning
+-- =========================================================
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'tenant_provision_status_enum') THEN
+    CREATE TYPE tenant_provision_status_enum AS ENUM (
+      'pending',
+      'provisioning',
+      'ready',
+      'failed',
+      'suspended'
+  );
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'provision_method_enum') THEN
+    CREATE TYPE provision_method_enum AS ENUM (
+    'automated',
+    'manual'
+  );
+  END IF;
 END;
 $$;
 
@@ -315,7 +360,7 @@ CREATE INDEX IF NOT EXISTS idx_mfa_token_used ON mfa_token(used);
 
 -- Central Users
 CREATE TABLE central_user (
-  id            VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('central_user','central'),
+  id            VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('central_user'),
   login_id      VARCHAR(100) UNIQUE,
   -- Identity / governance
   username      TEXT UNIQUE NOT NULL,
@@ -337,46 +382,110 @@ CREATE TABLE central_user (
 
 -- =======================================================
 
--- Company registry
-CREATE TABLE IF NOT EXISTS company (
-  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('company'),
-  company_name TEXT NOT NULL,
-  company_code TEXT UNIQUE NOT NULL,
-  contact_email TEXT,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  deleted_at TIMESTAMPTZ,
-  created_by VARCHAR(100),
-  updated_by VARCHAR(100),
-  deleted_by VARCHAR(100),
-  is_deleted    BOOLEAN NOT NULL DEFAULT FALSE
-);
+
 
 -- Tenant registry
 CREATE TABLE IF NOT EXISTS tenant_registry (
-  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('tenant_registry'),
-  company_id VARCHAR(100) REFERENCES company(id) ON DELETE CASCADE,
-  tenant_code TEXT NOT NULL,
+  id VARCHAR(100) PRIMARY KEY
+    DEFAULT gen_nano_id('tenant_registry'),
+
+  company_code TEXT NOT NULL UNIQUE,
+
+  company_legal_name TEXT NOT NULL,
+  company_local_name TEXT,
+
+  primary_domain TEXT,
+  country_region TEXT,
+  business_account_number TEXT,
+
+  registered_address TEXT,
+
+  contact_person_name TEXT,
+  contact_position TEXT,
+  contact_phone_number TEXT,
+  contact_email TEXT,
+  company_website TEXT,
+
+  plan tenant_plan_enum NOT NULL,
+  max_accounts INTEGER NOT NULL DEFAULT 10,
+  subscription_years INTEGER NOT NULL,
+  storage_quota_gb INTEGER NOT NULL,
+
+  enabled_modules JSONB NOT NULL DEFAULT '{}'::jsonb,
+
+  db_architecture db_architecture_enum NOT NULL DEFAULT 'standard',
+  db_ownership    db_ownership_enum    NOT NULL DEFAULT 'provider',
+  pg_version TEXT,
+
   db_name TEXT NOT NULL UNIQUE,
   db_host TEXT,
   db_user TEXT,
   db_password TEXT,
-  storage_bucket TEXT,
-  plan TEXT,
-  max_accounts INTEGER DEFAULT 100,
-  features JSONB DEFAULT '{}'::jsonb,
+
+  connection_verified_at TIMESTAMPTZ,
+
   status tenant_status_enum NOT NULL DEFAULT 'active',
+
+  provisioned_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   last_health_check TIMESTAMPTZ,
   last_notified_at TIMESTAMPTZ,
-  provisioned_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  deleted_at TIMESTAMPTZ,
+
+  -- ============================
+  -- Standard audit fields
+  -- ============================
   created_by VARCHAR(100),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_by VARCHAR(100),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   deleted_by VARCHAR(100),
-  is_deleted    BOOLEAN NOT NULL DEFAULT FALSE
+  deleted_at TIMESTAMPTZ,
+  is_deleted BOOLEAN NOT NULL DEFAULT FALSE
+
 );
+
+
+
+
+CREATE TABLE tenant_user_approval_request (
+  id VARCHAR(100) PRIMARY KEY
+    DEFAULT gen_nano_id('tenant_user_approval'),
+
+  tenant_id     VARCHAR(100) NOT NULL,
+  company_code   TEXT NOT NULL,
+
+  tenant_user_id TEXT NOT NULL,
+
+  requested_by VARCHAR(100) NOT NULL,
+  reviewed_by  VARCHAR(100),
+
+  payload JSONB NOT NULL,
+
+  status tenant_user_approval_status_enum
+    NOT NULL DEFAULT 'pending',
+
+  reviewed_at TIMESTAMPTZ,
+  review_comment TEXT,
+
+  -- ============================
+  -- Standard audit fields
+  -- ============================
+  created_by VARCHAR(100),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_by VARCHAR(100),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  deleted_by VARCHAR(100),
+  deleted_at TIMESTAMPTZ,
+  is_deleted BOOLEAN NOT NULL DEFAULT FALSE
+
+ 
+);
+
+CREATE INDEX idx_approval_status
+  ON tenant_user_approval_request(status);
+
+CREATE INDEX idx_approval_tenant
+  ON tenant_user_approval_request(tenant_id);
+-- =======================================================
 
 -- License table
 CREATE TABLE IF NOT EXISTS tenant_license (
@@ -405,7 +514,7 @@ DROP TABLE IF EXISTS tenant_schema_migration CASCADE;
 CREATE TABLE IF NOT EXISTS tenant_schema_migration (
   id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('tenant_schema_migration'),
   tenant_id VARCHAR(100) NOT NULL,
-  tenant_code TEXT NOT NULL,
+  company_code TEXT NOT NULL,
   migration_name   TEXT NOT NULL,
   migration_file   TEXT,
   status tenant_schema_migration_status_enum NOT NULL DEFAULT 'applied',
@@ -417,14 +526,50 @@ CREATE TABLE IF NOT EXISTS tenant_schema_migration (
   deleted_at TIMESTAMPTZ,
   created_by VARCHAR(100),
   updated_by VARCHAR(100),
-  deleted_by VARCHAR(100)
+  deleted_by VARCHAR(100),
+  is_deleted BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 CREATE UNIQUE INDEX idx_tenant_migration_unique
-  ON tenant_schema_migration (tenant_code, migration_name);
+  ON tenant_schema_migration (company_code, migration_name);
 
-COMMENT ON TABLE tenant_schema_migration IS
-  'Tracks applied schema migrations for each tenant database. Maintained centrally in the central_db.';
+CREATE TABLE tenant_db_provision (
+  id VARCHAR(50) PRIMARY KEY
+    DEFAULT gen_nano_id('tenant_db_provision'),
+
+  tenant_id   VARCHAR(50) NOT NULL,
+  company_code TEXT NOT NULL,
+
+  db_name TEXT NOT NULL,
+  db_host TEXT,
+
+  provision_method provision_method_enum NOT NULL DEFAULT 'automated',
+  status tenant_provision_status_enum NOT NULL DEFAULT 'pending',
+
+  init_sql_version  TEXT,
+  init_sql_checksum TEXT,
+
+  started_at   TIMESTAMPTZ,
+  completed_at TIMESTAMPTZ,
+  failed_at    TIMESTAMPTZ,
+  failure_reason TEXT,
+
+  executed_by TEXT,
+
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  deleted_at TIMESTAMPTZ,
+  created_by VARCHAR(100),
+  updated_by VARCHAR(100),
+  deleted_by VARCHAR(100),
+  is_deleted BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE INDEX idx_tenant_db_provision_status
+  ON tenant_db_provision(status);
+CREATE INDEX idx_tenant_db_provision_company_code
+  ON tenant_db_provision(company_code);
+
 
 -- Audit log
 CREATE TABLE IF NOT EXISTS central_audit_logs (
@@ -444,6 +589,10 @@ CREATE TABLE IF NOT EXISTS central_audit_logs (
   created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
   created_by   VARCHAR(100)
 );
+
+COMMENT ON TABLE central_audit_logs IS
+  'Tracks applied. Maintained centrally in the central_db.';
+
 
 
 
@@ -498,29 +647,7 @@ END $$;
 
 
 
--- -------------------------------------------------------------
--- 2. company → central_user (audit columns)
--- -------------------------------------------------------------
 
-
-DO $$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM information_schema.table_constraints
-    WHERE constraint_name = 'fk_company_created_by'
-  ) THEN
-    ALTER TABLE company
-      ADD CONSTRAINT fk_company_created_by
-        FOREIGN KEY (created_by) REFERENCES central_user(id) ON DELETE SET NULL,
-      ADD CONSTRAINT fk_company_updated_by
-        FOREIGN KEY (updated_by) REFERENCES central_user(id) ON DELETE SET NULL,
-      ADD CONSTRAINT fk_company_deleted_by
-        FOREIGN KEY (deleted_by) REFERENCES central_user(id) ON DELETE SET NULL;
-    RAISE NOTICE '✓ Added FKs for company (→ central_user)';
-  ELSE
-    RAISE NOTICE '↺ company FKs already exist, skipping.';
-  END IF;
-END $$;
 
 
 -- -------------------------------------------------------------
@@ -530,31 +657,66 @@ DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_indexes
-    WHERE indexname = 'idx_tenant_registry_tenant_code_active'
+    WHERE indexname = 'idx_tenant_registry_company_code_active'
   ) THEN
-    CREATE UNIQUE INDEX idx_tenant_registry_tenant_code_active
-      ON tenant_registry (tenant_code)
-      WHERE deleted_at IS NULL;
-    RAISE NOTICE '✓ Added UNIQUE index on tenant_registry.tenant_code';
-  ELSE
-    RAISE NOTICE '↺ tenant_registry.tenant_code index already exists, skipping';
-  END IF;
+      CREATE UNIQUE INDEX idx_tenant_registry_company_code_active
+        ON tenant_registry (company_code)
+        WHERE deleted_at IS NULL;
 
-  IF NOT EXISTS (
-    SELECT 1 FROM information_schema.table_constraints
-    WHERE constraint_name = 'fk_tenant_registry_created_by'
-  ) THEN
-    ALTER TABLE tenant_registry
-      ADD CONSTRAINT fk_tenant_registry_created_by
-        FOREIGN KEY (created_by) REFERENCES central_user(id) ON DELETE SET NULL,
-      ADD CONSTRAINT fk_tenant_registry_updated_by
-        FOREIGN KEY (updated_by) REFERENCES central_user(id) ON DELETE SET NULL,
-      ADD CONSTRAINT fk_tenant_registry_deleted_by
-        FOREIGN KEY (deleted_by) REFERENCES central_user(id) ON DELETE SET NULL;
-    RAISE NOTICE '✓ Added FKs for tenant_registry (→ central_user)';
-  ELSE
-    RAISE NOTICE '↺ tenant_registry FKs already exist, skipping.';
-  END IF;
+      ALTER TABLE tenant_registry
+        ADD CONSTRAINT fk_tenant_registry_created_by
+          FOREIGN KEY (created_by) REFERENCES central_user(id) ON DELETE SET NULL,
+
+        ADD CONSTRAINT fk_tenant_registry_updated_by
+          FOREIGN KEY (updated_by) REFERENCES central_user(id) ON DELETE SET NULL,
+
+        ADD CONSTRAINT fk_tenant_registry_deleted_by
+          FOREIGN KEY (deleted_by) REFERENCES central_user(id) ON DELETE SET NULL;
+
+      RAISE NOTICE '✓ Added UNIQUE index on tenant_registry.company_code';
+    ELSE
+      RAISE NOTICE '↺ tenant_registry.company_code index already exists, skipping';
+    END IF;
+
+    IF NOT EXISTS (
+      SELECT 1 FROM information_schema.table_constraints
+      WHERE constraint_name = 'fk_tenant_user_approval_request_created_by'
+    ) THEN
+      ALTER TABLE tenant_user_approval_request
+      ADD  CONSTRAINT fk_approval_tenant
+      FOREIGN KEY (tenant_id)
+      REFERENCES tenant_registry(id)
+      ON DELETE RESTRICT,
+
+      ADD CONSTRAINT fk_approval_requested_by
+      FOREIGN KEY (requested_by)
+      REFERENCES central_user(id)
+      ON DELETE RESTRICT,
+
+      ADD CONSTRAINT fk_approval_reviewed_by
+      FOREIGN KEY (reviewed_by)
+      REFERENCES central_user(id)
+      ON DELETE SET NULL,
+
+      ADD CONSTRAINT fk_approval_created_by
+      FOREIGN KEY (created_by)
+      REFERENCES central_user(id)
+      ON DELETE SET NULL,
+
+      ADD CONSTRAINT fk_approval_updated_by
+      FOREIGN KEY (updated_by)
+      REFERENCES central_user(id)
+      ON DELETE SET NULL,
+
+      ADD CONSTRAINT fk_approval_deleted_by
+      FOREIGN KEY (deleted_by)
+      REFERENCES central_user(id)
+      ON DELETE SET NULL;
+
+      RAISE NOTICE '✓ Added FKs for tenant_user_approval_request (→ tenant_registry, central_user)';
+    ELSE
+      RAISE NOTICE '↺ tenant_user_approval_request FKs already exist, skipping.';
+    END IF;
 END $$;
 
 
@@ -636,6 +798,24 @@ BEGIN
   ELSE
     RAISE NOTICE '↺ tenant_schema_migration FKs already exist, skipping.';
   END IF;
+
+ IF NOT EXISTS (
+    SELECT 1 FROM information_schema.table_constraints
+    WHERE constraint_name = 'fk_tenant_db_provision_tenant'
+  ) THEN
+    ALTER TABLE tenant_db_provision
+      ADD CONSTRAINT fk_tenant_db_provision_tenant
+        FOREIGN KEY (tenant_id)
+        REFERENCES tenant_registry(id)
+        ON DELETE RESTRICT,
+
+      ADD CONSTRAINT uq_tenant_db_provision_tenant
+        UNIQUE (tenant_id);
+  RAISE NOTICE '✓ Added FK and UNIQUE constraint for tenant_db_provision.tenant_id';
+  ELSE
+      RAISE NOTICE '↺ tenant_db_provision.tenant_id FK already exists, skipping.';
+    END IF;
+
 END $$;
 
 -- -------------------------------------------------------------
@@ -694,447 +874,6 @@ JOIN tenant_registry tr ON tr.id = tl.tenant_id
 WHERE tl.status = 'active'
   AND tl.expires_at > now()
   AND tr.status = 'active';
-
-
-
--- =============================================================
--- central_db_seed_FIXED.sql
--- Purpose: Deterministic, re-runnable seed for central_db
--- Compatible: PostgreSQL 18 / central_v5.1 + central_patch_FINAL.sql
--- =============================================================
-
-DO $$
-DECLARE
-  -- Login IDs
-  login_root_id TEXT;
-  login_admin_id TEXT;
-  login_user_id TEXT;  
-
-  -- Central user IDs
-  root_user_id TEXT;
-  admin_user_id TEXT;
- 
-
-
-  -- Company IDs
-  hq_company_id TEXT;
-  ectest_company_id TEXT;
-
-  -- Tenant IDs
-  tenant_ectest_id TEXT;
-
-BEGIN
-  RAISE NOTICE '▶ Seeding central_db (FIXED version)';
-
-  -- ============================================================
-  -- 0. HQ COMPANY (for central accounts)
-  -- ============================================================
-  -- 1. central_user
-INSERT INTO central_user (
-  id, username, email, role, status
-)
-VALUES (
-  gen_nano_id('central_user','central'),
-  'hq_root',
-  'root@hq.local',
-  'superadmin',
-  'active'
-);
-
--- 2. login
-INSERT INTO login (
-  id, company_code, account_type, email, password_hash, mfa_skip
-)
-VALUES (
-  gen_nano_id('login'),
-  'HQ',
-  'central_admin',
-  'root@hq.local',
-  crypt('password', gen_salt('bf')),
-  true
-);
-
--- 3. link
-UPDATE central_user
-SET login_id = (SELECT id FROM login WHERE email = 'root@hq.local')
-WHERE email = 'root@hq.local';
-
-
-  -- ============================================================
-  -- 1. LOGIN ACCOUNTS (AUTH ONLY)
-  -- ============================================================
-
-  -- Root login
-  -- ============================================================
--- 1. LOGIN ACCOUNTS (AUTH ONLY)
--- ============================================================
-
--- central_admin
--- Resolve / create root central user
-SELECT id INTO root_user_id
-FROM central_user
-WHERE email = 'corakwok.ectest@gmail.com';
-
-IF root_user_id IS NULL THEN
-  root_user_id := gen_nano_id('central_user','central');
-  INSERT INTO central_user (
-    id,
-    login_id,
-    username,
-    email,
-    display_name,
-    role,
-    status,
-    created_at
-  ) VALUES (
-    root_user_id,
-    login_root_id,
-    'cora_root',
-    'corakwok.ectest@gmail.com',
-    'Cora (Central Admin)',
-    'superadmin',
-    'active',
-    now()
-  );
-END IF;
-
--- ✅ SAFE assignment
-admin_user_id := root_user_id;
-
--- tenant_admin
-SELECT id INTO login_admin_id FROM login WHERE email = 'corakwok.theonelab@gmail.com';
-
-IF login_admin_id IS NULL THEN
-  login_admin_id := gen_nano_id('login');
-  INSERT INTO login (
-    id,
-    company_code,
-    account_type,
-    email,
-    password_hash,
-    status
-  ) VALUES (
-    login_admin_id,
-    'ECTEST',
-    'tenant_admin',
-    'corakwok.theonelab@gmail.com',
-    crypt('password', gen_salt('bf')),
-    'active'
-  );
-END IF;
-
-
-
-SELECT id INTO login_user_id FROM login WHERE email = 'corakwok@gmail.com';
-
-IF login_user_id IS NULL THEN
-  login_user_id := gen_nano_id('login');
-  INSERT INTO login (
-    id,
-    company_code,
-    account_type,
-    email,
-    password_hash,
-    status
-  ) VALUES (
-    login_user_id,
-    'ECTEST',
-    'tenant_user',
-    'corakwok@gmail.com',
-    crypt('password', gen_salt('bf')),
-    'active'
-  );
-END IF;
-
-
-
-
-
-
-  -- ============================================================
-  -- 3. COMPANY: ECTest (DEMO TENANT)
-  -- ============================================================
-
-  SELECT id INTO ectest_company_id FROM company WHERE company_code = 'ECTEST';
-
-  IF ectest_company_id IS NULL THEN
-    ectest_company_id := gen_nano_id('company','central');
-    INSERT INTO company (
-      id,
-      company_name,
-      company_code,
-      contact_email,
-      created_by,
-      created_at
-    ) VALUES (
-      ectest_company_id,
-      'ECTest Demo Laboratory',
-      'ECTEST',
-      'corakwok.theonelab@gmail.com',
-      admin_user_id,
-      now()
-    );
-  END IF;
-
-  INSERT INTO company (
-  id,
-  company_name,
-  company_code,
-  contact_email
-)
-SELECT
-  gen_nano_id('company','central'),
-  'Headquarters',
-  'HQ',
-  'admin@hq.local'
-WHERE NOT EXISTS (
-  SELECT 1 FROM company WHERE company_code = 'HQ'
-);
-
-INSERT INTO login (
-  id,
-  company_code,
-  account_type,
-  email,
-  password_hash,
-  status,
-  mfa_skip,
-  mfa_method,
-  last_login_at,
-  failed_attempts
-)
-VALUES (
-  gen_nano_id('login'),
-  'HQ',
-  'central_admin',
-  'admin@hq.local',
-   crypt('password', gen_salt('bf')),
-  'active',
-  false,
-  'email',
-  NULL,
-  0
-);
-
-
--- tenant_admin user for ECTest company
--- 1. central_user
-INSERT INTO central_user (
-  id, username, email, role, status
-)
-VALUES (
-  gen_nano_id('central_user','central'),
-  'ectest_admin',
-  'corakwok.theonelab@gmail.com',
-  'admin',
-  'active'
-);
-
--- 2. login
-INSERT INTO login (
-  id, company_code, account_type, email, password_hash, mfa_skip
-)
-VALUES (
-  gen_nano_id('login'),
-  'ECTEST',
-  'tenant_admin',
-  'corakwok.ectest@gmail.com',
-  crypt('password', gen_salt('bf')),
-  true
-);
-
--- 3. link
-UPDATE central_user
-SET login_id = (SELECT id FROM login WHERE email = 'corakwok.ectest@gmail.com')
-WHERE email = 'corakwok.ectest@gmail.com';
-
-
-
-
- -- ============================================================
--- TENANT: ECTEST
--- ============================================================
-
-
-  -- 1. Resolve company
-  SELECT id INTO ectest_company_id
-  FROM company
-  WHERE company_code = 'ECTEST';
-
-  IF ectest_company_id IS NULL THEN
-    RAISE EXCEPTION 'Company ECTEST does not exist';
-  END IF;
-
-  -- 2. Insert tenant_registry if missing
-  IF NOT EXISTS (
-    SELECT 1 FROM tenant_registry WHERE tenant_code = 'ECTEST'
-  ) THEN
-    tenant_ectest_id := gen_nano_id('tenant_registry','ECTEST');
-
-    INSERT INTO tenant_registry (
-      id,
-      company_id,
-      tenant_code,
-      db_name,
-      db_host,
-      db_user,
-      db_password,
-      plan,
-      status,
-      provisioned_at,
-      created_at
-    ) VALUES (
-      tenant_ectest_id,
-      ectest_company_id,
-      'ECTEST',
-      'tenant_a_db',
-      'tenant_a_db',
-      'postgres',
-      'postgres',
-      'premium',
-      'active',
-      now(),
-      now()
-    );
-  END IF;
-
-
-
--- ============================================================
--- TENANT LICENSE
--- ============================================================
-
-IF NOT EXISTS (
-  SELECT 1 FROM tenant_license WHERE tenant_id = tenant_ectest_id
-) THEN
-  INSERT INTO tenant_license (
-    tenant_id,
-    max_users,
-    modules,
-    expires_at,
-    status,
-    created_by,
-    created_at
-  ) VALUES (
-    tenant_ectest_id,
-    200,
-    '["core","lims","document"]'::jsonb,
-    now() + INTERVAL '365 days',
-    'active',
-    admin_user_id,
-    now()
-  );
-END IF;
-
-
-  -- ============================================================
-  -- 6. TENANT SCHEMA MIGRATION BASELINE
-  -- ============================================================
-
-  IF NOT EXISTS (
-    SELECT 1 FROM tenant_schema_migration
-    WHERE tenant_code = 'ECTEST'
-      AND migration_name = 'init_v1.0.0'
-  ) THEN
-    INSERT INTO tenant_schema_migration (
-      tenant_id,
-      tenant_code,
-      migration_name,
-      notes,
-      created_by,
-      created_at
-    ) VALUES (
-      tenant_ectest_id,
-      'ECTEST',
-      'init_v1.0.0',
-      'Initial tenant schema creation',
-      admin_user_id,
-      now()
-    );
-  END IF;
-
-  -- ============================================================
-  -- 7. CENTRAL AUDIT LOG (DEMO EVENT)
-  -- ============================================================
-
-  INSERT INTO central_audit_logs (
-    tenant_id,
-    event_type,
-    summary,
-    metadata,
-    created_by,
-    created_at
-  ) VALUES (
-    tenant_ectest_id,
-    'SYSTEM',
-    'Provisioned tenant database',
-    jsonb_build_object('db','ectest_demo_db'),
-    admin_user_id,
-    now()
-  );
-
-  
-
-  RAISE NOTICE '✅ central_db seeded successfully (FIXED)';
-END $$;
-
-
--- -------------------------------------------------------------
--- 5. TRIGGERS
--- -------------------------------------------------------------
-
-
-
-
-CREATE TRIGGER trg_central_user_audit
-BEFORE INSERT OR UPDATE ON central_user
-FOR EACH ROW EXECUTE FUNCTION trg_set_audit_user();
-
-CREATE TRIGGER trg_central_user_deleted
-BEFORE UPDATE ON central_user
-FOR EACH ROW
-WHEN (old.deleted_at IS NULL AND new.deleted_at IS NOT NULL)
-EXECUTE FUNCTION trg_set_deleted_flags();
-
-CREATE TRIGGER trg_company_audit
-BEFORE INSERT OR UPDATE ON company
-FOR EACH ROW EXECUTE FUNCTION trg_set_audit_user();
-
-CREATE TRIGGER trg_company_deleted
-BEFORE UPDATE ON company
-FOR EACH ROW
-WHEN (old.deleted_at IS NULL AND new.deleted_at IS NOT NULL)
-EXECUTE FUNCTION trg_set_deleted_flags();
-
-CREATE TRIGGER trg_tenant_registry_audit
-BEFORE INSERT OR UPDATE ON tenant_registry
-FOR EACH ROW EXECUTE FUNCTION trg_set_audit_user();
-
-CREATE TRIGGER trg_tenant_registry_deleted
-BEFORE UPDATE ON tenant_registry
-FOR EACH ROW
-WHEN (old.deleted_at IS NULL AND new.deleted_at IS NOT NULL)
-EXECUTE FUNCTION trg_set_deleted_flags();
-
-CREATE TRIGGER trg_tenant_license_audit
-BEFORE INSERT OR UPDATE ON tenant_license
-FOR EACH ROW EXECUTE FUNCTION trg_set_audit_user();
-
-CREATE TRIGGER trg_tenant_license_deleted
-BEFORE UPDATE ON tenant_license
-FOR EACH ROW
-WHEN (old.deleted_at IS NULL AND new.deleted_at IS NOT NULL)
-EXECUTE FUNCTION trg_set_deleted_flags();
-
-CREATE TRIGGER trg_tenant_schema_migration_audit
-BEFORE INSERT OR UPDATE ON tenant_schema_migration
-FOR EACH ROW EXECUTE FUNCTION trg_set_audit_user();
-
-CREATE TRIGGER trg_tenant_schema_migration_deleted
-BEFORE UPDATE ON tenant_schema_migration
-FOR EACH ROW
-WHEN (old.deleted_at IS NULL AND new.deleted_at IS NOT NULL)
-EXECUTE FUNCTION trg_set_deleted_flags();
 
 CREATE OR REPLACE VIEW central_login_history_view AS
 SELECT
@@ -1211,3 +950,576 @@ LEFT JOIN LATERAL (
   ORDER BY mt.created_at DESC
   LIMIT 1
 ) mt ON TRUE;
+
+-- =============================================================
+-- central_db_seed_FIXED.sql
+-- Purpose: Deterministic, re-runnable seed for central_db
+-- Compatible: PostgreSQL 18 / central_v5.1 + central_patch_FINAL.sql
+-- =============================================================
+
+DO $$
+DECLARE
+  -- Login IDs
+  login_root_id   TEXT;
+  login_admin_id  TEXT;
+  login_user_id   TEXT;
+
+  -- Central user IDs
+  system_user_id  TEXT;
+  root_user_id    TEXT;
+  admin_user_id   TEXT;
+
+  -- Tenant IDs
+  tenant_ectest_id TEXT;
+BEGIN
+  RAISE NOTICE '▶ Seeding central_db (IDEMPOTENT + ISO SAFE)';
+
+  -- ============================================================
+  -- 0. SYSTEM USER (AUTOMATION ACTOR)
+  -- ============================================================
+  SELECT id INTO system_user_id
+  FROM central_user
+  WHERE username = 'system';
+
+  IF system_user_id IS NULL THEN
+    system_user_id := gen_nano_id('central_user');
+    INSERT INTO central_user (
+      id, username, email, display_name, role, status, created_at
+    ) VALUES (
+      system_user_id,
+      'system',
+      'system@internal.local',
+      'System Automation',
+      'superadmin',
+      'active',
+      now()
+    );
+  END IF;
+
+  -- ============================================================
+  -- 1. CENTRAL ROOT USER
+  -- ============================================================
+  -- ============================================================
+-- CENTRAL ADMIN (ROOT, MFA SKIPPED)
+-- ============================================================
+SELECT id INTO root_user_id
+FROM central_user
+WHERE email = 'root@hq.local';
+
+IF root_user_id IS NULL THEN
+  root_user_id := gen_nano_id('central_user');
+
+  INSERT INTO central_user (
+    id, username, email, display_name, role, status
+  ) VALUES (
+    root_user_id,
+    'hq_root',
+    'root@hq.local',
+    'HQ Root Admin',
+    'superadmin',
+    'active'
+  );
+END IF;
+
+SELECT id INTO login_root_id
+FROM login
+WHERE email = 'root@hq.local';
+
+IF login_root_id IS NULL THEN
+  login_root_id := gen_nano_id('login');
+
+  INSERT INTO login (
+    id, company_code, account_type, email,
+    password_hash, mfa_skip, status
+  ) VALUES (
+    login_root_id,
+    'HQ',
+    'central_admin',
+    'root@hq.local',
+    crypt('password', gen_salt('bf')),
+    true,
+    'active'
+  );
+END IF;
+
+UPDATE central_user
+SET login_id = login_root_id
+WHERE id = root_user_id;
+
+
+  -- ============================================================
+  -- 2. LOGIN: HQ ROOT
+  -- ============================================================
+  -- ============================================================
+-- CENTRAL ADMIN (HUMAN, MFA REQUIRED)
+-- ============================================================
+SELECT id INTO admin_user_id
+FROM central_user
+WHERE email = 'admin@hq.local';
+
+IF admin_user_id IS NULL THEN
+  admin_user_id := gen_nano_id('central_user');
+
+  INSERT INTO central_user (
+    id, username, email, display_name, role, status
+  ) VALUES (
+    admin_user_id,
+    'hq_admin',
+    'admin@hq.local',
+    'HQ Admin',
+    'superadmin',
+    'active'
+  );
+END IF;
+
+SELECT id INTO login_admin_id
+FROM login
+WHERE email = 'admin@hq.local';
+
+IF login_admin_id IS NULL THEN
+  login_admin_id := gen_nano_id('login');
+
+  INSERT INTO login (
+    id, company_code, account_type, email,
+    password_hash, mfa_skip, status
+  ) VALUES (
+    login_admin_id,
+    'HQ',
+    'central_admin',
+    'admin@hq.local',
+    crypt('password', gen_salt('bf')),
+    true,
+    'active'
+  );
+END IF;
+
+UPDATE central_user
+SET login_id = login_admin_id
+WHERE id = admin_user_id;
+
+SELECT id INTO admin_user_id
+FROM central_user
+WHERE email = 'admin@hq.local';
+
+IF admin_user_id IS NULL THEN
+  admin_user_id := gen_nano_id('central_user');
+
+  INSERT INTO central_user (
+    id, username, email, display_name, role, status
+  ) VALUES (
+    admin_user_id,
+    'hq_admin',
+    'admin@hq.local',
+    'HQ Admin',
+    'superadmin',
+    'active'
+  );
+END IF;
+
+SELECT id INTO login_admin_id
+FROM login
+WHERE email = 'corakwok.theonelab@gmail.com';
+
+IF login_admin_id IS NULL THEN
+  login_admin_id := gen_nano_id('login');
+
+  INSERT INTO login (
+    id, company_code, account_type, email,
+    password_hash, mfa_skip, status
+  ) VALUES (
+    login_admin_id,
+    'HQ',
+    'central_admin',
+    'corakwok.theonelab@gmail.com',
+    crypt('password', gen_salt('bf')),
+    false,
+    'active'
+  );
+END IF;
+
+UPDATE central_user
+SET login_id = login_admin_id
+WHERE id = admin_user_id;
+
+
+  -- ============================================================
+  -- 3. TENANT REGISTRY: ECTEST
+  -- ============================================================
+  -- ============================================================
+-- TENANT ADMIN (ECTEST)
+-- ============================================================
+SELECT id INTO admin_user_id
+FROM central_user
+WHERE email = 'corakwok.ectest@gmail.com';
+
+IF admin_user_id IS NULL THEN
+  admin_user_id := gen_nano_id('central_user');
+
+  INSERT INTO central_user (
+    id, username, email, display_name, role, status
+  ) VALUES (
+    admin_user_id,
+    'ectest_admin',
+    'corakwok.ectest@gmail.com',
+    'ECTEST Admin',
+    'tenant_admin',
+    'active'
+  );
+END IF;
+
+SELECT id INTO login_admin_id
+FROM login
+WHERE email = 'corakwok.ectest@gmail.com';
+
+IF login_admin_id IS NULL THEN
+  login_admin_id := gen_nano_id('login');
+
+  INSERT INTO login (
+    id, company_code, account_type, email,
+    password_hash, mfa_skip, status
+  ) VALUES (
+    login_admin_id,
+    'ECTEST',
+    'tenant_admin',
+    'corakwok.ectest@gmail.com',
+    crypt('password', gen_salt('bf')),
+    false,
+    'active'
+  );
+END IF;
+
+UPDATE central_user
+SET login_id = login_admin_id
+WHERE id = admin_user_id;
+
+-- ============================================================
+-- TENANT USER (ECTEST)
+-- ============================================================
+SELECT id INTO admin_user_id
+FROM central_user
+WHERE email = 'cora.kwok@gmail.com';
+
+IF admin_user_id IS NULL THEN
+  admin_user_id := gen_nano_id('central_user');
+
+  INSERT INTO central_user (
+    id, username, email, display_name, role, status
+  ) VALUES (
+    admin_user_id,
+    'ectest_user',
+    'cora.kwok@gmail.com',
+    'ECTEST User',
+    'tenant_user',
+    'active'
+  );
+END IF;
+
+SELECT id INTO login_user_id
+FROM login
+WHERE email = 'cora.kwok@gmail.com';
+
+IF login_user_id IS NULL THEN
+  login_user_id := gen_nano_id('login');
+
+  INSERT INTO login (
+    id, company_code, account_type, email,
+    password_hash, status
+  ) VALUES (
+    login_user_id,
+    'ECTEST',
+    'tenant_user',
+    'cora.kwok@gmail.com',
+    crypt('password', gen_salt('bf')),
+    'active'
+  );
+END IF;
+
+UPDATE central_user
+SET login_id = login_user_id
+WHERE id = admin_user_id;
+
+-- ============================================================
+-- TENANT REGISTRY ENTRY  (ECTEST)
+-- ============================================================
+IF NOT EXISTS (
+  SELECT 1 FROM tenant_registry WHERE company_code = 'ECTEST'
+) THEN
+  INSERT INTO tenant_registry (
+    id,
+    company_code,
+    company_legal_name,
+    plan,
+    subscription_years,
+    storage_quota_gb,
+    db_name,
+    db_host,
+    db_user,
+    db_password,
+    status,
+    provisioned_at,
+    created_by
+  ) VALUES (
+    gen_nano_id('tenant_registry'),
+    'ECTEST',
+    'EC Test Company Limited',
+    'enterprise',
+    1,
+    100,
+    'tenant_a_db',
+    'tenant_a_db',
+    'postgres',
+    'postgres',
+    'active',
+    now(),
+    system_user_id
+  );
+END IF;
+
+
+  -- ============================================================
+  -- 4. TENANT DB PROVISION (NEW TABLE)
+  -- ============================================================
+ SELECT id INTO tenant_ectest_id
+FROM tenant_registry
+WHERE company_code = 'ECTEST'
+  AND is_deleted = FALSE;
+
+IF tenant_ectest_id IS NULL THEN
+  RAISE EXCEPTION 'Tenant ECTEST not found after tenant_registry insert';
+END IF;
+ 
+ 
+ 
+  IF NOT EXISTS (
+    SELECT 1 FROM tenant_db_provision
+    WHERE tenant_id = tenant_ectest_id
+  ) THEN
+      INSERT INTO tenant_db_provision (
+      tenant_id,
+      company_code,
+      db_name,
+      db_host,
+      provision_method,
+      status,
+      started_at,
+      completed_at,
+      executed_by,
+      created_by,
+      created_at
+    ) VALUES (
+      tenant_ectest_id,
+      'ECTEST',
+      'tenant_a_db',
+      'tenant_a_db',
+      'automated',
+      'ready',
+      now(),
+      now(),
+      system_user_id,
+      system_user_id,
+      now()
+    );
+  END IF;
+
+  -- ============================================================
+  -- 5. TENANT ADMIN (CENTRAL USER + LOGIN)
+  -- ============================================================
+  SELECT id INTO admin_user_id
+  FROM central_user
+  WHERE username = 'ectest_admin';
+
+  IF admin_user_id IS NULL THEN
+    admin_user_id := gen_nano_id('central_user');
+    INSERT INTO central_user (
+      id, username, email, display_name, role, status, created_at
+    ) VALUES (
+      admin_user_id,
+      'ectest_admin',
+      'corakwok.theonelab@gmail.com',
+      'ECTEST Admin',
+      'admin',
+      'active',
+      now()
+    );
+  END IF;
+
+  SELECT id INTO login_admin_id
+  FROM login
+  WHERE email = 'corakwok.theonelab@gmail.com';
+
+  IF login_admin_id IS NULL THEN
+    login_admin_id := gen_nano_id('login');
+    INSERT INTO login (
+      id, company_code, account_type, email, password_hash, status
+    ) VALUES (
+      login_admin_id,
+      'ECTEST',
+      'tenant_admin',
+      'corakwok.theonelab@gmail.com',
+      crypt('password', gen_salt('bf')),
+      'active'
+    );
+  END IF;
+
+  UPDATE central_user
+  SET login_id = login_admin_id
+  WHERE id = admin_user_id
+    AND login_id IS NULL;
+
+  -- ============================================================
+  -- 6. TENANT USER APPROVAL REQUEST (NEW TABLE)
+  -- ============================================================
+  IF NOT EXISTS (
+    SELECT 1 FROM tenant_user_approval_request
+    WHERE tenant_id = tenant_ectest_id
+      AND status = 'pending'
+  ) THEN
+    INSERT INTO tenant_user_approval_request (
+      tenant_id,
+      company_code,
+      tenant_user_id,
+      requested_by,
+      payload,
+      status,
+      created_by,
+      created_at
+    ) VALUES (
+      tenant_ectest_id,
+      'ECTEST',
+      'demo-tenant-user-id',
+      admin_user_id,
+      jsonb_build_object(
+        'email','demo.user@ectest.local',
+        'role','tenant_user'
+      ),
+      'pending',
+      admin_user_id,
+      now()
+    );
+  END IF;
+
+  -- ============================================================
+  -- 7. TENANT LICENSE
+  -- ============================================================
+  IF NOT EXISTS (
+    SELECT 1 FROM tenant_license
+    WHERE tenant_id = tenant_ectest_id
+  ) THEN
+    INSERT INTO tenant_license (
+      tenant_id,
+      max_users,
+      modules,
+      expires_at,
+      status,
+      created_by,
+      created_at
+    ) VALUES (
+      tenant_ectest_id,
+      200,
+      '["lims","document"]'::jsonb,
+      now() + INTERVAL '365 days',
+      'active',
+      admin_user_id,
+      now()
+    );
+  END IF;
+
+  -- ============================================================
+  -- 8. TENANT SCHEMA MIGRATION BASELINE
+  -- ============================================================
+  IF NOT EXISTS (
+    SELECT 1 FROM tenant_schema_migration
+    WHERE tenant_id = tenant_ectest_id
+      AND migration_name = 'init_v1.0.0'
+  ) THEN
+    INSERT INTO tenant_schema_migration (
+      tenant_id,
+      company_code,
+      migration_name,
+      notes,
+      created_by,
+      created_at
+    ) VALUES (
+      tenant_ectest_id,
+      'ECTEST',
+      'init_v1.0.0',
+      'Initial tenant schema creation',
+      system_user_id,
+      now()
+    );
+  END IF;
+
+  -- ============================================================
+  -- 9. CENTRAL AUDIT LOG (DEMO)
+  -- ============================================================
+  INSERT INTO central_audit_logs (
+    tenant_id,
+    event_type,
+    summary,
+    metadata,
+    created_by,
+    created_at
+  ) VALUES (
+    tenant_ectest_id,
+    'SYSTEM',
+    'Provisioned tenant database',
+    jsonb_build_object('db','tenant_a_db'),
+    system_user_id,
+    now()
+  );
+
+  RAISE NOTICE '✅ central_db seeded successfully (CLEAN + REPEATABLE)';
+END $$;
+
+
+
+-- -------------------------------------------------------------
+-- 5. TRIGGERS
+-- -------------------------------------------------------------
+DO $$
+DECLARE
+  tbl TEXT;
+BEGIN
+  FOREACH tbl IN ARRAY ARRAY[
+    'central_user',
+    'tenant_registry',
+    'tenant_license',
+    'tenant_schema_migration',
+    'tenant_db_provision',
+    'tenant_user_approval_request'
+  ]
+  LOOP
+    IF NOT EXISTS (
+      SELECT 1
+      FROM pg_trigger
+      WHERE tgname = format('trg_%s_audit', tbl)
+    ) THEN
+      EXECUTE format(
+        'CREATE TRIGGER trg_%I_audit
+         BEFORE INSERT OR UPDATE ON %I
+         FOR EACH ROW
+         EXECUTE FUNCTION trg_set_audit_user();',
+        tbl, tbl
+      );
+    END IF;
+
+    IF NOT EXISTS (
+      SELECT 1
+      FROM pg_trigger
+      WHERE tgname = format('trg_%s_deleted', tbl)
+    ) THEN
+      EXECUTE format(
+        'CREATE TRIGGER trg_%I_deleted
+         BEFORE UPDATE ON %I
+         FOR EACH ROW
+         WHEN (old.deleted_at IS NULL AND new.deleted_at IS NOT NULL)
+         EXECUTE FUNCTION trg_set_deleted_flags();',
+        tbl, tbl
+      );
+    END IF;
+  END LOOP;
+END $$;
+
+
+
+

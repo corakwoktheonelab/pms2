@@ -19,19 +19,19 @@ export class TenantContextMiddleware implements NestMiddleware {
   ) {}
 
   async use(req: Request, res: Response, next: NextFunction) {
-    const tenantCode = req.headers['x-tenant-code'] as string;
+    const companyCode = req.headers['x-tenant-code'] as string;
 
-    if (!tenantCode) {
+    if (!companyCode) {
       throw new Error('Missing X-Tenant-Code header');
     }
 
     // 1️⃣ Lookup tenant in central DB
     const tenantInfo = await this.centralDb.tenantRegistry.findUnique({
-      where: { tenantCode },
+      where: { companyCode },
     });
 
     if (!tenantInfo) {
-      throw new Error(`Tenant not found: ${tenantCode}`);
+      throw new Error(`Tenant not found: ${companyCode}`);
     }
 
     // 2️⃣ Build database URL
