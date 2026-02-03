@@ -24,18 +24,42 @@ export function useAuth() {
     if (token && userInfo) {
       try {
         const parsedUser = JSON.parse(userInfo);
-        setUser(parsedUser);
-        setIsAuthenticated(true);
+        // Validate token with backend
+        validateToken(token).then((isValid) => {
+          if (isValid) {
+            setUser(parsedUser);
+            setIsAuthenticated(true);
+          } else {
+            logout();
+          }
+          setIsLoading(false);
+        });
       } catch (error) {
         console.error('Error parsing user info:', error);
         logout();
+        setIsLoading(false);
       }
     } else {
       setIsAuthenticated(false);
+      setIsLoading(false);
     }
-
-    setIsLoading(false);
   }, []);
+
+  const validateToken = async (token: string): Promise<boolean> => {
+    try {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5001'}/api/auth/validate`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      return response.ok;
+    } catch (error) {
+      console.error('Token validation failed:', error);
+      return false;
+    }
+  };
 
   const logout = () => {
     localStorage.removeItem('authToken');

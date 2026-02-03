@@ -1,4 +1,18 @@
-import { Controller, Post, Body, HttpCode, HttpStatus, Req } from '@nestjs/common';
+// auth.controller.ts
+/*  Auth Controller
+  - Manages authentication-related endpoints such as login, MFA verification, and token validation.
+*/
+import {
+  Controller,
+  Post,
+  Body,
+  HttpCode,
+  HttpStatus,
+  Req,
+  Get,
+  UseGuards,
+} from '@nestjs/common';
+import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { AuthService } from '../services/auth.service';
 import { LoginDto, VerifyMfaDto, ResendMfaDto } from '../dto';
 import { LoginResponse, AuthResponse, ResendResponse } from '../interfaces';
@@ -43,4 +57,15 @@ export class AuthController {
   async resendMfa(@Body() resendMfaDto: ResendMfaDto): Promise<ResendResponse> {
     return this.authService.resendMfa(resendMfaDto);
   }
+
+  // auth.controller.ts
+@Get('validate')
+@UseGuards(JwtAuthGuard)
+validate(@Req() req) {
+  return {
+    success: true,
+    user: req.user,
+  };
+}
+
 }

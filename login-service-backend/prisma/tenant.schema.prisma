@@ -125,6 +125,7 @@ model TenantUser {
   createdAt     DateTime       @default(now())
 
   workflowInstancesInitiated WorkflowInstance[] @relation("workflowinstance_initiator")
+  @@map("tenant_user")
 }
 
 model TenantAuditLogs {

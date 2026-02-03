@@ -1,4 +1,4 @@
-import { TenantRegistrationForm } from "@/components/tenant-registration-form"
+import { TenantRegistrationForm } from "../components/tenant-registration-form"
 
 export default function Home() {
   return (

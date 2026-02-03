@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { CentralPrismaService } from '../../../lib/prisma/central.prisma.service';
+import { CentralPrismaService } from '../../../../lib/prisma/central.prisma.service';
 
 @Injectable()
 export class LoginHistoryService {

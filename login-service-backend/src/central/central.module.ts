@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from './auth/auth.module';
-import { ServicesModule } from './services/services.module';
+import { ServicesModule } from './core/login-history/services.module';
 
 // (Optional) import central services/controllers here later
 // import { CompanyModule } from './core/company.module';

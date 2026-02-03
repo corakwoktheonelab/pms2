@@ -227,12 +227,7 @@ model CentralUser {
   username     String  @unique
   email        String  @unique
   displayName  String? @map("display_name")
-  passwordHash String  @map("password_hash")
-
-  mfaEnabled     Boolean           @default(false) @map("mfa_enabled")
   role           CentralUserRole   @default(superadmin)
-  failedAttempts Int               @default(0) @map("failed_attempts")
-  lockedAt       DateTime?         @map("locked_at")
   status         CentralUserStatus @default(active)
 
   createdBy String?   @map("created_by")

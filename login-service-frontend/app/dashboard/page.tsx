@@ -45,10 +45,6 @@ const getFilteredServices = (services: Service[], userRole: string): Service[] =
 const getMockData = (serviceId: string, userRole: string, companyCode?: string) => {
   // Return mock data based on service ID and user role
   const mockDataMap: { [key: string]: any[] } = {
-    'login-history': [
-      { loginId: "login_20260128_00001", email: "admin@hq.local", success: "true", loginAt: "2026-01-28 10:52:45", ipAddress: "192.168.1.100" },
-      { loginId: "login_20260128_00002", email: "user@ectest.com", success: "false", loginAt: "2026-01-28 11:15:22", ipAddress: "192.168.1.101" },
-    ],
     'tenant-registry': [
       { companyCode: "ECTEST", tenantName: "EC Test Lab", status: "active", createdAt: "2026-01-15", contactEmail: "admin@ectest.com" },
       { companyCode: "LAB-A", tenantName: "Laboratory A", status: "active", createdAt: "2026-01-10", contactEmail: "admin@laba.com" },
@@ -85,6 +81,7 @@ const getMockData = (serviceId: string, userRole: string, companyCode?: string) 
       { companyCode: "ECTEST", organizationName: "EC Test Lab", contactEmail: "admin@ectest.com", licenseType: "Enterprise", status: "approved", submittedAt: "2026-01-15" },
       { companyCode: "LAB-A", organizationName: "Laboratory A", contactEmail: "admin@laba.com", licenseType: "Professional", status: "pending", submittedAt: "2026-01-20" },
     ] : [], // For tenant_admin, this will be handled by special form content
+    'login-history': [], // This service should always use the HTML file, not mock data
   };
   return mockDataMap[serviceId] || [];
 };
@@ -93,6 +90,11 @@ const getMockData = (serviceId: string, userRole: string, companyCode?: string) 
 function generateServiceHtml(service: Service, userRole: string, companyCode?: string) {
   // For services that have a URL, we should use iframe src
   if (service.entry && service.entry.startsWith('http')) {
+    return null; // Will be handled by iframe src
+  }
+
+  // For services that have HTML files, use the service file instead of generating HTML
+  if (service.entry && (service.entry.endsWith('.html') || service.entry.includes('/services/'))) {
     return null; // Will be handled by iframe src
   }
 
@@ -168,30 +170,25 @@ th{font-size:12px;color:var(--muted);font-weight:900}
   // Generate service-specific content
   let serviceContent = "";
   
-  // For tenant-registration-form service, return null to use the service file
-  if (service.id === "tenant-registration-form") {
-    return null; // This will cause the iframe to use the service file instead
-  } else {
-    // Generate table content for other services
-    const mockData = getMockData(service.id, userRole, companyCode);
-    if (mockData.length > 0) {
-      const firstItem = mockData[0];
-      const headers = Object.keys(firstItem);
-      const headerRow = headers.map(h => `<th>${h.charAt(0).toUpperCase() + h.slice(1).replace(/([A-Z])/g, ' $1')}</th>`).join('');
-      const dataRows = mockData.map((item: any) => 
-        `<tr>${headers.map(h => `<td>${item[h] || 'N/A'}</td>`).join('')}</tr>`
-      ).join('');
-      
-      serviceContent = `
-        <div class="card">
-          <div style="font-weight:900;margin-bottom:10px">${service.nameEn} Data</div>
-          <table>
-            <thead><tr>${headerRow}</tr></thead>
-            <tbody>${dataRows}</tbody>
-          </table>
-        </div>
-      `;
-    }
+  // Generate table content for services that don't have HTML files
+  const mockData = getMockData(service.id, userRole, companyCode);
+  if (mockData.length > 0) {
+    const firstItem = mockData[0];
+    const headers = Object.keys(firstItem);
+    const headerRow = headers.map(h => `<th>${h.charAt(0).toUpperCase() + h.slice(1).replace(/([A-Z])/g, ' $1')}</th>`).join('');
+    const dataRows = mockData.map((item: any) => 
+      `<tr>${headers.map(h => `<td>${item[h] || 'N/A'}</td>`).join('')}</tr>`
+    ).join('');
+    
+    serviceContent = `
+      <div class="card">
+        <div style="font-weight:900;margin-bottom:10px">${service.nameEn} Data</div>
+        <table>
+          <thead><tr>${headerRow}</tr></thead>
+          <tbody>${dataRows}</tbody>
+        </table>
+      </div>
+    `;
   }
 
   // Add action buttons
@@ -230,6 +227,21 @@ export default function DashboardPage() {
   const [zIndex, setZIndex] = useState(10);
   const [currentTime, setCurrentTime] = useState(new Date());
   const [servicesLoading, setServicesLoading] = useState(true);
+  const [dragState, setDragState] = useState<{
+    isDragging: boolean;
+    windowId: string | null;
+    startX: number;
+    startY: number;
+    startLeft: number;
+    startTop: number;
+  }>({
+    isDragging: false,
+    windowId: null,
+    startX: 0,
+    startY: 0,
+    startLeft: 0,
+    startTop: 0,
+  });
 
   useEffect(() => {
     requireAuth();
@@ -342,6 +354,150 @@ export default function DashboardPage() {
     });
   };
 
+  const handleMouseDown = (e: React.MouseEvent, windowId: string) => {
+    const windowData = openWindows.get(windowId);
+    if (!windowData) return;
+
+    setDragState({
+      isDragging: true,
+      windowId,
+      startX: e.clientX,
+      startY: e.clientY,
+      startLeft: windowData.left,
+      startTop: windowData.top,
+    });
+
+    // Bring window to front
+    setZIndex(prev => prev + 1);
+    setOpenWindows(prev => new Map(prev.set(windowId, { ...windowData, zIndex: zIndex + 1 })));
+  };
+
+  const handleMouseMove = (e: MouseEvent) => {
+    if (!dragState.isDragging || !dragState.windowId) return;
+
+    const deltaX = e.clientX - dragState.startX;
+    const deltaY = e.clientY - dragState.startY;
+    const newLeft = Math.max(0, Math.min(window.innerWidth - 400, dragState.startLeft + deltaX));
+    const newTop = Math.max(0, Math.min(window.innerHeight - 300, dragState.startTop + deltaY));
+
+    const windowData = openWindows.get(dragState.windowId);
+    if (windowData) {
+      setOpenWindows(prev => new Map(prev.set(dragState.windowId!, {
+        ...windowData,
+        left: newLeft,
+        top: newTop,
+      })));
+    }
+  };
+
+  const handleMouseUp = () => {
+    setDragState({
+      isDragging: false,
+      windowId: null,
+      startX: 0,
+      startY: 0,
+      startLeft: 0,
+      startTop: 0,
+    });
+  };
+
+  // Add global mouse event listeners for dragging
+  useEffect(() => {
+    if (dragState.isDragging) {
+      document.addEventListener('mousemove', handleMouseMove);
+      document.addEventListener('mouseup', handleMouseUp);
+      return () => {
+        document.removeEventListener('mousemove', handleMouseMove);
+        document.removeEventListener('mouseup', handleMouseUp);
+      };
+    }
+  }, [dragState]);
+
+  const minimizeWindow = (windowId: string) => {
+    const windowData = openWindows.get(windowId);
+    if (!windowData) return;
+
+    // Toggle minimize state
+    const isMinimized = windowData.isMinimized || false;
+    
+    if (!isMinimized) {
+      // Count how many windows are already minimized to calculate position
+      const minimizedWindows = Array.from(openWindows.values()).filter(w => w.isMinimized && w.id !== windowId);
+      const minimizedCount = minimizedWindows.length;
+      
+      // Simple positioning: arrange horizontally from left to right
+      const minimizedWidth = 250;
+      const minimizedHeight = 48;
+      const spacing = 8;
+      const startX = 24;
+      const bottomY = window.innerHeight - 100; // Fixed position from bottom
+      
+      // Calculate position - if it goes off screen, wrap to next row
+      let leftPosition = startX + (minimizedCount * (minimizedWidth + spacing));
+      let topPosition = bottomY;
+      
+      // Check if it would go off screen
+      if (leftPosition + minimizedWidth > window.innerWidth - 24) {
+        // Wrap to next row
+        const windowsPerRow = Math.floor((window.innerWidth - 48) / (minimizedWidth + spacing));
+        const row = Math.floor(minimizedCount / windowsPerRow);
+        const col = minimizedCount % windowsPerRow;
+        
+        leftPosition = startX + (col * (minimizedWidth + spacing));
+        topPosition = bottomY - (row * (minimizedHeight + spacing));
+      }
+      
+      // Ensure it stays on screen
+      const finalLeft = Math.max(24, Math.min(leftPosition, window.innerWidth - minimizedWidth - 24));
+      const finalTop = Math.max(100, topPosition); // Don't go too high
+      
+      console.log(`Minimizing window ${windowId} to position: left=${finalLeft}, top=${finalTop}`);
+      
+      // Minimizing: store current dimensions and position, then minimize
+      setOpenWindows(prev => new Map(prev.set(windowId, {
+        ...windowData,
+        isMinimized: true,
+        originalWidth: windowData.width,
+        originalHeight: windowData.height,
+        originalLeft: windowData.left,
+        originalTop: windowData.top,
+        width: minimizedWidth,
+        height: minimizedHeight,
+        left: finalLeft,
+        top: finalTop,
+      })));
+    } else {
+      // Restoring: use stored original dimensions and bring to front
+      console.log(`Restoring window ${windowId} and bringing to front`);
+      const newZIndex = zIndex + 1;
+      setZIndex(newZIndex);
+      setOpenWindows(prev => new Map(prev.set(windowId, {
+        ...windowData,
+        isMinimized: false,
+        width: windowData.originalWidth || 980,
+        height: windowData.originalHeight || 620,
+        left: windowData.originalLeft || 120,
+        top: windowData.originalTop || 110,
+        zIndex: newZIndex, // Bring to front
+      })));
+    }
+  };
+
+  const maximizeWindow = (windowId: string) => {
+    const windowData = openWindows.get(windowId);
+    if (!windowData) return;
+
+    const isMaximized = windowData.width === window.innerWidth - 48;
+    
+    setOpenWindows(prev => new Map(prev.set(windowId, {
+      ...windowData,
+      left: isMaximized ? Math.max(24, 120 + Math.random() * 160) : 24,
+      top: isMaximized ? Math.max(24, 110 + Math.random() * 120) : 24,
+      width: isMaximized ? Math.min(980, window.innerWidth - 80) : window.innerWidth - 48,
+      height: isMaximized ? Math.min(620, window.innerHeight - 200) : window.innerHeight - 120,
+    })));
+  };
+
   if (isLoading || servicesLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -433,7 +589,7 @@ export default function DashboardPage() {
           {Array.from(openWindows.values()).map((windowData) => (
             <div
               key={windowData.id}
-              className="absolute rounded-2xl border border-gray-300 shadow-2xl bg-white/90 backdrop-blur-sm overflow-hidden pointer-events-auto"
+              className="absolute rounded-2xl border border-gray-300 shadow-2xl bg-white/90 backdrop-blur-sm overflow-hidden pointer-events-auto flex flex-col"
               style={{
                 left: `${windowData.left}px`,
                 top: `${windowData.top}px`,
@@ -443,7 +599,10 @@ export default function DashboardPage() {
               }}
             >
               {/* Window Header */}
-              <div className="h-12 flex items-center justify-between px-3 border-b border-gray-200 bg-gradient-to-r from-teal-50 to-white/65 cursor-move">
+              <div 
+                className="h-12 flex items-center justify-between px-3 border-b border-gray-200 bg-gradient-to-r from-teal-50 to-white/65 cursor-move select-none"
+                onMouseDown={(e) => handleMouseDown(e, windowData.id)}
+              >
                 <div className="flex items-center gap-3">
                   <div className="w-7 h-7 rounded-lg border border-gray-200 bg-white/90 flex items-center justify-center">
                     <div 
@@ -458,15 +617,24 @@ export default function DashboardPage() {
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button className="w-8 h-7 rounded-lg border border-gray-300 bg-white/80 flex items-center justify-center hover:-translate-y-0.5 transition-transform">
+                  <button 
+                    onClick={() => minimizeWindow(windowData.id)}
+                    className="w-8 h-7 rounded-lg border border-gray-300 bg-white/80 flex items-center justify-center hover:-translate-y-0.5 transition-transform"
+                    title="Minimize"
+                  >
                     —
                   </button>
-                  <button className="w-8 h-7 rounded-lg border border-gray-300 bg-white/80 flex items-center justify-center hover:-translate-y-0.5 transition-transform">
+                  <button 
+                    onClick={() => maximizeWindow(windowData.id)}
+                    className="w-8 h-7 rounded-lg border border-gray-300 bg-white/80 flex items-center justify-center hover:-translate-y-0.5 transition-transform"
+                    title="Maximize/Restore"
+                  >
                     ▢
                   </button>
                   <button 
                     onClick={() => closeWindow(windowData.id)}
                     className="w-8 h-7 rounded-lg border border-red-300 bg-white/80 flex items-center justify-center hover:bg-red-100 hover:-translate-y-0.5 transition-all"
+                    title="Close"
                   >
                     ×
                   </button>
@@ -474,55 +642,57 @@ export default function DashboardPage() {
               </div>
 
               {/* Window Body */}
-              <div className="h-full bg-white/90">
-                <iframe
-                  className="w-full h-full border-none bg-white"
-                  src={(() => {
-                    // For external URLs, use them directly
-                    if (windowData.url && windowData.url.startsWith('http')) {
-                      return windowData.url;
-                    }
-                    
-                    // For internal services, check if generateServiceHtml returns null
-                    const service = filteredServices.find(s => s.id === windowData.id);
-                    if (service) {
-                      const generatedHtml = generateServiceHtml(
-                        service,
-                        windowData.userRole || 'tenant_user',
-                        user?.companyCode
-                      );
-                      
-                      // If generateServiceHtml returns null, use the service entry URL
-                      if (generatedHtml === null && service.entry) {
-                        return service.entry;
+              {!windowData.isMinimized && (
+                <div className="flex-1 bg-white/90 overflow-hidden">
+                  <iframe
+                    className="w-full h-full border-none bg-white"
+                    src={(() => {
+                      // For external URLs, use them directly
+                      if (windowData.url && windowData.url.startsWith('http')) {
+                        return windowData.url;
                       }
-                    }
-                    
-                    return undefined;
-                  })()}
-                  srcDoc={(() => {
-                    // Only use srcDoc for internal services that have generated HTML
-                    if (windowData.url && windowData.url.startsWith('http')) {
-                      return undefined;
-                    }
-                    
-                    const service = filteredServices.find(s => s.id === windowData.id);
-                    if (service) {
-                      const generatedHtml = generateServiceHtml(
-                        service,
-                        windowData.userRole || 'tenant_user',
-                        user?.companyCode
-                      );
                       
-                      // Only return generated HTML if it's not null
-                      return generatedHtml || undefined;
-                    }
-                    
-                    return undefined;
-                  })()}
-                  sandbox="allow-scripts allow-forms allow-same-origin"
-                />
-              </div>
+                      // For internal services, check if generateServiceHtml returns null
+                      const service = filteredServices.find(s => s.id === windowData.id);
+                      if (service) {
+                        const generatedHtml = generateServiceHtml(
+                          service,
+                          windowData.userRole || 'tenant_user',
+                          user?.companyCode
+                        );
+                        
+                        // If generateServiceHtml returns null, use the service entry URL
+                        if (generatedHtml === null && service.entry) {
+                          return service.entry;
+                        }
+                      }
+                      
+                      return undefined;
+                    })()}
+                    srcDoc={(() => {
+                      // Only use srcDoc for internal services that have generated HTML
+                      if (windowData.url && windowData.url.startsWith('http')) {
+                        return undefined;
+                      }
+                      
+                      const service = filteredServices.find(s => s.id === windowData.id);
+                      if (service) {
+                        const generatedHtml = generateServiceHtml(
+                          service,
+                          windowData.userRole || 'tenant_user',
+                          user?.companyCode
+                        );
+                        
+                        // Only return generated HTML if it's not null
+                        return generatedHtml || undefined;
+                      }
+                      
+                      return undefined;
+                    })()}
+                    sandbox="allow-scripts allow-forms allow-same-origin"
+                  />
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -539,8 +709,13 @@ export default function DashboardPage() {
             {Array.from(openWindows.values()).map((windowData) => (
               <div
                 key={windowData.id}
-                className="max-w-60 px-3 py-2 rounded-full border border-teal-300 bg-teal-100 text-teal-700 font-extrabold cursor-pointer text-sm truncate"
-                onClick={() => openService({ id: windowData.id } as Service)}
+                className={`max-w-60 px-3 py-2 rounded-full border font-extrabold cursor-pointer text-sm truncate ${
+                  windowData.isMinimized 
+                    ? 'border-gray-300 bg-gray-100 text-gray-600' 
+                    : 'border-teal-300 bg-teal-100 text-teal-700'
+                }`}
+                onClick={() => minimizeWindow(windowData.id)}
+                title={windowData.isMinimized ? `Restore ${windowData.title}` : `Minimize ${windowData.title}`}
               >
                 {windowData.title}
               </div>
