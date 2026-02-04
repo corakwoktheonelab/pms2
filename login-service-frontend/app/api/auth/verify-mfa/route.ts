@@ -1,51 +1,30 @@
+// login-service-frontend/app/api/auth/verify-mfa/route.ts
+/* MFA verification API route
+  - Forwards MFA verification requests to the backend NestJS service.
+  - Returns JWT token on successful verification.
+*/
 import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
   try {
-    const { organization, email, otp } = await req.json();
+    const body = await req.json();
 
-    console.log('MFA Verify API Route - Received:', { organization, email, otp: '***' });
-
-    if (!organization || !email || !otp) {
-      return NextResponse.json(
-        { success: false, message: "Missing MFA verification fields" },
-        { status: 400 }
-      );
-    }
-
-    const backendUrl = `${process.env.BACKEND_URL}/api/auth/verify-mfa`;
-    console.log('MFA Verify API Route - Calling backend:', backendUrl);
-
-    // Call your backend API (NestJS)
-    const res = await fetch(backendUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        companyCode: organization,
-        email,
-        token: otp,
-      }),
-    });
-
-    console.log('MFA Verify API Route - Backend response status:', res.status);
+    const res = await fetch(
+      `${process.env.BACKEND_URL}/api/auth/verify-mfa`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }
+    );
 
     const data = await res.json();
-    console.log('MFA Verify API Route - Backend response data:', data);
 
-    if (!res.ok) {
-      return NextResponse.json(
-        { success: false, message: data.message || "MFA verification failed" },
-        { status: 401 }
-      );
-    }
+    // 🔑 pure pass-through
+    return NextResponse.json(data, { status: res.status });
 
-    // Successful MFA verification → return JWT
-    return NextResponse.json({
-      success: true,
-      token: data.token,
-    });
   } catch (err) {
-    console.error('MFA Verify API Route - Error:', err);
+    console.error("MFA verify API error:", err);
     return NextResponse.json(
       { success: false, message: "MFA verification error" },
       { status: 500 }

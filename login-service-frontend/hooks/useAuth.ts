@@ -1,7 +1,13 @@
+// login-service-frontend/hooks/useAuth.ts
+/* Login authentication hook
+  - Manages user authentication state.
+  - Validates JWT tokens with the backend.
+  - Provides logout and auth-required navigation.
+*/
 "use client";
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 
 interface UserInfo {
   id: string;
@@ -18,68 +24,49 @@ export function useAuth() {
   const router = useRouter();
 
   useEffect(() => {
-    const token = localStorage.getItem('authToken');
-    const userInfo = localStorage.getItem('userInfo');
+    const bootstrapAuth = async () => {
+      const token = localStorage.getItem("authToken");
+      const userInfo = localStorage.getItem("userInfo");
 
-    if (token && userInfo) {
+      if (!token || !userInfo) {
+        setIsLoading(false);
+        return;
+      }
+
       try {
-        const parsedUser = JSON.parse(userInfo);
-        // Validate token with backend
-        validateToken(token).then((isValid) => {
-          if (isValid) {
-            setUser(parsedUser);
-            setIsAuthenticated(true);
-          } else {
-            logout();
-          }
-          setIsLoading(false);
+        const res = await fetch("/api/auth/validate", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
         });
-      } catch (error) {
-        console.error('Error parsing user info:', error);
+
+        if (!res.ok) throw new Error("Invalid token");
+
+        setUser(JSON.parse(userInfo));
+        setIsAuthenticated(true);
+      } catch {
         logout();
+      } finally {
         setIsLoading(false);
       }
-    } else {
-      setIsAuthenticated(false);
-      setIsLoading(false);
-    }
+    };
+
+    bootstrapAuth();
   }, []);
 
-  const validateToken = async (token: string): Promise<boolean> => {
-    try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5001'}/api/auth/validate`, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
-      return response.ok;
-    } catch (error) {
-      console.error('Token validation failed:', error);
-      return false;
-    }
-  };
-
   const logout = () => {
-    localStorage.removeItem('authToken');
-    localStorage.removeItem('userInfo');
+    localStorage.removeItem("authToken");
+    localStorage.removeItem("userInfo");
     setUser(null);
     setIsAuthenticated(false);
-    router.push('/auth/login');
+    router.push("/auth/login");
   };
 
   const requireAuth = () => {
     if (!isLoading && !isAuthenticated) {
-      router.push('/auth/login');
+      router.push("/auth/login");
     }
   };
 
-  return {
-    user,
-    isLoading,
-    isAuthenticated,
-    logout,
-    requireAuth,
-  };
+  return { user, isLoading, isAuthenticated, logout, requireAuth };
 }

@@ -1,65 +1,27 @@
-/*  app/api/auth/login/route.ts  
- */
+// app/api/auth/login/route.ts
+/* Login API route
+  - Forwards login requests to the backend NestJS service.
+  - Returns JWT token on successful login.
+*/
 import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
   try {
-    const { organization, account, password } = await req.json();
+    const body = await req.json();
 
-    console.log('API Route - Received:', { organization, account, password: '***' });
-    console.log('API Route - BACKEND_URL:', process.env.BACKEND_URL);
-
-    if (!organization || !account || !password) {
-      return NextResponse.json(
-        { success: false, message: "Missing login fields" },
-        { status: 400 }
-      );
-    }
-
-    const backendUrl = `${process.env.BACKEND_URL}/api/auth/login`;
-    console.log('API Route - Calling backend:', backendUrl);
-
-    // Call your backend API (NestJS)
-    const res = await fetch(backendUrl, {
+    const res = await fetch(`${process.env.BACKEND_URL}/api/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        companyCode: organization,
-        account: account,
-        password,
-      }),
+      body: JSON.stringify(body),
     });
-
-    console.log('API Route - Backend response status:', res.status);
-    console.log('API Route - Backend response headers:', Object.fromEntries(res.headers.entries()));
 
     const data = await res.json();
-    console.log('API Route - Backend response data:', data);
 
-    if (!res.ok) {
-      return NextResponse.json(
-        { success: false, message: data.message || "Login failed" },
-        { status: 401 }
-      );
-    }
+    // 🔑 pass-through only
+    return NextResponse.json(data, { status: res.status });
 
-    // MFA required → redirect frontend to MFA verification
-    if (data.mfaRequired) {
-      return NextResponse.json({
-        success: true,
-        mfaRequired: true,
-        email: account,
-        organization,
-      });
-    }
-
-    // Successful login → return JWT
-    return NextResponse.json({
-      success: true,
-      token: data.token,
-    });
   } catch (err) {
-    console.error('API Route - Error:', err);
+    console.error("API Route - Login error:", err);
     return NextResponse.json(
       { success: false, message: "Login error" },
       { status: 500 }
