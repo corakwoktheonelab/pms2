@@ -65,11 +65,11 @@ services:
     networks:
       - pms-net
 
-  pms-backend:
+  login-service-backend:
     build:
-      context: ../pms-backend
+      context: ../login-service-backend
       dockerfile: Dockerfile
-    container_name: pms-backend
+    container_name: login-service-backend
     restart: unless-stopped
     depends_on:
       - central_db
@@ -79,7 +79,7 @@ services:
     env_file:
       - .env
     ports:
-      - "4000:4000"
+      - "5001:5001"
     networks:
       - pms-net
 

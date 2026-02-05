@@ -15,6 +15,7 @@ export async function GET(req: Request) {
       );
     }
 
+    console.log("/api/auth/validate BACKEND_URL:", process.env.BACKEND_URL);
     const res = await fetch(
       `${process.env.BACKEND_URL}/api/auth/validate`,
       {
