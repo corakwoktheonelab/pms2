@@ -498,25 +498,7 @@ BEGIN
   END IF;
 END $$;
 
-DO $$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM information_schema.table_constraints
-    WHERE constraint_name = 'fk_company_created_by'
-  ) THEN
-    ALTER TABLE company
-    ADD CONSTRAINT fk_company_created_by
-    FOREIGN KEY (created_by) REFERENCES central_user(id) ON DELETE SET NULL,
-    ADD CONSTRAINT fk_company_updated_by
-    FOREIGN KEY (updated_by) REFERENCES central_user(id) ON DELETE SET NULL,
-    ADD CONSTRAINT fk_company_deleted_by
-    FOREIGN KEY (deleted_by) REFERENCES central_user(id) ON DELETE SET NULL;
 
-    RAISE NOTICE '✓ Added FKs for company (→ central_user)';
-  ELSE
-    RAISE NOTICE '↺ company FKs already exist, skipping.';
-  END IF;
-END $$;
 
 -- ---------------------------------------------------------------
 -- 3. tenant_registry → central_user (audit columns)

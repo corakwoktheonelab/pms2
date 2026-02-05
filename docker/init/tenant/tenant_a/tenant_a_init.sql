@@ -214,7 +214,6 @@ DROP TABLE IF EXISTS id_sequence_tracker;
 CREATE TABLE id_sequence_tracker (
   id SERIAL PRIMARY KEY,
   table_name TEXT NOT NULL,
-  company_code TEXT,
   current_seq BIGINT NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -229,7 +228,7 @@ CREATE INDEX idx_idseqtracker_table ON id_sequence_tracker(table_name);
 -- =====================================================================
 -- gen_nano_id (FINAL VERSION)
 -- =====================================================================
-CREATE OR REPLACE FUNCTION gen_nano_id(tbl TEXT, company_code_param TEXT DEFAULT NULL)
+CREATE OR REPLACE FUNCTION gen_nano_id(tbl TEXT)
 RETURNS TEXT
 LANGUAGE plpgsql
 AS $$
@@ -242,13 +241,12 @@ BEGIN
   SELECT current_seq, date_trunc('day', updated_at)::date
   INTO seq_val, last_reset
   FROM id_sequence_tracker
-  WHERE table_name = tbl
-    AND (company_code IS NOT DISTINCT FROM company_code_param);
+  WHERE table_name = tbl;
 
   IF NOT FOUND THEN
     seq_val := 1;
-    INSERT INTO id_sequence_tracker (table_name, company_code, current_seq)
-    VALUES (tbl, company_code_param, seq_val);
+    INSERT INTO id_sequence_tracker (table_name, current_seq)
+    VALUES (tbl,  seq_val);
 
   ELSE
     IF last_reset < CURRENT_DATE THEN
@@ -259,8 +257,7 @@ BEGIN
 
     UPDATE id_sequence_tracker
       SET current_seq = seq_val, updated_at = now()
-      WHERE table_name = tbl
-        AND (company_code IS NOT DISTINCT FROM company_code_param);
+      WHERE table_name = tbl;
   END IF;
 
   padded := LPAD(seq_val::TEXT, 5, '0');

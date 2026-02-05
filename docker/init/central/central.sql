@@ -81,56 +81,47 @@ $$;
 
 
 -- Audit trigger
-CREATE OR REPLACE FUNCTION central_trg_insert_audit_log()
-RETURNS TRIGGER
-LANGUAGE plpgsql
-AS $$
+CREATE FUNCTION fn_write_central_audit_log()
+RETURNS trigger AS $$
 DECLARE
-  v_event_type TEXT;
-  v_actor TEXT;
-  v_record_id TEXT;
+  v_tenant_id TEXT;
 BEGIN
-  -- Resolve event type
-  IF TG_OP = 'INSERT' THEN
-    v_event_type := 'INSERT';
-    v_record_id := NEW.id::TEXT;
-  ELSIF TG_OP = 'UPDATE' THEN
-    v_event_type := 'UPDATE';
-    v_record_id := NEW.id::TEXT;
-  ELSIF TG_OP = 'DELETE' THEN
-    v_event_type := 'DELETE';
-    v_record_id := OLD.id::TEXT;
-  END IF;
-
-  -- 🔑 Resolve actor ONCE (same rule as tenant DB)
-  v_actor := COALESCE(
-    current_setting('app.login_id', true),
-    system_user_id
-  );
+  v_tenant_id := COALESCE(NEW.id, OLD.id);
 
   INSERT INTO central_audit_logs (
+    tenant_id,
     event_type,
     summary,
+    event_time,
     metadata,
+    created_at,
     created_by,
-    created_at
+    is_deleted
   )
   VALUES (
-    v_event_type,
-    format('%s on %s (id=%s)', v_event_type, TG_TABLE_NAME, v_record_id),
+    v_tenant_id,
+    TG_OP,
+    TG_OP || ' on ' || TG_TABLE_NAME,
+    now(),
     jsonb_build_object(
       'table', TG_TABLE_NAME,
       'operation', TG_OP,
-      'old', CASE WHEN TG_OP IN ('UPDATE','DELETE') THEN to_jsonb(OLD) ELSE NULL END,
-      'new', CASE WHEN TG_OP IN ('INSERT','UPDATE') THEN to_jsonb(NEW) ELSE NULL END
+      'old', CASE WHEN TG_OP <> 'INSERT' THEN to_jsonb(OLD) ELSE NULL END,
+      'new', CASE WHEN TG_OP <> 'DELETE' THEN to_jsonb(NEW) ELSE NULL END
     ),
-    v_actor,
-    now()
+    now(),
+    current_setting('app.user_id', true),
+    false
   );
 
   RETURN NULL;
 END;
-$$;
+$$ LANGUAGE plpgsql;
+
+
+
+
+
 
 
 
@@ -819,6 +810,83 @@ BEGIN
 END $$;
 
 -- -------------------------------------------------------------
+-- 5. TRIGGERS
+-- -------------------------------------------------------------
+DO $$
+DECLARE
+  tbl TEXT;
+BEGIN
+  FOREACH tbl IN ARRAY ARRAY[
+    'central_user',
+    'tenant_registry',
+    'tenant_license',
+    'tenant_schema_migration',
+    'tenant_db_provision',
+    'tenant_user_approval_request'
+  ]
+  LOOP
+    IF NOT EXISTS (
+      SELECT 1
+      FROM pg_trigger
+      WHERE tgname = format('trg_%s_audit', tbl)
+    ) THEN
+      EXECUTE format(
+        'CREATE TRIGGER trg_%I_audit
+         BEFORE INSERT OR UPDATE ON %I
+         FOR EACH ROW
+         EXECUTE FUNCTION trg_set_audit_user();',
+        tbl, tbl
+      );
+    END IF;
+
+    IF NOT EXISTS (
+      SELECT 1
+      FROM pg_trigger
+      WHERE tgname = format('trg_%s_deleted', tbl)
+    ) THEN
+      EXECUTE format(
+        'CREATE TRIGGER trg_%I_deleted
+         BEFORE UPDATE ON %I
+         FOR EACH ROW
+         WHEN (old.deleted_at IS NULL AND new.deleted_at IS NOT NULL)
+         EXECUTE FUNCTION trg_set_deleted_flags();',
+        tbl, tbl
+      );
+    END IF;
+  END LOOP;
+END $$;
+
+-- =============================================================
+-- Trigger: tenant_registry audit log
+-- =============================================================
+
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM pg_trigger
+    WHERE tgname = 'trg_tenant_registry_audit_log'
+  ) THEN
+    DROP TRIGGER trg_tenant_registry_audit_log ON tenant_registry;
+    RAISE NOTICE '↺ Dropped existing trigger trg_tenant_registry_audit_log';
+  END IF;
+END $$;
+
+CREATE TRIGGER trg_tenant_registry_audit_log
+AFTER UPDATE
+ON tenant_registry
+FOR EACH ROW
+EXECUTE FUNCTION fn_write_central_audit_log();
+
+DO $$
+BEGIN
+  RAISE NOTICE '✓ Trigger trg_tenant_registry_audit_log created';
+END $$;
+
+
+
+
+-- -------------------------------------------------------------
 -- ALTER TABLE ADD COLUMN is_deleted , true -> soft deleted
 -- -------------------------------------------------------------
 -- CENTRAL
@@ -1473,52 +1541,7 @@ END $$;
 
 
 
--- -------------------------------------------------------------
--- 5. TRIGGERS
--- -------------------------------------------------------------
-DO $$
-DECLARE
-  tbl TEXT;
-BEGIN
-  FOREACH tbl IN ARRAY ARRAY[
-    'central_user',
-    'tenant_registry',
-    'tenant_license',
-    'tenant_schema_migration',
-    'tenant_db_provision',
-    'tenant_user_approval_request'
-  ]
-  LOOP
-    IF NOT EXISTS (
-      SELECT 1
-      FROM pg_trigger
-      WHERE tgname = format('trg_%s_audit', tbl)
-    ) THEN
-      EXECUTE format(
-        'CREATE TRIGGER trg_%I_audit
-         BEFORE INSERT OR UPDATE ON %I
-         FOR EACH ROW
-         EXECUTE FUNCTION trg_set_audit_user();',
-        tbl, tbl
-      );
-    END IF;
 
-    IF NOT EXISTS (
-      SELECT 1
-      FROM pg_trigger
-      WHERE tgname = format('trg_%s_deleted', tbl)
-    ) THEN
-      EXECUTE format(
-        'CREATE TRIGGER trg_%I_deleted
-         BEFORE UPDATE ON %I
-         FOR EACH ROW
-         WHEN (old.deleted_at IS NULL AND new.deleted_at IS NOT NULL)
-         EXECUTE FUNCTION trg_set_deleted_flags();',
-        tbl, tbl
-      );
-    END IF;
-  END LOOP;
-END $$;
 
 
 
