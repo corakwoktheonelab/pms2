@@ -10,7 +10,7 @@ async function bootstrap() {
 
   // Enable CORS for frontend
   app.enableCors({
-    origin: ['http://localhost:3000'], // Frontend URL
+    origin: ['http://localhost:3000','http://10.14.1.24:3000',], // Frontend URL
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
     allowedHeaders: ['Content-Type', 'Authorization'],
     credentials: true,
