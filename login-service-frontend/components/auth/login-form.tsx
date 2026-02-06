@@ -9,8 +9,20 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Eye, EyeOff, RefreshCw } from "lucide-react";
 
+
 const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
-console.log("backendUrl:", backendUrl);
+
+if (!backendUrl) {
+  throw new Error(
+    "NEXT_PUBLIC_BACKEND_URL is not defined. Did you forget to rebuild Next.js?"
+  );
+}
+
+useEffect(() => {
+  if (process.env.NODE_ENV === "development") {
+    console.log("backendUrl:", backendUrl);
+  }
+}, []);
 export function LoginForm() {
   const router = useRouter();
 

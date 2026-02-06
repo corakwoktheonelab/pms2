@@ -12,26 +12,31 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
   // Enable CORS for frontend
-const allowedOrigins = (process.env.CORS_ORIGINS ?? '')
-  .split(',')
-  .map(o => o.trim())
-  .filter(Boolean);
+  const allowedOrigins = (process.env.CORS_ORIGINS ?? '')
+    .split(',')
+    .map(o => o.trim())
+    .filter(Boolean);
 
-app.enableCors({
-  origin: (origin, callback) => {
-    // allow server-side / curl / postman
-    if (!origin) return callback(null, true);
+  app.enableCors({
+    origin: (origin, callback) => {
+      // allow server-side / curl / postman
+      if (!origin) return callback(null, true);
 
-    if (allowedOrigins.includes(origin)) {
-      return callback(null, true);
-    }
+      if (allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
 
-    callback(new Error(`CORS blocked: ${origin}`));
-  },
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
-});
+      callback(new Error(`CORS blocked: ${origin}`));
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  });
+
+  const port = Number(process.env.PORT ?? 5001);
+  await app.listen(port);
+
+  console.log(`🚀 PMS backend listening on http://localhost:${port}`);
+}
 
 bootstrap();
-
