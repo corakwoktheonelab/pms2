@@ -219,7 +219,7 @@ CREATE TABLE id_sequence_tracker (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
 
   -- Each table has its own daily sequence per company code
-  UNIQUE (table_name, company_code)
+  UNIQUE (table_name)
 );
 
 CREATE INDEX idx_idseqtracker_table ON id_sequence_tracker(table_name);

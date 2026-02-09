@@ -68,4 +68,9 @@ validate(@Req() req) {
   };
 }
 
+@Get('ping')
+ping() {
+  return { ok: true, time: new Date().toISOString() };
+}
+
 }
