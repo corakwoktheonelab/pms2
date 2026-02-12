@@ -326,6 +326,19 @@ export default function DashboardPage() {
       return;
     }
 
+    // For external services with auth, pass token
+    if (service.kind === 'external-with-auth') {
+      // @ts-ignore
+      const serviceUrl = window.getServiceUrl(
+        service.id,
+        localStorage.getItem('authToken') || '',
+        localStorage.getItem('authEmail') || '',
+        user?.companyCode || ''
+      );
+      window.open(serviceUrl, '_blank');
+      return;
+    }
+
     // Create new window for internal services
     const newWindow = {
       id: service.id,

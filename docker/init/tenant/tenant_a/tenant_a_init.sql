@@ -298,13 +298,14 @@ $$;
 -- =====================================================================
 DROP TABLE IF EXISTS tenant_user;
 CREATE TABLE tenant_user (
-  id              VARCHAR(50) PRIMARY KEY DEFAULT gen_nano_id('tenant_user'),
-  central_user_id VARCHAR(50) NOT NULL UNIQUE,
-  role            VARCHAR(50) NOT NULL,
-  status          VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
+  id                  VARCHAR(50) PRIMARY KEY DEFAULT gen_nano_id('tenant_user'),
+  central_user_id     VARCHAR(50) UNIQUE,
+  central_user_email  CITEXT,
+  role                VARCHAR(50) NOT NULL,
+  status              VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
 
-  created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+  created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at          TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 -- =====================================================================
 -- AUDIT LOG TABLE (immutable)
@@ -2485,100 +2486,99 @@ END $$;
 -- ============================================================
 -- SYSTEM BOOTSTRAP ACCOUNT
 -- ============================================================
-WITH sys AS (
-  INSERT INTO personal (id, first_name, last_name, status)
-  VALUES (
-    gen_nano_id('personal'),
-    'EC',
-    'Admin',
-    'active'
-  )
-  ON CONFLICT DO NOTHING
-  RETURNING id
-)SELECT id FROM sys;
+-- System bootstrap is handled by tenant_user creation below
 
 -- ============================================================
--- PERSONAL (Demo Users)
+-- PERSONAL (Demo Users) - Aligned with central.sql ECTEST users
 -- ============================================================
-WITH p AS (
+
+-- ============================================================
+-- 1. ECTEST Admin (corakwok.ectest@gmail.com)
+-- ============================================================
+WITH tu AS (
+  INSERT INTO tenant_user (
+    id,
+    central_user_email,
+    role,
+    status
+  )
+  SELECT
+    gen_nano_id('tenant_user'),
+    'corakwok.ectest@gmail.com',
+    'ADMIN',
+    'ACTIVE'
+  WHERE NOT EXISTS (
+    SELECT 1 FROM tenant_user WHERE central_user_email = 'corakwok.ectest@gmail.com'
+  )
+  RETURNING id
+),
+p AS (
   INSERT INTO personal (
     id,
     first_name,
     last_name,
     display_name,
-    created_by
-  ) VALUES (
-    gen_nano_id('personal'),
-    'System',
-    'Admin',
-    'System Admin',
-    'system'
-  )
-  RETURNING id
-),
-cu AS (
-  SELECT id
-  FROM central_user
-  WHERE email = 'corakwok.theonelab@gmail.com'
-  LIMIT 1
-),
-a AS (
-  INSERT INTO tenant_user (
-    id,
-    central_user_id,
-    personal_id,
+    tenant_user_id,
     created_by
   )
   SELECT
-    gen_nano_id('tenant_user'),
-    cu.id,
-    p.id,
+    gen_nano_id('personal'),
+    'ECTEST',
+    'Admin',
+    'ECTEST Admin',
+    tu.id,
     'system'
-  FROM p
-  CROSS JOIN cu
+  FROM tu
+  WHERE NOT EXISTS (
+    SELECT 1 FROM personal WHERE display_name = 'ECTEST Admin'
+  )
   RETURNING id
 )
-SELECT * FROM a;
+SELECT id FROM p;
 
-WITH p AS (
+-- ============================================================
+-- 2. ECTEST User (cora.kwok@gmail.com)
+-- ============================================================
+WITH tu AS (
+  INSERT INTO tenant_user (
+    id,
+    central_user_email,
+    role,
+    status
+  )
+  SELECT
+    gen_nano_id('tenant_user'),
+    'cora.kwok@gmail.com',
+    'USER',
+    'ACTIVE'
+  WHERE NOT EXISTS (
+    SELECT 1 FROM tenant_user WHERE central_user_email = 'cora.kwok@gmail.com'
+  )
+  RETURNING id
+),
+p AS (
   INSERT INTO personal (
     id,
     first_name,
     last_name,
     display_name,
-    created_by
-  ) VALUES (
-    gen_nano_id('personal'),
-    'System',
-    'Admin',
-    'System Admin',
-    'system'
-  )
-  RETURNING id
-),
-cu AS (
-  SELECT id
-  FROM central_user
-  WHERE email = 'corakwok.ectest@gmail.com'
-  LIMIT 1
-),
-a AS (
-  INSERT INTO tenant_user (
-    id,
-    central_user_id,
-    personal_id,
+    tenant_user_id,
     created_by
   )
   SELECT
-    gen_nano_id('tenant_user'),
-    cu.id,
-    p.id,
+    gen_nano_id('personal'),
+    'Cora',
+    'Kwok',
+    'ECTEST User',
+    tu.id,
     'system'
-  FROM p
-  CROSS JOIN cu
+  FROM tu
+  WHERE NOT EXISTS (
+    SELECT 1 FROM personal WHERE display_name = 'ECTEST User'
+  )
   RETURNING id
 )
-SELECT * FROM a;
+SELECT id FROM p;
 
 CREATE TABLE system_identity (
   id TEXT PRIMARY KEY,
@@ -2602,7 +2602,7 @@ INSERT INTO tenant_settings (
   created_by
 )
 SELECT
-  gen_nano_id('tenant_settings','ECTEST'),
+  gen_nano_id('tenant_settings'),
   'ECTEST',
   200,                                -- sync with tenant_license.max_users
   'Asia/Taipei',
@@ -2615,59 +2615,6 @@ SELECT
 WHERE NOT EXISTS (
   SELECT 1 FROM tenant_settings WHERE company_code = 'ECTEST'
 );
-
-INSERT INTO personal (
-  id, first_name, last_name, display_name, created_by
-)
-SELECT
-  gen_nano_id('personal'),
-  'Cora',
-  'Kwok',
-  'Cora (Tenant Admin)',
-  'system'
-WHERE NOT EXISTS (
-  SELECT 1 FROM personal WHERE display_name = 'Cora (Tenant Admin)'
-);
-
--- tenant user
-INSERT INTO tenant_user (
-  id,
-  central_user_id,
-  personal_id,
-  role,
-  status
-)
-SELECT
-  gen_nano_id('tenant_user'),
-  'central_central_user_20260128_00003',
-  p.id,
-  'system',
-  'active'
-FROM personal p
-WHERE p.display_name = 'Cora (Tenant Admin)';
-
-/*
-INSERT INTO personal (id, first_name, last_name, display_name, created_by)
-VALUES
- ('p_admin',     'System', 'Admin',      'System Admin',        'system'),
- ('p_manager',   'Alice',  'Wong',       'Alice Wong',          'system'),
- ('p_engineer1', 'Ben',    'Chan',       'Ben Chan',            'system'),
- ('p_engineer2', 'Cathy',  'Lee',        'Cathy Lee',           'system'),
- ('p_reviewer',  'David',  'Ho',         'David Ho',            'system');
-
-
-
--- ============================================================
--- AUTH ACCOUNTS FOR DEMO USERS
--- ============================================================
-INSERT INTO tenant_user (id, email,  personal_id, created_by)
-VALUES
- ('auth_admin',     'admin@pms.com',     'hash123', 'p_admin',     'auth_system'),
- ('auth_manager',   'manager@pms.com',   'hash123', 'p_manager',   'auth_system'),
- ('auth_eng1',      'eng1@pms.com',      'hash123', 'p_engineer1', 'auth_system'),
- ('auth_eng2',      'eng2@pms.com',      'hash123', 'p_engineer2', 'auth_system'),
- ('auth_reviewer',  'reviewer@pms.com',  'hash123', 'p_reviewer',  'auth_system');
-*/
 
 -- ============================================================
 -- DEPARTMENT
@@ -2700,49 +2647,20 @@ SELECT gen_nano_id('permission'), 'CORE_USER_MANAGE', 'Manage users', 'core', 's
 WHERE NOT EXISTS (SELECT 1 FROM permission WHERE permission_code = 'CORE_USER_MANAGE');
 
 INSERT INTO permission (id, permission_code, permission_name, category, created_by)
-SELECT gen_nano_id('permission'), 'LIMS_SAMPLE', 'Manage samples', 'lims', 'system'
+SELECT gen_nano_id('permission'), 'LIMS_SAMPLE', 'Manage samples', 'sample', 'system'
 WHERE NOT EXISTS (SELECT 1 FROM permission WHERE permission_code = 'LIMS_SAMPLE');
 
 INSERT INTO permission (id, permission_code, permission_name, category, created_by)
-SELECT gen_nano_id('permission'), 'LIMS_REPORT', 'Issue reports', 'lims', 'system'
+SELECT gen_nano_id('permission'), 'LIMS_REPORT', 'Issue reports', 'document', 'system'
 WHERE NOT EXISTS (SELECT 1 FROM permission WHERE permission_code = 'LIMS_REPORT');
-  
-/*
-tenant_a_db=# INSERT INTO permission (id, permission_code, permission_name, category, created_by)
-tenant_a_db-# SELECT gen_nano_id('permission'), 'CORE_LOGIN', 'Login system', 'core', 'system'
-tenant_a_db-# WHERE NOT EXISTS (SELECT 1 FROM permission WHERE permission_code = 'CORE_LOGIN');
-SERT INTO permission (id, permission_code, permission_name, category, created_by)
-SELECT gen_nano_id('permission'), 'CORE_USER_MANAGE', 'Manage users', 'core', 'system'
-WHERE NOT EXISTS (SELECT 1 FROM permission WHERE permission_code = 'CORE_USER_MANAGE');
 
-INSERT INTO permission (id, permission_codINSERT 0 1
-tenant_a_db=# 
-tenant_a_db=# INSERT INTO permission (id, permission_code, permission_name, category, created_by)
-tenant_a_db-# SELECT gen_nano_id('permission'), 'CORE_USER_MANAGE', 'Manage users', 'core', 'system'
-tenant_a_db-# WHERE NOT EXISTS (SELECT 1 FROM permission WHERE permission_code = 'CORE_USER_MANAGE');
-en_nano_id('permission'), 'LIMS_SAMPLE', 'Manage samples', 'lims', 'system'
-WHERE NOT EXISTS (SELECTINSERT 0 1
-tenant_a_db=# 
-tenant_a_db=# INSERT INTO permission (id, permission_code, permission_name, category, created_by)
-tenant_a_db-# SELECT gen_nano_id('permission'), 'LIMS_SAMPLE', 'Manage samples', 'lims', 'system'
-tenant_a_db-# WHERE NOT EXISTS (SELECT 1 FROM permission WHERE permission_code = 'LIMS_SAMPLE');
-ERROR:  invalid input value for enum permission_category_enum: "lims"
-LINE 2: ...d('permission'), 'LIMS_SAMPLE', 'Manage samples', 'lims', 's...
-                                                             ^
-tenant_a_db=# 
-tenant_a_db=# INSERT INTO permission (id, permission_code, permission_name, category, created_by)
-tenant_a_db-# SELECT gen_nano_id('permission'), 'LIMS_REPORT', 'Issue reports', 'lims', 'system'
-tenant_a_db-# WHERE NOT EXISTS (SELECT 1 FROM permission WHERE permission_code = 'LIMS_REPORT');
-ERROR:  invalid input value for enum permission_category_enum: "lims"
-LINE 2: ...id('permission'), 'LIMS_REPORT', 'Issue reports', 'lims', 's...
-                                                             ^
-tenant_a_db=# select * from permission ;
-            id             | permission_code  | permission_name | category | status | created_by |          created_at           | updated_by | updated_at | deleted_by | deleted_at | is_deleted 
----------------------------+------------------+-----------------+----------+--------+------------+-------------------------------+------------+------------+------------+------------+------------
- permission_20260129_00001 | CORE_LOGIN       | Login system    | core     | active | system     | 2026-01-29 02:50:49.038504+00 |            |            |            |            | f
- permission_20260129_00002 | CORE_USER_MANAGE | Manage users    | core     | active | system     | 2026-01-29 02:50:49.07294+00  |            |            |            |            | f
-(2 rows)
-*/
+INSERT INTO permission (id, permission_code, permission_name, category, created_by)
+SELECT gen_nano_id('permission'), 'LIMS_EQUIPMENT', 'Manage equipment', 'equipment', 'system'
+WHERE NOT EXISTS (SELECT 1 FROM permission WHERE permission_code = 'LIMS_EQUIPMENT');
+
+INSERT INTO permission (id, permission_code, permission_name, category, created_by)
+SELECT gen_nano_id('permission'), 'ADMIN_ROLES', 'Manage roles', 'admin', 'system'
+WHERE NOT EXISTS (SELECT 1 FROM permission WHERE permission_code = 'ADMIN_ROLES');
 
 
 
@@ -2750,26 +2668,24 @@ tenant_a_db=# select * from permission ;
 -- ROLE MASTER
 -- ============================================================
 INSERT INTO role (id, role_name, role_type, created_by)
-SELECT gen_nano_id('role'), 'Tenant Admin', 'admin', 'system'
+SELECT gen_nano_id('role'), 'Tenant Admin', 'system', 'system'
 WHERE NOT EXISTS (SELECT 1 FROM role WHERE role_name = 'Tenant Admin');
 
 INSERT INTO role (id, role_name, role_type, created_by)
-SELECT gen_nano_id('role'), 'Project Manager', 'manager', 'system'
-WHERE NOT EXISTS (SELECT 1 FROM role WHERE role_name = 'Staff');
+SELECT gen_nano_id('role'), 'Project Manager', 'system', 'system'
+WHERE NOT EXISTS (SELECT 1 FROM role WHERE role_name = 'Project Manager');
 
 INSERT INTO role (id, role_name, role_type, created_by)
-SELECT gen_nano_id('role'), 'Customer Service Officer', 'cso', 'system'
-WHERE NOT EXISTS (SELECT 1 FROM role WHERE role_name = 'Staff');
+SELECT gen_nano_id('role'), 'Customer Service Officer', 'system', 'system'
+WHERE NOT EXISTS (SELECT 1 FROM role WHERE role_name = 'Customer Service Officer');
 
 INSERT INTO role (id, role_name, role_type, created_by)
-SELECT gen_nano_id('role'), 'Engineer', 'engineer', 'system'
-WHERE NOT EXISTS (SELECT 1 FROM role WHERE role_name = 'Staff');
+SELECT gen_nano_id('role'), 'Engineer', 'system', 'system'
+WHERE NOT EXISTS (SELECT 1 FROM role WHERE role_name = 'Engineer');
 
 INSERT INTO role (id, role_name, role_type, created_by)
-SELECT gen_nano_id('role'), 'Reviewer', 'reviewer', 'system'
-WHERE NOT EXISTS (SELECT 1 FROM role WHERE role_name = 'Staff');
-
--- role_type = system ?
+SELECT gen_nano_id('role'), 'Reviewer', 'system', 'system'
+WHERE NOT EXISTS (SELECT 1 FROM role WHERE role_name = 'Reviewer');
 
 
 
@@ -2803,12 +2719,14 @@ AND NOT EXISTS (
 -- SHIFT MASTER (For Lab Scheduling)    
 -- ============================================================
 INSERT INTO shift (
-  id, shift_code, name, timezone, is_default, created_by
+  id, shift_code, name, start_time, end_time, timezone, is_default, created_by
 )
 SELECT
   gen_nano_id('shift'),
   'DAY',
   'Day Shift',
+  '08:00:00'::TIME,
+  '17:00:00'::TIME,
   'Asia/Taipei',
   true,
   'system'
@@ -2817,95 +2735,76 @@ WHERE NOT EXISTS (
 );
 
 INSERT INTO leave_type (
-  id, name, status, created_by
+  id, leave_type_name, status, created_by
 )
 SELECT gen_nano_id('leave_type'), 'Annual Leave', 'active', 'system'
-WHERE NOT EXISTS (SELECT 1 FROM leave_type WHERE name = 'Annual Leave');
-INSERT INTO shift (
-  id, shift_code, name, timezone, is_default, created_by
-)
-SELECT
-  gen_nano_id('shift'),
-  'DAY',
-  'Day Shift',
-  'Asia/Taipei',
-  true,
-  'system'
-WHERE NOT EXISTS (
-  SELECT 1 FROM shift WHERE shift_code = 'DAY'
-);
+WHERE NOT EXISTS (SELECT 1 FROM leave_type WHERE leave_type_name = 'Annual Leave');
 
 INSERT INTO leave_type (
-  id, name, status, created_by
-)
-SELECT gen_nano_id('leave_type'), 'Annual Leave', 'active', 'system'
-WHERE NOT EXISTS (SELECT 1 FROM leave_type WHERE name = 'Annual Leave');
-
-INSERT INTO leave_type (
-  id, name, status, created_by
+  id, leave_type_name, status, created_by
 )
 SELECT gen_nano_id('leave_type'), 'Sick Leave', 'active', 'system'
-WHERE NOT EXISTS (SELECT 1 FROM leave_type WHERE name = 'Sick Leave');  
+WHERE NOT EXISTS (SELECT 1 FROM leave_type WHERE leave_type_name = 'Sick Leave');  
 
 INSERT INTO leave_type (
-  id, name, status, created_by
+  id, leave_type_name, status, created_by
 )
 SELECT gen_nano_id('leave_type'), 'Unpaid Leave', 'active', 'system'
-WHERE NOT EXISTS (SELECT 1 FROM leave_type WHERE name = 'Unpaid Leave');  
+WHERE NOT EXISTS (SELECT 1 FROM leave_type WHERE leave_type_name = 'Unpaid Leave');  
 
 INSERT INTO leave_type (
-  id, name, status, created_by
+  id, leave_type_name, status, created_by
 )
 SELECT gen_nano_id('leave_type'), 'Maternity Leave', 'active', 'system'
-WHERE NOT EXISTS (SELECT 1 FROM leave_type WHERE name = 'Maternity Leave'); 
+WHERE NOT EXISTS (SELECT 1 FROM leave_type WHERE leave_type_name = 'Maternity Leave'); 
 
 INSERT INTO leave_type (
-  id, name, status, created_by
+  id, leave_type_name, status, created_by
 )
 SELECT gen_nano_id('leave_type'), 'Paternity Leave', 'active', 'system'
-WHERE NOT EXISTS (SELECT 1 FROM leave_type WHERE name = 'Paternity Leave'); 
+WHERE NOT EXISTS (SELECT 1 FROM leave_type WHERE leave_type_name = 'Paternity Leave'); 
 
 INSERT INTO leave_type (
-  id, name, status, created_by
+  id, leave_type_name, status, created_by
 )   
 SELECT gen_nano_id('leave_type'), 'Compassionate Leave', 'active', 'system'
-WHERE NOT EXISTS (SELECT 1 FROM leave_type WHERE name = 'Compassionate Leave');
+WHERE NOT EXISTS (SELECT 1 FROM leave_type WHERE leave_type_name = 'Compassionate Leave');
 
 INSERT INTO leave_type (
-  id, name, status, created_by
+  id, leave_type_name, status, created_by
 ) 
 SELECT gen_nano_id('leave_type'), 'Bereavement Leave', 'active', 'system'
-WHERE NOT EXISTS (SELECT 1 FROM leave_type WHERE name = 'Bereavement Leave');
+WHERE NOT EXISTS (SELECT 1 FROM leave_type WHERE leave_type_name = 'Bereavement Leave');
 
 INSERT INTO leave_type (
-  id, name, status, created_by
+  id, leave_type_name, status, created_by
 ) 
 SELECT gen_nano_id('leave_type'), 'Study Leave', 'active', 'system'
-WHERE NOT EXISTS (SELECT 1 FROM leave_type WHERE name = 'Study Leave'); 
+WHERE NOT EXISTS (SELECT 1 FROM leave_type WHERE leave_type_name = 'Study Leave'); 
 
 INSERT INTO leave_type (
-  id, name, status, created_by
+  id, leave_type_name, status, created_by
 ) 
 SELECT gen_nano_id('leave_type'), 'Public Holiday', 'active', 'system'
-WHERE NOT EXISTS (SELECT 1 FROM leave_type WHERE name = 'Public Holiday');
+WHERE NOT EXISTS (SELECT 1 FROM leave_type WHERE leave_type_name = 'Public Holiday');
 
 INSERT INTO leave_type (
-  id, name, status, created_by
+  id, leave_type_name, status, created_by
 ) 
 SELECT gen_nano_id('leave_type'), 'Work From Home', 'active', 'system'
-WHERE NOT EXISTS (SELECT 1 FROM leave_type WHERE name = 'Work From Home');
+WHERE NOT EXISTS (SELECT 1 FROM leave_type WHERE leave_type_name = 'Work From Home');
 
 INSERT INTO leave_type (
-  id, name, status, created_by
+  id, leave_type_name, status, created_by
 ) 
 SELECT gen_nano_id('leave_type'), 'Marriage Leave', 'active', 'system'
-WHERE NOT EXISTS (SELECT 1 FROM leave_type WHERE name = 'Marriage Leave');
+WHERE NOT EXISTS (SELECT 1 FROM leave_type WHERE leave_type_name = 'Marriage Leave');
 
 INSERT INTO leave_type (
-  id, name, status, created_by
+  id, leave_type_name, status, created_by
 ) 
 SELECT gen_nano_id('leave_type'), 'Others', 'active', 'system'
-WHERE NOT EXISTS (SELECT 1 FROM leave_type WHERE name = 'Others');
+WHERE NOT EXISTS (SELECT 1 FROM leave_type WHERE leave_type_name = 'Others');
 
 
 
@@ -3043,12 +2942,12 @@ VALUES
 -- =====================================================================
 INSERT INTO equipment (
   id, equipment_code, equipment_name, equipment_type, location,
-  manager_personal_id, created_by
+  created_by
 )
 VALUES
- ('eq_psu01', 'EQ-PSU-001', 'Power Supply Unit', 'PSU', 'LAB-A', 'p_engineer1', 'auth_manager'),
- ('eq_scope01', 'EQ-SCOPE-001', 'Oscilloscope', 'SCOPE', 'LAB-A', 'p_engineer1', 'auth_manager'),
- ('eq_rf01', 'EQ-RF-001', 'Spectrum Analyzer', 'SAFETY', 'LAB-B', 'p_engineer2', 'auth_manager');
+ ('eq_psu01', 'EQ-PSU-001', 'Power Supply Unit', 'PSU', 'LAB-A', 'system'),
+ ('eq_scope01', 'EQ-SCOPE-001', 'Oscilloscope', 'SCOPE', 'LAB-A', 'system'),
+ ('eq_rf01', 'EQ-RF-001', 'Spectrum Analyzer', 'SAFETY', 'LAB-B', 'system');
 
 
 -- =====================================================================
@@ -3119,7 +3018,7 @@ VALUES
 -- TEST TASK
 -- =====================================================================
 INSERT INTO test_task (
-  id, test_suite_id, project_id, sub_project_id,
+  id, test_suite_id,
   test_task_code, test_item_id,
   clause, test_item_name,
   equipment_used, sample_used,
@@ -3127,27 +3026,20 @@ INSERT INTO test_task (
   created_by
 )
 VALUES
- ('tt_demo01', 'ts_demo01', 'proj_demo01', 'subproj_demo01',
+ ('tt_demo01', 'ts_demo01',
    'TT-THERMAL-001', 'ti_62368_thermal',
    '5.4.1', 'Thermal Test',
    '[{"eq":"EQ-PSU-001"}]'::jsonb,
    '[{"sample":"SMP-2401-001"}]'::jsonb,
    NULL,
-   'auth_eng1'),
-
- ('tt_demo02', 'ts_demo01', 'proj_demo01', 'subproj_demo02',
+   'system'),
+ ('tt_demo02', 'ts_demo01',
    'TT-ES-001','ti_62368_es',
    '5.7','Electrical Strength Test',
    '[{"eq":"EQ-SCOPE-001"}]'::jsonb,
    '[{"sample":"SMP-2401-001"}]'::jsonb,
-)
-VALUES
- ('tr_demo01','PT2401001-1',
-   'Safety', 'Draft', 'Initial draft report',
-   'p_engineer1', 'p_reviewer',
-   'key://report/test/report1.pdf',
-   'auth_eng1');
-
+   NULL,
+   'system');
 
 -- =====================================================================
 -- STATUS TABLES (test_suite_status, test_task_status)
@@ -3184,10 +3076,13 @@ VALUES
 -- PRF
 INSERT INTO project_request_form (
   id, prf_code, created_by
-) VALUES (
+) 
+SELECT
   gen_nano_id('project_request_form'),
   'PRF-DEMO-001',
   'system'
+WHERE NOT EXISTS (
+  SELECT 1 FROM project_request_form WHERE prf_code = 'PRF-DEMO-001'
 );
 
 -- Project
@@ -3198,16 +3093,11 @@ SELECT
   gen_nano_id('project'),
   'PROJ-DEMO-001',
   'system'
-FROM project_request_form
-LIMIT 1;
+WHERE NOT EXISTS (
+  SELECT 1 FROM project WHERE project_code = 'PROJ-DEMO-001'
+);
 
 -- Sub-Project
-INSERT INTO sub_project (
-  id,
-  sub_project_code,
-  project_id,
-  created_by
-)
 INSERT INTO sub_project (
   id,
   sub_project_code,
@@ -3220,7 +3110,10 @@ SELECT
   project.id,
   'system'
 FROM project
-ORDER BY created_at
+WHERE project_code = 'PROJ-DEMO-001'
+  AND NOT EXISTS (
+    SELECT 1 FROM sub_project WHERE sub_project_code = 'SUB-PROJ-DEMO-001'
+)
 LIMIT 1;
 
 
@@ -3232,7 +3125,9 @@ SELECT
   gen_nano_id('sample'),
   'SAMPLE-DEMO-001',
   'system'
-FROM sub_project
+WHERE NOT EXISTS (
+  SELECT 1 FROM sample WHERE sample_code = 'SAMPLE-DEMO-001'
+)
 LIMIT 1;
 
 -- Test Task
@@ -3286,7 +3181,7 @@ INSERT INTO workflow_def (id, workflow_name, description, created_by) VALUES
 -----------------------------------------------------
 
 -- PRF
-INSERT INTO workflow_step_def
+INSERT INTO workflow_step_def (workflow_def_id, step_name, approval_mode, step_order, created_by)
 SELECT wf.id, s.name, 'single', s.ord, 'system'
 FROM workflow_def wf
 JOIN (VALUES
@@ -3297,7 +3192,7 @@ JOIN (VALUES
 ON wf.workflow_name='PRF_WORKFLOW';
 
 -- Project
-INSERT INTO workflow_step_def
+INSERT INTO workflow_step_def (workflow_def_id, step_name, approval_mode, step_order, created_by)
 SELECT wf.id, s.name, 'single', s.ord, 'system'
 FROM workflow_def wf
 JOIN (VALUES
@@ -3308,7 +3203,7 @@ JOIN (VALUES
 ON wf.workflow_name='PROJECT_WORKFLOW';
 
 -- Sub-Project
-INSERT INTO workflow_step_def
+INSERT INTO workflow_step_def (workflow_def_id, step_name, approval_mode, step_order, created_by)
 SELECT wf.id, s.name, 'single', s.ord, 'system'
 FROM workflow_def wf
 JOIN (VALUES
@@ -3319,7 +3214,7 @@ JOIN (VALUES
 ON wf.workflow_name='SUB_PROJECT_WORKFLOW';
 
 -- Sample
-INSERT INTO workflow_step_def
+INSERT INTO workflow_step_def (workflow_def_id, step_name, approval_mode, step_order, created_by)
 SELECT wf.id, s.name, 'single', s.ord, 'system'
 FROM workflow_def wf
 JOIN (VALUES
@@ -3330,7 +3225,7 @@ JOIN (VALUES
 ON wf.workflow_name='SAMPLE_WORKFLOW';
 
 -- Test Task
-INSERT INTO workflow_step_def
+INSERT INTO workflow_step_def (workflow_def_id, step_name, approval_mode, step_order, created_by)
 SELECT wf.id, s.name, 'single', s.ord, 'system'
 FROM workflow_def wf
 JOIN (VALUES
@@ -3344,6 +3239,24 @@ ON wf.workflow_name='TEST_TASK_WORKFLOW';
 -- 5. WORKFLOW INSTANCES (ATTACHED TO REAL DATA)
 -----------------------------------------------------
 
+WITH workflow_data AS (
+  SELECT
+    wf.id as workflow_def_id,
+    MIN(bo.id) as business_object_id,
+    'WF-'||upper(bo.object_type)||'-001' as instance_code,
+    bo.object_type||' demo_workflow' as instance_name
+  FROM workflow_def wf
+  JOIN business_object bo
+    ON CASE 
+         WHEN wf.workflow_name = 'PRF_WORKFLOW' THEN bo.object_type = 'project_request_form'
+         WHEN wf.workflow_name = 'PROJECT_WORKFLOW' THEN bo.object_type = 'project'
+         WHEN wf.workflow_name = 'SUB_PROJECT_WORKFLOW' THEN bo.object_type = 'sub_project'
+         WHEN wf.workflow_name = 'SAMPLE_WORKFLOW' THEN bo.object_type = 'sample'
+         WHEN wf.workflow_name = 'TEST_TASK_WORKFLOW' THEN bo.object_type = 'test_task'
+         ELSE FALSE
+       END
+  GROUP BY wf.id, bo.object_type
+)
 INSERT INTO workflow_instance (
   workflow_def_id,
   business_object_id,
@@ -3353,15 +3266,17 @@ INSERT INTO workflow_instance (
   created_by
 )
 SELECT
-  wf.id,
-  bo.id,
-  'WF-'||upper(bo.object_type)||'-001',
-  bo.object_type||' demo_workflow',
+  workflow_def_id,
+  business_object_id,
+  instance_code,
+  instance_name,
   'in_progress',
   'system'
-FROM workflow_def wf
-JOIN business_object bo
-  ON wf.workflow_name ILIKE '%'||replace(bo.object_type,'_',' ')||'%';
+FROM workflow_data wd
+WHERE NOT EXISTS (
+  SELECT 1 FROM workflow_instance wi
+  WHERE wi.instance_code = wd.instance_code
+);
 
 -----------------------------------------------------
 -- 6. INITIAL STEP ONLY (ENGINE SAFE)
@@ -3402,8 +3317,10 @@ BEGIN
 -- ------------------------------------------------------------------
   -- Try to retrieve workflow_def_id for "PRF Review & Approval"
 -- ------------------------------------------------------------------
-    
-+
+    SELECT id INTO wf_id
+    FROM workflow_def
+    WHERE workflow_name = 'PRF_WORKFLOW'
+    LIMIT 1;
 
 -- ------------------------------------------------------------------
   -- Get step_def_ids in order
@@ -3426,14 +3343,14 @@ BEGIN
   task1_id := gen_nano_id('workflow_task_def');
   INSERT INTO workflow_task_def (
     id, workflow_step_def_id, task_name,
-    assignment_type, assignment_value, task_order,
+    assignee_type, assignee_role, is_mandatory,
     metadata, created_by
   ) VALUES (
     task1_id,
     step1_id,
     'Draft Review – Reviewer',
     'role', 'reviewer',
-    1,
+    TRUE,
     '{}'::jsonb,
     'system'
   );
@@ -3444,14 +3361,14 @@ BEGIN
   task2_id := gen_nano_id('workflow_task_def');
   INSERT INTO workflow_task_def (
     id, workflow_step_def_id, task_name,
-    assignment_type, assignment_value, task_order,
+    assignee_type, assignee_role, is_mandatory,
     metadata, created_by
   ) VALUES (
     task2_id,
     step2_id,
     'Technical Review – Technical Manager',
     'role', 'technical_manager',
-    1,
+    TRUE,
     '{}'::jsonb,
     'system'
   );
@@ -3462,14 +3379,14 @@ BEGIN
   task3_id := gen_nano_id('workflow_task_def');
   INSERT INTO workflow_task_def (
     id, workflow_step_def_id, task_name,
-    assignment_type, assignment_value, task_order,
+    assignee_type, assignee_role, is_mandatory,
     metadata, created_by
   ) VALUES (
     task3_id,
     step3_id,
     'Final Approval – Lab Director',
     'role', 'lab_director',
-    1,
+    TRUE,
     '{}'::jsonb,
     'system'
   );

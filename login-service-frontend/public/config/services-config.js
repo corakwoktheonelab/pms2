@@ -150,5 +150,44 @@ window.ServicesConfig = [
     kind: "external",
     roles: ["central_admin", "tenant_admin", "tenant_user"],
     color: "orange"
+  },
+  {
+    id: "os-frontend",
+    nameZh: "操作系統前端",
+    nameEn: "OS Frontend",
+    badge: "Desktop",
+    iconUrl: "icons/desktop.svg",
+    entry: "http://localhost:40000",
+    kind: "external-with-auth",
+    roles: ["central_admin", "tenant_admin", "tenant_user"],
+    color: "purple"
   }
 ];
+
+// Helper function to get service entry URL with auth token
+window.getServiceUrl = function(serviceId, token, userEmail, companyCode) {
+  const service = window.ServicesConfig.find(s => s.id === serviceId);
+  if (!service) return null;
+  
+  if (service.kind === 'external-with-auth') {
+    // Pass token and user info to services that need authentication
+    const params = new URLSearchParams();
+    if (token) params.append('token', token);
+    if (userEmail) params.append('email', userEmail);
+    if (companyCode) params.append('companyCode', companyCode);
+    const separator = service.entry.includes('?') ? '&' : '?';
+    return service.entry + separator + params.toString();
+  }
+  
+  return service.entry;
+};
+
+// Helper function to get service port dynamically
+window.__getServicePort__ = function(serviceName) {
+  const servicePortMap = {
+    'login-frontend': 3100,
+    'login-backend': 5002,
+    'os-frontend': 40000
+  };
+  return servicePortMap[serviceName] || null;
+};

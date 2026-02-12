@@ -18,12 +18,12 @@ async function bootstrap() {
     .filter(Boolean);
 
   app.enableCors({
-    origin: ['http://localhost:3000','http://10.14.1.24:3000'], // Frontend URL
+    origin: ['http://localhost:3002','http://10.14.1.24:3002'], // Frontend URL (changed to 3002)
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   });
 
-  const port = Number(process.env.PORT ?? 5001);
+  const port = Number(process.env.PORT ?? 5002);
   await app.listen(port);
 
   console.log(`🚀 PMS backend listening on http://localhost:${port}`);

@@ -12,7 +12,23 @@ export class LoginHistoryController {
   @Get('login-history')
   @Roles('central_admin')
   async getLoginHistory(@Query() query: any) {
-    // Implementation will be added in subsequent tasks
-    return { message: 'Login history endpoint - implementation pending' };
+    const result = await this.loginHistoryService.findLoginHistory(query);
+    return {
+      success: true,
+      data: result.data,
+      total: result.total,
+    };
+  }
+
+  // Public endpoint for debugging or initial UI data-loads (no auth)
+  @Get('login-history/public')
+  async getLoginHistoryPublic(@Query() query: any) {
+    const result = await this.loginHistoryService.findLoginHistory(query);
+    return {
+      success: true,
+      data: result.data,
+      total: result.total,
+      pagination: result.pagination,
+    };
   }
 }

@@ -1,28 +1,18 @@
+//login-service-frontend/components/auth/login-form.tsx
+/**
+ * This is the LoginForm component for the frontend. It handles user input, CAPTCHA generation, and communicates with the backend API for authentication.
+ * It also implements security features like cooldown periods after failed attempts and provides user feedback through toast notifications.
+ */
 "use client";
 
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Eye, EyeOff, RefreshCw } from "lucide-react";
+import "@/styles/theone-tokens.css";
+import "@/styles/theone-components.css";
+import "@/styles/login.css";
 
-
-const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
-
-if (!backendUrl) {
-  throw new Error(
-    "NEXT_PUBLIC_BACKEND_URL is not defined. Did you forget to rebuild Next.js?"
-  );
-}
-
-useEffect(() => {
-  if (process.env.NODE_ENV === "development") {
-    console.log("backendUrl:", backendUrl);
-  }
-}, []);
 export function LoginForm() {
   const router = useRouter();
 
@@ -31,14 +21,13 @@ export function LoginForm() {
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [cooldownUntil, setCooldownUntil] = useState(0);
   const [cooldownRemaining, setCooldownRemaining] = useState(0);
+  const [showPassword, setShowPassword] = useState(false);
 
   const [formData, setFormData] = useState({
     organization: "",
     account: "",
     password: "",
   });
-
-  const [showPassword, setShowPassword] = useState(false);
 
   const [captcha, setCaptcha] = useState({
     text: "",
@@ -47,9 +36,7 @@ export function LoginForm() {
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  // --------------------------------------------------
-  // CAPTCHA FUNCTIONS
-  // --------------------------------------------------
+  // CAPTCHA generation
   const generateCaptchaText = () => {
     const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     let result = "";
@@ -121,21 +108,37 @@ export function LoginForm() {
       const timer = setInterval(() => {
         const remaining = Math.max(0, Math.ceil((cooldownUntil - Date.now()) / 1000));
         setCooldownRemaining(remaining);
-        
+
         if (remaining === 0) {
           clearInterval(timer);
         }
       }, 1000);
-      
+
       return () => clearInterval(timer);
     } else {
       setCooldownRemaining(0);
     }
   }, [cooldownUntil]);
 
-  // --------------------------------------------------
+  // Theme toggle
+  const [theme, setTheme] = useState<"light" | "dark">("light");
+
+  useEffect(() => {
+    const saved = localStorage.getItem("theme");
+    if (saved === "dark" || saved === "light") {
+      setTheme(saved);
+      document.documentElement.dataset.theme = saved;
+    }
+  }, []);
+
+  const toggleTheme = () => {
+    const newTheme = theme === "light" ? "dark" : "light";
+    setTheme(newTheme);
+    document.documentElement.dataset.theme = newTheme;
+    localStorage.setItem("theme", newTheme);
+  };
+
   // Handle Form Inputs
-  // --------------------------------------------------
   const handleInputChange = (field: string, value: string) => {
     setFormData((prev) => ({
       ...prev,
@@ -150,13 +153,11 @@ export function LoginForm() {
     }));
   };
 
-  // --------------------------------------------------
-  // FINAL Login Logic (connected to API)
-  // --------------------------------------------------
+  // Login Logic
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
 
-    // Prevent rapid submissions (minimum 2 seconds between attempts)
+    // Prevent rapid submissions
     const now = Date.now();
     if (now - lastSubmitTime < 2000) {
       toast.error("Please wait before trying again");
@@ -181,7 +182,7 @@ export function LoginForm() {
     setLastSubmitTime(now);
 
     try {
-      const res = await fetch(`${backendUrl}/api/auth/login`, {
+      const res = await fetch(`/api/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -196,18 +197,14 @@ export function LoginForm() {
       try {
         data = await res.json();
       } catch {
-        // backend did not return JSON
         throw new Error("Invalid response from server");
       }
 
       if (!res.ok) {
-        // Handle specific error codes
         if (res.status === 423) {
-          // Account locked - use server-provided remaining time
-          const lockCooldown = data.remainingSeconds || 300; // 5 minutes default
+          const lockCooldown = data.remainingSeconds || 300;
           setCooldownUntil(now + lockCooldown * 1000);
-          
-          // Clear the form
+
           setFormData({
             organization: "",
             account: "",
@@ -215,20 +212,16 @@ export function LoginForm() {
           });
           setCaptcha({ text: "", answer: "" });
           refreshCaptcha();
-          
-          // Reset failed attempts counter since this is a server-side lock
           setFailedAttempts(0);
-          
+
           toast.error(data.message || "Account is locked due to too many failed attempts");
           return;
         }
 
-        // Handle 401 Unauthorized with detailed feedback
         if (res.status === 401) {
           const newFailedAttempts = data.failedAttempts || failedAttempts + 1;
           setFailedAttempts(newFailedAttempts);
-          
-          // Clear the form after failed attempt
+
           setFormData({
             organization: "",
             account: "",
@@ -237,12 +230,14 @@ export function LoginForm() {
           setCaptcha({ text: "", answer: "" });
           refreshCaptcha();
 
-          // Show detailed error message with remaining attempts
           if (data.remainingAttempts !== undefined) {
             if (data.remainingAttempts <= 1) {
-              toast.error(`⚠️ ${data.message} Next failed attempt will lock your account for 5 minutes!`, {
-                duration: 6000, // Show longer for important warning
-              });
+              toast.error(
+                `⚠️ ${data.message} Next failed attempt will lock your account for 5 minutes!`,
+                {
+                  duration: 6000,
+                }
+              );
             } else {
               toast.error(data.message);
             }
@@ -250,7 +245,6 @@ export function LoginForm() {
             toast.error(data.message || "Invalid credentials");
           }
 
-          // Apply progressive cooldown for repeated attempts
           let cooldownSeconds = 0;
           if (newFailedAttempts >= 3) {
             cooldownSeconds = Math.min(60, Math.pow(2, newFailedAttempts - 2) * 5);
@@ -260,11 +254,9 @@ export function LoginForm() {
           return;
         }
 
-        // Handle other failed login attempts
         const newFailedAttempts = failedAttempts + 1;
         setFailedAttempts(newFailedAttempts);
-        
-        // Clear the form after failed attempt
+
         setFormData({
           organization: "",
           account: "",
@@ -273,7 +265,6 @@ export function LoginForm() {
         setCaptcha({ text: "", answer: "" });
         refreshCaptcha();
 
-        // Progressive cooldown: 5s, 10s, 30s, 60s, etc.
         let cooldownSeconds = 0;
         if (newFailedAttempts >= 3) {
           cooldownSeconds = Math.min(60, Math.pow(2, newFailedAttempts - 2) * 5);
@@ -282,16 +273,17 @@ export function LoginForm() {
 
         const errorMessage = data?.message || `Login failed (${res.status})`;
         if (cooldownSeconds > 0) {
-          toast.error(`${errorMessage}. Please wait ${cooldownSeconds} seconds before trying again.`);
+          toast.error(
+            `${errorMessage}. Please wait ${cooldownSeconds} seconds before trying again.`
+          );
         } else {
           toast.error(`${errorMessage}. Form has been cleared.`);
         }
         return;
       }
 
-      // MFA required → go to MFA screen
+      // MFA required
       if (data.mfaRequired) {
-        // Clear form on successful login (MFA required)
         setFormData({
           organization: "",
           account: "",
@@ -301,7 +293,7 @@ export function LoginForm() {
         refreshCaptcha();
         setFailedAttempts(0);
         setCooldownUntil(0);
-        
+
         router.push(
           `/auth/mfa?email=${encodeURIComponent(formData.account)}&org=${formData.organization}`
         );
@@ -310,20 +302,21 @@ export function LoginForm() {
 
       // Login success
       if (data.success && !data.mfaRequired) {
-        // Store authentication data
         if (data.token) {
-          localStorage.setItem('authToken', data.token);
+          localStorage.setItem("authToken", data.token);
         }
-        
+
         if (data.user) {
-          localStorage.setItem('userInfo', JSON.stringify({
-            ...data.user,
-            companyCode: formData.organization,
-            displayName: data.user.displayName || formData.account.split('@')[0]
-          }));
+          localStorage.setItem(
+            "userInfo",
+            JSON.stringify({
+              ...data.user,
+              companyCode: formData.organization,
+              displayName: data.user.displayName || formData.account.split("@")[0],
+            })
+          );
         }
-        
-        // Clear form on successful login
+
         setFormData({
           organization: "",
           account: "",
@@ -333,18 +326,15 @@ export function LoginForm() {
         refreshCaptcha();
         setFailedAttempts(0);
         setCooldownUntil(0);
-        
+
         router.push("/dashboard");
         return;
       }
 
-      // Fallback for other cases
       toast.error(data.message || "Login failed");
-      
     } catch (error) {
-      console.error('Login error:', error);
-      
-      // Clear form on network error as well
+      console.error("Login error:", error);
+
       setFormData({
         organization: "",
         account: "",
@@ -352,135 +342,190 @@ export function LoginForm() {
       });
       setCaptcha({ text: "", answer: "" });
       refreshCaptcha();
-      
+
       toast.error("Network error. Please check your connection and try again.");
     } finally {
       setIsLoading(false);
     }
   }
 
-
-
   return (
-    <Card className="w-full max-w-md">
-      <CardHeader className="space-y-1">
-        <CardTitle className="text-2xl font-semibold text-center">Sign In</CardTitle>
-        <CardDescription className="text-center">
-          Enter your credentials to access your account
-        </CardDescription>
-      </CardHeader>
-
-      <CardContent>
-        <form onSubmit={onSubmit}  className="space-y-4">
-          {/* Organization Code */}
-          <div className="space-y-2">
-            <Label htmlFor="organization">Organization Code</Label>
-            <Input
-              id="organization"
-              type="text"
-              placeholder="Enter your organization code"
-              value={formData.organization}
-              onChange={(e) => handleInputChange("organization", e.target.value)}
-              required
-            />
+    <div className="pms-login">
+      <main className="pms-login__wrap">
+        <section className="to-card pms-login__card" aria-label="Login">
+          {/* Brand Block */}
+          <div className="pms-login__brand">
+            <img className="pms-login__logo" src="/logo.png" alt="THE ONE" />
+            <h1 className="pms-login__title">THE ONE</h1>
+            <p className="pms-login__subtitle">Laboratory Project Management System</p>
           </div>
 
-          {/* Account */}
-          <div className="space-y-2">
-            <Label htmlFor="account">Email</Label>
-            <Input
-              id="account"
-              type="email"
-              placeholder="Enter your email"
-              value={formData.account}
-              onChange={(e) => handleInputChange("account", e.target.value)}
-              required
-            />
-          </div>
+          <div className="pms-login__divider" role="presentation"></div>
 
-          {/* Password */}
-          <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
-            <div className="relative">
-              <Input
-                id="password"
-                type={showPassword ? "text" : "password"}
-                placeholder="Enter your password"
-                value={formData.password}
-                onChange={(e) => handleInputChange("password", e.target.value)}
+          <h2 className="pms-login__heading">Sign In</h2>
+          <p className="pms-login__hint">Enter your credentials to access your account</p>
+
+          <form className="pms-login__form" onSubmit={onSubmit} noValidate>
+            {/* Organization Code */}
+            <div className="to-field">
+              <label className="to-label" htmlFor="orgCode">
+                Organization Code
+              </label>
+              <input
+                id="orgCode"
+                className="to-input"
+                autoComplete="organization"
+                inputMode="latin"
+                placeholder="e.g., THEONE"
+                value={formData.organization}
+                onChange={(e) => handleInputChange("organization", e.target.value)}
                 required
-                className="pr-10"
               />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500"
-              >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
             </div>
-          </div>
 
-          {/* CAPTCHA */}
-          <div className="space-y-2">
-            <Label>CAPTCHA Verification</Label>
-            <div className="flex items-center gap-2">
-              <div className="relative">
-                <canvas
-                  ref={canvasRef}
-                  width={150}
-                  height={50}
-                  className="border rounded-md bg-gray-50"
+            {/* Email */}
+            <div className="to-field">
+              <label className="to-label" htmlFor="email">
+                E-mail
+              </label>
+              <input
+                id="email"
+                className="to-input"
+                type="email"
+                autoComplete="username"
+                placeholder="name@company.com"
+                value={formData.account}
+                onChange={(e) => handleInputChange("account", e.target.value)}
+                required
+              />
+            </div>
+
+            {/* Password */}
+            <div className="to-field">
+              <label className="to-label" htmlFor="password">
+                Password
+              </label>
+
+              <div className="pms-login__password">
+                <input
+                  id="password"
+                  className="to-input pms-login__passwordInput"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  placeholder="••••••••"
+                  value={formData.password}
+                  onChange={(e) => handleInputChange("password", e.target.value)}
+                  required
                 />
                 <button
                   type="button"
-                  onClick={refreshCaptcha}
-                  className="absolute -top-2 -right-2 p-1 bg-white border rounded-full shadow-sm"
+                  className="to-btn pms-login__eye"
+                  data-variant="ghost"
+                  aria-label="Toggle password visibility"
+                  onClick={() => setShowPassword(!showPassword)}
                 >
-                  <RefreshCw className="h-3 w-3" />
+                  <span className="pms-login__eyeIcon" aria-hidden="true">
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </span>
                 </button>
               </div>
-
-              <Input
-                type="text"
-                placeholder="Enter text"
-                value={captcha.answer}
-                onChange={(e) => handleCaptchaChange(e.target.value)}
-                required
-                className="w-32"
-                maxLength={5}
-              />
             </div>
-          </div>
 
-          {/* Submit */}
-          {failedAttempts > 0 && (
-            <div className="text-sm text-center">
-              <div className={`${failedAttempts >= 4 ? 'text-red-600 font-bold' : 'text-orange-600'}`}>
-                Failed attempts: {failedAttempts}
-                {failedAttempts >= 4 && (
-                  <div className="text-red-600 font-bold mt-1">
-                    ⚠️ WARNING: Next failed attempt will lock your account for 5 minutes!
-                  </div>
-                )}
+            {/* CAPTCHA */}
+            <div className="to-field">
+              <label className="to-label">CAPTCHA Verification</label>
+
+              <div className="pms-login__captcha">
+                <div className="pms-login__captchaBox" aria-label="CAPTCHA image">
+                  <canvas
+                    ref={canvasRef}
+                    className="pms-login__captchaImg"
+                    width={200}
+                    height={50}
+                  />
+                  <button
+                    type="button"
+                    id="captchaRefresh"
+                    className="to-btn pms-login__captchaRefresh"
+                    data-variant="ghost"
+                    aria-label="Refresh CAPTCHA"
+                    onClick={refreshCaptcha}
+                  >
+                    ↻
+                  </button>
+                </div>
+
+                <input
+                  id="captchaText"
+                  className="to-input"
+                  inputMode="latin"
+                  autoComplete="off"
+                  placeholder="Enter text"
+                  value={captcha.answer}
+                  onChange={(e) => handleCaptchaChange(e.target.value)}
+                  maxLength={5}
+                  required
+                />
               </div>
-              {cooldownRemaining > 0 && (
-                <div className="text-red-600 font-medium">
-                  Please wait {cooldownRemaining} seconds before trying again
+
+              <div className="to-hint">Tip: CAPTCHA is case-insensitive (if enabled).</div>
+
+              {/* Error Display */}
+              {failedAttempts > 0 && (
+                <div className="to-error">
+                  <div className={failedAttempts >= 4 ? "text-red-600 font-bold" : ""}>
+                    Failed attempts: {failedAttempts}
+                    {failedAttempts >= 4 && (
+                      <div className="text-red-600 font-bold mt-1">
+                        ⚠️ Next failed attempt will lock your account for 5 minutes!
+                      </div>
+                    )}
+                  </div>
+                  {cooldownRemaining > 0 && (
+                    <div className="text-red-600 font-medium mt-1">
+                      Please wait {cooldownRemaining} seconds before trying again
+                    </div>
+                  )}
                 </div>
               )}
             </div>
-          )}
-          
-          <Button 
-            type="submit" 
-            disabled={isLoading || cooldownRemaining > 0} 
-            className="w-full"
-          >
-            {isLoading ? "Signing In..." : cooldownRemaining > 0 ? `Wait ${cooldownRemaining}s` : "Sign In"}
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
+
+            {/* Submit Button */}
+            <button
+              className="to-btn pms-login__submit"
+              data-variant="primary"
+              type="submit"
+              disabled={isLoading || cooldownRemaining > 0}
+            >
+              {isLoading ? "Signing In..." : cooldownRemaining > 0 ? `Wait ${cooldownRemaining}s` : "Sign In"}
+            </button>
+
+            {/* Links */}
+            <div className="pms-login__links">
+              <a className="pms-login__link" href="/forgot-password">
+                Forget Password?
+              </a>
+              <a className="pms-login__link" href="/change-password">
+                Change Password
+              </a>
+            </div>
+
+            {/* Footer */}
+            <div className="pms-login__footer">
+              <button
+                type="button"
+                className="to-btn"
+                data-variant="soft"
+                data-size="sm"
+                onClick={toggleTheme}
+              >
+                Toggle Theme
+              </button>
+              <span className="pms-login__footerText">PMS 2.0</span>
+            </div>
+          </form>
+        </section>
+      </main>
+    </div>
   );
 }

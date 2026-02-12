@@ -10,7 +10,7 @@ services:
       POSTGRES_USER: ${CENTRAL_DB_USER}
       POSTGRES_PASSWORD: ${CENTRAL_DB_PASS}
     ports:
-      - "5433:5432"
+      - "5442:5432"
     volumes:
       - central_db_data:/var/lib/postgresql/data
       - ./init/central:/docker-entrypoint-initdb.d
@@ -26,7 +26,7 @@ services:
       POSTGRES_USER: ${TENANT_A_DB_USER}
       POSTGRES_PASSWORD: ${TENANT_A_DB_PASS}
     ports:
-      - "5434:5432"
+      - "5443:5432"
     volumes:
       - tenant_a_db_data:/var/lib/postgresql/data
       - ./init/tenant/tenant_a:/docker-entrypoint-initdb.d
@@ -42,7 +42,7 @@ services:
       POSTGRES_USER: ${TENANT_B_DB_USER}
       POSTGRES_PASSWORD: ${TENANT_B_DB_PASS}
     ports:
-      - "5435:5432"
+      - "5444:5432"
     volumes:
       - tenant_b_db_data:/var/lib/postgresql/data
       - ./init/tenant/tenant_b:/docker-entrypoint-initdb.d
@@ -58,7 +58,7 @@ services:
       POSTGRES_USER: ${TENANT_C_DB_USER:-postgres}
       POSTGRES_PASSWORD: ${PLAIN_DB_PASSWORD:-postgres}
     ports:
-      - "5436:5432"
+      - "5446:5432"
     volumes:
       - tenant_c_db_data:/var/lib/postgresql/data
       - ./init/tenant/tenant_c:/docker-entrypoint-initdb.d
@@ -79,7 +79,7 @@ services:
     env_file:
       - .env
     ports:
-      - "4000:4000"
+      - "5002:5002"
     networks:
       - pms-net
 

@@ -1,3 +1,8 @@
+//login-service-frontend/components/auth/mfa-form.tsx
+/**
+ * This is the OtpValidation component for the frontend. It handles MFA token input, verification, and resending logic.
+ * It includes features like auto-submission on 6-digit entry, cooldown periods after failed attempts, and user feedback through error messages and countdown timers.
+ */
 "use client";
 
 import { useState, useEffect } from "react";
@@ -20,7 +25,7 @@ import {
 
 import { ArrowLeft, RefreshCw } from "lucide-react";
 
-const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
+
 
 interface OtpValidationProps {
   onBack?: () => void;
@@ -132,9 +137,9 @@ export function OtpValidation({ onBack }: OtpValidationProps) {
     setIsLoading(true);
     setError("");
     setLastSubmitTime(now);
-
+  
     try {
-      const res = await fetch(`${backendUrl}/api/auth/verify-mfa`, {
+      const res = await fetch(`/api/auth/verify-mfa`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ companyCode: org, email, token: otp }),
@@ -207,7 +212,7 @@ export function OtpValidation({ onBack }: OtpValidationProps) {
     setError("");
 
     try {
-      await fetch(`${backendUrl}/api/auth/resend-mfa`, {
+      await fetch(`/api/auth/resend-mfa`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ companyCode: org, email }),
