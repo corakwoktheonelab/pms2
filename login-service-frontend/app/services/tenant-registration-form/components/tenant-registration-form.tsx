@@ -2,7 +2,8 @@
 
 import type React from "react"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -13,7 +14,8 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Building2, AlertTriangle, Eye, EyeOff, Loader2, CheckCircle2, XCircle, Globe, Clock, Mail, FileCheck, ArrowLeft } from "lucide-react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { type Locale, locales, useTranslation, translations } from "@/lib/i18n"
+import { type Locale, locales, useTranslation, translations } from "../lib/i18n"
+import { useAuth } from "@/hooks/useAuth"
 
 const countries = [
   { value: "TW", label: "Taiwan / 台灣" },
@@ -25,6 +27,41 @@ const countries = [
   { value: "VN", label: "Vietnam / 越南" },
   { value: "IN", label: "India / 印度" },
 ]
+
+const defaultFormData = {
+  companyNameEn: "",
+  companyNameZh: "",
+  companyCode: "",
+  ubn: "",
+  primaryDomain: "",
+  country: "TW",
+  contactPersonName: "",
+  contactTelephone: "",
+  contactEmail: "",
+  registeredAddress: "",
+  website: "",
+  plan: "starter",
+  numberOfUsers: "10",
+  subscriptionPeriod: "1",
+  storageQuota: "100",
+  limsCore: true,
+  projectManagement: true,
+  dms: false,
+  ems: false,
+  sms: false,
+  testSuite: false,
+  dbArchitecture: "standard",
+  externalDb2: false,
+  externalMssql: false,
+  externalOracle: false,
+  externalOther: false,
+  externalOtherSpecify: "",
+  pgOwnership: "provider",
+  pgVersion: "16",
+  pgConnectionString: "",
+  pgOwnershipConfirmed: false,
+  pricingAcknowledged: false,
+}
 
 function maskConnectionString(connStr: string): string {
   const regex = /^(postgres:\/\/[^:]+:)([^@]+)(@.+)$/
@@ -60,59 +97,245 @@ function BilingualLabel({
 }
 
 export function TenantRegistrationForm() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const { user, isLoading: isAuthLoading, isAuthenticated, requireAuth } = useAuth()
   const [step, setStep] = useState(1)
   const [locale, setLocale] = useState<Locale>("en")
   const [showConnectionString, setShowConnectionString] = useState(false)
   const [connectionTestStatus, setConnectionTestStatus] = useState<"idle" | "testing" | "success" | "error">("idle")
   const [submittedDate, setSubmittedDate] = useState<string>("")
-  const [formData, setFormData] = useState({
-    companyNameEn: "",
-    companyNameZh: "",
-    companyCode: "",
-    ubn: "",
-    primaryDomain: "",
-    country: "TW",
-    contactPersonName: "",
-    contactTelephone: "",
-    contactEmail: "",
-    registeredAddress: "",
-    website: "",
-    plan: "starter",
-    numberOfUsers: "10",
-    subscriptionPeriod: "1",
-    storageQuota: "100",
-    limsCore: true,
-    projectManagement: true,
-    dms: false,
-    ems: false,
-    sms: false,
-    testSuite: false,
-    dbArchitecture: "standard",
-    externalDb2: false,
-    externalMssql: false,
-    externalOracle: false,
-    externalOther: false,
-    externalOtherSpecify: "",
-    pgOwnership: "provider",
-    pgVersion: "16",
-    pgConnectionString: "",
-    pgOwnershipConfirmed: false,
-    pricingAcknowledged: false,
-  })
+  const [registrationId, setRegistrationId] = useState<string>("")
+  const [submissionStatus, setSubmissionStatus] = useState<string>("pending")
+  const [loadedExistingRecord, setLoadedExistingRecord] = useState(false)
+  const [isInitializing, setIsInitializing] = useState(true)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState("")
+  const [formData, setFormData] = useState({ ...defaultFormData })
+  const requestIdFromQuery = searchParams.get("requestId")?.trim() || null
+  const isEditEmailMode = searchParams.get("editEmail") === "1"
 
   const { t } = useTranslation(locale)
 
-  const getSecondaryLabel = (enKey: string, localKey: string) => {
+  const getSecondaryLabel = (enKey: keyof typeof translations.en) => {
     if (locale === "en") return undefined
     return translations.en[enKey]
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    requireAuth()
+  }, [requireAuth])
+
+  const normalizePlan = (value: unknown): "starter" | "professional" | "enterprise" => {
+    const plan = String(value ?? "").trim().toLowerCase()
+    if (plan === "professional") return "professional"
+    if (plan === "enterprise") return "enterprise"
+    return "starter"
+  }
+
+  const normalizeSubscriptionPeriod = (value: unknown): string => {
+    const parsed = Number.parseInt(String(value ?? "1"), 10)
+    if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 5) {
+      return String(parsed)
+    }
+    return "1"
+  }
+
+  const normalizeNumberOfUsers = (value: unknown): string => {
+    const parsed = Number.parseInt(String(value ?? "10"), 10)
+    if (!Number.isFinite(parsed) || parsed <= 0) return "10"
+    if (parsed >= 1000000) return "unlimited"
+    const allowed = new Set([10, 25, 50, 100, 250, 500])
+    return allowed.has(parsed) ? String(parsed) : "10"
+  }
+
+  const normalizeLocale = (value: unknown): Locale => {
+    const raw = String(value ?? "").trim().toLowerCase()
+    if (raw === "zh" || raw === "zh-tw") return "zh-TW"
+    return "en"
+  }
+
+  useEffect(() => {
+    const hydrateLatestRequest = async () => {
+      if (isAuthLoading) return
+
+      if (!isAuthenticated || !user) {
+        setIsInitializing(false)
+        return
+      }
+
+      try {
+        let latest: any = null
+
+        if (requestIdFromQuery) {
+          const response = await fetch(
+            `/api/services/tenant-registry/approval-requests/${encodeURIComponent(requestIdFromQuery)}`,
+            {
+              method: "GET",
+              cache: "no-store",
+            },
+          )
+          const data = await response.json().catch(() => ({}))
+          if (!response.ok || !data?.success) {
+            throw new Error(data?.message || `Failed to load approval request (${response.status})`)
+          }
+          latest = data?.request ?? null
+        } else if (user.role === "tenant_admin" && user.companyCode) {
+          const params = new URLSearchParams({
+            companyCode: user.companyCode,
+            limit: "20",
+          })
+          const response = await fetch(`/api/services/tenant-registry?${params.toString()}`, {
+            method: "GET",
+            cache: "no-store",
+          })
+          const data = await response.json().catch(() => ({}))
+          if (!response.ok || !data?.success) {
+            throw new Error(data?.message || `Failed to load tenant registration (${response.status})`)
+          }
+
+          const requests = Array.isArray(data?.requests) ? data.requests : []
+          latest =
+            requests.find(
+              (request: any) =>
+                String(request?.companyCode ?? "")
+                  .trim()
+                  .toUpperCase() === String(user.companyCode ?? "").trim().toUpperCase(),
+            ) ?? null
+        }
+
+        if (!latest?.payload) {
+          return
+        }
+
+        const payload = latest.payload ?? {}
+        const isSelfHosted = String(payload?.databaseHostingType ?? "")
+          .trim()
+          .toLowerCase() === "self-hosted"
+        const coreServices = payload?.coreServices ?? {}
+        const additionalServices = payload?.additionalServices ?? {}
+        const connectionDetails = payload?.databaseConnectionDetails ?? {}
+
+        setFormData((prev) => ({
+          ...prev,
+          companyNameEn: String(payload?.companyNameEn ?? ""),
+          companyNameZh: String(payload?.companyNameZh ?? ""),
+          companyCode: String(payload?.companyCode ?? latest?.companyCode ?? "").toUpperCase(),
+          ubn: String(payload?.businessAccountNumber ?? ""),
+          primaryDomain: String(payload?.primaryDomainName ?? ""),
+          country: String(payload?.countryRegion ?? "TW"),
+          contactPersonName: String(payload?.contactPersonName ?? ""),
+          contactTelephone: String(payload?.telephoneNumber ?? ""),
+          contactEmail: String(payload?.contactEmail ?? ""),
+          registeredAddress: String(payload?.registeredAddress ?? ""),
+          website: String(payload?.website ?? ""),
+          plan: normalizePlan(payload?.registrationPlan),
+          numberOfUsers: normalizeNumberOfUsers(payload?.numberOfAuthorizedAccounts),
+          subscriptionPeriod: normalizeSubscriptionPeriod(payload?.subscriptionPeriod),
+          limsCore: Boolean(coreServices?.basicWorkflowManagementSystem ?? true),
+          projectManagement: Boolean(coreServices?.projectManagementSystem ?? true),
+          dms: Boolean(additionalServices?.documentManagementSystem),
+          ems: Boolean(additionalServices?.equipmentManagementSystem),
+          sms: Boolean(additionalServices?.sampleManagementSystem),
+          testSuite: Boolean(additionalServices?.testSuiteManagementSystem),
+          pgOwnership: isSelfHosted ? "client" : "provider",
+          pgVersion: String(connectionDetails?.pgVersion ?? "16"),
+          pgConnectionString: String(connectionDetails?.connectionString ?? ""),
+          pgOwnershipConfirmed: true,
+          pricingAcknowledged: true,
+        }))
+
+        setLocale(normalizeLocale(payload?.preferredLanguage))
+        setLoadedExistingRecord(true)
+        setRegistrationId(String(latest?.id ?? ""))
+        setSubmissionStatus(String(latest?.status ?? "pending").toLowerCase())
+        setSubmittedDate(
+          latest?.createdAt
+            ? new Date(latest.createdAt).toISOString().split("T")[0]
+            : new Date().toISOString().split("T")[0],
+        )
+
+      } catch (error: any) {
+        setSubmitError(error?.message || "Failed to load existing tenant registration")
+      } finally {
+        setIsInitializing(false)
+      }
+    }
+
+    hydrateLatestRequest()
+  }, [isAuthLoading, isAuthenticated, user?.role, user?.companyCode, requestIdFromQuery])
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    console.log("Form submitted:", formData)
-    const today = new Date().toISOString().split("T")[0]
-    setSubmittedDate(today)
-    setStep(3)
+    setSubmitError("")
+    setIsSubmitting(true)
+
+    const isSelfHosted = formData.pgOwnership === "client"
+    const normalizedUsers = formData.numberOfUsers === "unlimited" ? "1000000" : formData.numberOfUsers
+
+    const payload = {
+      companyNameEn: formData.companyNameEn,
+      companyNameZh: formData.companyNameZh,
+      companyCode: formData.companyCode,
+      ubn: formData.ubn,
+      primaryDomain: formData.primaryDomain,
+      country: formData.country,
+      contactPersonName: formData.contactPersonName,
+      contactTelephone: formData.contactTelephone,
+      contactEmail: formData.contactEmail,
+      email: formData.contactEmail,
+      registeredAddress: formData.registeredAddress,
+      website: formData.website || undefined,
+      plan: formData.plan,
+      subscriptionPeriod: formData.subscriptionPeriod,
+      numberOfUsers: normalizedUsers,
+      coreServices: {
+        projectManagementSystem: true,
+        basicWorkflowManagementSystem: true,
+      },
+      additionalServices: {
+        documentManagementSystem: formData.dms,
+        equipmentManagementSystem: formData.ems,
+        sampleManagementSystem: formData.sms,
+        testSuiteManagementSystem: formData.testSuite,
+        customizeWorkflowManagementSystem: false,
+      },
+      pgOwnership: formData.pgOwnership,
+      databaseHostingType: isSelfHosted ? "self-hosted" : "service-provider",
+      databaseConnectionDetails: isSelfHosted
+        ? {
+            connectionString: formData.pgConnectionString,
+            pgVersion: formData.pgVersion,
+          }
+        : null,
+      preferredLanguage: locale,
+      createLoginAccount: false,
+    }
+
+    try {
+      const response = await fetch("/api/services/tenant-registry", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      })
+
+      const data = await response.json().catch(() => null)
+
+      if (!response.ok) {
+        throw new Error(data?.message || "Registration submission failed")
+      }
+
+      const today = new Date().toISOString().split("T")[0]
+      setSubmittedDate(today)
+      setRegistrationId(data?.registrationRequest?.id ?? data?.tenant?.id ?? data?.license?.id ?? "")
+      setSubmissionStatus("pending")
+      setLoadedExistingRecord(true)
+      setStep(3)
+    } catch (error: any) {
+      setSubmitError(error?.message || "Registration submission failed")
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   const handleChange = (field: string, value: string | boolean) => {
@@ -136,13 +359,31 @@ export function TenantRegistrationForm() {
   }
 
   const isSubmitDisabled = () => {
-    if (!formData.pricingAcknowledged) {
+    if (
+      loadedExistingRecord &&
+      (submissionStatus === "pending" || submissionStatus === "approved") &&
+      !isEditEmailMode
+    ) {
       return true
     }
     if (formData.pgOwnership === "client") {
-      return connectionTestStatus !== "success" || !formData.pgOwnershipConfirmed
+      return connectionTestStatus !== "success"
     }
     return false
+  }
+
+  const getSubmitBlockReason = () => {
+    if (
+      loadedExistingRecord &&
+      (submissionStatus === "pending" || submissionStatus === "approved") &&
+      !isEditEmailMode
+    ) {
+      return `Latest registration is already ${submissionStatus}. Submit is disabled.`
+    }
+    if (formData.pgOwnership === "client" && connectionTestStatus !== "success") {
+      return "Please test and verify the PostgreSQL connection before submitting."
+    }
+    return ""
   }
 
   const handleNext = (e: React.FormEvent) => {
@@ -152,6 +393,33 @@ export function TenantRegistrationForm() {
 
   const handleBack = () => {
     setStep(1)
+  }
+
+  const statusBadgeConfig = (() => {
+    if (submissionStatus === "approved") {
+      return {
+        text: "approved",
+        className: "bg-emerald-100 text-emerald-800",
+      }
+    }
+    if (submissionStatus === "rejected") {
+      return {
+        text: "rejected",
+        className: "bg-red-100 text-red-800",
+      }
+    }
+    return {
+      text: t("pendingReview"),
+      className: "bg-amber-100 text-amber-800",
+    }
+  })()
+
+  if (isAuthLoading || isInitializing) {
+    return (
+      <Card className="w-full max-w-4xl mx-auto">
+        <CardContent className="py-10 text-center text-muted-foreground">Loading tenant registration form...</CardContent>
+      </Card>
+    )
   }
 
   const registrationPlans = [
@@ -200,6 +468,15 @@ export function TenantRegistrationForm() {
         </div>
       </CardHeader>
       <CardContent>
+        {loadedExistingRecord && step !== 3 && (
+          <Alert variant="default" className="mb-4 border-blue-200 bg-blue-50">
+            <AlertDescription className="text-blue-700">
+              {isEditEmailMode
+                ? "Loaded pending request for email correction. Update the contact email and resubmit."
+                : "Loaded your latest tenant registration request for review."}
+            </AlertDescription>
+          </Alert>
+        )}
         {step === 1 && (
           <form onSubmit={handleNext} className="space-y-6">
             {/* Company Legal Name (English) */}
@@ -398,7 +675,7 @@ export function TenantRegistrationForm() {
               />
               <Input
                 id="website"
-                type="url"
+                type="text"
                 value={formData.website}
                 onChange={(e) => handleChange("website", e.target.value)}
                 placeholder="https://www.example.com"
@@ -830,28 +1107,6 @@ export function TenantRegistrationForm() {
                       )}
                     </div>
 
-                    <div className="flex items-start space-x-2">
-                      <Checkbox
-                        id="pgOwnershipConfirmed"
-                        checked={formData.pgOwnershipConfirmed}
-                        onCheckedChange={(checked) => handleChange("pgOwnershipConfirmed", checked as boolean)}
-                        required={formData.pgOwnership === "client"}
-                        disabled={connectionTestStatus !== "success"}
-                        className="mt-1"
-                      />
-                      <Label
-                        htmlFor="pgOwnershipConfirmed"
-                        className={`cursor-pointer text-sm ${connectionTestStatus !== "success" ? "text-muted-foreground" : ""}`}
-                      >
-                        {t("confirmOwnership")}
-                        {locale !== "en" && (
-                          <span className="block text-muted-foreground">
-                            I confirm this PostgreSQL instance is owned and maintained by us.{" "}
-                            <span className="text-destructive">*</span>
-                          </span>
-                        )}
-                      </Label>
-                    </div>
                     {connectionTestStatus !== "success" && (
                       <p className="text-xs text-muted-foreground">{t("testConnectionFirst")}</p>
                     )}
@@ -873,27 +1128,30 @@ export function TenantRegistrationForm() {
               </AlertDescription>
             </Alert>
 
-            <div className="flex items-start space-x-3 p-4 rounded-lg border">
-              <Checkbox
-                id="pricingAcknowledged"
-                checked={formData.pricingAcknowledged}
-                onCheckedChange={(checked) => handleChange("pricingAcknowledged", checked as boolean)}
-                className="mt-0.5"
-              />
-              <Label htmlFor="pricingAcknowledged" className="cursor-pointer text-sm leading-relaxed">
-                <span className="block">{t("pricingUnderstanding")}</span>
-                <span className="block text-muted-foreground">{t("pricingUnderstandingZh")}</span>
-              </Label>
-            </div>
+            {submitError && (
+              <Alert variant="default" className="border-red-200 bg-red-50">
+                <AlertDescription className="text-red-700">{submitError}</AlertDescription>
+              </Alert>
+            )}
 
             <div className="flex gap-3">
               <Button type="button" variant="outline" onClick={handleBack} className="flex-1 bg-transparent" size="lg">
                 {t("previous")}
               </Button>
-              <Button type="submit" className="flex-1" size="lg" disabled={isSubmitDisabled()}>
-                {t("submit")}
+              <Button type="submit" className="flex-1" size="lg" disabled={isSubmitDisabled() || isSubmitting}>
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Submitting...
+                  </>
+                ) : (
+                  t("submit")
+                )}
               </Button>
             </div>
+            {isSubmitDisabled() && (
+              <p className="text-sm text-muted-foreground">{getSubmitBlockReason()}</p>
+            )}
           </form>
         )}
 
@@ -920,6 +1178,7 @@ export function TenantRegistrationForm() {
                 </div>
               </div>
               <p className="text-white/90">{t("submittedMessage")}</p>
+              {registrationId && <p className="mt-2 text-sm text-white/80">Registration ID: {registrationId}</p>}
               {locale !== "en" && (
                 <p className="text-sm text-white/70 mt-1">
                   Your registration has been successfully submitted and is currently under review.
@@ -942,9 +1201,9 @@ export function TenantRegistrationForm() {
                     {t("status")}
                     {locale !== "en" && <span className="text-xs ml-1">/ Status</span>}
                   </span>
-                  <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100 text-amber-800 font-medium text-sm">
-                    <span className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
-                    {t("pendingReview")}
+                  <span className={`inline-flex items-center gap-2 px-3 py-1 rounded-full font-medium text-sm ${statusBadgeConfig.className}`}>
+                    <span className={`h-2 w-2 rounded-full ${submissionStatus === "rejected" ? "bg-red-500" : submissionStatus === "approved" ? "bg-emerald-500" : "bg-amber-500 animate-pulse"}`} />
+                    {statusBadgeConfig.text}
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
@@ -1022,52 +1281,16 @@ export function TenantRegistrationForm() {
               </div>
             </div>
 
-            {/* Back to Login button */}
+            {/* Back to dashboard button */}
             <Button
               variant="outline"
               className="w-full bg-[#1e3a5f] text-white hover:bg-[#1e3a5f]/90 hover:text-white border-[#1e3a5f]"
               size="lg"
-              onClick={() => {
-                setStep(1)
-                setFormData({
-                  companyNameEn: "",
-                  companyNameZh: "",
-                  companyCode: "",
-                  ubn: "",
-                  primaryDomain: "",
-                  country: "TW",
-                  contactPersonName: "",
-                  contactTelephone: "",
-                  contactEmail: "",
-                  registeredAddress: "",
-                  website: "",
-                  plan: "starter",
-                  numberOfUsers: "10",
-                  subscriptionPeriod: "1",
-                  storageQuota: "100",
-                  limsCore: true,
-                  projectManagement: true,
-                  dms: false,
-                  ems: false,
-                  sms: false,
-                  testSuite: false,
-                  dbArchitecture: "standard",
-                  externalDb2: false,
-                  externalMssql: false,
-                  externalOracle: false,
-                  externalOther: false,
-                  externalOtherSpecify: "",
-                  pgOwnership: "provider",
-                  pgVersion: "16",
-                  pgConnectionString: "",
-                  pgOwnershipConfirmed: false,
-                  pricingAcknowledged: false,
-                })
-              }}
+              onClick={() => router.push("/dashboard")}
             >
               <ArrowLeft className="mr-2 h-4 w-4" />
-              {t("backToLogin")}
-              {locale !== "en" && <span className="ml-2 text-white/80">/ Back to Login</span>}
+              Back to Admin Page
+              {locale !== "en" && <span className="ml-2 text-white/80">/ 返回管理頁</span>}
             </Button>
           </div>
         )}

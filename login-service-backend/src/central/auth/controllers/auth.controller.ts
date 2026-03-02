@@ -12,9 +12,10 @@ import {
   Get,
   UseGuards,
 } from '@nestjs/common';
-import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
+import { JwtAuthGuard } from '../guards/jwt-auth.guard';
+// Change from: import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { AuthService } from '../services/auth.service';
-import { LoginDto, VerifyMfaDto, ResendMfaDto } from '../dto';
+import { LoginDto, VerifyMfaDto, ResendMfaDto, SetPasswordByTokenDto } from '../dto';
 import { LoginResponse, AuthResponse, ResendResponse } from '../interfaces';
 import { Request } from 'express';
 
@@ -58,19 +59,28 @@ export class AuthController {
     return this.authService.resendMfa(resendMfaDto);
   }
 
-  // auth.controller.ts
-@Get('validate')
-@UseGuards(JwtAuthGuard)
-validate(@Req() req) {
-  return {
-    success: true,
-    user: req.user,
-  };
-}
+  @Post('change-password')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  async changePassword(
+    @Req() req,
+    @Body() body: { currentPassword: string; newPassword: string },
+  ) {
+    return this.authService.changePassword(req.user?.sub, body?.currentPassword, body?.newPassword);
+  }
 
-@Get('ping')
-ping() {
-  return { ok: true, time: new Date().toISOString() };
-}
+  @Post('set-password-by-token')
+  @HttpCode(HttpStatus.OK)
+  async setPasswordByToken(@Body() body: SetPasswordByTokenDto) {
+    return this.authService.setPasswordByToken(body.token, body.newPassword);
+  }
 
+  @Get('validate')
+  @UseGuards(JwtAuthGuard)
+  validate(@Req() req) {
+    return {
+      success: true,
+      user: req.user,
+    };
+  }
 }

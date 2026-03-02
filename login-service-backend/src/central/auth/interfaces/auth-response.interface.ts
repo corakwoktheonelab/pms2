@@ -1,6 +1,7 @@
 export interface LoginResponse {
   success: boolean;
   mfaRequired: boolean;
+  passwordChangeRequired?: boolean;
   message?: string;
   maskedEmail?: string;
   token?: string;
@@ -19,6 +20,7 @@ export interface AuthResponse {
   success: boolean;
   token: string;
   redirectUrl: string;
+  passwordChangeRequired?: boolean;
   user: {
     id: string;
     email: string;

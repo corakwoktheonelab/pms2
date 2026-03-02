@@ -56,5 +56,20 @@
   "svc.operationPulse.caption": "Operation Pulse",
 
   "svc.uiPlayground.label": "UI コンポーネント",
-  "svc.uiPlayground.caption": "UI Playground"
+  "svc.uiPlayground.caption": "UI Playground",
+
+  "svc.loginHistory.label": "ログイン履歴",
+  "svc.loginHistory.caption": "History",
+
+  "svc.tenantRegistrationForm.label": "テナント登録フォーム",
+  "svc.tenantRegistrationForm.caption": "Register",
+
+  "svc.tenantRegistry.label": "テナント一覧",
+  "svc.tenantRegistry.caption": "Registry",
+
+  "svc.tenantUserApprovals.label": "テナントユーザー承認",
+  "svc.tenantUserApprovals.caption": "Approvals",
+
+  "svc.tenantLicenses.label": "テナントライセンス",
+  "svc.tenantLicenses.caption": "Licenses"
 }

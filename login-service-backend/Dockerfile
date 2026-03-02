@@ -4,18 +4,10 @@ FROM node:20-alpine
 WORKDIR /app
 
 COPY package*.json ./
-RUN npm install
+RUN npm install --legacy-peer-deps
 
 COPY . .
 
-# Generate Prisma clients
-RUN npx prisma generate --schema prisma/central.schema.prisma && \
-	npx prisma generate --schema prisma/tenant.schema.prisma
-
-# Build the app (nest build + postbuild copy of generated & templates)
-RUN npm run build
-
-ENV PORT=4000
 EXPOSE 4000
 
-CMD ["npm", "run", "start:prod"]
+CMD ["npm", "run", "start"]

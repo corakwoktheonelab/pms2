@@ -86,7 +86,7 @@ services:
     build:
       context: ../login-service-frontend
     ports:
-      - "49998:3100"
+      - "49998:3000"
     environment:
       - BACKEND_URL=http://pms-backend:39998
       - NEXT_PUBLIC_BACKEND_URL=http://10.14.1.22:39998
@@ -106,9 +106,9 @@ services:
       - pms-backend
     restart: unless-stopped
 
-  # ==========================================================================
+  # ============================================================================
   # TENANT MANAGEMENT MICROSERVICE
-  # ==========================================================================
+  # ============================================================================
 
   tenant-management-backend:
     build:

@@ -41,5 +41,20 @@
   "start.demoOpenProject": "Demo: open project/file (connect routing later)",
   "start.demoOpenFile": "Demo: open file (connect document center later)",
   "start.demoLogout": "Demo: logout (connect auth/logout)",
-  "start.demoQuickCreate": "Demo: quick create wizard"
+  "start.demoQuickCreate": "Demo: quick create wizard",
+
+  "svc.loginHistory.label": "Login History",
+  "svc.loginHistory.caption": "History",
+
+  "svc.tenantRegistrationForm.label": "Tenant Registration Form",
+  "svc.tenantRegistrationForm.caption": "Register",
+
+  "svc.tenantRegistry.label": "Tenant Registry",
+  "svc.tenantRegistry.caption": "Registry",
+
+  "svc.tenantUserApprovals.label": "Tenant User Approvals",
+  "svc.tenantUserApprovals.caption": "Approvals",
+
+  "svc.tenantLicenses.label": "Tenant Licenses",
+  "svc.tenantLicenses.caption": "Licenses"
 }

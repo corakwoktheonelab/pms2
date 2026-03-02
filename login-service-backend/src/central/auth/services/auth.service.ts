@@ -21,6 +21,50 @@ export class AuthService {
     private readonly accountSecurity: AccountSecurityService,
     private readonly jwtService: JwtService,
   ) {}
+
+  private async verifyAndUpgradePassword(loginId: string, plainPassword: string, storedHash: string): Promise<boolean> {
+    if (!storedHash) return false;
+
+    const hashLooksBcrypt = /^\$2[aby]\$\d{2}\$/.test(storedHash);
+
+    try {
+      const bcryptMatched = await this.passwordService.verifyPassword(plainPassword, storedHash);
+      if (bcryptMatched) {
+        return true;
+      }
+      if (hashLooksBcrypt) {
+        return false;
+      }
+    } catch {
+      if (hashLooksBcrypt) {
+        return false;
+      }
+      // Fallback to legacy pgcrypto verification below.
+    }
+
+    let legacyResult: { valid: boolean }[] = [];
+    try {
+      legacyResult = await this.prisma.$queryRaw<{ valid: boolean }[]>`
+        SELECT password_hash = crypt(${plainPassword}, password_hash) AS valid
+        FROM login WHERE id = ${loginId}
+      `;
+    } catch {
+      return false;
+    }
+
+    const legacyMatched = Boolean(legacyResult[0]?.valid);
+    if (!legacyMatched) {
+      return false;
+    }
+
+    const upgradedHash = await this.passwordService.hashPassword(plainPassword);
+    await this.prisma.login.update({
+      where: { id: loginId },
+      data: { passwordHash: upgradedHash },
+    });
+
+    return true;
+  }
   /**
    * Handle company verification
    */
@@ -30,6 +74,9 @@ export class AuthService {
       companyCode: companyCode,
       status: 'active',
       isDeleted: false,
+    },
+    select: {
+      id: true,
     },
   });
 
@@ -44,6 +91,9 @@ export class AuthService {
       expiresAt: { gt: new Date() },
       isDeleted: false,
     },
+    select: {
+      id: true,
+    },
   });
 
   if (!license) {
@@ -55,6 +105,9 @@ export class AuthService {
       tenantId: tenant.id,
       status: 'applied',
       isDeleted: false,
+    },
+    select: {
+      id: true,
     },
   });
 
@@ -93,12 +146,13 @@ export class AuthService {
   userAgent = 'unknown',
 ): Promise<LoginResponse> {
 
-  const companyCode = loginDto.companyCode.toUpperCase();
+  const companyCode = loginDto.companyCode.trim().toUpperCase();
+  const account = loginDto.account.trim().toLowerCase();
 
   // 1️⃣ Find login (single source of truth)
   const login = await this.prisma.login.findFirst({
     where: {
-      email: loginDto.account,
+      email: account,
       companyCode: companyCode,
     },
   });
@@ -128,12 +182,9 @@ export class AuthService {
   }
 
   // 4️⃣ Password check
-  const result = await this.prisma.$queryRaw<{ valid: boolean }[]>`
-    SELECT password_hash = crypt(${loginDto.password}, password_hash) AS valid
-    FROM login WHERE id = ${login.id}
-  `;
+  const passwordValid = await this.verifyAndUpgradePassword(login.id, loginDto.password, login.passwordHash);
 
-  if (!result[0]?.valid) {
+  if (!passwordValid) {
     await this.incrementFailedAttempts(login.id);
 
     await this.prisma.centralLoginHistory.create({
@@ -152,6 +203,9 @@ export class AuthService {
   if (login.status !== 'active') {
     throw new ForbiddenException('Account disabled');
   }
+
+  const passwordChangeRequired =
+    login.mfaSkipReason === 'TEMP_PASSWORD' || login.mfaSkipReason === 'PASSWORD_SETUP_REQUIRED';
 
   // 5️⃣ MFA decision (FIXED)
   let mfaRequired = false;
@@ -173,6 +227,7 @@ export class AuthService {
     return {
       success: true,
       mfaRequired: true,
+      passwordChangeRequired,
       maskedEmail: this.mfaService.maskEmail(login.email),
     };
   }
@@ -204,6 +259,7 @@ export class AuthService {
   return {
     success: true,
     mfaRequired: false,   // ✅ REQUIRED
+    passwordChangeRequired,
     token,
     redirectUrl: '/dashboard',
     user: {
@@ -227,7 +283,7 @@ export class AuthService {
 
   const login = await this.prisma.login.findFirst({
     where: {
-      email: dto.email,
+      email: dto.email.trim().toLowerCase(),
       companyCode: dto.companyCode.toUpperCase(),
     },
   });
@@ -255,9 +311,13 @@ export class AuthService {
     accountType: login.accountType,
   });
 
+  const passwordChangeRequired =
+    login.mfaSkipReason === 'TEMP_PASSWORD' || login.mfaSkipReason === 'PASSWORD_SETUP_REQUIRED';
+
   return {
     success: true,
     token,
+    passwordChangeRequired,
     redirectUrl: '/dashboard',
     user: {
       id: login.id,
@@ -268,6 +328,93 @@ export class AuthService {
   };
 }
 
+  async changePassword(loginId: string, currentPassword: string, newPassword: string) {
+    if (!loginId) throw new UnauthorizedException('Invalid session');
+    if (!currentPassword || !newPassword) {
+      throw new UnauthorizedException('Current password and new password are required');
+    }
+
+    const login = await this.prisma.login.findUnique({ where: { id: loginId } });
+    if (!login) throw new UnauthorizedException('Account not found');
+
+    const currentPasswordValid = await this.verifyAndUpgradePassword(login.id, currentPassword, login.passwordHash);
+    if (!currentPasswordValid) {
+      throw new UnauthorizedException('Current password is incorrect');
+    }
+
+    const validation = this.passwordService.validatePasswordStrength(newPassword);
+    if (!validation.isValid) {
+      throw new HttpException(
+        {
+          success: false,
+          message: validation.message || 'Password does not meet security requirements',
+        },
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const passwordHash = await this.passwordService.hashPassword(newPassword);
+
+    await this.prisma.login.update({
+      where: { id: loginId },
+      data: {
+        passwordHash,
+        mfaSkipReason: null,
+      } as any,
+    });
+
+    return {
+      success: true,
+      message: 'Password changed successfully',
+    };
+  }
+
+  async setPasswordByToken(token: string, newPassword: string) {
+    if (!token || !newPassword) {
+      throw new UnauthorizedException('Invalid password setup request');
+    }
+
+    const validation = this.passwordService.validatePasswordStrength(newPassword);
+    if (!validation.isValid) {
+      throw new HttpException(
+        {
+          success: false,
+          message: validation.message || 'Password does not meet security requirements',
+        },
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    let tokenLogin: {
+      loginId: string;
+      email: string;
+      companyCode: string;
+      accountType: 'tenant_admin' | 'tenant_user' | 'central_admin';
+    };
+    try {
+      tokenLogin = await this.mfaService.consumePasswordSetupToken(token);
+    } catch (error: any) {
+      throw new UnauthorizedException(error?.message || 'Invalid or expired password setup link');
+    }
+
+    const passwordHash = await this.passwordService.hashPassword(newPassword);
+    await this.prisma.login.update({
+      where: { id: tokenLogin.loginId },
+      data: {
+        passwordHash,
+        status: 'active',
+        mfaSkip: false,
+        mfaSkipReason: null,
+      },
+    });
+
+    return {
+      success: true,
+      message: 'Password set successfully. Please sign in.',
+      loginUrl: '/auth/login',
+    };
+  }
+
 
   /**
    * Resend MFA token
@@ -275,7 +422,7 @@ export class AuthService {
   async resendMfa(dto: ResendMfaDto): Promise<ResendResponse> {
   const login = await this.prisma.login.findFirst({
     where: {
-      email: dto.email,
+      email: dto.email.trim().toLowerCase(),
       companyCode: dto.companyCode.toUpperCase(),
     },
   });

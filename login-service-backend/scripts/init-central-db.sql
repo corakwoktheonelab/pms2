@@ -347,7 +347,7 @@ CREATE TABLE IF NOT EXISTS company (
 CREATE TABLE IF NOT EXISTS tenant_registry (
   id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('tenant_registry', 'central'),
   company_id VARCHAR(100) REFERENCES company(id) ON DELETE CASCADE,
-  tenant_code TEXT NOT NULL,
+  company_code TEXT NOT NULL,
   db_name TEXT NOT NULL UNIQUE,
   db_host TEXT,
   db_user TEXT,
@@ -396,7 +396,7 @@ DROP TABLE IF EXISTS tenant_schema_migration CASCADE;
 -- Schema migration table
 CREATE TABLE IF NOT EXISTS tenant_schema_migration (
   id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('tenant_schema_migration', 'central'),
-  tenant_code TEXT NOT NULL,
+  company_code TEXT NOT NULL,
   migration_name   TEXT NOT NULL,
   migration_file   TEXT,
   status tenant_schema_migration_status_enum NOT NULL DEFAULT 'applied',
@@ -412,7 +412,7 @@ CREATE TABLE IF NOT EXISTS tenant_schema_migration (
 );
 
 CREATE UNIQUE INDEX idx_tenant_migration_unique
-  ON tenant_schema_migration (tenant_code, migration_name);
+  ON tenant_schema_migration (company_code, migration_name);
 
 COMMENT ON TABLE tenant_schema_migration IS
   'Tracks applied schema migrations for each tenant database. Maintained centrally in the central_db.';
@@ -498,7 +498,25 @@ BEGIN
   END IF;
 END $$;
 
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.table_constraints
+    WHERE constraint_name = 'fk_company_created_by'
+  ) THEN
+    ALTER TABLE company
+    ADD CONSTRAINT fk_company_created_by
+    FOREIGN KEY (created_by) REFERENCES central_user(id) ON DELETE SET NULL,
+    ADD CONSTRAINT fk_company_updated_by
+    FOREIGN KEY (updated_by) REFERENCES central_user(id) ON DELETE SET NULL,
+    ADD CONSTRAINT fk_company_deleted_by
+    FOREIGN KEY (deleted_by) REFERENCES central_user(id) ON DELETE SET NULL;
 
+    RAISE NOTICE '✓ Added FKs for company (→ central_user)';
+  ELSE
+    RAISE NOTICE '↺ company FKs already exist, skipping.';
+  END IF;
+END $$;
 
 -- ---------------------------------------------------------------
 -- 3. tenant_registry → central_user (audit columns)
@@ -508,15 +526,15 @@ DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_indexes
-    WHERE indexname = 'idx_tenant_registry_tenant_code_active'
+    WHERE indexname = 'idx_tenant_registry_company_code_active'
   ) THEN
-    CREATE UNIQUE INDEX idx_tenant_registry_tenant_code_active
-      ON tenant_registry (tenant_code)
+    CREATE UNIQUE INDEX idx_tenant_registry_company_code_active
+      ON tenant_registry (company_code)
       WHERE deleted_at IS NULL;
 
-    RAISE NOTICE '✓ Added UNIQUE index on tenant_registry.tenant_code';
+    RAISE NOTICE '✓ Added UNIQUE index on tenant_registry.company_code';
   ELSE
-    RAISE NOTICE '↺ tenant_registry.tenant_code index already exists, skipping';
+    RAISE NOTICE '↺ tenant_registry.company_code index already exists, skipping';
   END IF;
 
   IF NOT EXISTS (
@@ -769,11 +787,11 @@ BEGIN
 
   SELECT id INTO tenant_ectest_id
   FROM tenant_registry
-  WHERE tenant_code = 'ectest';
+  WHERE company_code = 'ectest';
 
   IF tenant_ectest_id IS NULL THEN
     tenant_ectest_id := gen_nano_id('tenant_registry','central');
-    INSERT INTO tenant_registry (id,company_id,tenant_code,db_name,db_host,db_user,db_password,storage_bucket,plan,max_accounts,features,status,created_by,provisioned_at) 
+    INSERT INTO tenant_registry (id,company_id,company_code,db_name,db_host,db_user,db_password,storage_bucket,plan,max_accounts,features,status,created_by,provisioned_at) 
     VALUES (tenant_ectest_id,ectest_company_id,'ectest','ectest_demo_db','localhost','postgres','postgres','ectest-bucket','premium',200,'{"core":true,"lims":true,"document":true}'::jsonb,'active',admin_user_id,now());
   END IF;
 
@@ -791,9 +809,9 @@ BEGIN
   -- ============================================================
 
   IF NOT EXISTS (SELECT 1 FROM tenant_schema_migration
-                  WHERE tenant_code = 'ectest'
+                  WHERE company_code = 'ectest'
                     AND migration_name = 'init_v1.0.0') THEN
-    INSERT INTO tenant_schema_migration (tenant_code,migration_name,notes,created_by,created_at) 
+    INSERT INTO tenant_schema_migration (company_code,migration_name,notes,created_by,created_at) 
     VALUES ('ectest','init_v1.0.0','Initial tenant schema creation',admin_user_id,now());
   END IF;
 

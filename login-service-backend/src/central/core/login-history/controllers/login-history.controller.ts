@@ -12,23 +12,22 @@ export class LoginHistoryController {
   @Get('login-history')
   @Roles('central_admin')
   async getLoginHistory(@Query() query: any) {
-    const result = await this.loginHistoryService.findLoginHistory(query);
-    return {
-      success: true,
-      data: result.data,
-      total: result.total,
-    };
-  }
+    const page = Number.parseInt(String(query?.page ?? 1), 10);
+    const limit = Number.parseInt(String(query?.limit ?? 100), 10);
 
-  // Public endpoint for debugging or initial UI data-loads (no auth)
-  @Get('login-history/public')
-  async getLoginHistoryPublic(@Query() query: any) {
-    const result = await this.loginHistoryService.findLoginHistory(query);
-    return {
-      success: true,
-      data: result.data,
-      total: result.total,
-      pagination: result.pagination,
-    };
+    let loginSuccess: boolean | undefined = undefined;
+    const successRaw = String(query?.loginSuccess ?? '').trim().toLowerCase();
+    if (successRaw === 'true') loginSuccess = true;
+    if (successRaw === 'false') loginSuccess = false;
+
+    return this.loginHistoryService.findLoginHistory({
+      page: Number.isFinite(page) ? page : 1,
+      limit: Number.isFinite(limit) ? limit : 100,
+      startDate: query?.startDate,
+      endDate: query?.endDate,
+      loginEmail: query?.loginEmail,
+      companyCode: query?.companyCode,
+      loginSuccess,
+    });
   }
 }

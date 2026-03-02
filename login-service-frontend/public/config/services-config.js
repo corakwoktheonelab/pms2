@@ -18,7 +18,7 @@ window.ServicesConfig = [
     nameEn: "Tenant Registration Form",
     badge: "Register",
     iconUrl: "form",
-    entry: "/services/tenant-registration/index.html",
+    entry: "/services/tenant-registration-form",
     kind: "internal",
     roles: ["central_admin", "tenant_admin"],
     color: "green"
@@ -29,9 +29,9 @@ window.ServicesConfig = [
     nameEn: "Tenant Registry",
     badge: "Tenants",
     iconUrl: "icons/building.svg",
-    entry: "/api/services/tenant-registry",
+    entry: "/services/tenant-registry",
     kind: "internal",
-    roles: ["central_admin"],
+    roles: ["central_admin", "tenant_admin"],
     color: "navy"
   },
   {
@@ -40,10 +40,21 @@ window.ServicesConfig = [
     nameEn: "Tenant Licenses",
     badge: "Licenses",
     iconUrl: "icons/key.svg",
-    entry: "/api/services/tenant-licenses",
+    entry: "/services/tenant-licenses",
+    kind: "internal",
+    roles: ["central_admin", "tenant_admin"],
+    color: "red"
+  },
+  {
+    id: "tenant-user-approvals",
+    nameZh: "租戶使用者審批",
+    nameEn: "Tenant User Approvals",
+    badge: "Approvals",
+    iconUrl: "icons/users.svg",
+    entry: "/services/tenant-user-approvals",
     kind: "internal",
     roles: ["central_admin"],
-    color: "red"
+    color: "orange"
   },
   {
     id: "schema-migrations",
@@ -76,7 +87,7 @@ window.ServicesConfig = [
     nameEn: "User Management",
     badge: "Users",
     iconUrl: "icons/users.svg",
-    entry: "/api/services/users",
+    entry: "/services/users",
     kind: "internal",
     roles: ["tenant_admin"],
     color: "navy"
@@ -150,44 +161,5 @@ window.ServicesConfig = [
     kind: "external",
     roles: ["central_admin", "tenant_admin", "tenant_user"],
     color: "orange"
-  },
-  {
-    id: "os-frontend",
-    nameZh: "操作系統前端",
-    nameEn: "OS Frontend",
-    badge: "Desktop",
-    iconUrl: "icons/desktop.svg",
-    entry: "http://localhost:40000",
-    kind: "external-with-auth",
-    roles: ["central_admin", "tenant_admin", "tenant_user"],
-    color: "purple"
   }
 ];
-
-// Helper function to get service entry URL with auth token
-window.getServiceUrl = function(serviceId, token, userEmail, companyCode) {
-  const service = window.ServicesConfig.find(s => s.id === serviceId);
-  if (!service) return null;
-  
-  if (service.kind === 'external-with-auth') {
-    // Pass token and user info to services that need authentication
-    const params = new URLSearchParams();
-    if (token) params.append('token', token);
-    if (userEmail) params.append('email', userEmail);
-    if (companyCode) params.append('companyCode', companyCode);
-    const separator = service.entry.includes('?') ? '&' : '?';
-    return service.entry + separator + params.toString();
-  }
-  
-  return service.entry;
-};
-
-// Helper function to get service port dynamically
-window.__getServicePort__ = function(serviceName) {
-  const servicePortMap = {
-    'login-frontend': 3100,
-    'login-backend': 5002,
-    'os-frontend': 40000
-  };
-  return servicePortMap[serviceName] || null;
-};

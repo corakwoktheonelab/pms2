@@ -1,3 +1,8 @@
+/**
+ * password.service.ts
+ * Service to handle password-related operations such as hashing, verification, and strength validation.
+ * It uses bcrypt for secure password hashing and provides a method to validate password strength based on common criteria.
+ */
 import { Injectable } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 

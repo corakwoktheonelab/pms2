@@ -1,16 +1,17 @@
 #version: "3.9"
+name: os-auth
 
 services:
   central_db:
     image: postgres:18-alpine
-    container_name: central_db
+    container_name: os_auth_central_db
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${CENTRAL_DB_NAME}
       POSTGRES_USER: ${CENTRAL_DB_USER}
       POSTGRES_PASSWORD: ${CENTRAL_DB_PASS}
     ports:
-      - "5442:5432"
+      - "5443:5432"
     volumes:
       - central_db_data:/var/lib/postgresql/data
       - ./init/central:/docker-entrypoint-initdb.d
@@ -19,14 +20,14 @@ services:
 
   tenant_a_db:
     image: postgres:18-alpine
-    container_name: tenant_a_db
+    container_name: os_auth_tenant_a_db
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${TENANT_A_DB_NAME}
       POSTGRES_USER: ${TENANT_A_DB_USER}
       POSTGRES_PASSWORD: ${TENANT_A_DB_PASS}
     ports:
-      - "5443:5432"
+      - "5444:5432"
     volumes:
       - tenant_a_db_data:/var/lib/postgresql/data
       - ./init/tenant/tenant_a:/docker-entrypoint-initdb.d
@@ -35,14 +36,14 @@ services:
 
   tenant_b_db:
     image: postgres:18-alpine
-    container_name: tenant_b_db
+    container_name: os_auth_tenant_b_db
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${TENANT_B_DB_NAME}
       POSTGRES_USER: ${TENANT_B_DB_USER}
       POSTGRES_PASSWORD: ${TENANT_B_DB_PASS}
     ports:
-      - "5444:5432"
+      - "5445:5432"
     volumes:
       - tenant_b_db_data:/var/lib/postgresql/data
       - ./init/tenant/tenant_b:/docker-entrypoint-initdb.d
@@ -51,7 +52,7 @@ services:
 
   tenant_c_db:
     image: postgres:18-alpine
-    container_name: tenant_c_db
+    container_name: os_auth_tenant_c_db
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${TENANT_C_DB_NAME:-tenant_c_db}
@@ -69,7 +70,7 @@ services:
     build:
       context: ../login-service-backend
       dockerfile: Dockerfile
-    container_name: login-service-backend
+    container_name: os_auth_login_service_backend
     restart: unless-stopped
     depends_on:
       - central_db
@@ -78,6 +79,7 @@ services:
       - tenant_c_db
     env_file:
       - .env
+    command: ["npm", "run", "start:prod"]
     ports:
       - "5002:5002"
     networks:
@@ -85,14 +87,14 @@ services:
 
   pgadmin:
     image: dpage/pgadmin4:8
-    container_name: pgadmin
+    container_name: os_auth_pgadmin
     restart: unless-stopped
     environment:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@admin.com}
       PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-admin}
       PGADMIN_CONFIG_ENABLE_PROXY_FIX: "True"
     ports:
-      - "5050:80"
+      - "5051:80"
     volumes:
       - pgadmin_data:/var/lib/pgadmin
     depends_on:

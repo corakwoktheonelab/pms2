@@ -242,7 +242,7 @@
             
             <div class="mb-20">
               <label>網站 (選填) <span class="muted" style="font-weight:400">Website (Optional)</span></label>
-              <input type="url" name="website" placeholder="https://www.ectest.com.tw"/>
+              <input type="text" name="website" placeholder="https://www.ectest.com.tw"/>
             </div>
             
             <button type="button" onclick="nextStep()" class="btn w-full">下一步</button>
@@ -467,7 +467,7 @@
     }
     
     // Form submission
-    document.getElementById('tenantForm').addEventListener('submit', function(e) {
+    document.getElementById('tenantForm').addEventListener('submit', async function(e) {
       e.preventDefault();
       
       // Validate step 2
@@ -479,11 +479,73 @@
         alert('Please complete all required fields in the registration plan');
         return;
       }
-      
-      // Simulate form submission
-      localStorage.setItem('tenantRegistrationSubmitted', 'true');
-      alert('Registration submitted successfully! 註冊申請已提交成功！');
-      showSubmittedStatus();
+
+      const formData = new FormData(this);
+      const rawPlan = String(formData.get('plan') || 'starter').toLowerCase();
+      const mappedPlan = rawPlan === 'basic' ? 'starter' : (rawPlan === 'premium' ? 'enterprise' : rawPlan);
+
+      const payload = {
+        companyNameEn: String(formData.get('companyLegalName') || ''),
+        companyNameZh: String(formData.get('companyLocalName') || ''),
+        companyCode: String(formData.get('companyCode') || '').toUpperCase(),
+        ubn: String(formData.get('businessNumber') || ''),
+        primaryDomain: String(formData.get('primaryDomain') || ''),
+        country: String(formData.get('country') || ''),
+        contactPersonName: String(formData.get('contactName') || ''),
+        contactTelephone: String(formData.get('contactPhone') || ''),
+        contactEmail: String(formData.get('contactEmail') || ''),
+        email: String(formData.get('contactEmail') || ''),
+        registeredAddress: String(formData.get('registeredAddress') || ''),
+        website: String(formData.get('website') || ''),
+        plan: mappedPlan,
+        subscriptionPeriod: String(formData.get('subscriptionPeriod') || '1'),
+        numberOfUsers: String(formData.get('authorizedAccounts') || '10'),
+        coreServices: {
+          projectManagementSystem: true,
+          basicWorkflowManagementSystem: true
+        },
+        additionalServices: {
+          documentManagementSystem: false,
+          equipmentManagementSystem: false,
+          sampleManagementSystem: false,
+          testSuiteManagementSystem: false,
+          customizeWorkflowManagementSystem: false
+        },
+        databaseHostingType: 'service-provider',
+        preferredLanguage: 'zh-Hant',
+        createLoginAccount: false
+      };
+
+      const submitButton = this.querySelector('button[type="submit"]');
+      const originalLabel = submitButton.textContent;
+
+      try {
+        submitButton.disabled = true;
+        submitButton.textContent = 'Submitting...';
+
+        const response = await fetch('/api/services/tenant-registry', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await response.json().catch(() => null);
+        if (!response.ok) {
+          throw new Error((data && data.message) || 'Registration submission failed');
+        }
+        
+        localStorage.setItem('tenantRegistrationSubmitted', 'true');
+        if (data && data.tenant && data.tenant.id) {
+          localStorage.setItem('tenantRegistrationId', data.tenant.id);
+        }
+        alert('Registration submitted successfully! 註冊申請已提交成功！');
+        showSubmittedStatus();
+      } catch (error) {
+        alert(`Submission failed: ${error.message || 'Unknown error'}`);
+      } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = originalLabel;
+      }
     });
   </script>
 </body>

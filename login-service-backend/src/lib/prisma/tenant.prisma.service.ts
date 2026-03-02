@@ -1,40 +1,36 @@
 /*
  # pms-backend/lib/prisma/tenant.prisma.service.ts
- #
- # Prisma 7–compatible tenant Prisma service
- # - No constructor options
- # - Uses runtime DATABASE_URL switching
- # - Safe for multi-tenant usage
+ # 
+ # Factory function to create and manage Prisma client instances 
+ # for tenant databases
+ # in a multi-tenant application.
  */
 
-import { Injectable, OnModuleDestroy } from '@nestjs/common';
-import { PrismaClient } from '../../generated/tenant';
-import { Pool } from 'pg';
-import { PrismaPg } from '@prisma/adapter-pg';
+/*
+ Factory for creating & caching Prisma clients
+ for EACH tenant database.
 
-type Cached = { client: PrismaClient; pool: Pool };
+ - Prisma 6.19 compatible
+ - Uses datasources API (not adapters)
+ - Works in multi-tenant architecture
+*/
+import { Injectable } from '@nestjs/common';
+import { PrismaClient } from '../../generated/tenant';
 
 @Injectable()
-export class TenantPrismaService implements OnModuleDestroy {
-  private cache = new Map<string, Cached>();
+export class TenantPrismaService {
+  private cache = new Map<string, PrismaClient>();
 
   getClient(url: string): PrismaClient {
-    const cached = this.cache.get(url);
-    if (cached) return cached.client;
+    if (this.cache.has(url)) return this.cache.get(url);
 
-    const pool = new Pool({ connectionString: url });
-    const adapter = new PrismaPg(pool);
-    const client = new PrismaClient({ adapter });
+    const client = new PrismaClient({
+      datasources: { db: { url } },
+    });
 
-    this.cache.set(url, { client, pool });
+    this.cache.set(url, client);
     return client;
   }
-
-  async onModuleDestroy() {
-    // optional: gracefully close pools on shutdown
-    for (const { client, pool } of this.cache.values()) {
-      await client.$disconnect().catch(() => {});
-      await pool.end().catch(() => {});
-    }
-  }
 }
+
+

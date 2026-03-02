@@ -1,3 +1,9 @@
+/*  
+ * auth.module.ts
+ * - Main module for authentication features, including password management, MFA, and account security.      
+ * - It imports necessary services and controllers, configures JWT and Mailer modules, and provides authentication-related functionality to the application.
+*/
+
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';

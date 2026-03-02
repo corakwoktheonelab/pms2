@@ -119,9 +119,9 @@ export const translations = {
 
     // Notice
     importantNotice: "Important Notice",
-    notice1: "Registration is subject to review and approval.",
-    notice2: "You will receive an email confirmation within 2 business days.",
-    notice3: "Service activation requires signed agreement and payment.",
+    notice1: "This is an internal onboarding form. Submit complete and accurate tenant information.",
+    notice2: "Contact email will be used as the tenant admin login account. Use an email that is not already registered.",
+    notice3: "If you select self-hosted database, test the PostgreSQL connection before submission.",
 
     // Pricing Understanding
     pricingUnderstanding: "I understand that pricing will be quoted separately",
@@ -139,9 +139,10 @@ export const translations = {
     pendingReview: "Pending Review",
     submittedOn: "Submitted on",
     whatHappensNext: "What happens next?",
-    nextStep1: "Our team will review your registration",
-    nextStep2: "We may contact you if additional information is required",
-    nextStep3: "You will receive an email once approved",
+    nextStep1: "Central admin reviews your request and validates tenant onboarding data.",
+    nextStep2: "If login email already exists or data is incomplete, you will be asked to edit and resubmit.",
+    nextStep3:
+      "After approval, tenant admin account is created and a one-time set-password link is sent by email.",
     noActionRequired: "No further action is required at this time.",
     backToLogin: "Back to Login",
   },
@@ -258,9 +259,9 @@ export const translations = {
 
     // Notice
     importantNotice: "重要通知",
-    notice1: "註冊須經審核和批准。",
-    notice2: "您將在2個工作日內收到電子郵件確認。",
-    notice3: "服務啟用需要簽署協議並付款。",
+    notice1: "此為內部上線申請表，請提交完整且正確的租戶資料。",
+    notice2: "聯絡電子郵件將作為 tenant_admin 登入帳號，請使用尚未註冊的電子郵件。",
+    notice3: "若選擇自管資料庫，提交前請先完成 PostgreSQL 連線測試。",
 
     // Pricing Understanding
     pricingUnderstanding: "I understand that pricing will be quoted separately",
@@ -278,9 +279,9 @@ export const translations = {
     pendingReview: "審核中",
     submittedOn: "提交日期",
     whatHappensNext: "接下來會發生什麼？",
-    nextStep1: "我們的團隊將審核您的註冊",
-    nextStep2: "如需額外資訊，我們可能會與您聯繫",
-    nextStep3: "批准後您將收到電子郵件",
+    nextStep1: "中央管理員將審核申請並驗證租戶上線資料。",
+    nextStep2: "若登入郵件已存在或資料不完整，系統會要求您修改後重新提交。",
+    nextStep3: "核准後將建立 tenant_admin 帳號，並以電子郵件發送一次性設定密碼連結。",
     noActionRequired: "目前無需採取任何行動。",
     backToLogin: "返回登入",
   },

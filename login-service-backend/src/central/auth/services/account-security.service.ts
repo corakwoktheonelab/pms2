@@ -1,3 +1,9 @@
+/**
+ * account-security.service.ts
+ * Service to handle account security features such as account lockout and failed login attempt tracking.
+ * It locks accounts after a certain number of failed attempts and automatically unlocks them after a specified duration.
+ * It also resets failed attempts after a certain time has passed since the last failed attempt.
+ */
 import { Injectable } from '@nestjs/common';
 import { CentralPrismaService } from '../../../lib/prisma/central.prisma.service';
 

@@ -1,16 +1,26 @@
+/** 
+ * mfa.service.ts
+ * Service to handle Multi-Factor Authentication (MFA) features such as OTP generation, validation, and email sending.
+ * It generates a 6-digit OTP token, stores it in the database with an expiration time, and sends it to the user's email.
+ * It also validates the OTP token during login and ensures that only one valid token exists per user at any time.
+ */
 import { Injectable } from '@nestjs/common';
 import { MailerService } from '@nestjs-modules/mailer';
-import { randomInt } from 'crypto';
+import { ConfigService } from '@nestjs/config';
+import { randomBytes, randomInt } from 'crypto';
 import { CentralPrismaService } from '../../../lib/prisma/central.prisma.service';
 
 @Injectable()
 export class MfaService {
   private readonly OTP_LENGTH = 6;
   private readonly OTP_EXPIRY_MINUTES = 5;
+  private readonly PASSWORD_SETUP_TOKEN_PREFIX = 'ACT_';
+  private readonly PASSWORD_SETUP_EXPIRY_MINUTES = 30;
 
   constructor(
     private readonly mailerService: MailerService,
     private readonly prisma: CentralPrismaService,
+    private readonly configService: ConfigService,
   ) {}
 
   /**
@@ -161,6 +171,382 @@ export class MfaService {
     } catch (error) {
       console.error('Failed to send OTP email:', error);
       throw new Error('Failed to send verification email');
+    }
+  }
+
+  private resolveFrontendBaseUrl(): string {
+    const candidates = [
+      this.configService.get<string>('FRONTEND_URL'),
+      this.configService.get<string>('APP_URL'),
+      this.configService.get<string>('LOGIN_SERVICE_URL'),
+      this.configService.get<string>('NEXT_PUBLIC_APP_URL'),
+    ];
+    const resolved = candidates.find((value) => Boolean(value?.trim()))?.trim() ?? 'http://localhost:3000';
+    return resolved.replace(/\/+$/, '');
+  }
+
+  private buildPasswordSetupUrl(token: string): string {
+    return `${this.resolveFrontendBaseUrl()}/auth/set-password?token=${encodeURIComponent(token)}`;
+  }
+
+  private buildLoginUrl(): string {
+    return `${this.resolveFrontendBaseUrl()}/auth/login`;
+  }
+
+  async issuePasswordSetupToken(
+    loginId: string,
+    expiresInMinutes = this.PASSWORD_SETUP_EXPIRY_MINUTES,
+  ): Promise<{ token: string; expiresAt: Date }> {
+    await this.prisma.mfaToken.updateMany({
+      where: {
+        loginId,
+        used: false,
+        token: { startsWith: this.PASSWORD_SETUP_TOKEN_PREFIX },
+      },
+      data: { used: true },
+    });
+
+    const token = `${this.PASSWORD_SETUP_TOKEN_PREFIX}${randomBytes(32).toString('hex')}`;
+    const expiresAt = new Date();
+    expiresAt.setMinutes(expiresAt.getMinutes() + expiresInMinutes);
+
+    await this.prisma.mfaToken.create({
+      data: {
+        loginId,
+        token,
+        used: false,
+        expiresAt,
+      },
+    });
+
+    return { token, expiresAt };
+  }
+
+  async consumePasswordSetupToken(token: string): Promise<{
+    loginId: string;
+    email: string;
+    companyCode: string;
+    accountType: 'tenant_admin' | 'tenant_user' | 'central_admin';
+  }> {
+    if (!token || !token.startsWith(this.PASSWORD_SETUP_TOKEN_PREFIX)) {
+      throw new Error('Invalid or expired password setup link');
+    }
+
+    const tokenRow = await this.prisma.mfaToken.findFirst({
+      where: {
+        token,
+        used: false,
+        expiresAt: { gt: new Date() },
+      },
+      include: {
+        login: {
+          select: {
+            id: true,
+            email: true,
+            companyCode: true,
+            accountType: true,
+          },
+        },
+      },
+    });
+
+    if (!tokenRow?.login) {
+      throw new Error('Invalid or expired password setup link');
+    }
+
+    const marked = await this.prisma.mfaToken.updateMany({
+      where: { id: tokenRow.id, used: false },
+      data: { used: true },
+    });
+
+    if (marked.count !== 1) {
+      throw new Error('Password setup link has already been used');
+    }
+
+    await this.prisma.mfaToken.updateMany({
+      where: {
+        loginId: tokenRow.loginId,
+        used: false,
+        token: { startsWith: this.PASSWORD_SETUP_TOKEN_PREFIX },
+      },
+      data: { used: true },
+    });
+
+    return {
+      loginId: tokenRow.login.id,
+      email: tokenRow.login.email,
+      companyCode: tokenRow.login.companyCode,
+      accountType: tokenRow.login.accountType as 'tenant_admin' | 'tenant_user' | 'central_admin',
+    };
+  }
+
+  async sendPasswordSetupLinkEmail(params: {
+    email: string;
+    loginId: string;
+    accountType: 'tenant_admin' | 'tenant_user' | 'central_admin';
+    companyCode: string;
+  }): Promise<void> {
+    const accountLabel =
+      params.accountType === 'tenant_admin'
+        ? 'Tenant Admin'
+        : params.accountType === 'central_admin'
+          ? 'Central Admin'
+          : 'Tenant User';
+    const { token, expiresAt } = await this.issuePasswordSetupToken(params.loginId);
+    const setupUrl = this.buildPasswordSetupUrl(token);
+    const loginUrl = this.buildLoginUrl();
+
+    const htmlContent = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <title>PMS2.0 - Set Your Password</title>
+          <style>
+              body {
+                  font-family: Arial, sans-serif;
+                  line-height: 1.6;
+                  color: #333;
+                  max-width: 600px;
+                  margin: 0 auto;
+                  padding: 20px;
+              }
+              .header {
+                  background-color: #0f766e;
+                  color: white;
+                  padding: 20px;
+                  text-align: center;
+                  border-radius: 8px 8px 0 0;
+              }
+              .content {
+                  background-color: #f8f9fa;
+                  padding: 30px;
+                  border-radius: 0 0 8px 8px;
+                  border: 1px solid #e9ecef;
+              }
+              .button-wrap {
+                  margin: 24px 0;
+                  text-align: center;
+              }
+              .button {
+                  display: inline-block;
+                  background-color: #0f766e;
+                  color: #fff !important;
+                  text-decoration: none;
+                  padding: 12px 20px;
+                  border-radius: 6px;
+                  font-weight: 600;
+              }
+              .link-box {
+                  background-color: #fff;
+                  border: 1px solid #d1d5db;
+                  border-radius: 6px;
+                  padding: 12px;
+                  word-break: break-all;
+                  font-size: 13px;
+              }
+              .warning {
+                  background-color: #fff3cd;
+                  border: 1px solid #ffeaa7;
+                  border-radius: 4px;
+                  padding: 15px;
+                  margin: 20px 0;
+                  color: #856404;
+              }
+              .footer {
+                  text-align: center;
+                  margin-top: 30px;
+                  font-size: 12px;
+                  color: #6c757d;
+              }
+          </style>
+      </head>
+      <body>
+          <div class="header">
+              <h1>PMS2.0 Account Setup</h1>
+          </div>
+
+          <div class="content">
+              <h2>${accountLabel} Account Ready</h2>
+              <p>Your account has been approved and created for organization code <strong>${params.companyCode}</strong>.</p>
+              <p>Click the button below to set your password:</p>
+
+              <div class="button-wrap">
+                  <a class="button" href="${setupUrl}" target="_blank" rel="noopener noreferrer">Set Password</a>
+              </div>
+
+              <p>If the button does not work, copy this link into your browser:</p>
+              <div class="link-box">${setupUrl}</div>
+
+              <p style="margin-top: 16px;">System login URL:</p>
+              <div class="link-box">${loginUrl}</div>
+
+              <div class="warning">
+                  <strong>Security Notice:</strong> This is a one-time password setup link and expires at
+                  ${expiresAt.toISOString()}. Do not forward this email.
+              </div>
+
+              <p>If you did not expect this email, contact your system administrator immediately.</p>
+              <p>Best regards,<br>The PMS2.0 Team</p>
+          </div>
+
+          <div class="footer">
+              <p>This is an automated message. Please do not reply to this email.</p>
+          </div>
+      </body>
+      </html>
+    `;
+
+    await this.mailerService.sendMail({
+      to: params.email,
+      subject: 'PMS2.0 - Set Your Password',
+      html: htmlContent,
+      text: [
+        'PMS2.0 Account Setup',
+        `${accountLabel} account is ready for organization code ${params.companyCode}.`,
+        `Set password link (one-time): ${setupUrl}`,
+        `Login URL: ${loginUrl}`,
+        `This setup link expires at: ${expiresAt.toISOString()}`,
+        'Do not forward this email.',
+      ].join('\n'),
+    });
+  }
+
+  /**
+   * Send one-time temporary password for initial login
+   * @param email - Recipient email address
+   * @param temporaryPassword - Generated temporary password
+   * @param accountType - Account type for message context
+   */
+  async sendTemporaryPasswordEmail(
+    email: string,
+    temporaryPassword: string,
+    accountType: 'tenant_admin' | 'tenant_user' | 'central_admin' = 'tenant_user',
+  ): Promise<void> {
+    try {
+      const accountLabel =
+        accountType === 'tenant_admin'
+          ? 'Tenant Admin'
+          : accountType === 'central_admin'
+            ? 'Central Admin'
+            : 'Tenant User';
+
+      const htmlContent = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>PMS2.0 - Initial Login Credential</title>
+            <style>
+                body {
+                    font-family: Arial, sans-serif;
+                    line-height: 1.6;
+                    color: #333;
+                    max-width: 600px;
+                    margin: 0 auto;
+                    padding: 20px;
+                }
+                .header {
+                    background-color: #0f766e;
+                    color: white;
+                    padding: 20px;
+                    text-align: center;
+                    border-radius: 8px 8px 0 0;
+                }
+                .content {
+                    background-color: #f8f9fa;
+                    padding: 30px;
+                    border-radius: 0 0 8px 8px;
+                    border: 1px solid #e9ecef;
+                }
+                .password-box {
+                    background-color: #fff;
+                    border: 2px solid #0f766e;
+                    border-radius: 8px;
+                    padding: 20px;
+                    text-align: center;
+                    margin: 20px 0;
+                }
+                .password {
+                    font-size: 24px;
+                    font-weight: bold;
+                    color: #0f766e;
+                    font-family: 'Courier New', monospace;
+                    word-break: break-all;
+                    letter-spacing: 0;
+                }
+                .password-help {
+                    margin-top: 12px;
+                    margin-bottom: 0;
+                    font-size: 13px;
+                    color: #4b5563;
+                }
+                .warning {
+                    background-color: #fff3cd;
+                    border: 1px solid #ffeaa7;
+                    border-radius: 4px;
+                    padding: 15px;
+                    margin: 20px 0;
+                    color: #856404;
+                }
+                .footer {
+                    text-align: center;
+                    margin-top: 30px;
+                    font-size: 12px;
+                    color: #6c757d;
+                }
+            </style>
+        </head>
+        <body>
+            <div class="header">
+                <h1>PMS2.0 Account Created</h1>
+            </div>
+
+            <div class="content">
+                <h2>${accountLabel} Initial Password</h2>
+                <p>Your account has been approved and created.</p>
+
+                <div class="password-box">
+                    <div class="password">${temporaryPassword}</div>
+                    <p class="password-help">Copy exactly as shown (case-sensitive, no extra spaces).</p>
+                </div>
+
+                <div class="warning">
+                    <strong>Security Notice:</strong> This is a one-time temporary password shown in this email.
+                    Change your password immediately after first login. Do not forward this email.
+                </div>
+
+                <p>If you did not expect this email, contact your system administrator immediately.</p>
+
+                <p>Best regards,<br>
+                The PMS2.0 Team</p>
+            </div>
+
+            <div class="footer">
+                <p>This is an automated message. Please do not reply to this email.</p>
+            </div>
+        </body>
+        </html>
+      `;
+
+      await this.mailerService.sendMail({
+        to: email,
+        subject: 'PMS2.0 - Initial Login Credential',
+        html: htmlContent,
+        text: [
+          'PMS2.0 Account Created',
+          `${accountLabel} Initial Password`,
+          `Temporary password: ${temporaryPassword}`,
+          'Copy exactly as shown (case-sensitive, no extra spaces).',
+          'Security Notice: This is a one-time temporary password.',
+          'You must change your password immediately after first login.',
+          'Do not forward this email.',
+        ].join('\n'),
+      });
+    } catch (error) {
+      throw new Error('Failed to send initial credential email');
     }
   }
 

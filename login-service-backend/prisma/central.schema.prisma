@@ -139,6 +139,30 @@ enum DbArchitecture {
   @@map("db_architecture_enum")
 }
 
+enum DbSslMode {
+  disable
+  require
+  verify_ca
+  verify_full
+
+  @@map("db_ssl_mode_enum")
+}
+
+enum TlsMinVersion {
+  tlsv1_2
+  tlsv1_3
+
+  @@map("tls_min_version_enum")
+}
+
+enum TenantDbEndpointStatus {
+  active
+  draining
+  disabled
+
+  @@map("tenant_db_endpoint_status_enum")
+}
+
 enum TenantProvisionStatus {
   pending
   provisioning
@@ -389,8 +413,100 @@ model TenantRegistry {
   licenses         TenantLicense[]             @relation("tenantregistry_licenses")
   migrations       TenantSchemaMigration[]     @relation("tenantregistry_migrations")
   dbProvision      TenantDbProvision?
+  dbConnections    TenantDbConnection[]
 
   @@map("tenant_registry")
+}
+
+model TenantDbConnection {
+  id          String @id @default(dbgenerated("gen_nano_id('tenant_db_connection')"))
+  tenantId    String @map("tenant_id")
+  companyCode String @map("company_code")
+
+  connectionName String @default("primary") @map("connection_name")
+
+  dbHost     String @map("db_host")
+  dbPort     Int    @default(5432) @map("db_port")
+  dbName     String @map("db_name")
+  dbUser     String @map("db_user")
+  dbPassword String @map("db_password")
+  dbSchema   String @default("public") @map("db_schema")
+
+  sslMode             DbSslMode      @default(require) @map("ssl_mode")
+  tlsMinVersion       TlsMinVersion  @default(tlsv1_3) @map("tls_min_version")
+  tlsVerifyServerCert Boolean        @default(true) @map("tls_verify_server_cert")
+  tlsServerName       String?        @map("tls_server_name")
+  tlsCaCertPem        String?        @map("tls_ca_cert_pem")
+  version             BigInt         @default(1)
+  connectionVerifiedAt DateTime?     @map("connection_verified_at")
+
+  isActive  Boolean @default(true) @map("is_active")
+  isDeleted Boolean @default(false) @map("is_deleted")
+
+  createdBy String?   @map("created_by")
+  createdAt DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
+  updatedBy String?   @map("updated_by")
+  updatedAt DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
+  deletedBy String?   @map("deleted_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  tenant TenantRegistry @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([companyCode, connectionName, isDeleted])
+  @@index([tenantId])
+  @@index([companyCode, isActive, isDeleted])
+  @@map("tenant_db_connection")
+}
+
+model TenantDbEndpoint {
+  tenantCode String @id @map("tenant_code")
+
+  dbHost    String @map("db_host")
+  dbPort    Int    @default(5432) @map("db_port")
+  dbName    String @map("db_name")
+  dbUser    String @map("db_user")
+  dbPassword String? @map("db_password")
+  credentialRef String @default("inline_encrypted") @map("credential_ref")
+
+  sslMode             DbSslMode             @default(require) @map("ssl_mode")
+  tlsMinVersion       TlsMinVersion         @default(tlsv1_3) @map("tls_min_version")
+  tlsVerifyServerCert Boolean               @default(true) @map("tls_verify_server_cert")
+  tlsServerName       String?               @map("tls_server_name")
+  caCertRef           String?               @map("ca_cert_ref")
+  tlsCaCertPem        String?               @map("tls_ca_cert_pem")
+
+  connectTimeoutMs Int @default(3000) @map("connect_timeout_ms")
+  poolMin          Int @default(1) @map("pool_min")
+  poolMax          Int @default(20) @map("pool_max")
+
+  status  TenantDbEndpointStatus @default(active)
+  version BigInt                 @default(1)
+
+  createdAt DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
+  createdBy String?   @map("created_by")
+  updatedAt DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
+  updatedBy String    @default("system") @map("updated_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  @@index([status, isDeleted])
+  @@index([updatedAt])
+  @@map("tenant_db_endpoint")
+}
+
+model TenantDbChangeLog {
+  id String @id @default(dbgenerated("gen_nano_id('tenant_db_change_log')"))
+
+  tenantCode String @map("tenant_code")
+  version    BigInt
+  action     String
+  changedBy  String?  @map("changed_by")
+  changedAt  DateTime @default(dbgenerated("now()")) @map("changed_at") @db.Timestamptz
+  beforeData Json?    @map("before_data")
+  afterData  Json?    @map("after_data")
+
+  @@index([tenantCode, changedAt])
+  @@map("tenant_db_change_log")
 }
 
 model TenantLicense {

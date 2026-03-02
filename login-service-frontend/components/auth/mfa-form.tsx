@@ -1,12 +1,8 @@
-//login-service-frontend/components/auth/mfa-form.tsx
-/**
- * This is the OtpValidation component for the frontend. It handles MFA token input, verification, and resending logic.
- * It includes features like auto-submission on 6-digit entry, cooldown periods after failed attempts, and user feedback through error messages and countdown timers.
- */
 "use client";
 
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { redirectToOsFrontend } from "@/lib/os-frontend-redirect";
 
 import {
   Card,
@@ -24,8 +20,6 @@ import {
 } from "@/components/ui/input-otp";
 
 import { ArrowLeft, RefreshCw } from "lucide-react";
-
-
 
 interface OtpValidationProps {
   onBack?: () => void;
@@ -137,7 +131,7 @@ export function OtpValidation({ onBack }: OtpValidationProps) {
     setIsLoading(true);
     setError("");
     setLastSubmitTime(now);
-  
+
     try {
       const res = await fetch(`/api/auth/verify-mfa`, {
         method: "POST",
@@ -148,15 +142,20 @@ export function OtpValidation({ onBack }: OtpValidationProps) {
       const data = await res.json();
 
       if (data.success) {
+        const token = data.token || null;
+        const companyCode = data.user?.companyCode || org;
+        const loginEmail = data.user?.email || email;
+        const userRole = String(data.user?.role || "").toLowerCase();
+
         // Store authentication data
-        if (data.token) {
-          localStorage.setItem('authToken', data.token);
+        if (token) {
+          localStorage.setItem('authToken', token);
         }
         
         if (data.user) {
           localStorage.setItem('userInfo', JSON.stringify({
             ...data.user,
-            companyCode: org,
+            companyCode,
             displayName: data.user.displayName || email.split('@')[0]
           }));
         }
@@ -164,8 +163,21 @@ export function OtpValidation({ onBack }: OtpValidationProps) {
         // Reset failed attempts on success
         setFailedAttempts(0);
         setCooldownUntil(0);
-        
-        router.push("/dashboard");
+
+        if (data.passwordChangeRequired) {
+          router.push("/auth/change-password");
+        } else if (userRole === "central_admin") {
+          router.push("/dashboard");
+        } else {
+          const redirected = redirectToOsFrontend({
+            token,
+            email: loginEmail,
+            companyCode,
+          });
+          if (!redirected) {
+            router.push("/dashboard");
+          }
+        }
       } else {
         // Failed MFA verification
         const newFailedAttempts = failedAttempts + 1;

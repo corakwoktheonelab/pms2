@@ -1,76 +1,135 @@
 import { Injectable } from '@nestjs/common';
 import { CentralPrismaService } from '../../../../lib/prisma/central.prisma.service';
 
+type LoginHistoryQuery = {
+  page?: number;
+  limit?: number;
+  startDate?: string;
+  endDate?: string;
+  loginEmail?: string;
+  companyCode?: string;
+  loginSuccess?: boolean;
+};
+
 @Injectable()
 export class LoginHistoryService {
   constructor(private readonly prisma: CentralPrismaService) {}
 
-  async findLoginHistory(query?: any) {
-    // parse pagination and filters from query
-    const page = parseInt(query?.page || '1', 10) || 1;
-    const limit = Math.min(parseInt(query?.limit || '50', 10) || 50, 1000);
-    const startDate = query?.startDate ? new Date(query.startDate) : null;
-    const endDate = query?.endDate ? new Date(query.endDate) : null;
-    const loginEmail = query?.loginEmail ? String(query.loginEmail).toLowerCase() : null;
-    const companyCode = query?.companyCode ? String(query.companyCode) : null;
-    const loginSuccess = query?.loginSuccess !== undefined && query?.loginSuccess !== null
-      ? (String(query.loginSuccess) === '1' || String(query.loginSuccess).toLowerCase() === 'true')
-      : null;
+  async findLoginHistory(query: LoginHistoryQuery = {}) {
+    const page = Number.isFinite(query.page) && Number(query.page) > 0 ? Number(query.page) : 1;
+    const limit =
+      Number.isFinite(query.limit) && Number(query.limit) > 0
+        ? Math.min(Number(query.limit), 500)
+        : 100;
+    const skip = (page - 1) * limit;
 
-    // Fetch a reasonable window from the DB view then filter/paginate in-memory.
-    // This avoids complex dynamic SQL and is acceptable for moderate datasets.
-    const rawData = (await this.prisma.$queryRawUnsafe(
-      `SELECT * FROM central_login_history_view ORDER BY login_at DESC LIMIT 10000`
-    )) as Array<any>;
+    const where: any = {};
+    const and: any[] = [];
 
-    // Transform snake_case keys to camelCase for frontend compatibility
-    const mapped = rawData.map((record: any) => ({
-      loginHistoryId: record.login_history_id,
-      loginAt: record.login_at,
-      loginSuccess: record.login_success,
-      loginResult: record.login_result,
-      failureReason: record.failure_reason,
-      ipAddress: record.ip_address,
-      userAgent: record.user_agent,
-      loginId: record.login_id,
-      companyCode: record.company_code,
-      accountType: record.account_type,
-      loginEmail: record.login_email,
-      loginStatus: record.login_status,
-      mfaMethod: record.mfa_method,
-      mfaSkip: record.mfa_skip,
-      mfaSkipReason: record.mfa_skip_reason,
-      mfaTokenUsed: record.mfa_token_used,
-      mfaTokenExpiresAt: record.mfa_token_expires_at,
-      mfaStatus: record.mfa_status,
-      centralUserId: record.central_user_id,
-      centralUsername: record.central_username,
-      centralDisplayName: record.central_display_name,
-      centralUserRole: record.central_user_role,
-      centralUserStatus: record.central_user_status,
-      recordCreatedAt: record.record_created_at,
-    }));
-    // apply filters
-    const filtered = mapped.filter((row) => {
-      if (startDate && new Date(row.loginAt) < startDate) return false;
-      if (endDate && new Date(row.loginAt) > endDate) return false;
-      if (loginEmail && String(row.loginEmail || '').toLowerCase().indexOf(loginEmail) === -1) return false;
-      if (companyCode && String(row.companyCode) !== companyCode) return false;
-      if (loginSuccess !== null && Boolean(row.loginSuccess) !== loginSuccess) return false;
-      return true;
+    if (query.startDate || query.endDate) {
+      const loginAt: any = {};
+      if (query.startDate) {
+        const start = new Date(query.startDate);
+        if (!Number.isNaN(start.getTime())) {
+          start.setHours(0, 0, 0, 0);
+          loginAt.gte = start;
+        }
+      }
+      if (query.endDate) {
+        const end = new Date(query.endDate);
+        if (!Number.isNaN(end.getTime())) {
+          end.setHours(23, 59, 59, 999);
+          loginAt.lte = end;
+        }
+      }
+      if (Object.keys(loginAt).length > 0) {
+        and.push({ loginAt });
+      }
+    }
+
+    if (typeof query.loginSuccess === 'boolean') {
+      and.push({ success: query.loginSuccess });
+    }
+
+    const loginEmail = String(query.loginEmail ?? '').trim();
+    if (loginEmail) {
+      and.push({
+        login: {
+          is: {
+            email: { contains: loginEmail, mode: 'insensitive' },
+          },
+        },
+      });
+    }
+
+    const companyCode = String(query.companyCode ?? '').trim().toUpperCase();
+    if (companyCode) {
+      and.push({
+        login: {
+          is: {
+            companyCode,
+          },
+        },
+      });
+    }
+
+    if (and.length > 0) {
+      where.AND = and;
+    }
+
+    const [total, rows] = await Promise.all([
+      this.prisma.centralLoginHistory.count({ where }),
+      this.prisma.centralLoginHistory.findMany({
+        where,
+        include: {
+          login: {
+            select: {
+              email: true,
+              companyCode: true,
+              accountType: true,
+              mfaSkip: true,
+              mfaMethod: true,
+            },
+          },
+        },
+        orderBy: { loginAt: 'desc' },
+        skip,
+        take: limit,
+      }),
+    ]);
+
+    const data = rows.map((row) => {
+      const mfaStatus = !row.success
+        ? 'PENDING_OR_EXPIRED'
+        : row.login?.mfaSkip
+          ? 'SKIPPED'
+          : row.login?.mfaMethod
+            ? 'VERIFIED'
+            : 'NOT_TRIGGERED';
+
+      return {
+        id: row.id,
+        loginAt: row.loginAt,
+        loginSuccess: row.success,
+        loginEmail: row.login?.email ?? null,
+        companyCode: row.login?.companyCode ?? null,
+        accountType: row.login?.accountType ?? null,
+        ipAddress: row.ipAddress ?? null,
+        userAgent: row.userAgent ?? null,
+        mfaStatus,
+        failureReason: row.failureReason ?? null,
+      };
     });
 
-    const total = filtered.length;
-    const totalPages = Math.max(1, Math.ceil(total / limit));
-    const offset = (page - 1) * limit;
-    const paged = filtered.slice(offset, offset + limit);
+    const totalPages = total > 0 ? Math.ceil(total / limit) : 1;
 
     return {
-      data: paged,
-      total,
+      success: true,
+      data,
       pagination: {
         page,
         limit,
+        total,
         totalPages,
       },
     };

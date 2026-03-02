@@ -8,7 +8,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ success: false }, { status: 401 });
   }
 
-  const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/auth/validate`, {
+  const res = await fetch(`${process.env.BACKEND_URL}/api/auth/validate`, {
     headers: { Authorization: auth },
   });
 

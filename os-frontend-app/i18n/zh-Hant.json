@@ -56,5 +56,20 @@
   "svc.operationPulse.caption": "Operation Pulse",
 
   "svc.uiPlayground.label": "按鈕設計",
-  "svc.uiPlayground.caption": "UI Playground"
+  "svc.uiPlayground.caption": "UI Playground",
+
+  "svc.loginHistory.label": "登入紀錄",
+  "svc.loginHistory.caption": "History",
+
+  "svc.tenantRegistrationForm.label": "租戶註冊表單",
+  "svc.tenantRegistrationForm.caption": "Register",
+
+  "svc.tenantRegistry.label": "租戶清單",
+  "svc.tenantRegistry.caption": "Registry",
+
+  "svc.tenantUserApprovals.label": "租戶使用者審批",
+  "svc.tenantUserApprovals.caption": "Approvals",
+
+  "svc.tenantLicenses.label": "租戶授權",
+  "svc.tenantLicenses.caption": "Licenses"
 }

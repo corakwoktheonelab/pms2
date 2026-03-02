@@ -1,14 +1,10 @@
-//login-service-frontend/components/auth/login-form.tsx
-/**
- * This is the LoginForm component for the frontend. It handles user input, CAPTCHA generation, and communicates with the backend API for authentication.
- * It also implements security features like cooldown periods after failed attempts and provides user feedback through toast notifications.
- */
 "use client";
 
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Eye, EyeOff, RefreshCw } from "lucide-react";
+import { redirectToOsFrontend } from "@/lib/os-frontend-redirect";
 import "@/styles/theone-tokens.css";
 import "@/styles/theone-components.css";
 import "@/styles/login.css";
@@ -201,6 +197,13 @@ export function LoginForm() {
       }
 
       if (!res.ok) {
+        if (res.status >= 500) {
+          // Upstream/service errors should not be counted as credential failures
+          refreshCaptcha();
+          toast.error("Login service is temporarily unavailable. Please try again.");
+          return;
+        }
+
         if (res.status === 423) {
           const lockCooldown = data.remainingSeconds || 300;
           setCooldownUntil(now + lockCooldown * 1000);
@@ -302,8 +305,13 @@ export function LoginForm() {
 
       // Login success
       if (data.success && !data.mfaRequired) {
-        if (data.token) {
-          localStorage.setItem("authToken", data.token);
+        const token = data.token || null;
+        const companyCode = data.user?.companyCode || formData.organization;
+        const loginEmail = data.user?.email || formData.account;
+        const userRole = String(data.user?.role || "").toLowerCase();
+
+        if (token) {
+          localStorage.setItem("authToken", token);
         }
 
         if (data.user) {
@@ -311,7 +319,7 @@ export function LoginForm() {
             "userInfo",
             JSON.stringify({
               ...data.user,
-              companyCode: formData.organization,
+              companyCode,
               displayName: data.user.displayName || formData.account.split("@")[0],
             })
           );
@@ -327,7 +335,18 @@ export function LoginForm() {
         setFailedAttempts(0);
         setCooldownUntil(0);
 
-        router.push("/dashboard");
+        if (userRole === "central_admin") {
+          router.push("/dashboard");
+        } else {
+          const redirected = redirectToOsFrontend({
+            token,
+            email: loginEmail,
+            companyCode,
+          });
+          if (!redirected) {
+            router.push("/dashboard");
+          }
+        }
         return;
       }
 

@@ -93,8 +93,14 @@ function generateServiceHtml(service: Service, userRole: string, companyCode?: s
     return null; // Will be handled by iframe src
   }
 
-  // For services that have HTML files, use the service file instead of generating HTML
-  if (service.entry && (service.entry.endsWith('.html') || service.entry.includes('/services/'))) {
+  // Only treat real UI page routes as iframe src.
+  // API-like routes (/api/services/...) should render generated content to avoid GET 405/404 noise.
+  const isUiPageRoute =
+    Boolean(service.entry) &&
+    (service.entry.endsWith('.html') ||
+      service.entry.startsWith('/services/') ||
+      service.entry.startsWith('services/'));
+  if (isUiPageRoute) {
     return null; // Will be handled by iframe src
   }
 
@@ -323,19 +329,6 @@ export default function DashboardPage() {
     // For external services, open in new tab
     if (service.kind === 'external') {
       window.open(service.entry, '_blank');
-      return;
-    }
-
-    // For external services with auth, pass token
-    if (service.kind === 'external-with-auth') {
-      // @ts-ignore
-      const serviceUrl = window.getServiceUrl(
-        service.id,
-        localStorage.getItem('authToken') || '',
-        localStorage.getItem('authEmail') || '',
-        user?.companyCode || ''
-      );
-      window.open(serviceUrl, '_blank');
       return;
     }
 

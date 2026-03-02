@@ -28,6 +28,17 @@ check_service() {
     fi
 }
 
+check_backend_health() {
+    local url="http://localhost:5002/health"
+    if curl -fsS "$url" >/dev/null 2>&1; then
+        echo -e "${GREEN}✓${NC} Backend /health responds successfully"
+        return 0
+    else
+        echo -e "${RED}✗${NC} Backend /health is not responding correctly"
+        return 1
+    fi
+}
+
 check_db_port() {
     local port=$1
     local name=$2
@@ -46,15 +57,16 @@ check_db_port() {
 echo "1. Checking Services Status"
 echo "---"
 check_service 5002 "Backend (NestJS)" || true
+check_backend_health || true
 check_service 3100 "Frontend (Next.js)" || true
 check_service 40000 "OS Frontend (Static)" || true
 echo ""
 
 echo "2. Checking Database Containers"
 echo "---"
-check_db_port 5442 "Central DB"
-check_db_port 5443 "Tenant A DB"
-check_db_port 5444 "Tenant B DB"
+check_db_port 5443 "Central DB"
+check_db_port 5444 "Tenant A DB"
+check_db_port 5445 "Tenant B DB"
 check_db_port 5446 "Tenant C DB"
 echo ""
 
@@ -76,10 +88,10 @@ if [ -f "/Users/corakwok/src/OS/login-service-backend/.env" ]; then
         echo -e "${YELLOW}⚠${NC}   - CORS_ORIGINS may not include port 3100"
     fi
     
-    if grep -q "CENTRAL_DATABASE_URL=.*5442" /Users/corakwok/src/OS/login-service-backend/.env; then
-        echo -e "${GREEN}✓${NC}   - CENTRAL_DATABASE_URL configured for port 5442"
+    if grep -q "CENTRAL_DATABASE_URL=.*5443" /Users/corakwok/src/OS/login-service-backend/.env; then
+        echo -e "${GREEN}✓${NC}   - CENTRAL_DATABASE_URL configured for port 5443"
     else
-        echo -e "${YELLOW}⚠${NC}   - CENTRAL_DATABASE_URL may not use port 5442"
+        echo -e "${YELLOW}⚠${NC}   - CENTRAL_DATABASE_URL may not use port 5443"
     fi
 else
     echo -e "${RED}✗${NC} Backend .env NOT found"
@@ -104,22 +116,34 @@ fi
 
 if [ -f "/Users/corakwok/src/OS/login-service-frontend/public/config/services-config.js" ]; then
     echo -e "${GREEN}✓${NC} Services config exists"
-    if grep -q '"id": "os-frontend"' /Users/corakwok/src/OS/login-service-frontend/public/config/services-config.js; then
-        echo -e "${GREEN}✓${NC}   - OS Frontend service is registered"
+    if grep -q '"id": "login-history"' /Users/corakwok/src/OS/login-service-frontend/public/config/services-config.js; then
+        echo -e "${GREEN}✓${NC}   - Login History service is registered"
     else
-        echo -e "${YELLOW}⚠${NC}   - OS Frontend service NOT registered"
+        echo -e "${YELLOW}⚠${NC}   - Login History service NOT registered"
     fi
-    
-    if grep -q '"kind": "external-with-auth"' /Users/corakwok/src/OS/login-service-frontend/public/config/services-config.js; then
-        echo -e "${GREEN}✓${NC}   - External-with-auth service type is configured"
+
+    if grep -q '"id": "tenant-registration-form"' /Users/corakwok/src/OS/login-service-frontend/public/config/services-config.js; then
+        echo -e "${GREEN}✓${NC}   - Tenant Registration Form service is registered"
     else
-        echo -e "${YELLOW}⚠${NC}   - External-with-auth service type NOT found"
+        echo -e "${YELLOW}⚠${NC}   - Tenant Registration Form service NOT registered"
     fi
-    
-    if grep -q 'window.getServiceUrl' /Users/corakwok/src/OS/login-service-frontend/public/config/services-config.js; then
-        echo -e "${GREEN}✓${NC}   - getServiceUrl helper function exists"
+
+    if grep -q '"id": "tenant-registry"' /Users/corakwok/src/OS/login-service-frontend/public/config/services-config.js; then
+        echo -e "${GREEN}✓${NC}   - Tenant Registry service is registered"
     else
-        echo -e "${YELLOW}⚠${NC}   - getServiceUrl helper function NOT found"
+        echo -e "${YELLOW}⚠${NC}   - Tenant Registry service NOT registered"
+    fi
+
+    if grep -q '"id": "tenant-licenses"' /Users/corakwok/src/OS/login-service-frontend/public/config/services-config.js; then
+        echo -e "${GREEN}✓${NC}   - Tenant Licenses service is registered"
+    else
+        echo -e "${YELLOW}⚠${NC}   - Tenant Licenses service NOT registered"
+    fi
+
+    if grep -q '"id": "tenant-user-approvals"' /Users/corakwok/src/OS/login-service-frontend/public/config/services-config.js; then
+        echo -e "${GREEN}✓${NC}   - Tenant User Approvals service is registered"
+    else
+        echo -e "${YELLOW}⚠${NC}   - Tenant User Approvals service NOT registered"
     fi
 else
     echo -e "${RED}✗${NC} Services config NOT found"
@@ -159,13 +183,12 @@ echo "User Flow:"
 echo "  1. User opens http://localhost:3100 (login-service-frontend)"
 echo "  2. User enters credentials and passes CAPTCHA"
 echo "  3. Frontend calls /api/auth/login (port 5002)"
-echo "  4. Backend validates against central_db (port 5442)"
+echo "  4. Backend validates against central_db (port 5443)"
 echo "  5. Backend returns JWT token"
 echo "  6. Frontend stores token in localStorage"
-echo "  7. Frontend redirects to /dashboard"
-echo "  8. User clicks 'OS Frontend' service"
-echo "  9. Dashboard opens http://localhost:40000/?token=XXX&email=YYY"
-echo "  10. OS Frontend validates token and grants access"
+echo "  7. Frontend redirects based on role:"
+echo "     - central_admin -> /dashboard (can view login-history/tenant services)"
+echo "     - tenant_admin/tenant_user -> OS frontend with auth token"
 echo ""
 
 echo "6. Quick Test Commands"

@@ -56,6 +56,81 @@
   },
 
   {
+    id: "login-history",
+    labelKey: "svc.loginHistory.label",
+    captionKey: "svc.loginHistory.caption",
+    badgeKey: "svc.loginHistory.badge",
+
+    nameZh: "登入紀錄",
+    nameEn: "Login History",
+    badge: "History",
+
+    entry: "http://{hostname}:" + P("login-frontend") + "/services/login-history/index.html",
+    iconUrl: "services/dailyReport/icon.png",
+    kind: "micro"
+  },
+
+  {
+    id: "tenant-registration-form",
+    labelKey: "svc.tenantRegistrationForm.label",
+    captionKey: "svc.tenantRegistrationForm.caption",
+    badgeKey: "svc.tenantRegistrationForm.badge",
+
+    nameZh: "租戶註冊表單",
+    nameEn: "Tenant Registration Form",
+    badge: "Register",
+
+    entry: "http://{hostname}:" + P("login-frontend") + "/services/tenant-registration-form",
+    iconUrl: "services/services/icon.png",
+    kind: "micro"
+  },
+
+  {
+    id: "tenant-registry",
+    labelKey: "svc.tenantRegistry.label",
+    captionKey: "svc.tenantRegistry.caption",
+    badgeKey: "svc.tenantRegistry.badge",
+
+    nameZh: "租戶清單",
+    nameEn: "Tenant Registry",
+    badge: "Registry",
+
+    entry: "http://{hostname}:" + P("login-frontend") + "/services/tenant-registry",
+    iconUrl: "services/clients/icon.png",
+    kind: "micro"
+  },
+
+  {
+    id: "tenant-user-approvals",
+    labelKey: "svc.tenantUserApprovals.label",
+    captionKey: "svc.tenantUserApprovals.caption",
+    badgeKey: "svc.tenantUserApprovals.badge",
+
+    nameZh: "租戶使用者審批",
+    nameEn: "Tenant User Approvals",
+    badge: "Approvals",
+
+    entry: "http://{hostname}:" + P("login-frontend") + "/services/tenant-user-approvals",
+    iconUrl: "services/users/icon.png",
+    kind: "micro"
+  },
+
+  {
+    id: "tenant-licenses",
+    labelKey: "svc.tenantLicenses.label",
+    captionKey: "svc.tenantLicenses.caption",
+    badgeKey: "svc.tenantLicenses.badge",
+
+    nameZh: "租戶授權",
+    nameEn: "Tenant Licenses",
+    badge: "Licenses",
+
+    entry: "http://{hostname}:" + P("login-frontend") + "/services/tenant-licenses",
+    iconUrl: "services/settings/icon.png",
+    kind: "micro"
+  },
+
+  {
     id: "settings",
     labelKey: "svc.settings.label",
     captionKey: "svc.settings.caption",

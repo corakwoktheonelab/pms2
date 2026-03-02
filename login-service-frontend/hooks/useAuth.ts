@@ -42,7 +42,17 @@ export function useAuth() {
 
         if (!res.ok) throw new Error("Invalid token");
 
-        setUser(JSON.parse(userInfo));
+        const parsed = JSON.parse(userInfo);
+        const normalizedUser: UserInfo = {
+          id: String(parsed?.id ?? ""),
+          email: String(parsed?.email ?? ""),
+          displayName: parsed?.displayName ? String(parsed.displayName) : undefined,
+          role: String(parsed?.role ?? "").toLowerCase(),
+          companyCode: String(parsed?.companyCode ?? "").toUpperCase(),
+        };
+
+        setUser(normalizedUser);
+        localStorage.setItem("userInfo", JSON.stringify(normalizedUser));
         setIsAuthenticated(true);
       } catch {
         logout();

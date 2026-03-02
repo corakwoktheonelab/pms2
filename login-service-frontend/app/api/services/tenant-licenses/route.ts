@@ -1,0 +1,29 @@
+import { NextResponse } from 'next/server';
+
+export async function GET(req: Request) {
+  try {
+    const url = new URL(req.url);
+    const query = url.search || '';
+    const res = await fetch(`${process.env.BACKEND_URL}/api/services/tenant-registry/licenses${query}`, {
+      method: 'GET',
+      headers: { 'Content-Type': 'application/json' },
+      cache: 'no-store',
+    });
+
+    const text = await res.text();
+    let data: any = null;
+    try {
+      data = text ? JSON.parse(text) : {};
+    } catch {
+      data = { success: false, message: 'Invalid JSON response from backend' };
+    }
+
+    return NextResponse.json(data, { status: res.status });
+  } catch (error) {
+    console.error('Tenant licenses API GET proxy error:', error);
+    return NextResponse.json(
+      { success: false, message: 'Failed to fetch tenant license data' },
+      { status: 500 },
+    );
+  }
+}
