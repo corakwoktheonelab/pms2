@@ -44,6 +44,30 @@
     return `<iframe class="appFrame" src="${resolveEntry(entry)}" frameborder="0"></iframe>`;
   }
 
+  function parseJwtPayload(rawToken) {
+    if (!rawToken) return null;
+    const parts = String(rawToken).split(".");
+    if (parts.length < 2) return null;
+    try {
+      const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+      const pad = b64.length % 4 === 0 ? "" : "=".repeat(4 - (b64.length % 4));
+      return JSON.parse(atob(b64 + pad));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function canAccessService(svc) {
+    if (!svc || !svc.requiresCentralAdmin) return true;
+
+    const token = localStorage.getItem("authToken") || localStorage.getItem("access_token");
+    const payload = parseJwtPayload(token) || {};
+    const companyCode = String(payload.companyCode || localStorage.getItem("company_code") || "").toUpperCase();
+    const accountType = String(payload.accountType || "").toLowerCase();
+
+    return companyCode === "ADMIN" && accountType === "central_admin";
+  }
+
   // ✅ keep stable object reference (so other modules won't hold stale refs)
   const reg = (window.AppRegistry && typeof window.AppRegistry === "object") ? window.AppRegistry : {};
   reg.apps = reg.apps || {};
@@ -56,6 +80,7 @@
     const list = Array.isArray(window.ServiceList) ? window.ServiceList : [];
     list.forEach(svc => {
       if (!svc || !svc.id) return;
+      if (!canAccessService(svc)) return;
 
       const id = s(svc.id);
       const titleKey = s(svc.labelKey || svc.titleKey);

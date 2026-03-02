@@ -26,6 +26,7 @@
     document.body.dataset.theme = next;
     window.StorageX.setTheme(next);
     syncThemeBtn();
+    window.dispatchEvent(new CustomEvent("theone:theme", { detail: { theme: next } }));
   });
 
   // global search
@@ -33,6 +34,8 @@
     { k:["客戶","customer","clients"], id:"clients" },
     { k:["服務","service","services"], id:"services" },
     { k:["使用者","用户","user","users","account"], id:"users" },
+    { k:["中央","系統管理","admin","central"], id:"central-admin" },
+    { k:["監控","健康","monitor","health","topology"], id:"system-monitor" },
     { k:["系統","設定","settings","security","display"], id:"settings" },
   ];
   document.getElementById("globalSearch").addEventListener("keydown", (e)=>{

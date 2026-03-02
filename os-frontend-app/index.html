@@ -56,15 +56,19 @@
 
         const tokenFromUrl = getQueryParam('token');
         const emailFromUrl = getQueryParam('email');
+        const companyCodeFromUrl = getQueryParam('companyCode');
         if (tokenFromUrl) {
           try { localStorage.setItem('authToken', tokenFromUrl); } catch(e){}
         }
         if (emailFromUrl) {
           try { localStorage.setItem('authEmail', emailFromUrl); } catch(e){}
         }
+        if (companyCodeFromUrl) {
+          try { localStorage.setItem('company_code', companyCodeFromUrl); } catch(e){}
+        }
 
         // Clean URL params after extracting token (keep URL clean)
-        if (tokenFromUrl || emailFromUrl) {
+        if (tokenFromUrl || emailFromUrl || companyCodeFromUrl) {
           try {
             var cleanUrl = window.location.origin + window.location.pathname;
             window.history.replaceState({}, document.title, cleanUrl);
@@ -115,6 +119,10 @@
           }
 
           var email = payload.email || storedEmail;
+          // Also extract companyCode from JWT if not already set from URL
+          if (payload.companyCode && !companyCodeFromUrl) {
+            try { localStorage.setItem('company_code', payload.companyCode); } catch(e){}
+          }
           if (el) {
             el.innerText = 'Welcome: ' + (email || 'user');
             el.style.background = '#d4edda';
@@ -306,6 +314,7 @@
         const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
         document.documentElement.dataset.theme = next;
         localStorage.setItem("theme", next);
+        window.dispatchEvent(new CustomEvent("theone:theme", { detail: { theme: next } }));
 
         // broadcast to services (iframes)
         document.querySelectorAll("iframe[data-app-frame]").forEach(f => {

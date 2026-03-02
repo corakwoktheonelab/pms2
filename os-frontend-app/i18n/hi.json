@@ -58,19 +58,10 @@
   "svc.uiPlayground.label": "यूआई प्लेग्राउंड",
   "svc.uiPlayground.caption": "UI Playground",
 
-  "svc.loginHistory.label": "लॉगिन इतिहास",
-  "svc.loginHistory.caption": "History",
+  "svc.centralAdmin.label": "केंद्रीय प्रबंधन",
+  "svc.centralAdmin.caption": "Central Admin",
 
-  "svc.tenantRegistrationForm.label": "टेनेंट पंजीकरण फ़ॉर्म",
-  "svc.tenantRegistrationForm.caption": "Register",
-
-  "svc.tenantRegistry.label": "टेनेंट रजिस्ट्री",
-  "svc.tenantRegistry.caption": "Registry",
-
-  "svc.tenantUserApprovals.label": "टेनेंट उपयोगकर्ता अनुमोदन",
-  "svc.tenantUserApprovals.caption": "Approvals",
-
-  "svc.tenantLicenses.label": "टेनेंट लाइसेंस",
-  "svc.tenantLicenses.caption": "Licenses"
+  "svc.systemMonitor.label": "सिस्टम मॉनिटर",
+  "svc.systemMonitor.caption": "System Monitor"
 
 }

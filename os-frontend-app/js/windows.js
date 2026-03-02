@@ -10,11 +10,29 @@ window.Windows = (function () {
   const ALLOWED_ORIGINS = ["*"]; // demo 用 "*"
 
   // Auth context (你可以按需要擴充)
+  function decodeJwtPayload(token) {
+    if (!token) return {};
+    try {
+      const parts = String(token).split(".");
+      if (parts.length < 2) return {};
+      const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+      const pad = b64.length % 4 === 0 ? "" : "=".repeat(4 - (b64.length % 4));
+      return JSON.parse(atob(b64 + pad)) || {};
+    } catch (_) {
+      return {};
+    }
+  }
+
   function getAuthPayload() {
+    const token = localStorage.getItem("access_token") || localStorage.getItem("authToken") || null;
+    const claims = decodeJwtPayload(token);
     return {
-      token: localStorage.getItem("access_token") || null,
-      companyCode: localStorage.getItem("company_code") || null,
-      role: localStorage.getItem("role") || null,
+      token,
+      email: claims.email || localStorage.getItem("authEmail") || null,
+      companyCode: claims.companyCode || localStorage.getItem("company_code") || null,
+      accountType: claims.accountType || null,
+      systemRole: claims.systemRole || null,
+      role: localStorage.getItem("role") || claims.systemRole || claims.accountType || null,
     };
   }
 
@@ -109,6 +127,22 @@ window.Windows = (function () {
 
     // 2) 保險：下一個 tick 再送一次（避免 miss load）
     setTimeout(send, 0);
+
+    // 3) 額外保險：延遲再送幾次（等 React hydration 完成）
+    setTimeout(send, 500);
+    setTimeout(send, 1500);
+
+    // Push current shell context on open so microservice can sync immediately.
+    setTimeout(() => {
+      try {
+        const lang = document.documentElement.lang || localStorage.getItem("lang") || "zh-Hant";
+        iframe.contentWindow.postMessage({ type: "theone:lang", lang }, "*");
+      } catch (_) {}
+      try {
+        const theme = document.documentElement.dataset.theme || document.body.dataset.theme || "light";
+        iframe.contentWindow.postMessage({ type: "theone:theme", theme }, "*");
+      } catch (_) {}
+    }, 50);
   }
 
   // ===== Window actions =====
@@ -151,6 +185,21 @@ window.Windows = (function () {
     `;
 
     host.appendChild(w);
+
+    // ✅ Inject auth params (companyCode) into iframe src URL
+    const iframe = w.querySelector("iframe.appFrame");
+    if (iframe && app.kind === "micro") {
+      const authPayload = getAuthPayload();
+      if (authPayload.companyCode) {
+        try {
+          const url = new URL(iframe.src, window.location.origin);
+          url.searchParams.set("companyCode", authPayload.companyCode);
+          iframe.src = url.toString();
+        } catch (e) {
+          console.warn("Failed to inject companyCode into iframe URL:", e);
+        }
+      }
+    }
 
     state.openMap.set(appId, { el: w, minimized: false, maximized: false });
     addTask(appId, app.title);
@@ -320,6 +369,29 @@ window.Windows = (function () {
     if (msg.action === "window:focus") {
       if (msg.payload?.appId) focus(msg.payload.appId);
     }
+  });
+
+  // Shell-level broadcast: when OS language/theme changes, sync all opened service iframes.
+  window.addEventListener("theone:lang", (e) => {
+    const lang = e?.detail?.lang || document.documentElement.lang || "zh-Hant";
+    $$(".appFrame", host).forEach((iframe) => {
+      try {
+        iframe.contentWindow.postMessage({ type: "theone:lang", lang }, "*");
+      } catch (_) {}
+    });
+  });
+
+  window.addEventListener("theone:theme", (e) => {
+    const theme =
+      e?.detail?.theme ||
+      document.documentElement.dataset.theme ||
+      document.body.dataset.theme ||
+      "light";
+    $$(".appFrame", host).forEach((iframe) => {
+      try {
+        iframe.contentWindow.postMessage({ type: "theone:theme", theme }, "*");
+      } catch (_) {}
+    });
   });
 
   return { open, close, minimize, restore, toggleMax, focus, state };

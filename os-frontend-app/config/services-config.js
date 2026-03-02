@@ -1,7 +1,7 @@
-// ═══════════════════════════════════════════════════════════
+// ===========================================================
 // AUTO-GENERATED from services.json — do NOT edit by hand
-// Re-generate:  cd /home/theone/apps && node generate-config.js
-// ═══════════════════════════════════════════════════════════
+// Re-generate: cd /home/theone/apps && node generate-config.js
+// ===========================================================
 
 window.__SERVICE_CONFIG__ = {
   "services": {
@@ -17,8 +17,20 @@ window.__SERVICE_CONFIG__ = {
     "tenant-mgmt-backend": {
       "port": 31001
     },
+    "l1-central-backend": {
+      "port": 20001
+    },
+    "l1-tenant-backend": {
+      "port": 21001
+    },
     "tenant-mgmt-frontend": {
-      "port": 41001
+      "port": 41002
+    },
+    "system-monitor-backend": {
+      "port": 31003
+    },
+    "system-monitor-frontend": {
+      "port": 41003
     },
     "pgadmin": {
       "port": 5050
