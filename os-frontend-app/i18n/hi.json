@@ -5,6 +5,12 @@
 
   "ui.search.placeholder": "खोजें… उदाहरण: ग्राहक / उपयोगकर्ता / सिस्टम सेटिंग्स",
   "ui.toggleTheme": "लाइट / डार्क मोड बदलें",
+  "ui.language.label": "भाषा",
+  "lang.zh-Hant": "पारंपरिक चीनी",
+  "lang.en": "अंग्रेज़ी",
+  "lang.ja": "जापानी",
+  "lang.vi": "वियतनामी",
+  "lang.hi": "हिन्दी (भारत)",
 
   "user.role.systemAdmin": "भूमिका: सिस्टम प्रशासक",
 
@@ -62,6 +68,17 @@
   "svc.centralAdmin.caption": "Central Admin",
 
   "svc.systemMonitor.label": "सिस्टम मॉनिटर",
-  "svc.systemMonitor.caption": "System Monitor"
+  "svc.systemMonitor.caption": "System Monitor",
+
+  "svc.loginHistory.label": "लॉगिन इतिहास",
+  "svc.loginHistory.caption": "History",
+  "svc.tenantRegistrationForm.label": "टेनेंट पंजीकरण फॉर्म",
+  "svc.tenantRegistrationForm.caption": "Register",
+  "svc.tenantRegistry.label": "टेनेंट रजिस्ट्री",
+  "svc.tenantRegistry.caption": "Registry",
+  "svc.tenantUserApprovals.label": "टेनेंट उपयोगकर्ता अनुमोदन",
+  "svc.tenantUserApprovals.caption": "Approvals",
+  "svc.tenantLicenses.label": "टेनेंट लाइसेंस",
+  "svc.tenantLicenses.caption": "Licenses"
 
 }

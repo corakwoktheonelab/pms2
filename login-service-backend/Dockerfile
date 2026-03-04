@@ -8,6 +8,9 @@ RUN npm install --legacy-peer-deps
 
 COPY . .
 
-EXPOSE 4000
+# start:prod expects dist/main.js
+RUN npm run build
 
-CMD ["npm", "run", "start"]
+EXPOSE 5002
+
+CMD ["npm", "run", "start:prod"]

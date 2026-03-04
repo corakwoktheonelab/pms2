@@ -308,7 +308,6 @@ export function LoginForm() {
         const token = data.token || null;
         const companyCode = data.user?.companyCode || formData.organization;
         const loginEmail = data.user?.email || formData.account;
-        const userRole = String(data.user?.role || "").toLowerCase();
 
         if (token) {
           localStorage.setItem("authToken", token);
@@ -335,17 +334,13 @@ export function LoginForm() {
         setFailedAttempts(0);
         setCooldownUntil(0);
 
-        if (userRole === "central_admin") {
+        const redirected = redirectToOsFrontend({
+          token,
+          email: loginEmail,
+          companyCode,
+        });
+        if (!redirected) {
           router.push("/dashboard");
-        } else {
-          const redirected = redirectToOsFrontend({
-            token,
-            email: loginEmail,
-            companyCode,
-          });
-          if (!redirected) {
-            router.push("/dashboard");
-          }
         }
         return;
       }

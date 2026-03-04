@@ -183,6 +183,31 @@ constructor(
     return String(rows?.[0]?.isNullable ?? 'NO').toUpperCase() === 'YES';
   }
 
+  private quoteIdentifier(identifier: string): string {
+    return `"${identifier.replace(/"/g, '""')}"`;
+  }
+
+  private async ensureColumnNullableForPendingFlow(tableName: string, columnName: string): Promise<boolean> {
+    if (await this.isColumnNullable(tableName, columnName)) {
+      return true;
+    }
+
+    const sql = `ALTER TABLE ${this.quoteIdentifier(tableName)} ALTER COLUMN ${this.quoteIdentifier(columnName)} DROP NOT NULL`;
+    try {
+      await this.prisma.$executeRawUnsafe(sql);
+      this.logger.warn(
+        `[COMPAT] Relaxed NOT NULL constraint on ${tableName}.${columnName} for pending registration flow`,
+      );
+    } catch (error: any) {
+      this.logger.error(
+        `[COMPAT] Failed to relax NOT NULL constraint on ${tableName}.${columnName}: ${error?.message ?? error}`,
+      );
+      return false;
+    }
+
+    return this.isColumnNullable(tableName, columnName);
+  }
+
   private async resolveColumnName(tableName: string, candidates: string[]): Promise<string | null> {
     for (const candidate of candidates) {
       if (await this.hasColumn(tableName, candidate)) {
@@ -889,20 +914,31 @@ constructor(
       );
     }
 
-    const tenantIdRequired = !(await this.isColumnNullable(tableName, tenantIdColumn));
-    const requestedByRequired = !(await this.isColumnNullable(tableName, requestedByColumn));
+    let tenantIdRequired = !(await this.isColumnNullable(tableName, tenantIdColumn));
+    let requestedByRequired = !(await this.isColumnNullable(tableName, requestedByColumn));
     const requestedBy = await this.resolveRequestedByUserId(normalized.createdBy);
+
+    if (tenantIdRequired && !tenantId) {
+      const tenantColumnRelaxed = await this.ensureColumnNullableForPendingFlow(tableName, tenantIdColumn);
+      tenantIdRequired = !tenantColumnRelaxed;
+    }
 
     if (tenantIdRequired && !tenantId) {
       throw new BadRequestException(
         `Registration request cannot be created because ${tableName}.${tenantIdColumn} is required. ` +
-          'Run scripts/migrations/002-allow-pending-registration-without-tenant.sql or add a tenant first.',
+          'Automatic compatibility migration failed. Run scripts/migrations/002-allow-pending-registration-without-tenant.sql.',
       );
     }
 
     if (requestedByRequired && !requestedBy) {
+      const requestedByColumnRelaxed = await this.ensureColumnNullableForPendingFlow(tableName, requestedByColumn);
+      requestedByRequired = !requestedByColumnRelaxed;
+    }
+
+    if (requestedByRequired && !requestedBy) {
       throw new BadRequestException(
-        `Registration request cannot be created because ${tableName}.${requestedByColumn} is required and no central user is available.`,
+        `Registration request cannot be created because ${tableName}.${requestedByColumn} is required and no central user is available. ` +
+          'Run scripts/migrations/002-allow-pending-registration-without-tenant.sql.',
       );
     }
 
@@ -1042,7 +1078,41 @@ constructor(
     return { id };
   }
 
+  private async softDeleteDuplicateTenantLicenses(tenantId: string, keepLicenseId: string): Promise<void> {
+    const tenantIdColumn = await this.resolveColumnName('tenant_license', ['tenant_id', 'tenantId']);
+    if (!tenantIdColumn) return;
+
+    const tenantColumnSql = tenantIdColumn === 'tenant_id' ? 'tenant_id' : `"tenantId"`;
+    const affected = await this.prisma.$executeRawUnsafe(
+      `
+        UPDATE tenant_license
+        SET
+          status = 'revoked'::tenant_license_status_enum,
+          is_deleted = true,
+          deleted_at = NOW(),
+          updated_at = NOW()
+        WHERE ${tenantColumnSql} = $1
+          AND id <> $2
+          AND COALESCE(is_deleted, false) = false
+      `,
+      tenantId,
+      keepLicenseId,
+    );
+
+    if (affected > 0) {
+      this.logger.warn(
+        `[LICENSE DEDUPE] Soft-deleted ${affected} duplicate tenant_license row(s) for tenant ${tenantId}; kept ${keepLicenseId}`,
+      );
+    }
+  }
+
   private async createTenantLicense(tenantId: string | null, normalized: any) {
+    if (!tenantId) {
+      // Prevent orphan tenant_license rows. The approval request is the pending source of truth.
+      this.logger.log('ℹ️ Skipped tenant_license write because tenantId is not available yet');
+      return null;
+    }
+
     const issuedAt = new Date();
     const expiresAt = this.computeExpiryDate(normalized.subscriptionPeriod);
     const modules = {
@@ -1053,82 +1123,102 @@ constructor(
     if (!tenantIdColumn) {
       throw new InternalServerErrorException('Unsupported tenant_license schema: tenant id column not found');
     }
-    const tenantIdRequired = !(await this.isColumnNullable('tenant_license', tenantIdColumn));
-    if (!tenantId && tenantIdRequired) {
-      this.logger.warn(
-        `Skipping tenant_license creation because tenant id is required by schema column "${tenantIdColumn}"`,
-      );
-      return null;
-    }
+    const tenantColumnSql = tenantIdColumn === 'tenant_id' ? 'tenant_id' : `"tenantId"`;
 
     const hasEnhancedLicenseSchema =
       (await this.hasColumn('tenant_license', 'license_type')) &&
       (await this.hasColumn('tenant_license', 'quota_limit'));
 
+    const licenseType = this.mapLicenseType(normalized.registrationPlan);
+
     if (hasEnhancedLicenseSchema) {
-      const rows =
-        tenantIdColumn === 'tenant_id'
-          ? await this.prisma.$queryRaw<Array<{ id: string }>>`
-              INSERT INTO tenant_license (
-                tenant_id,
-                license_type,
-                quota_limit,
-                quota_used,
-                modules,
-                issued_at,
-                expires_at,
-                status,
-                created_by
-              )
-              VALUES (
-                ${tenantId},
-                ${this.mapLicenseType(normalized.registrationPlan)},
-                ${normalized.numberOfAuthorizedAccounts},
-                ${0},
-                ${JSON.stringify(modules)}::jsonb,
-                ${issuedAt},
-                ${expiresAt},
-                'active'::tenant_license_status_enum,
-                ${normalized.createdBy}
-              )
-              RETURNING id
-            `
-          : await this.prisma.$queryRaw<Array<{ id: string }>>`
-              INSERT INTO tenant_license (
-                "tenantId",
-                license_type,
-                quota_limit,
-                quota_used,
-                modules,
-                issued_at,
-                expires_at,
-                status,
-                created_by
-              )
-              VALUES (
-                ${tenantId},
-                ${this.mapLicenseType(normalized.registrationPlan)},
-                ${normalized.numberOfAuthorizedAccounts},
-                ${0},
-                ${JSON.stringify(modules)}::jsonb,
-                ${issuedAt},
-                ${expiresAt},
-                'active'::tenant_license_status_enum,
-                ${normalized.createdBy}
-              )
-              RETURNING id
-            `;
+      let rows = await this.prisma.$queryRawUnsafe<Array<{ id: string; quotaUsed: number }>>(
+        `
+          WITH target AS (
+            SELECT id
+            FROM tenant_license
+            WHERE ${tenantColumnSql} = $1
+              AND COALESCE(is_deleted, false) = false
+            ORDER BY COALESCE(updated_at, created_at, issued_at) DESC NULLS LAST
+            LIMIT 1
+          )
+          UPDATE tenant_license l
+          SET
+            license_type = $2,
+            quota_limit = $3,
+            modules = $4::jsonb,
+            issued_at = $5,
+            expires_at = $6,
+            status = 'active'::tenant_license_status_enum,
+            updated_by = $7,
+            updated_at = NOW(),
+            is_deleted = false,
+            deleted_at = NULL,
+            deleted_by = NULL
+          FROM target
+          WHERE l.id = target.id
+          RETURNING l.id, COALESCE(l.quota_used, 0) AS "quotaUsed"
+        `,
+        tenantId,
+        licenseType,
+        normalized.numberOfAuthorizedAccounts,
+        JSON.stringify(modules),
+        issuedAt,
+        expiresAt,
+        normalized.createdBy ?? null,
+      );
+
+      if (!rows?.length) {
+        rows = await this.prisma.$queryRawUnsafe<Array<{ id: string; quotaUsed: number }>>(
+          `
+            INSERT INTO tenant_license (
+              ${tenantColumnSql},
+              license_type,
+              quota_limit,
+              quota_used,
+              modules,
+              issued_at,
+              expires_at,
+              status,
+              created_by,
+              updated_by
+            )
+            VALUES (
+              $1,
+              $2,
+              $3,
+              0,
+              $4::jsonb,
+              $5,
+              $6,
+              'active'::tenant_license_status_enum,
+              $7,
+              $7
+            )
+            RETURNING id, COALESCE(quota_used, 0) AS "quotaUsed"
+          `,
+          tenantId,
+          licenseType,
+          normalized.numberOfAuthorizedAccounts,
+          JSON.stringify(modules),
+          issuedAt,
+          expiresAt,
+          normalized.createdBy ?? null,
+        );
+      }
 
       const id = rows?.[0]?.id;
       if (!id) {
         throw new InternalServerErrorException('Failed to create tenant license record');
       }
+      await this.softDeleteDuplicateTenantLicenses(tenantId, id);
+
       return {
         id,
         tenantId,
-        licenseType: this.mapLicenseType(normalized.registrationPlan),
+        licenseType,
         quotaLimit: normalized.numberOfAuthorizedAccounts,
-        quotaUsed: 0,
+        quotaUsed: rows[0]?.quotaUsed ?? 0,
         modules,
         issuedAt,
         expiresAt,
@@ -1138,59 +1228,84 @@ constructor(
     }
 
     // Legacy tenant_license schema compatibility path
-    const rows =
-      tenantIdColumn === 'tenant_id'
-        ? await this.prisma.$queryRaw<Array<{ id: string }>>`
-            INSERT INTO tenant_license (
-              tenant_id,
-              max_users,
-              modules,
-              issued_at,
-              expires_at,
-              status,
-              created_by
-            )
-            VALUES (
-              ${tenantId},
-              ${normalized.numberOfAuthorizedAccounts},
-              ${JSON.stringify(modules)}::jsonb,
-              ${issuedAt},
-              ${expiresAt},
-              'active'::tenant_license_status_enum,
-              ${normalized.createdBy}
-            )
-            RETURNING id
-          `
-        : await this.prisma.$queryRaw<Array<{ id: string }>>`
-            INSERT INTO tenant_license (
-              "tenantId",
-              max_users,
-              modules,
-              issued_at,
-              expires_at,
-              status,
-              created_by
-            )
-            VALUES (
-              ${tenantId},
-              ${normalized.numberOfAuthorizedAccounts},
-              ${JSON.stringify(modules)}::jsonb,
-              ${issuedAt},
-              ${expiresAt},
-              'active'::tenant_license_status_enum,
-              ${normalized.createdBy}
-            )
-            RETURNING id
-          `;
+    let rows = await this.prisma.$queryRawUnsafe<Array<{ id: string }>>(
+      `
+        WITH target AS (
+          SELECT id
+          FROM tenant_license
+          WHERE ${tenantColumnSql} = $1
+            AND COALESCE(is_deleted, false) = false
+          ORDER BY COALESCE(updated_at, created_at, issued_at) DESC NULLS LAST
+          LIMIT 1
+        )
+        UPDATE tenant_license l
+        SET
+          max_users = $2,
+          modules = $3::jsonb,
+          issued_at = $4,
+          expires_at = $5,
+          status = 'active'::tenant_license_status_enum,
+          updated_by = $6,
+          updated_at = NOW(),
+          is_deleted = false,
+          deleted_at = NULL,
+          deleted_by = NULL
+        FROM target
+        WHERE l.id = target.id
+        RETURNING l.id
+      `,
+      tenantId,
+      normalized.numberOfAuthorizedAccounts,
+      JSON.stringify(modules),
+      issuedAt,
+      expiresAt,
+      normalized.createdBy ?? null,
+    );
+
+    if (!rows?.length) {
+      rows = await this.prisma.$queryRawUnsafe<Array<{ id: string }>>(
+        `
+          INSERT INTO tenant_license (
+            ${tenantColumnSql},
+            max_users,
+            modules,
+            issued_at,
+            expires_at,
+            status,
+            created_by,
+            updated_by
+          )
+          VALUES (
+            $1,
+            $2,
+            $3::jsonb,
+            $4,
+            $5,
+            'active'::tenant_license_status_enum,
+            $6,
+            $6
+          )
+          RETURNING id
+        `,
+        tenantId,
+        normalized.numberOfAuthorizedAccounts,
+        JSON.stringify(modules),
+        issuedAt,
+        expiresAt,
+        normalized.createdBy ?? null,
+      );
+    }
 
     const id = rows?.[0]?.id;
     if (!id) {
       throw new InternalServerErrorException('Failed to create tenant license record (legacy schema mode)');
     }
+    await this.softDeleteDuplicateTenantLicenses(tenantId, id);
+
     return {
       id,
       tenantId,
-      licenseType: this.mapLicenseType(normalized.registrationPlan),
+      licenseType,
       quotaLimit: normalized.numberOfAuthorizedAccounts,
       quotaUsed: 0,
       modules,
@@ -1405,6 +1520,11 @@ constructor(
             SELECT to_jsonb(l) AS row, tr.company_code AS "companyCode"
             FROM tenant_license l
             LEFT JOIN tenant_registry tr ON tr.id = l."tenantId"
+            WHERE l."tenantId" IS NOT NULL
+              AND (
+                (to_jsonb(l)->>'is_deleted' IS NULL OR (to_jsonb(l)->>'is_deleted')::boolean = false)
+                AND (to_jsonb(l)->>'isDeleted' IS NULL OR (to_jsonb(l)->>'isDeleted')::boolean = false)
+              )
             ORDER BY COALESCE(
               (to_jsonb(l)->>'created_at')::timestamptz,
               (to_jsonb(l)->>'createdAt')::timestamptz
@@ -1415,6 +1535,11 @@ constructor(
             SELECT to_jsonb(l) AS row, tr.company_code AS "companyCode"
             FROM tenant_license l
             LEFT JOIN tenant_registry tr ON tr.id = l.tenant_id
+            WHERE l.tenant_id IS NOT NULL
+              AND (
+                (to_jsonb(l)->>'is_deleted' IS NULL OR (to_jsonb(l)->>'is_deleted')::boolean = false)
+                AND (to_jsonb(l)->>'isDeleted' IS NULL OR (to_jsonb(l)->>'isDeleted')::boolean = false)
+              )
             ORDER BY COALESCE(
               (to_jsonb(l)->>'created_at')::timestamptz,
               (to_jsonb(l)->>'createdAt')::timestamptz
@@ -1422,7 +1547,7 @@ constructor(
             LIMIT ${safeLimit}
           `;
 
-    const licenses = rows.map((r) => {
+    const mappedLicenses = rows.map((r) => {
       const raw = r.row ?? {};
       const modulesRaw = raw.modules ?? null;
       let modules = modulesRaw;
@@ -1446,6 +1571,17 @@ constructor(
         issuedAt: raw.issued_at ?? raw.issuedAt ?? null,
         createdAt: raw.created_at ?? raw.createdAt ?? null,
       };
+    });
+
+    // Keep one current license per tenant (latest by created_at from query ordering).
+    const seenTenantIds = new Set<string>();
+    const licenses = mappedLicenses.filter((license) => {
+      const tenantId = String(license?.tenantId ?? '').trim();
+      if (!tenantId || seenTenantIds.has(tenantId)) {
+        return false;
+      }
+      seenTenantIds.add(tenantId);
+      return true;
     });
 
     return {
@@ -2263,11 +2399,6 @@ constructor(
       subscriptionPeriod: String(payload?.subscriptionPeriod ?? '1'),
       createdBy: reviewerId,
     };
-    const createdLicense = await this.createTenantLicense(tenantId, normalizedForLicense);
-    if (!createdLicense?.id) {
-      throw new InternalServerErrorException('Failed to create tenant license during approval');
-    }
-
     await this.ensureSchemaMigrationForTenant(tenantId, companyCode, reviewerId);
 
     const tempPassword = this.passwordService.generateSecurePassword({ userRole: 'tenant_admin' }).password;
@@ -2286,32 +2417,82 @@ constructor(
       updatedBy: reviewerId,
     });
 
-    const login = await this.prisma.login.create({
-      data: {
-        companyCode,
-        accountType: 'tenant_admin',
-        email: contactEmail,
-        passwordHash,
-        status: 'active',
-        mfaSkip: false,
-        mfaSkipReason: 'PASSWORD_SETUP_REQUIRED',
-        mfaMethod: 'email',
-        createdBy: reviewerId,
-      },
-    });
+    let login: { id: string };
+    try {
+      login = await this.prisma.login.create({
+        data: {
+          companyCode,
+          accountType: 'tenant_admin',
+          email: contactEmail,
+          passwordHash,
+          status: 'active',
+          mfaSkip: false,
+          mfaSkipReason: 'PASSWORD_SETUP_REQUIRED',
+          mfaMethod: 'email',
+          createdBy: reviewerId,
+        },
+        select: { id: true },
+      });
+    } catch (error: any) {
+      if (error?.code !== 'P2002') {
+        throw error;
+      }
 
-    const credential = await this.sendInitialCredentialEmail({
-      email: contactEmail,
-      loginId: login.id,
-      companyCode,
-      accountType: 'tenant_admin',
-    });
+      const existingSameCompany = await this.prisma.login.findFirst({
+        where: { companyCode, email: contactEmail },
+        select: { id: true, accountType: true },
+      });
+      if (!existingSameCompany?.id) {
+        throw new ConflictException(
+          `Login email already exists under a different company: ${contactEmail}. Ensure login uniqueness migration is applied.`,
+        );
+      }
+      if (existingSameCompany.accountType !== 'tenant_admin') {
+        throw new ConflictException(
+          `Login email already exists in company ${companyCode} with different account type: ${contactEmail}`,
+        );
+      }
+
+      login = await this.prisma.login.update({
+        where: { id: existingSameCompany.id },
+        data: {
+          passwordHash,
+          status: 'active',
+          mfaSkip: false,
+          mfaSkipReason: 'PASSWORD_SETUP_REQUIRED',
+          mfaMethod: 'email',
+        },
+        select: { id: true },
+      });
+    }
+
+    const createdLicense = await this.createTenantLicense(tenantId, normalizedForLicense);
+    if (!createdLicense?.id) {
+      throw new InternalServerErrorException('Failed to create tenant license during approval');
+    }
 
     await this.markApprovalRequestApproved(
       requestId,
       reviewerId,
       options?.reviewComment ?? 'Self-approved and tenant admin account provisioned',
     );
+
+    let credentialDelivery: 'email' | 'failed' = 'email';
+    let credentialEmail: string | null = null;
+    try {
+      const credential = await this.sendInitialCredentialEmail({
+        email: contactEmail,
+        loginId: login.id,
+        companyCode,
+        accountType: 'tenant_admin',
+      });
+      credentialEmail = credential.maskedEmail;
+    } catch (emailError: any) {
+      credentialDelivery = 'failed';
+      this.logger.error(
+        `[SELF-APPROVE] Tenant admin login created but credential email failed for ${contactEmail}: ${emailError?.message ?? emailError}`,
+      );
+    }
 
     return {
       success: true,
@@ -2322,9 +2503,12 @@ constructor(
       loginId: login.id,
       companyCode,
       email: contactEmail,
-      credentialDelivery: credential.delivery,
-      credentialEmail: credential.maskedEmail,
-      message: 'Approval completed. Tenant admin account created and a one-time password setup link was sent by email.',
+      credentialDelivery,
+      credentialEmail,
+      message:
+        credentialDelivery === 'email'
+          ? 'Approval completed. Tenant admin account created and a one-time password setup link was sent by email.'
+          : 'Approval completed. Tenant admin account created, but credential email delivery failed. Please resend from auth tools.',
     };
   }
 
@@ -2368,25 +2552,10 @@ constructor(
         this.logger.log(`✅ Registration request created: ${registrationRequest.id}`);
       }
 
-      let license: any = null;
-      if (!registrationRequestUpdated) {
-        try {
-          license = await this.createTenantLicense(existingTenantId, normalized);
-          if (license?.id) {
-            this.logger.log(`✅ Tenant license created: ${license.id}`);
-          } else {
-            this.logger.warn('Tenant license not created (tenant id is required by current schema)');
-          }
-        } catch (licenseError: any) {
-          // Registration request is the source of truth for this onboarding path.
-          // License creation is best-effort and can be retried asynchronously.
-          this.logger.error(
-            `[NON-FATAL] Tenant license creation failed for request ${registrationRequest.id}: ${licenseError?.message}`,
-          );
-        }
-      } else {
-        this.logger.log(`ℹ️ Skipped tenant_license creation for updated pending request: ${registrationRequest.id}`);
-      }
+      const license: any = null;
+      this.logger.log(
+        `ℹ️ Deferred tenant_license activation until approval for request: ${registrationRequest.id}`,
+      );
 
       return {
         success: true,

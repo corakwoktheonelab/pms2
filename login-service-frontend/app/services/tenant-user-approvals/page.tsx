@@ -3,15 +3,20 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 
+type RequestType = "tenant_user_creation" | "tenant_onboarding";
+
 type ApprovalRequest = {
   id: string;
+  requestType: RequestType;
   companyCode: string | null;
   status: string;
   createdAt: string | null;
   reviewComment?: string | null;
   payload: {
     fullName?: string;
+    contactPersonName?: string;
     contactEmail?: string;
+    registrationPlan?: string;
     roleAssignment?: string;
     permissions?: string[];
   };
@@ -22,11 +27,10 @@ export default function TenantUserApprovalsPage() {
   const [requests, setRequests] = useState<ApprovalRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"pending" | "approved" | "rejected">("pending");
+  const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "approved" | "rejected">("all");
+  const [requestTypeFilter, setRequestTypeFilter] = useState<"all" | RequestType>("all");
   const [actionLoadingById, setActionLoadingById] = useState<Record<string, boolean>>({});
-  const [approveResult, setApproveResult] = useState<{ requestId: string; credentialEmail: string; message: string } | null>(
-    null,
-  );
+  const [approveResult, setApproveResult] = useState<{ requestId: string; credentialEmail: string; message: string } | null>(null);
 
   useEffect(() => {
     requireAuth();
@@ -39,25 +43,75 @@ export default function TenantUserApprovalsPage() {
     setLoading(true);
     setError("");
     try {
-      const params = new URLSearchParams({
-        status: statusFilter,
-        limit: "100",
-      });
+      const params = new URLSearchParams({ limit: "100" });
+      if (statusFilter !== "all") {
+        params.set("status", statusFilter);
+      }
       if (user.role === "tenant_admin" && user.companyCode) {
         params.set("companyCode", user.companyCode);
       }
 
       const token = typeof window !== "undefined" ? localStorage.getItem("authToken") : null;
-      const res = await fetch(`/api/services/tenant-user-approvals?${params.toString()}`, {
-        cache: "no-store",
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data?.success) {
-        throw new Error(data?.message || `Failed to load requests (${res.status})`);
+      const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
+
+      const fetchRequests = async (url: string): Promise<any[]> => {
+        const res = await fetch(url, { cache: "no-store", headers });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data?.success) {
+          throw new Error(data?.message || `Failed to load requests (${res.status})`);
+        }
+        return Array.isArray(data.requests) ? data.requests : [];
+      };
+
+      const mapped: ApprovalRequest[] = [];
+
+      if (requestTypeFilter === "all" || requestTypeFilter === "tenant_user_creation") {
+        const rows = await fetchRequests(`/api/services/tenant-user-approvals?${params.toString()}`);
+        mapped.push(
+          ...rows.map((raw: any) => ({
+            id: String(raw?.id ?? ""),
+            requestType: "tenant_user_creation" as const,
+            companyCode: raw?.companyCode ?? null,
+            status: String(raw?.status ?? "pending").toLowerCase(),
+            createdAt: raw?.createdAt ?? null,
+            reviewComment: raw?.reviewComment ?? null,
+            payload: {
+              fullName: raw?.payload?.fullName,
+              contactEmail: raw?.payload?.contactEmail,
+              roleAssignment: raw?.payload?.roleAssignment,
+              permissions: Array.isArray(raw?.payload?.permissions) ? raw.payload.permissions : [],
+            },
+          })),
+        );
       }
-      const rows: ApprovalRequest[] = Array.isArray(data.requests) ? data.requests : [];
-      setRequests(rows);
+
+      if (requestTypeFilter === "all" || requestTypeFilter === "tenant_onboarding") {
+        const rows = await fetchRequests(`/api/services/tenant-registry/approval-requests?${params.toString()}`);
+        mapped.push(
+          ...rows.map((raw: any) => ({
+            id: String(raw?.id ?? ""),
+            requestType: "tenant_onboarding" as const,
+            companyCode: raw?.companyCode ?? raw?.payload?.companyCode ?? null,
+            status: String(raw?.status ?? "pending").toLowerCase(),
+            createdAt: raw?.createdAt ?? null,
+            reviewComment: raw?.reviewComment ?? null,
+            payload: {
+              fullName: raw?.payload?.companyNameEn ?? raw?.payload?.companyNameZh ?? undefined,
+              contactPersonName: raw?.payload?.contactPersonName ?? undefined,
+              contactEmail: raw?.payload?.contactEmail ?? undefined,
+              registrationPlan: raw?.payload?.registrationPlan ?? undefined,
+            },
+          })),
+        );
+      }
+
+      mapped.sort((a, b) => {
+        const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        return tb - ta;
+      });
+
+      setRequests(mapped);
     } catch (e: any) {
       setError(e?.message || "Failed to load tenant onboarding approval queue");
     } finally {
@@ -71,7 +125,7 @@ export default function TenantUserApprovalsPage() {
     } else if (!isLoading) {
       setLoading(false);
     }
-  }, [isLoading, isAuthenticated, isCentralAdmin, statusFilter, user?.id, user?.role, user?.companyCode]);
+  }, [isLoading, isAuthenticated, isCentralAdmin, statusFilter, requestTypeFilter, user?.id, user?.role, user?.companyCode]);
 
   const approveRequest = async (requestId: string) => {
     if (!user) return;
@@ -112,6 +166,47 @@ export default function TenantUserApprovalsPage() {
     }
   };
 
+  const selfApproveTenantRegistration = async (requestId: string) => {
+    if (!user) return;
+
+    setError("");
+    setApproveResult(null);
+    setActionLoadingById((prev) => ({ ...prev, [requestId]: true }));
+    try {
+      const token = typeof window !== "undefined" ? localStorage.getItem("authToken") : null;
+      const res = await fetch(
+        `/api/services/tenant-registry/approval-requests/${encodeURIComponent(requestId)}/self-approve`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({
+            reviewedBy: user.id,
+            reviewedByEmail: user.email,
+            reviewComment: "Self-approved by central admin",
+          }),
+        },
+      );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.message || `Failed to self-approve request (${res.status})`);
+      }
+
+      setApproveResult({
+        requestId: data.requestId ?? requestId,
+        credentialEmail: data.credentialEmail ?? data.email ?? "-",
+        message: data.message ?? "Tenant registration self-approval completed.",
+      });
+      await loadRequests();
+    } catch (e: any) {
+      setError(e?.message || "Failed to self-approve tenant registration");
+    } finally {
+      setActionLoadingById((prev) => ({ ...prev, [requestId]: false }));
+    }
+  };
+
   if (isLoading || loading) {
     return <main className="min-h-screen bg-background p-6">Loading tenant user approvals...</main>;
   }
@@ -129,20 +224,31 @@ export default function TenantUserApprovalsPage() {
   return (
     <main className="min-h-screen bg-background p-6">
       <div className="mx-auto max-w-6xl space-y-4">
-        <h1 className="text-2xl font-bold">Tenant User Approval Queue</h1>
+        <h1 className="text-2xl font-bold">Tenant Approval Queue</h1>
         <p className="text-sm text-muted-foreground">
-          Tenant user creation requests from <code>tenant_user_approval_request</code>.
+          Requests from <code>tenant_user_approval_request</code> (tenant registration + tenant user creation).
         </p>
 
         <div className="flex items-center gap-2">
+          <label className="text-sm">Request Type</label>
+          <select
+            className="rounded border px-3 py-2 text-sm"
+            value={requestTypeFilter}
+            onChange={(event) => setRequestTypeFilter(event.target.value as "all" | RequestType)}
+          >
+            <option value="all">All</option>
+            <option value="tenant_onboarding">Tenant Registration</option>
+            <option value="tenant_user_creation">Tenant User Creation</option>
+          </select>
           <label className="text-sm">Status Filter</label>
           <select
             className="rounded border px-3 py-2 text-sm"
             value={statusFilter}
             onChange={(event) =>
-              setStatusFilter(event.target.value as "pending" | "approved" | "rejected")
+              setStatusFilter(event.target.value as "all" | "pending" | "approved" | "rejected")
             }
           >
+            <option value="all">All</option>
             <option value="pending">Pending</option>
             <option value="approved">Approved</option>
             <option value="rejected">Rejected</option>
@@ -154,7 +260,7 @@ export default function TenantUserApprovalsPage() {
 
         {approveResult && (
           <div className="rounded border border-amber-300 bg-amber-50 p-3 text-sm">
-            <div className="font-semibold">Tenant admin account created</div>
+            <div className="font-semibold">Approval completed</div>
             <div>Request: {approveResult.requestId}</div>
             <div>Credential Email: {approveResult.credentialEmail}</div>
             <div>{approveResult.message}</div>
@@ -171,6 +277,7 @@ export default function TenantUserApprovalsPage() {
             <thead className="bg-muted/50">
               <tr>
                 <th className="p-2 text-left">Request ID</th>
+                <th className="p-2 text-left">Request Type</th>
                 <th className="p-2 text-left">Company</th>
                 <th className="p-2 text-left">Requested User</th>
                 <th className="p-2 text-left">Role / Permissions</th>
@@ -180,9 +287,9 @@ export default function TenantUserApprovalsPage() {
               </tr>
             </thead>
             <tbody>
-          {requests.length === 0 && (
+              {requests.length === 0 && (
                 <tr>
-                  <td className="p-3 text-muted-foreground" colSpan={7}>
+                  <td className="p-3 text-muted-foreground" colSpan={8}>
                     No requests for the selected status.
                   </td>
                 </tr>
@@ -194,30 +301,47 @@ export default function TenantUserApprovalsPage() {
                 <tr key={request.id} className="border-t">
                   <td className="p-2 font-mono text-xs">{request.id}</td>
                   <td className="p-2">
+                    {request.requestType === "tenant_onboarding" ? "Tenant Registration" : "Tenant User Creation"}
+                  </td>
+                  <td className="p-2">
                     <div>{request.companyCode ?? "-"}</div>
                   </td>
                   <td className="p-2">
-                    <div>{request.payload?.fullName ?? "-"}</div>
+                    <div>{request.payload?.contactPersonName ?? request.payload?.fullName ?? "-"}</div>
                     <div className="text-xs text-muted-foreground">{request.payload?.contactEmail ?? "-"}</div>
                   </td>
                   <td className="p-2">
-                    <div>{request.payload?.roleAssignment ?? "-"}</div>
+                    <div>
+                      {request.requestType === "tenant_onboarding"
+                        ? "Tenant Onboarding"
+                        : request.payload?.roleAssignment ?? "-"}
+                    </div>
                     <div className="text-xs text-muted-foreground">
-                      {Array.isArray(request.payload?.permissions) && request.payload.permissions.length > 0
-                        ? request.payload.permissions.join(", ")
-                        : "-"}
+                      {request.requestType === "tenant_onboarding"
+                        ? request.payload?.registrationPlan ?? "-"
+                        : Array.isArray(request.payload?.permissions) && request.payload.permissions.length > 0
+                          ? request.payload.permissions.join(", ")
+                          : "-"}
                     </div>
                   </td>
                   <td className="p-2">{request.status}</td>
                   <td className="p-2">{request.createdAt ? new Date(request.createdAt).toLocaleString() : "-"}</td>
                   <td className="p-2">
-                    {isCentralAdmin && request.status === "pending" ? (
+                    {isCentralAdmin && request.requestType === "tenant_user_creation" && request.status === "pending" ? (
                       <button
                         className="rounded bg-emerald-600 px-3 py-1 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
                         onClick={() => approveRequest(request.id)}
                         disabled={actionLoading}
                       >
                         {actionLoading ? "Processing..." : "Approve"}
+                      </button>
+                    ) : isCentralAdmin && request.requestType === "tenant_onboarding" && request.status === "pending" ? (
+                      <button
+                        className="rounded bg-blue-600 px-3 py-1 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                        onClick={() => selfApproveTenantRegistration(request.id)}
+                        disabled={actionLoading}
+                      >
+                        {actionLoading ? "Processing..." : "Self Approve"}
                       </button>
                     ) : (
                       <span className="text-xs text-muted-foreground">View only</span>

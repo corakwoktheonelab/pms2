@@ -5,6 +5,12 @@
 
   "ui.search.placeholder": "Tìm kiếm… ví dụ: Khách hàng / Người dùng / Cài đặt hệ thống",
   "ui.toggleTheme": "Chuyển chế độ sáng / tối",
+  "ui.language.label": "Ngôn ngữ",
+  "lang.zh-Hant": "Tiếng Hoa Phồn thể",
+  "lang.en": "Tiếng Anh",
+  "lang.ja": "Tiếng Nhật",
+  "lang.vi": "Tiếng Việt",
+  "lang.hi": "Tiếng Hindi (Ấn Độ)",
 
   "user.role.systemAdmin": "Vai trò: Quản trị hệ thống",
 
@@ -62,6 +68,17 @@
   "svc.centralAdmin.caption": "Central Admin",
 
   "svc.systemMonitor.label": "Giám sát hệ thống",
-  "svc.systemMonitor.caption": "System Monitor"
+  "svc.systemMonitor.caption": "System Monitor",
+
+  "svc.loginHistory.label": "Lịch sử đăng nhập",
+  "svc.loginHistory.caption": "History",
+  "svc.tenantRegistrationForm.label": "Biểu mẫu đăng ký tenant",
+  "svc.tenantRegistrationForm.caption": "Register",
+  "svc.tenantRegistry.label": "Danh sách tenant",
+  "svc.tenantRegistry.caption": "Registry",
+  "svc.tenantUserApprovals.label": "Phê duyệt người dùng tenant",
+  "svc.tenantUserApprovals.caption": "Approvals",
+  "svc.tenantLicenses.label": "Giấy phép tenant",
+  "svc.tenantLicenses.caption": "Licenses"
 
 }

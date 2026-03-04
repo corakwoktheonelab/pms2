@@ -19,7 +19,8 @@ model TenantUser {
   updatedAt     DateTime?      @updatedAt @map("updated_at")
 
   // Relations
-  personal Personal? @relation(fields: [personalId], references: [id])
+  personal              Personal? @relation("tenant_user_personal", fields: [personalId], references: [id])
+  personalViaTenantUser Personal? @relation("personal_tenant_user")
   workflowInstancesInitiated WorkflowInstance[] @relation("workflowinstance_initiator")
 
   @@map("tenant_user")
@@ -110,7 +111,8 @@ model Personal {
   isDeleted Boolean   @default(false) @map("is_deleted")
 
   // Relations
-  tenantUser          TenantUser?          @relation(fields: [tenantUserId], references: [id])
+  tenantUser                TenantUser?          @relation("personal_tenant_user", fields: [tenantUserId], references: [id])
+  tenantUserViaPersonalId   TenantUser?          @relation("tenant_user_personal")
   personalDepartments PersonalDepartment[]
   userRoles           UserRole[]
   userPermissions     UserPermission[]     @relation("personal_permissions")

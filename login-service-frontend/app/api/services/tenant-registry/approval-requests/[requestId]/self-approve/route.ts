@@ -8,12 +8,16 @@ export async function POST(req: Request, context: RouteContext) {
   try {
     const { requestId } = await context.params;
     const body = await req.json().catch(() => ({}));
+    const authHeader = req.headers.get('authorization');
 
     const res = await fetch(
       `${process.env.BACKEND_URL}/api/services/tenant-registry/approval-requests/${requestId}/self-approve`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(authHeader ? { Authorization: authHeader } : {}),
+        },
         body: JSON.stringify(body ?? {}),
       },
     );

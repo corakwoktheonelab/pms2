@@ -3,6 +3,7 @@
   - Forwards token validation requests to the backend NestJS service.
 */
 import { NextResponse } from 'next/server';
+import { BackendUnavailableError, fetchBackend, parseJsonSafe } from '@/lib/backend-proxy';
 
 export async function GET(req: Request) {
   try {
@@ -15,21 +16,18 @@ export async function GET(req: Request) {
       );
     }
 
-    const res = await fetch(
-      `${process.env.BACKEND_URL}/api/auth/validate`,
-      {
-        method: 'GET',
-        headers: {
-          Authorization: authHeader,
-        },
-      }
-    );
+    const res = await fetchBackend('/api/auth/validate', {
+      method: 'GET',
+      headers: {
+        Authorization: authHeader,
+      },
+    });
 
-    const data = await res.json();
+    const data = await parseJsonSafe(res);
 
     if (!res.ok) {
       return NextResponse.json(
-        { success: false, message: 'Invalid token' },
+        { success: false, message: data?.message || 'Invalid token' },
         { status: 401 }
       );
     }
@@ -39,6 +37,12 @@ export async function GET(req: Request) {
       user: data.user,
     });
   } catch (err) {
+    if (err instanceof BackendUnavailableError) {
+      return NextResponse.json(
+        { success: false, message: err.message },
+        { status: 503 }
+      );
+    }
     console.error('Frontend validate route error:', err);
     return NextResponse.json(
       { success: false, message: 'Validation failed' },

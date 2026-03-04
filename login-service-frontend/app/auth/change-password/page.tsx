@@ -79,22 +79,15 @@ export default function ChangePasswordPage() {
       setTimeout(() => {
         let companyCode = "";
         let email = "";
-        let role = "";
         try {
           const userInfo = localStorage.getItem("userInfo");
           if (userInfo) {
             const parsed = JSON.parse(userInfo);
             companyCode = parsed?.companyCode || "";
             email = parsed?.email || "";
-            role = parsed?.role || "";
           }
         } catch {
           // Ignore parse errors and fallback to dashboard route.
-        }
-
-        if (String(role).toLowerCase() === "central_admin") {
-          router.push("/dashboard");
-          return;
         }
 
         const redirected = redirectToOsFrontend({ token, email, companyCode });

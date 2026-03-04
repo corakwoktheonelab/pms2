@@ -4,26 +4,30 @@
   - Returns JWT token on successful verification.
 */
 import { NextResponse } from "next/server";
+import { BackendUnavailableError, fetchBackend, parseJsonSafe } from "@/lib/backend-proxy";
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
 
-    const res = await fetch(
-      `${process.env.BACKEND_URL}/api/auth/verify-mfa`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      }
-    );
+    const res = await fetchBackend("/api/auth/verify-mfa", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
 
-    const data = await res.json();
+    const data = await parseJsonSafe(res);
 
     // 🔑 PURE PASS-THROUGH
     return NextResponse.json(data, { status: res.status });
 
   } catch (err) {
+    if (err instanceof BackendUnavailableError) {
+      return NextResponse.json(
+        { success: false, message: err.message },
+        { status: 503 }
+      );
+    }
     console.error("MFA verify route error:", err);
     return NextResponse.json(
       { success: false, message: "MFA verification error" },

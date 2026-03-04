@@ -12,13 +12,16 @@ export function getTenantPrismaClient(connection: {
   const key = `${connection.host}/${connection.dbName}`;
 
   if (!clients[key]) {
-    clients[key] = new PrismaClient({
-      datasources: {
-        db: {
-          url: `postgresql://${connection.username}:${connection.password}@${connection.host}/${connection.dbName}?schema=public`,
-        },
-      },
-    });
+    const url = `postgresql://${connection.username}:${connection.password}@${connection.host}/${connection.dbName}?schema=public`;
+
+    // Prisma 7: instantiate client using current DATABASE_URL (no datasources option)
+    const previous = process.env.DATABASE_URL;
+    process.env.DATABASE_URL = url;
+
+    clients[key] = new PrismaClient();
+
+    // restore to avoid cross-tenant leakage between constructions
+    process.env.DATABASE_URL = previous;
   }
 
   return clients[key];

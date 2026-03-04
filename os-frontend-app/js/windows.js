@@ -106,6 +106,22 @@ window.Windows = (function () {
     if (t) t.remove();
   }
 
+  function findAppIdByIframeSource(sourceWin) {
+    if (!sourceWin) return null;
+
+    for (const [appId, meta] of state.openMap.entries()) {
+      const iframe = meta?.el?.querySelector?.("iframe.appFrame");
+      if (!iframe) continue;
+      try {
+        if (iframe.contentWindow === sourceWin) return appId;
+      } catch (_) {
+        // Ignore cross-origin access issues and continue scanning.
+      }
+    }
+
+    return null;
+  }
+
   // ===== iframe auth bridging =====
   function postAuthToIframe(w, appId) {
     const iframe = w.querySelector("iframe.appFrame");
@@ -363,11 +379,15 @@ window.Windows = (function () {
     }
 
     if (msg.action === "window:close") {
-      if (msg.payload?.appId) close(msg.payload.appId);
+      const requestedId = msg.payload?.appId;
+      const resolvedId = requestedId || findAppIdByIframeSource(event.source);
+      if (resolvedId) close(resolvedId);
     }
 
     if (msg.action === "window:focus") {
-      if (msg.payload?.appId) focus(msg.payload.appId);
+      const requestedId = msg.payload?.appId;
+      const resolvedId = requestedId || findAppIdByIframeSource(event.source);
+      if (resolvedId) focus(resolvedId);
     }
   });
 

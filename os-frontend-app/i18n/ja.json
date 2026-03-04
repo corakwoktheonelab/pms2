@@ -5,6 +5,12 @@
 
   "ui.search.placeholder": "検索…（例：顧客 / ユーザー / システム設定）",
   "ui.toggleTheme": "ライト / ダークモード切替",
+  "ui.language.label": "言語",
+  "lang.zh-Hant": "繁體字中国語",
+  "lang.en": "英語",
+  "lang.ja": "日本語",
+  "lang.vi": "ベトナム語",
+  "lang.hi": "ヒンディー語（インド）",
 
   "user.role.systemAdmin": "役割：システム管理者",
 
@@ -62,5 +68,16 @@
   "svc.centralAdmin.caption": "Central Admin",
 
   "svc.systemMonitor.label": "システム監視",
-  "svc.systemMonitor.caption": "System Monitor"
+  "svc.systemMonitor.caption": "System Monitor",
+
+  "svc.loginHistory.label": "ログイン履歴",
+  "svc.loginHistory.caption": "History",
+  "svc.tenantRegistrationForm.label": "テナント登録フォーム",
+  "svc.tenantRegistrationForm.caption": "Register",
+  "svc.tenantRegistry.label": "テナント一覧",
+  "svc.tenantRegistry.caption": "Registry",
+  "svc.tenantUserApprovals.label": "テナントユーザー承認",
+  "svc.tenantUserApprovals.caption": "Approvals",
+  "svc.tenantLicenses.label": "テナントライセンス",
+  "svc.tenantLicenses.caption": "Licenses"
 }

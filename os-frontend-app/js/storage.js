@@ -1,6 +1,7 @@
 window.StorageX = (function(){
   const LS = {
-    ICONS_POS: "theone_lims_icon_pos_v2",
+    ICONS_POS: "theone_lims_icon_pos_v7",
+    ICONS_LAYOUT_SIG: "theone_lims_icon_layout_sig_v2",
     RECENT: "theone_lims_recent_v2",
     THEME: "theone_lims_theme_v2"
   };

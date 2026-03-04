@@ -5,7 +5,7 @@
  */
 generator client {
   provider = "prisma-client-js"
-  output   = "../src/generated/central"
+  output   = "../../src/generated/central"
 }
 
 datasource db {
@@ -160,7 +160,7 @@ model Login {
   companyCode String      @map("company_code")
   accountType AccountType @map("account_type")
 
-  email        String      @unique
+  email        String
   passwordHash String      @map("password_hash")
   status       LoginStatus @default(active)
 
@@ -178,6 +178,7 @@ model Login {
   mfaTokens    MfaToken[]            @relation("login_mfa_tokens")
   loginHistory CentralLoginHistory[]
 
+  @@unique([companyCode, email], map: "login_company_code_email_key")
   @@index([companyCode, email])
   @@map("login")
 }

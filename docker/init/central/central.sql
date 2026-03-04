@@ -284,7 +284,7 @@ CREATE TABLE login (
                     DEFAULT gen_nano_id('login'),
   company_code   TEXT NOT NULL,
   account_type   account_type_enum NOT NULL,
-  email           CITEXT NOT NULL UNIQUE,
+  email           CITEXT NOT NULL,
   password_hash   TEXT   NOT NULL,
 
   status          login_status_enum NOT NULL DEFAULT 'active',
@@ -355,7 +355,7 @@ CREATE TABLE central_user (
   login_id      VARCHAR(100) UNIQUE,
   -- Identity / governance
   username      TEXT UNIQUE NOT NULL,
-  email         TEXT UNIQUE NOT NULL,
+  email         TEXT  NOT NULL,
   display_name  TEXT,
   role          central_user_role_enum NOT NULL DEFAULT 'superadmin',
   status        central_user_status_enum NOT NULL DEFAULT 'active',

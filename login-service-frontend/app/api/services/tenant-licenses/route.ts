@@ -4,9 +4,13 @@ export async function GET(req: Request) {
   try {
     const url = new URL(req.url);
     const query = url.search || '';
+    const authHeader = req.headers.get('authorization');
     const res = await fetch(`${process.env.BACKEND_URL}/api/services/tenant-registry/licenses${query}`, {
       method: 'GET',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(authHeader ? { Authorization: authHeader } : {}),
+      },
       cache: 'no-store',
     });
 

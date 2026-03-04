@@ -5,6 +5,12 @@
 
   "ui.search.placeholder": "搜尋功能… 例如：客戶 / 使用者 / 系統設定",
   "ui.toggleTheme": "切換深色 / 淺色模式",
+  "ui.language.label": "語言",
+  "lang.zh-Hant": "繁體中文",
+  "lang.en": "英文",
+  "lang.ja": "日文",
+  "lang.vi": "越南文",
+  "lang.hi": "印地文（印度）",
 
   "user.role.systemAdmin": "角色：系統管理員",
 
@@ -62,5 +68,16 @@
   "svc.centralAdmin.caption": "Central Admin",
 
   "svc.systemMonitor.label": "系統監控",
-  "svc.systemMonitor.caption": "System Monitor"
+  "svc.systemMonitor.caption": "System Monitor",
+
+  "svc.loginHistory.label": "登入紀錄",
+  "svc.loginHistory.caption": "History",
+  "svc.tenantRegistrationForm.label": "租戶註冊表單",
+  "svc.tenantRegistrationForm.caption": "Register",
+  "svc.tenantRegistry.label": "租戶清單",
+  "svc.tenantRegistry.caption": "Registry",
+  "svc.tenantUserApprovals.label": "租戶使用者審批",
+  "svc.tenantUserApprovals.caption": "Approvals",
+  "svc.tenantLicenses.label": "租戶授權",
+  "svc.tenantLicenses.caption": "Licenses"
 }

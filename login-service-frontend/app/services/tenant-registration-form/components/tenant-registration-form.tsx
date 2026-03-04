@@ -122,6 +122,28 @@ export function TenantRegistrationForm() {
     return translations.en[enKey]
   }
 
+  const handleBackToAdminPage = () => {
+    // When opened inside OS shell iframe, close this app window instead of routing
+    // to login-service-frontend's own /dashboard.
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(
+          {
+            type: "theone:shell",
+            action: "window:close",
+            payload: { appId: "tenant-registration-form" },
+          },
+          "*",
+        )
+        return
+      }
+    } catch {
+      // Ignore and fall back to local routing.
+    }
+
+    router.push("/dashboard")
+  }
+
   useEffect(() => {
     requireAuth()
   }, [requireAuth])
@@ -154,6 +176,25 @@ export function TenantRegistrationForm() {
     if (raw === "zh" || raw === "zh-tw") return "zh-TW"
     return "en"
   }
+
+  const sanitizeBusinessAccountNumber = (value: string, country: string): string => {
+    if (country === "TW") {
+      return value.replace(/\D/g, "").slice(0, 8)
+    }
+    return value.replace(/[^A-Za-z0-9-]/g, "").slice(0, 50).toUpperCase()
+  }
+
+  const isBusinessAccountNumberValid = (): boolean => {
+    const value = String(formData.ubn ?? "").trim()
+    if (!value) return false
+    if (formData.country === "TW") {
+      return /^\d{8}$/.test(value)
+    }
+    return /^[A-Za-z0-9-]{5,50}$/.test(value)
+  }
+
+  const businessAccountHint = formData.country === "TW" ? t("ubnHintTw") : t("ubnHintGlobal")
+  const businessAccountPlaceholder = formData.country === "TW" ? "12345678" : "US-12AB34"
 
   useEffect(() => {
     const hydrateLatestRequest = async () => {
@@ -268,8 +309,23 @@ export function TenantRegistrationForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setSubmitError("")
-    setIsSubmitting(true)
 
+    if (!isBusinessAccountNumberValid()) {
+      setSubmitError(
+        formData.country === "TW"
+          ? "For Taiwan incorporation, Business Account Number must be exactly 8 digits."
+          : "Business Account Number must be 5-50 characters (letters, numbers, hyphen).",
+      )
+      return
+    }
+
+    const connectionString = formData.pgConnectionString.trim()
+    if (!connectionString) {
+      setSubmitError("Please fill in PostgreSQL connection string before submitting.")
+      return
+    }
+
+    setIsSubmitting(true)
     const isSelfHosted = formData.pgOwnership === "client"
     const normalizedUsers = formData.numberOfUsers === "unlimited" ? "1000000" : formData.numberOfUsers
 
@@ -302,12 +358,10 @@ export function TenantRegistrationForm() {
       },
       pgOwnership: formData.pgOwnership,
       databaseHostingType: isSelfHosted ? "self-hosted" : "service-provider",
-      databaseConnectionDetails: isSelfHosted
-        ? {
-            connectionString: formData.pgConnectionString,
-            pgVersion: formData.pgVersion,
-          }
-        : null,
+      databaseConnectionDetails: {
+        connectionString,
+        pgVersion: formData.pgVersion,
+      },
       preferredLanguage: locale,
       createLoginAccount: false,
     }
@@ -366,6 +420,9 @@ export function TenantRegistrationForm() {
     ) {
       return true
     }
+    if (!formData.pgConnectionString.trim()) {
+      return true
+    }
     if (formData.pgOwnership === "client") {
       return connectionTestStatus !== "success"
     }
@@ -379,6 +436,9 @@ export function TenantRegistrationForm() {
       !isEditEmailMode
     ) {
       return `Latest registration is already ${submissionStatus}. Submit is disabled.`
+    }
+    if (!formData.pgConnectionString.trim()) {
+      return "Please fill in PostgreSQL connection string before submitting."
     }
     if (formData.pgOwnership === "client" && connectionTestStatus !== "success") {
       return "Please test and verify the PostgreSQL connection before submitting."
@@ -542,14 +602,15 @@ export function TenantRegistrationForm() {
                   id="ubn"
                   value={formData.ubn}
                   onChange={(e) => {
-                    const value = e.target.value.replace(/\D/g, "").slice(0, 8)
-                    handleChange("ubn", value)
+                    handleChange("ubn", sanitizeBusinessAccountNumber(e.target.value, formData.country))
                   }}
-                  placeholder="12345678"
-                  maxLength={8}
+                  placeholder={businessAccountPlaceholder}
+                  maxLength={formData.country === "TW" ? 8 : 50}
+                  inputMode={formData.country === "TW" ? "numeric" : "text"}
+                  pattern={formData.country === "TW" ? "\\d{8}" : "[A-Za-z0-9-]{5,50}"}
                   required
                 />
-                <p className="text-xs text-muted-foreground">{t("ubnHint")}</p>
+                <p className="text-xs text-muted-foreground">{businessAccountHint}</p>
               </div>
             </div>
 
@@ -582,7 +643,16 @@ export function TenantRegistrationForm() {
                 required
                 htmlFor="country"
               />
-              <Select value={formData.country} onValueChange={(value) => handleChange("country", value)}>
+              <Select
+                value={formData.country}
+                onValueChange={(value) => {
+                  setFormData((prev) => ({
+                    ...prev,
+                    country: value,
+                    ubn: sanitizeBusinessAccountNumber(String(prev.ubn ?? ""), value),
+                  }))
+                }}
+              >
                 <SelectTrigger id="country">
                   <SelectValue placeholder="Select country/Region" />
                 </SelectTrigger>
@@ -1004,115 +1074,113 @@ export function TenantRegistrationForm() {
                 </div>
               </RadioGroup>
 
-              {formData.pgOwnership === "client" && (
-                <div className="pl-4 pt-4 space-y-4 border-l-2">
-                  <Label className="text-base font-semibold">
-                    {t("pgConnectionInfo")} <span className="text-destructive">*</span>
-                  </Label>
+              <div className="pl-4 pt-4 space-y-4 border-l-2">
+                <Label className="text-base font-semibold">
+                  {t("pgConnectionInfo")} <span className="text-destructive">*</span>
+                </Label>
 
-                  <div className="space-y-4">
-                    <div className="space-y-2">
-                      <BilingualLabel
-                        primary={t("pgVersion")}
-                        secondary={locale !== "en" ? "PostgreSQL Version" : undefined}
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <BilingualLabel
+                      primary={t("pgVersion")}
+                      secondary={locale !== "en" ? "PostgreSQL Version" : undefined}
+                      required
+                      htmlFor="pgVersion"
+                    />
+                    <Select value={formData.pgVersion} onValueChange={(value) => handleChange("pgVersion", value)}>
+                      <SelectTrigger id="pgVersion">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="14">PostgreSQL 14</SelectItem>
+                        <SelectItem value="15">PostgreSQL 15</SelectItem>
+                        <SelectItem value="16">PostgreSQL 16</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <BilingualLabel
+                      primary={t("connectionString")}
+                      secondary={locale !== "en" ? "Connection String" : undefined}
+                      required
+                      htmlFor="pgConnectionString"
+                    />
+                    <div className="relative">
+                      <Input
+                        id="pgConnectionString"
+                        type="text"
+                        value={
+                          showConnectionString
+                            ? formData.pgConnectionString
+                            : maskConnectionString(formData.pgConnectionString)
+                        }
+                        onChange={(e) => handleChange("pgConnectionString", e.target.value)}
+                        placeholder={t("connectionStringHint")}
                         required
-                        htmlFor="pgVersion"
+                        className="pr-10 font-mono text-sm"
                       />
-                      <Select value={formData.pgVersion} onValueChange={(value) => handleChange("pgVersion", value)}>
-                        <SelectTrigger id="pgVersion">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="14">PostgreSQL 14</SelectItem>
-                          <SelectItem value="15">PostgreSQL 15</SelectItem>
-                          <SelectItem value="16">PostgreSQL 16</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div className="space-y-2">
-                      <BilingualLabel
-                        primary={t("connectionString")}
-                        secondary={locale !== "en" ? "Connection String" : undefined}
-                        required
-                        htmlFor="pgConnectionString"
-                      />
-                      <div className="relative">
-                        <Input
-                          id="pgConnectionString"
-                          type="text"
-                          value={
-                            showConnectionString
-                              ? formData.pgConnectionString
-                              : maskConnectionString(formData.pgConnectionString)
-                          }
-                          onChange={(e) => handleChange("pgConnectionString", e.target.value)}
-                          placeholder={t("connectionStringHint")}
-                          required={formData.pgOwnership === "client"}
-                          className="pr-10 font-mono text-sm"
-                        />
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
-                          onClick={() => setShowConnectionString(!showConnectionString)}
-                        >
-                          {showConnectionString ? (
-                            <EyeOff className="h-4 w-4 text-muted-foreground" />
-                          ) : (
-                            <Eye className="h-4 w-4 text-muted-foreground" />
-                          )}
-                        </Button>
-                      </div>
-                      <p className="text-xs text-muted-foreground font-mono bg-muted px-2 py-1 rounded">
-                        {t("connectionStringHint")}
-                      </p>
-                      <p className="text-xs text-muted-foreground">• {t("connectionEncrypted")}</p>
-                      <p className="text-xs text-muted-foreground">• {t("slaExcludes")}</p>
-                    </div>
-
-                    <div className="space-y-2">
                       <Button
                         type="button"
-                        variant="outline"
-                        onClick={handleTestConnection}
-                        disabled={!formData.pgConnectionString || connectionTestStatus === "testing"}
-                        className="w-full bg-transparent"
+                        variant="ghost"
+                        size="icon"
+                        className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
+                        onClick={() => setShowConnectionString(!showConnectionString)}
                       >
-                        {connectionTestStatus === "testing" ? (
-                          <>
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            {t("testingConnection")}
-                          </>
-                        ) : connectionTestStatus === "success" ? (
-                          <>
-                            <CheckCircle2 className="mr-2 h-4 w-4 text-green-600" />
-                            {t("connectionVerified")}
-                          </>
-                        ) : connectionTestStatus === "error" ? (
-                          <>
-                            <XCircle className="mr-2 h-4 w-4 text-red-600" />
-                            {t("connectionFailed")}
-                          </>
+                        {showConnectionString ? (
+                          <EyeOff className="h-4 w-4 text-muted-foreground" />
                         ) : (
-                          t("testConnection")
+                          <Eye className="h-4 w-4 text-muted-foreground" />
                         )}
                       </Button>
-                      {connectionTestStatus === "success" && (
-                        <p className="text-xs text-green-600">{t("connectionSuccess")}</p>
-                      )}
-                      {connectionTestStatus === "error" && (
-                        <p className="text-xs text-red-600">{t("connectionError")}</p>
-                      )}
                     </div>
+                    <p className="text-xs text-muted-foreground font-mono bg-muted px-2 py-1 rounded">
+                      {t("connectionStringHint")}
+                    </p>
+                    <p className="text-xs text-muted-foreground">• {t("connectionEncrypted")}</p>
+                    <p className="text-xs text-muted-foreground">• {t("slaExcludes")}</p>
+                  </div>
 
-                    {connectionTestStatus !== "success" && (
-                      <p className="text-xs text-muted-foreground">{t("testConnectionFirst")}</p>
+                  <div className="space-y-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleTestConnection}
+                      disabled={!formData.pgConnectionString || connectionTestStatus === "testing"}
+                      className="w-full bg-transparent"
+                    >
+                      {connectionTestStatus === "testing" ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          {t("testingConnection")}
+                        </>
+                      ) : connectionTestStatus === "success" ? (
+                        <>
+                          <CheckCircle2 className="mr-2 h-4 w-4 text-green-600" />
+                          {t("connectionVerified")}
+                        </>
+                      ) : connectionTestStatus === "error" ? (
+                        <>
+                          <XCircle className="mr-2 h-4 w-4 text-red-600" />
+                          {t("connectionFailed")}
+                        </>
+                      ) : (
+                        t("testConnection")
+                      )}
+                    </Button>
+                    {connectionTestStatus === "success" && (
+                      <p className="text-xs text-green-600">{t("connectionSuccess")}</p>
+                    )}
+                    {connectionTestStatus === "error" && (
+                      <p className="text-xs text-red-600">{t("connectionError")}</p>
                     )}
                   </div>
+
+                  {formData.pgOwnership === "client" && connectionTestStatus !== "success" && (
+                    <p className="text-xs text-muted-foreground">{t("testConnectionFirst")}</p>
+                  )}
                 </div>
-              )}
+              </div>
             </div>
 
             <Alert variant="default" className="bg-blue-50 border-blue-200">
@@ -1286,7 +1354,7 @@ export function TenantRegistrationForm() {
               variant="outline"
               className="w-full bg-[#1e3a5f] text-white hover:bg-[#1e3a5f]/90 hover:text-white border-[#1e3a5f]"
               size="lg"
-              onClick={() => router.push("/dashboard")}
+              onClick={handleBackToAdminPage}
             >
               <ArrowLeft className="mr-2 h-4 w-4" />
               Back to Admin Page

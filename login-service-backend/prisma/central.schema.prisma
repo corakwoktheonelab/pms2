@@ -8,10 +8,9 @@ generator client {
   output   = "../src/generated/central"
 }
 
-
-
 datasource db {
   provider     = "postgresql"
+  url          = env("CENTRAL_DATABASE_URL")
   relationMode = "foreignKeys"
 }
 
@@ -185,7 +184,7 @@ model Login {
   companyCode String      @map("company_code")
   accountType AccountType @map("account_type")
 
-  email        String      @unique
+  email        String
   passwordHash String      @map("password_hash")
   status       LoginStatus @default(active)
 
@@ -203,8 +202,8 @@ model Login {
   mfaTokens    MfaToken[]            @relation("login_mfa_tokens")
   loginHistory CentralLoginHistory[]
 
-  @@index([companyCode])
-  @@index([email])
+  @@unique([companyCode, email], map: "login_company_code_email_key")
+  @@index([companyCode, email])
   @@map("login")
 }
 
@@ -248,12 +247,12 @@ model AuditLog {
 
 // Example central models (match your existing tables):
 model CentralUser {
-  id           String  @id @default(dbgenerated("gen_nano_id('central_user')"))
-  username     String  @unique
-  email        String  @unique
-  displayName  String? @map("display_name")
-  role           CentralUserRole   @default(superadmin)
-  status         CentralUserStatus @default(active)
+  id          String            @id @default(dbgenerated("gen_nano_id('central_user')"))
+  username    String            @unique
+  email       String            
+  displayName String?           @map("display_name")
+  role        CentralUserRole   @default(superadmin)
+  status      CentralUserStatus @default(active)
 
   createdBy String?   @map("created_by")
   createdAt DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
@@ -432,12 +431,12 @@ model TenantDbConnection {
   dbPassword String @map("db_password")
   dbSchema   String @default("public") @map("db_schema")
 
-  sslMode             DbSslMode      @default(require) @map("ssl_mode")
-  tlsMinVersion       TlsMinVersion  @default(tlsv1_3) @map("tls_min_version")
-  tlsVerifyServerCert Boolean        @default(true) @map("tls_verify_server_cert")
-  tlsServerName       String?        @map("tls_server_name")
-  tlsCaCertPem        String?        @map("tls_ca_cert_pem")
-  version             BigInt         @default(1)
+  sslMode              DbSslMode     @default(require) @map("ssl_mode")
+  tlsMinVersion        TlsMinVersion @default(tlsv1_3) @map("tls_min_version")
+  tlsVerifyServerCert  Boolean       @default(true) @map("tls_verify_server_cert")
+  tlsServerName        String?       @map("tls_server_name")
+  tlsCaCertPem         String?       @map("tls_ca_cert_pem")
+  version              BigInt        @default(1)
   connectionVerifiedAt DateTime?     @map("connection_verified_at")
 
   isActive  Boolean @default(true) @map("is_active")
@@ -461,19 +460,19 @@ model TenantDbConnection {
 model TenantDbEndpoint {
   tenantCode String @id @map("tenant_code")
 
-  dbHost    String @map("db_host")
-  dbPort    Int    @default(5432) @map("db_port")
-  dbName    String @map("db_name")
-  dbUser    String @map("db_user")
-  dbPassword String? @map("db_password")
-  credentialRef String @default("inline_encrypted") @map("credential_ref")
+  dbHost        String  @map("db_host")
+  dbPort        Int     @default(5432) @map("db_port")
+  dbName        String  @map("db_name")
+  dbUser        String  @map("db_user")
+  dbPassword    String? @map("db_password")
+  credentialRef String  @default("inline_encrypted") @map("credential_ref")
 
-  sslMode             DbSslMode             @default(require) @map("ssl_mode")
-  tlsMinVersion       TlsMinVersion         @default(tlsv1_3) @map("tls_min_version")
-  tlsVerifyServerCert Boolean               @default(true) @map("tls_verify_server_cert")
-  tlsServerName       String?               @map("tls_server_name")
-  caCertRef           String?               @map("ca_cert_ref")
-  tlsCaCertPem        String?               @map("tls_ca_cert_pem")
+  sslMode             DbSslMode     @default(require) @map("ssl_mode")
+  tlsMinVersion       TlsMinVersion @default(tlsv1_3) @map("tls_min_version")
+  tlsVerifyServerCert Boolean       @default(true) @map("tls_verify_server_cert")
+  tlsServerName       String?       @map("tls_server_name")
+  caCertRef           String?       @map("ca_cert_ref")
+  tlsCaCertPem        String?       @map("tls_ca_cert_pem")
 
   connectTimeoutMs Int @default(3000) @map("connect_timeout_ms")
   poolMin          Int @default(1) @map("pool_min")
@@ -497,7 +496,7 @@ model TenantDbEndpoint {
 model TenantDbChangeLog {
   id String @id @default(dbgenerated("gen_nano_id('tenant_db_change_log')"))
 
-  tenantCode String @map("tenant_code")
+  tenantCode String   @map("tenant_code")
   version    BigInt
   action     String
   changedBy  String?  @map("changed_by")

@@ -175,13 +175,43 @@ export class MfaService {
   }
 
   private resolveFrontendBaseUrl(): string {
+    const parseHttpUrl = (value?: string | null): string | null => {
+      const raw = String(value ?? '').trim();
+      if (!raw) return null;
+      if (!/^https?:\/\//i.test(raw)) return null;
+      try {
+        const url = new URL(raw);
+        return `${url.protocol}//${url.host}`;
+      } catch {
+        return null;
+      }
+    };
+
+    const parsePreferredCorsOrigin = (): string | null => {
+      const cors = this.configService.get<string>('CORS_ORIGINS');
+      const origins = String(cors ?? '')
+        .split(',')
+        .map((v) => parseHttpUrl(v))
+        .filter((v): v is string => Boolean(v));
+      if (origins.length === 0) return null;
+      const preferredLocal3100 = origins.find((origin) => /localhost:3100$/i.test(origin));
+      if (preferredLocal3100) return preferredLocal3100;
+      return origins[0] ?? null;
+    };
+
     const candidates = [
+      this.configService.get<string>('PASSWORD_SETUP_BASE_URL'),
+      this.configService.get<string>('LOGIN_FRONTEND_URL'),
       this.configService.get<string>('FRONTEND_URL'),
       this.configService.get<string>('APP_URL'),
       this.configService.get<string>('LOGIN_SERVICE_URL'),
+      this.configService.get<string>('NEXT_PUBLIC_LOGIN_FRONTEND_URL'),
       this.configService.get<string>('NEXT_PUBLIC_APP_URL'),
+      parsePreferredCorsOrigin(),
     ];
-    const resolved = candidates.find((value) => Boolean(value?.trim()))?.trim() ?? 'http://localhost:3000';
+    const resolved =
+      candidates.map((value) => parseHttpUrl(value)).find((value): value is string => Boolean(value)) ??
+      'http://localhost:3100';
     return resolved.replace(/\/+$/, '');
   }
 

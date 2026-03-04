@@ -1,6 +1,6 @@
 // js/desktop-icons.js
 window.DesktopIcons = (function () {
-  const { $, clamp, snap } = window.UI;
+  const { $, clamp } = window.UI;
 
   const iconLayer = $("#iconLayer");
 
@@ -8,18 +8,68 @@ window.DesktopIcons = (function () {
     dragIcon: null,
     offset: { x: 0, y: 0 },
     iconPos: window.StorageX.getJSON(window.StorageX.LS.ICONS_POS, {}),
+    pointerDown: null,
+    dragMoved: false,
+    justDragged: false,
   };
 
+  function getGridStep() {
+    const rootStyle = getComputedStyle(document.documentElement);
+    const gridX = parseFloat(rootStyle.getPropertyValue("--gridX")) || 112;
+    const gridY = parseFloat(rootStyle.getPropertyValue("--gridY")) || 104;
+    return { x: gridX, y: gridY };
+  }
+
   function defaultPosForIndex(i) {
+    const grid = getGridStep();
     const col = i % 5;
     const row = Math.floor(i / 5);
-    return { x: 8 + col * 112, y: 8 + row * 104 };
+    return { x: 8 + col * grid.x, y: 8 + row * grid.y };
+  }
+
+  function snapToGrid(value, step, offset = 8) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return offset;
+    const idx = Math.max(0, Math.round((n - offset) / step));
+    return offset + idx * step;
+  }
+
+  function normalizePos(rawPos, fallbackPos) {
+    const grid = getGridStep();
+    const fallbackX = Number(fallbackPos?.x);
+    const fallbackY = Number(fallbackPos?.y);
+    const safeFallbackX = Number.isFinite(fallbackX) ? fallbackX : 8;
+    const safeFallbackY = Number.isFinite(fallbackY) ? fallbackY : 8;
+    const x = snapToGrid(rawPos?.x ?? safeFallbackX, grid.x);
+    const y = snapToGrid(rawPos?.y ?? safeFallbackY, grid.y);
+    return { x, y };
+  }
+
+  function findNextFreePos(startIndex, occupied) {
+    for (let n = 0; n < 200; n++) {
+      const cand = defaultPosForIndex(startIndex + n);
+      const key = `${cand.x},${cand.y}`;
+      if (!occupied.has(key)) return cand;
+    }
+    return defaultPosForIndex(startIndex);
   }
 
   function validatePositions(apps, defaultOrder) {
     // Check if positions are reasonable and non-overlapping
     const positions = Object.values(state.iconPos);
     if (positions.length === 0) return true;
+
+    const hasInvalidType = positions.some((p) => {
+      const x = Number(p?.x);
+      const y = Number(p?.y);
+      return !Number.isFinite(x) || !Number.isFinite(y);
+    });
+    if (hasInvalidType) {
+      console.warn("Icons contain invalid saved coordinates, resetting...");
+      state.iconPos = {};
+      window.StorageX.setJSON(window.StorageX.LS.ICONS_POS, {});
+      return false;
+    }
 
     // Check for overlapping positions (any two at same spot)
     const posStrs = positions.map(p => `${p.x},${p.y}`);
@@ -45,6 +95,21 @@ window.DesktopIcons = (function () {
 
   function savePos() {
     window.StorageX.setJSON(window.StorageX.LS.ICONS_POS, state.iconPos);
+  }
+
+  function resetPositionsIfLayoutChanged() {
+    const ls = window.StorageX?.LS || {};
+    const sigKey = ls.ICONS_LAYOUT_SIG;
+    if (!sigKey) return;
+
+    const grid = getGridStep();
+    const signature = `${grid.x}x${grid.y}`;
+    const saved = localStorage.getItem(sigKey);
+    if (saved === signature) return;
+
+    state.iconPos = {};
+    window.StorageX.setJSON(ls.ICONS_POS, {});
+    localStorage.setItem(sigKey, signature);
   }
 
   function getRegistry() {
@@ -73,16 +138,38 @@ window.DesktopIcons = (function () {
 
     const { apps, defaultOrder } = reg;
 
+    // Reset saved coordinates when grid layout changes to avoid row overlap.
+    resetPositionsIfLayoutChanged();
+
     // Validate stored positions and reset if corrupted
     validatePositions(apps, defaultOrder);
 
     iconLayer.innerHTML = "";
 
+    let shouldPersistPos = false;
+    const occupied = new Set();
+
     (defaultOrder || []).forEach((appId, i) => {
       const app = apps[appId];
       if (!app) return;
 
-      const pos = state.iconPos[appId] || defaultPosForIndex(i);
+      let pos = state.iconPos[appId] || defaultPosForIndex(i);
+      pos = normalizePos(pos, defaultPosForIndex(i));
+      let posKey = `${pos.x},${pos.y}`;
+      const saved = state.iconPos[appId];
+      if (!saved || Number(saved.x) !== pos.x || Number(saved.y) !== pos.y) {
+        state.iconPos[appId] = { x: pos.x, y: pos.y };
+        shouldPersistPos = true;
+      }
+
+      // Prevent new services from being hidden under previously saved icon coordinates.
+      if (occupied.has(posKey)) {
+        pos = findNextFreePos(i, occupied);
+        posKey = `${pos.x},${pos.y}`;
+        state.iconPos[appId] = { x: pos.x, y: pos.y };
+        shouldPersistPos = true;
+      }
+      occupied.add(posKey);
 
       const el = document.createElement("button");
       el.className = `icon service-${appId}`;
@@ -99,7 +186,10 @@ window.DesktopIcons = (function () {
         <div class="iconSub">${sub}</div>
       `;
 
-      el.addEventListener("dblclick", () => window.Windows?.open?.(appId));
+      el.addEventListener("click", () => {
+        if (state.justDragged) return;
+        window.Windows?.open?.(appId);
+      });
       el.addEventListener("keydown", (e) => {
         if (e.key === "Enter") window.Windows?.open?.(appId);
       });
@@ -108,6 +198,8 @@ window.DesktopIcons = (function () {
       el.addEventListener("mousedown", (e) => {
         if (e.button === 2) return;
         state.dragIcon = el;
+        state.pointerDown = { x: e.clientX, y: e.clientY };
+        state.dragMoved = false;
         const r = el.getBoundingClientRect();
         state.offset.x = e.clientX - r.left;
         state.offset.y = e.clientY - r.top;
@@ -119,16 +211,26 @@ window.DesktopIcons = (function () {
 
       iconLayer.appendChild(el);
     });
+
+    if (shouldPersistPos) savePos();
   }
 
   function onMove(e) {
     if (!state.dragIcon) return;
+    if (state.pointerDown && !state.dragMoved) {
+      const dx = Math.abs(e.clientX - state.pointerDown.x);
+      const dy = Math.abs(e.clientY - state.pointerDown.y);
+      if (dx > 4 || dy > 4) state.dragMoved = true;
+    }
     const layerRect = iconLayer.getBoundingClientRect();
     const x = e.clientX - layerRect.left - state.offset.x;
     const y = e.clientY - layerRect.top - state.offset.y;
 
-    const clampedX = clamp(x, 0, layerRect.width - 96);
-    const clampedY = clamp(y, 0, layerRect.height - 96);
+    const iconWidth = state.dragIcon.offsetWidth || 96;
+    const iconHeight = state.dragIcon.offsetHeight || 96;
+
+    const clampedX = clamp(x, 0, layerRect.width - iconWidth);
+    const clampedY = clamp(y, 0, layerRect.height - iconHeight);
 
     state.dragIcon.style.left = clampedX + "px";
     state.dragIcon.style.top = clampedY + "px";
@@ -138,9 +240,15 @@ window.DesktopIcons = (function () {
     if (!state.dragIcon) return;
     const x = parseFloat(state.dragIcon.style.left) || 0;
     const y = parseFloat(state.dragIcon.style.top) || 0;
+    const grid = getGridStep();
+    const layerRect = iconLayer.getBoundingClientRect();
+    const iconWidth = state.dragIcon.offsetWidth || Math.max(96, grid.x - 10);
+    const iconHeight = state.dragIcon.offsetHeight || Math.max(120, grid.y - 10);
 
-    const nx = snap(x, 8);
-    const ny = snap(y, 8);
+    const snappedX = snapToGrid(x, grid.x);
+    const snappedY = snapToGrid(y, grid.y);
+    const nx = clamp(snappedX, 0, Math.max(0, layerRect.width - iconWidth));
+    const ny = clamp(snappedY, 0, Math.max(0, layerRect.height - iconHeight));
 
     state.dragIcon.style.left = nx + "px";
     state.dragIcon.style.top = ny + "px";
@@ -148,6 +256,13 @@ window.DesktopIcons = (function () {
     const id = state.dragIcon.dataset.app;
     state.iconPos[id] = { x: nx, y: ny };
     savePos();
+
+    state.justDragged = state.dragMoved;
+    state.pointerDown = null;
+    state.dragMoved = false;
+    setTimeout(() => {
+      state.justDragged = false;
+    }, 0);
 
     state.dragIcon = null;
   }

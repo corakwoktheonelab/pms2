@@ -145,7 +145,6 @@ export function OtpValidation({ onBack }: OtpValidationProps) {
         const token = data.token || null;
         const companyCode = data.user?.companyCode || org;
         const loginEmail = data.user?.email || email;
-        const userRole = String(data.user?.role || "").toLowerCase();
 
         // Store authentication data
         if (token) {
@@ -166,8 +165,6 @@ export function OtpValidation({ onBack }: OtpValidationProps) {
 
         if (data.passwordChangeRequired) {
           router.push("/auth/change-password");
-        } else if (userRole === "central_admin") {
-          router.push("/dashboard");
         } else {
           const redirected = redirectToOsFrontend({
             token,
