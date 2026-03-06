@@ -36,6 +36,7 @@ const defaultFormData = {
   primaryDomain: "",
   country: "TW",
   contactPersonName: "",
+  contactPosition: "",
   contactTelephone: "",
   contactEmail: "",
   registeredAddress: "",
@@ -59,12 +60,24 @@ const defaultFormData = {
   pgOwnership: "provider",
   pgVersion: "16",
   pgConnectionString: "",
+  providerDbHost: "",
+  providerDbPort: "5432",
+  providerDatabaseName: "",
+  providerTenantSeq: "",
   pgOwnershipConfirmed: false,
   pricingAcknowledged: false,
 }
 
+type ValidationStatus = "idle" | "testing" | "success" | "error"
+
+type ValidationChecks = {
+  hostAccessible?: boolean
+  portAvailable?: boolean
+  databaseNameAvailable?: boolean
+}
+
 function maskConnectionString(connStr: string): string {
-  const regex = /^(postgres:\/\/[^:]+:)([^@]+)(@.+)$/
+  const regex = /^(postgres(?:ql)?:\/\/[^:]+:)([^@]+)(@.+)$/
   const match = connStr.match(regex)
   if (match) {
     return `${match[1]}${"•".repeat(match[2].length)}${match[3]}`
@@ -103,7 +116,9 @@ export function TenantRegistrationForm() {
   const [step, setStep] = useState(1)
   const [locale, setLocale] = useState<Locale>("en")
   const [showConnectionString, setShowConnectionString] = useState(false)
-  const [connectionTestStatus, setConnectionTestStatus] = useState<"idle" | "testing" | "success" | "error">("idle")
+  const [connectionTestStatus, setConnectionTestStatus] = useState<ValidationStatus>("idle")
+  const [connectionTestMessage, setConnectionTestMessage] = useState("")
+  const [connectionValidationChecks, setConnectionValidationChecks] = useState<ValidationChecks | null>(null)
   const [submittedDate, setSubmittedDate] = useState<string>("")
   const [registrationId, setRegistrationId] = useState<string>("")
   const [submissionStatus, setSubmissionStatus] = useState<string>("pending")
@@ -114,6 +129,8 @@ export function TenantRegistrationForm() {
   const [formData, setFormData] = useState({ ...defaultFormData })
   const requestIdFromQuery = searchParams.get("requestId")?.trim() || null
   const isEditEmailMode = searchParams.get("editEmail") === "1"
+  const isCentralAdminEditMode = searchParams.get("edit") === "1" && user?.role === "central_admin"
+  const isRequestEditMode = isEditEmailMode || isCentralAdminEditMode
 
   const { t } = useTranslation(locale)
 
@@ -256,6 +273,7 @@ export function TenantRegistrationForm() {
         const coreServices = payload?.coreServices ?? {}
         const additionalServices = payload?.additionalServices ?? {}
         const connectionDetails = payload?.databaseConnectionDetails ?? {}
+        const providerValidation = connectionDetails?.validationStatus ?? null
 
         setFormData((prev) => ({
           ...prev,
@@ -266,6 +284,7 @@ export function TenantRegistrationForm() {
           primaryDomain: String(payload?.primaryDomainName ?? ""),
           country: String(payload?.countryRegion ?? "TW"),
           contactPersonName: String(payload?.contactPersonName ?? ""),
+          contactPosition: String(payload?.contactPosition ?? ""),
           contactTelephone: String(payload?.telephoneNumber ?? ""),
           contactEmail: String(payload?.contactEmail ?? ""),
           registeredAddress: String(payload?.registeredAddress ?? ""),
@@ -282,9 +301,23 @@ export function TenantRegistrationForm() {
           pgOwnership: isSelfHosted ? "client" : "provider",
           pgVersion: String(connectionDetails?.pgVersion ?? "16"),
           pgConnectionString: String(connectionDetails?.connectionString ?? ""),
+          providerDbHost: String(connectionDetails?.host ?? ""),
+          providerDbPort: String(connectionDetails?.port ?? "5432"),
+          providerDatabaseName: String(connectionDetails?.databaseName ?? connectionDetails?.dbName ?? ""),
+          providerTenantSeq: String(connectionDetails?.tenantSeq ?? payload?.tenantSeq ?? ""),
           pgOwnershipConfirmed: true,
           pricingAcknowledged: true,
         }))
+
+        setConnectionTestStatus(connectionDetails?.connectionVerified ? "success" : "idle")
+        setConnectionTestMessage(
+          connectionDetails?.connectionVerified
+            ? isSelfHosted
+              ? t("connectionSuccess")
+              : t("providerValidationSuccess")
+            : "",
+        )
+        setConnectionValidationChecks(providerValidation)
 
         setLocale(normalizeLocale(payload?.preferredLanguage))
         setLoadedExistingRecord(true)
@@ -319,14 +352,33 @@ export function TenantRegistrationForm() {
       return
     }
 
+    const isSelfHosted = formData.pgOwnership === "client"
     const connectionString = formData.pgConnectionString.trim()
-    if (!connectionString) {
+    const providerDbHost = formData.providerDbHost.trim()
+    const providerDatabaseName = formData.providerDatabaseName.trim()
+    const providerDbPort = Number.parseInt(formData.providerDbPort || "5432", 10)
+    const providerTenantSeq = Number.parseInt(formData.providerTenantSeq || "", 10)
+
+    if (isSelfHosted && !connectionString) {
       setSubmitError("Please fill in PostgreSQL connection string before submitting.")
       return
     }
 
+    if (!isSelfHosted && (!providerDbHost || !Number.isFinite(providerDbPort))) {
+      setSubmitError("Please provide database host and port before submitting.")
+      return
+    }
+
+    if (connectionTestStatus !== "success") {
+      setSubmitError(
+        isSelfHosted
+          ? "Please test and verify the PostgreSQL connection before submitting."
+          : "Please validate the service-provider database target before submitting.",
+      )
+      return
+    }
+
     setIsSubmitting(true)
-    const isSelfHosted = formData.pgOwnership === "client"
     const normalizedUsers = formData.numberOfUsers === "unlimited" ? "1000000" : formData.numberOfUsers
 
     const payload = {
@@ -337,6 +389,7 @@ export function TenantRegistrationForm() {
       primaryDomain: formData.primaryDomain,
       country: formData.country,
       contactPersonName: formData.contactPersonName,
+      contactPosition: formData.contactPosition || undefined,
       contactTelephone: formData.contactTelephone,
       contactEmail: formData.contactEmail,
       email: formData.contactEmail,
@@ -358,10 +411,22 @@ export function TenantRegistrationForm() {
       },
       pgOwnership: formData.pgOwnership,
       databaseHostingType: isSelfHosted ? "self-hosted" : "service-provider",
-      databaseConnectionDetails: {
-        connectionString,
-        pgVersion: formData.pgVersion,
-      },
+      databaseConnectionDetails: isSelfHosted
+        ? {
+            connectionString,
+            pgVersion: formData.pgVersion,
+            connectionVerified: true,
+          }
+        : {
+            host: providerDbHost,
+            port: providerDbPort,
+            tenantSeq: Number.isFinite(providerTenantSeq) ? providerTenantSeq : undefined,
+            databaseName: providerDatabaseName || undefined,
+            pgVersion: formData.pgVersion,
+            connectionVerified: true,
+            validationStatus: connectionValidationChecks ?? undefined,
+          },
+      tenantSeq: !isSelfHosted && Number.isFinite(providerTenantSeq) ? providerTenantSeq : undefined,
       preferredLanguage: locale,
       createLoginAccount: false,
     }
@@ -394,21 +459,68 @@ export function TenantRegistrationForm() {
 
   const handleChange = (field: string, value: string | boolean) => {
     setFormData((prev) => ({ ...prev, [field]: value }))
-    if (field === "pgConnectionString") {
+    if (
+      field === "pgConnectionString" ||
+      field === "providerDbHost" ||
+      field === "providerDbPort" ||
+      field === "pgOwnership"
+    ) {
       setConnectionTestStatus("idle")
+      setConnectionTestMessage("")
+      setConnectionValidationChecks(null)
     }
   }
 
   const handleTestConnection = async () => {
-    if (!formData.pgConnectionString) return
+    const isSelfHosted = formData.pgOwnership === "client"
+    if (isSelfHosted && !formData.pgConnectionString.trim()) return
+    if (!isSelfHosted && (!formData.providerDbHost.trim() || !formData.providerDbPort.trim())) return
 
     setConnectionTestStatus("testing")
-    await new Promise((resolve) => setTimeout(resolve, 2000))
+    setConnectionTestMessage("")
+    setConnectionValidationChecks(null)
 
-    if (formData.pgConnectionString.startsWith("postgres://")) {
-      setConnectionTestStatus("success")
-    } else {
+    try {
+      const token = typeof window !== "undefined" ? localStorage.getItem("authToken") : null
+      const res = await fetch("/api/services/tenant-registry/database-validation", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          companyCode: formData.companyCode,
+          pgOwnership: formData.pgOwnership,
+          databaseHostingType: isSelfHosted ? "self-hosted" : "service-provider",
+          databaseConnectionDetails: isSelfHosted
+            ? {
+                connectionString: formData.pgConnectionString.trim(),
+                pgVersion: formData.pgVersion,
+              }
+            : {
+                host: formData.providerDbHost.trim(),
+                port: Number.parseInt(formData.providerDbPort || "5432", 10),
+                tenantSeq: formData.providerTenantSeq ? Number.parseInt(formData.providerTenantSeq, 10) : undefined,
+                databaseName: formData.providerDatabaseName.trim() || undefined,
+                pgVersion: formData.pgVersion,
+              },
+        }),
+      })
+
+      const data = await res.json().catch(() => ({}))
+      setConnectionValidationChecks(data?.checks ?? null)
+      setConnectionTestMessage(data?.message || data?.errorDetails || "")
+      setConnectionTestStatus(res.ok && data?.success ? "success" : "error")
+      if (!isSelfHosted) {
+        setFormData((prev) => ({
+          ...prev,
+          providerDatabaseName: String(data?.databaseName ?? prev.providerDatabaseName ?? ""),
+          providerTenantSeq: String(data?.tenantSeq ?? prev.providerTenantSeq ?? ""),
+        }))
+      }
+    } catch (error: any) {
       setConnectionTestStatus("error")
+      setConnectionTestMessage(error?.message || "Validation failed")
     }
   }
 
@@ -416,32 +528,41 @@ export function TenantRegistrationForm() {
     if (
       loadedExistingRecord &&
       (submissionStatus === "pending" || submissionStatus === "approved") &&
-      !isEditEmailMode
+      !isRequestEditMode
     ) {
       return true
     }
-    if (!formData.pgConnectionString.trim()) {
-      return true
-    }
     if (formData.pgOwnership === "client") {
+      if (!formData.pgConnectionString.trim()) {
+        return true
+      }
       return connectionTestStatus !== "success"
     }
-    return false
+    if (!formData.providerDbHost.trim() || !formData.providerDbPort.trim()) {
+      return true
+    }
+    return connectionTestStatus !== "success"
   }
 
   const getSubmitBlockReason = () => {
     if (
       loadedExistingRecord &&
       (submissionStatus === "pending" || submissionStatus === "approved") &&
-      !isEditEmailMode
+      !isRequestEditMode
     ) {
       return `Latest registration is already ${submissionStatus}. Submit is disabled.`
     }
-    if (!formData.pgConnectionString.trim()) {
+    if (formData.pgOwnership === "client" && !formData.pgConnectionString.trim()) {
       return "Please fill in PostgreSQL connection string before submitting."
     }
     if (formData.pgOwnership === "client" && connectionTestStatus !== "success") {
       return "Please test and verify the PostgreSQL connection before submitting."
+    }
+    if (formData.pgOwnership !== "client" && (!formData.providerDbHost.trim() || !formData.providerDbPort.trim())) {
+      return "Please provide database host and port before submitting."
+    }
+    if (formData.pgOwnership !== "client" && connectionTestStatus !== "success") {
+      return "Please validate the service-provider database target before submitting."
     }
     return ""
   }
@@ -499,6 +620,7 @@ export function TenantRegistrationForm() {
       features: [t("enterpriseFeature1"), t("enterpriseFeature2"), t("enterpriseFeature3")],
     },
   ]
+  const isSelfHosted = formData.pgOwnership === "client"
 
   return (
     <Card className="w-full max-w-4xl mx-auto">
@@ -533,6 +655,8 @@ export function TenantRegistrationForm() {
             <AlertDescription className="text-blue-700">
               {isEditEmailMode
                 ? "Loaded pending request for email correction. Update the contact email and resubmit."
+                : isCentralAdminEditMode
+                  ? "Loaded pending request for central-admin editing. Update the registration details and resubmit."
                 : "Loaded your latest tenant registration request for review."}
             </AlertDescription>
           </Alert>
@@ -666,20 +790,36 @@ export function TenantRegistrationForm() {
               </Select>
             </div>
 
-            <div className="space-y-2">
-              <BilingualLabel
-                primary={t("contactPersonName")}
-                secondary={locale !== "en" ? "Contact Person Name" : undefined}
-                required
-                htmlFor="contactPersonName"
-              />
-              <Input
-                id="contactPersonName"
-                value={formData.contactPersonName}
-                onChange={(e) => handleChange("contactPersonName", e.target.value)}
-                placeholder="張小明"
-                required
-              />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <BilingualLabel
+                  primary={t("contactPersonName")}
+                  secondary={locale !== "en" ? "Contact Person Name" : undefined}
+                  required
+                  htmlFor="contactPersonName"
+                />
+                <Input
+                  id="contactPersonName"
+                  value={formData.contactPersonName}
+                  onChange={(e) => handleChange("contactPersonName", e.target.value)}
+                  placeholder="張小明"
+                  required
+                />
+              </div>
+
+              <div className="space-y-2">
+                <BilingualLabel
+                  primary={t("contactPosition")}
+                  secondary={locale !== "en" ? "Contact Position" : undefined}
+                  htmlFor="contactPosition"
+                />
+                <Input
+                  id="contactPosition"
+                  value={formData.contactPosition}
+                  onChange={(e) => handleChange("contactPosition", e.target.value)}
+                  placeholder="General Manager"
+                />
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1099,85 +1239,170 @@ export function TenantRegistrationForm() {
                     </Select>
                   </div>
 
-                  <div className="space-y-2">
-                    <BilingualLabel
-                      primary={t("connectionString")}
-                      secondary={locale !== "en" ? "Connection String" : undefined}
-                      required
-                      htmlFor="pgConnectionString"
-                    />
-                    <div className="relative">
-                      <Input
-                        id="pgConnectionString"
-                        type="text"
-                        value={
-                          showConnectionString
-                            ? formData.pgConnectionString
-                            : maskConnectionString(formData.pgConnectionString)
-                        }
-                        onChange={(e) => handleChange("pgConnectionString", e.target.value)}
-                        placeholder={t("connectionStringHint")}
+                  {isSelfHosted ? (
+                    <div className="space-y-2">
+                      <BilingualLabel
+                        primary={t("connectionString")}
+                        secondary={locale !== "en" ? "Connection String" : undefined}
                         required
-                        className="pr-10 font-mono text-sm"
+                        htmlFor="pgConnectionString"
                       />
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
-                        onClick={() => setShowConnectionString(!showConnectionString)}
-                      >
-                        {showConnectionString ? (
-                          <EyeOff className="h-4 w-4 text-muted-foreground" />
-                        ) : (
-                          <Eye className="h-4 w-4 text-muted-foreground" />
-                        )}
-                      </Button>
+                      <div className="relative">
+                        <Input
+                          id="pgConnectionString"
+                          type="text"
+                          value={
+                            showConnectionString
+                              ? formData.pgConnectionString
+                              : maskConnectionString(formData.pgConnectionString)
+                          }
+                          onChange={(e) => handleChange("pgConnectionString", e.target.value)}
+                          placeholder={t("connectionStringHint")}
+                          required
+                          className="pr-10 font-mono text-sm"
+                        />
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
+                          onClick={() => setShowConnectionString(!showConnectionString)}
+                        >
+                          {showConnectionString ? (
+                            <EyeOff className="h-4 w-4 text-muted-foreground" />
+                          ) : (
+                            <Eye className="h-4 w-4 text-muted-foreground" />
+                          )}
+                        </Button>
+                      </div>
+                      <p className="text-xs text-muted-foreground font-mono bg-muted px-2 py-1 rounded">
+                        {t("connectionStringHint")}
+                      </p>
+                      <p className="text-xs text-muted-foreground">• {t("connectionEncrypted")}</p>
+                      <p className="text-xs text-muted-foreground">• {t("slaExcludes")}</p>
                     </div>
-                    <p className="text-xs text-muted-foreground font-mono bg-muted px-2 py-1 rounded">
-                      {t("connectionStringHint")}
-                    </p>
-                    <p className="text-xs text-muted-foreground">• {t("connectionEncrypted")}</p>
-                    <p className="text-xs text-muted-foreground">• {t("slaExcludes")}</p>
-                  </div>
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <BilingualLabel
+                            primary={t("providerDbHost")}
+                            secondary={locale !== "en" ? "Database Host / IP" : undefined}
+                            required
+                            htmlFor="providerDbHost"
+                          />
+                          <Input
+                            id="providerDbHost"
+                            value={formData.providerDbHost}
+                            onChange={(e) => handleChange("providerDbHost", e.target.value)}
+                            placeholder="10.0.0.15"
+                            required
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <BilingualLabel
+                            primary={t("providerDbPort")}
+                            secondary={locale !== "en" ? "Database Port" : undefined}
+                            required
+                            htmlFor="providerDbPort"
+                          />
+                          <Input
+                            id="providerDbPort"
+                            type="number"
+                            min={1}
+                            max={65535}
+                            value={formData.providerDbPort}
+                            onChange={(e) => handleChange("providerDbPort", e.target.value)}
+                            placeholder="5432"
+                            required
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <BilingualLabel
+                          primary={t("providerDatabaseName")}
+                          secondary={locale !== "en" ? "Database Name" : undefined}
+                          required
+                          htmlFor="providerDatabaseName"
+                        />
+                        <Input
+                          id="providerDatabaseName"
+                          value={formData.providerDatabaseName}
+                          readOnly
+                          placeholder={t("providerDatabaseNameAuto")}
+                          className="bg-muted/40"
+                        />
+                        <p className="text-xs text-muted-foreground">{t("providerDatabaseNameHint")}</p>
+                      </div>
+                    </>
+                  )}
 
                   <div className="space-y-2">
                     <Button
                       type="button"
                       variant="outline"
                       onClick={handleTestConnection}
-                      disabled={!formData.pgConnectionString || connectionTestStatus === "testing"}
+                      disabled={
+                        connectionTestStatus === "testing" ||
+                        (isSelfHosted
+                          ? !formData.pgConnectionString.trim()
+                          : !formData.providerDbHost.trim() ||
+                            !formData.providerDbPort.trim())
+                      }
                       className="w-full bg-transparent"
                     >
                       {connectionTestStatus === "testing" ? (
                         <>
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          {t("testingConnection")}
+                          {isSelfHosted ? t("testingConnection") : t("providerValidationTesting")}
                         </>
                       ) : connectionTestStatus === "success" ? (
                         <>
                           <CheckCircle2 className="mr-2 h-4 w-4 text-green-600" />
-                          {t("connectionVerified")}
+                          {isSelfHosted ? t("connectionVerified") : t("providerValidationVerified")}
                         </>
                       ) : connectionTestStatus === "error" ? (
                         <>
                           <XCircle className="mr-2 h-4 w-4 text-red-600" />
-                          {t("connectionFailed")}
+                          {isSelfHosted ? t("connectionFailed") : t("providerValidationFailed")}
                         </>
                       ) : (
-                        t("testConnection")
+                        isSelfHosted ? t("testConnection") : t("validateProviderDatabase")
                       )}
                     </Button>
-                    {connectionTestStatus === "success" && (
-                      <p className="text-xs text-green-600">{t("connectionSuccess")}</p>
-                    )}
-                    {connectionTestStatus === "error" && (
-                      <p className="text-xs text-red-600">{t("connectionError")}</p>
+                    {connectionTestMessage && (
+                      <p
+                        className={`text-xs ${
+                          connectionTestStatus === "success"
+                            ? "text-green-600"
+                            : connectionTestStatus === "error"
+                              ? "text-red-600"
+                              : "text-muted-foreground"
+                        }`}
+                      >
+                        {connectionTestMessage}
+                      </p>
                     )}
                   </div>
 
-                  {formData.pgOwnership === "client" && connectionTestStatus !== "success" && (
+                  {!isSelfHosted && connectionValidationChecks && (
+                    <div className="rounded-md border bg-muted/40 p-3 text-sm">
+                      <p className="font-medium">{t("providerValidationChecklist")}</p>
+                      <div className="mt-2 space-y-1 text-muted-foreground">
+                        <p>{connectionValidationChecks.hostAccessible ? "✓" : "•"} {t("providerCheckHost")}</p>
+                        <p>{connectionValidationChecks.portAvailable ? "✓" : "•"} {t("providerCheckPort")}</p>
+                        <p>{connectionValidationChecks.databaseNameAvailable ? "✓" : "•"} {t("providerCheckDatabase")}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {isSelfHosted && connectionTestStatus !== "success" && (
                     <p className="text-xs text-muted-foreground">{t("testConnectionFirst")}</p>
+                  )}
+                  {!isSelfHosted && connectionTestStatus !== "success" && (
+                    <p className="text-xs text-muted-foreground">{t("providerValidateFirst")}</p>
                   )}
                 </div>
               </div>

@@ -9,6 +9,12 @@ import { CreateCentralAdminDto } from '../dto/create-central-admin.dto';
 import { CreatedUser } from '../interfaces/user-creation.interface';
 import { MfaService } from '../../../auth/services/mfa.service';
 import * as bcrypt from 'bcrypt';
+import { execFile } from 'child_process';
+import { promisify } from 'util';
+import { join } from 'path';
+import { Client } from 'pg';
+
+const execFileAsync = promisify(execFile);
 
 /**
  * Central Admin Creation Service
@@ -41,6 +47,7 @@ constructor(
     // Use this.validation instead of this.validationService
     const emailValidation = await this.validation.validateEmail({
       email: createDto.contactEmail,
+      companyCode: 'CENTRAL',
     });
     
     if (!emailValidation.isValid) {
@@ -74,6 +81,291 @@ constructor(
       return 'self-hosted';
     }
     return 'service-provider';
+  }
+
+  private normalizePort(value: unknown, fallback = 5432): number {
+    const parsed = Number.parseInt(String(value ?? fallback), 10);
+    if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 65535) {
+      return parsed;
+    }
+    return fallback;
+  }
+
+  private normalizeTenantSequence(value: unknown): number | null {
+    if (typeof value === 'number' && Number.isSafeInteger(value) && value > 0) {
+      return value;
+    }
+    if (typeof value === 'bigint') {
+      const asNumber = Number(value);
+      return Number.isSafeInteger(asNumber) && asNumber > 0 ? asNumber : null;
+    }
+
+    const normalized = String(value ?? '').trim();
+    if (!normalized) return null;
+
+    const parsed = Number.parseInt(normalized, 10);
+    return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+  }
+
+  private formatTenantDatabaseName(tenantSeq: number): string {
+    return `tenant_${String(tenantSeq).padStart(5, '0')}`;
+  }
+
+  private extractTenantSequenceReservation(payload: any): { tenantSeq: number; dbName: string } | null {
+    const candidateDbName = String(
+      payload?.databaseConnectionDetails?.databaseName ??
+        payload?.databaseConnectionDetails?.dbName ??
+        payload?.dbName ??
+        '',
+    ).trim();
+    const sequenceFromDbName = candidateDbName.match(/^tenant_(\d{5,})$/)?.[1] ?? null;
+    const tenantSeq = this.normalizeTenantSequence(
+      payload?.tenantSeq ?? payload?.databaseConnectionDetails?.tenantSeq ?? sequenceFromDbName,
+    );
+
+    if (!tenantSeq) return null;
+
+    return {
+      tenantSeq,
+      dbName: this.formatTenantDatabaseName(tenantSeq),
+    };
+  }
+
+  private async findExistingTenantSequenceReservation(input: {
+    tenantId?: string | null;
+    companyCode?: string | null;
+  }): Promise<{ tenantId: string; tenantSeq: number; dbName: string; dbHost: string | null } | null> {
+    const tenantId = String(input?.tenantId ?? '').trim();
+    const companyCode = String(input?.companyCode ?? '').trim().toUpperCase();
+
+    if (!tenantId && !companyCode) {
+      return null;
+    }
+
+    const tenant = tenantId
+      ? await this.prisma.tenantRegistry.findUnique({
+          where: { id: tenantId },
+          select: { id: true, companyCode: true, tenantSeq: true, dbName: true, dbHost: true, isDeleted: true },
+        })
+      : await this.prisma.tenantRegistry.findFirst({
+          where: {
+            companyCode,
+            isDeleted: false,
+          },
+          select: { id: true, companyCode: true, tenantSeq: true, dbName: true, dbHost: true, isDeleted: true },
+          orderBy: { createdAt: 'desc' },
+        });
+
+    if (!tenant || tenant.isDeleted) {
+      return null;
+    }
+
+    const tenantSeq =
+      this.normalizeTenantSequence(tenant.tenantSeq) ??
+      this.extractTenantSequenceReservation({ dbName: tenant.dbName })?.tenantSeq ??
+      null;
+
+    if (!tenantSeq) {
+      return null;
+    }
+
+    return {
+      tenantId: tenant.id,
+      tenantSeq,
+      dbName: String(tenant.dbName ?? '').trim() || this.formatTenantDatabaseName(tenantSeq),
+      dbHost: tenant.dbHost ?? null,
+    };
+  }
+
+  private applyTenantSequenceReservation<T extends Record<string, any>>(
+    payload: T,
+    reservation: { tenantSeq: number; dbName: string } | null,
+  ): T {
+    if (!reservation) return payload;
+
+    return {
+      ...payload,
+      tenantSeq: reservation.tenantSeq,
+      databaseConnectionDetails: {
+        ...(payload?.databaseConnectionDetails ?? {}),
+        tenantSeq: reservation.tenantSeq,
+        databaseName: reservation.dbName,
+        dbName: reservation.dbName,
+      },
+    };
+  }
+
+  private async ensureTenantSequenceTrackerSeed(): Promise<void> {
+    const hasCompanyCodeColumn = await this.hasColumn('id_sequence_tracker', 'company_code');
+
+    if (hasCompanyCodeColumn) {
+      await this.prisma.$executeRawUnsafe(`
+        INSERT INTO id_sequence_tracker (table_name, company_code, current_seq, updated_at)
+        SELECT 'tenant', NULL, 0, NOW()
+        WHERE NOT EXISTS (
+          SELECT 1
+          FROM id_sequence_tracker
+          WHERE table_name = 'tenant'
+            AND company_code IS NULL
+        )
+      `);
+      return;
+    }
+
+    await this.prisma.$executeRawUnsafe(`
+      INSERT INTO id_sequence_tracker (table_name, current_seq, updated_at)
+      SELECT 'tenant', 0, NOW()
+      WHERE NOT EXISTS (
+        SELECT 1
+        FROM id_sequence_tracker
+        WHERE table_name = 'tenant'
+      )
+    `);
+  }
+
+  private async peekNextTenantSequence(): Promise<{ tenantSeq: number; dbName: string }> {
+    await this.ensureTenantSequenceTrackerSeed();
+    const hasCompanyCodeColumn = await this.hasColumn('id_sequence_tracker', 'company_code');
+
+    const rows = await this.prisma.$queryRawUnsafe<Array<{ next_seq: unknown }>>(
+      `
+        SELECT current_seq + 1 AS next_seq
+        FROM id_sequence_tracker
+        WHERE table_name = 'tenant'
+          ${hasCompanyCodeColumn ? 'AND company_code IS NULL' : ''}
+        LIMIT 1
+      `,
+    );
+    const tenantSeq = this.normalizeTenantSequence(rows?.[0]?.next_seq) ?? 1;
+
+    return {
+      tenantSeq,
+      dbName: this.formatTenantDatabaseName(tenantSeq),
+    };
+  }
+
+  private async reserveNextTenantSequence(): Promise<{ tenantSeq: number; dbName: string }> {
+    await this.ensureTenantSequenceTrackerSeed();
+    const hasCompanyCodeColumn = await this.hasColumn('id_sequence_tracker', 'company_code');
+
+    const rows = await this.prisma.$queryRawUnsafe<Array<{ current_seq: unknown }>>(
+      `
+        UPDATE id_sequence_tracker
+        SET current_seq = current_seq + 1,
+            updated_at = NOW()
+        WHERE table_name = 'tenant'
+          ${hasCompanyCodeColumn ? 'AND company_code IS NULL' : ''}
+        RETURNING current_seq
+      `,
+    );
+    const tenantSeq = this.normalizeTenantSequence(rows?.[0]?.current_seq);
+
+    if (!tenantSeq) {
+      throw new InternalServerErrorException('Failed to reserve tenant sequence');
+    }
+
+    return {
+      tenantSeq,
+      dbName: this.formatTenantDatabaseName(tenantSeq),
+    };
+  }
+
+  private async resolveTenantSequenceReservation(
+    payload: any,
+    options?: { consume?: boolean; tenantId?: string | null; companyCode?: string | null },
+  ): Promise<{ tenantSeq: number; dbName: string }> {
+    const existing = this.extractTenantSequenceReservation(payload);
+    if (existing) return existing;
+
+    const persisted = await this.findExistingTenantSequenceReservation({
+      tenantId: options?.tenantId ?? null,
+      companyCode: options?.companyCode ?? String(payload?.companyCode ?? '').trim().toUpperCase(),
+    });
+    if (persisted) {
+      return {
+        tenantSeq: persisted.tenantSeq,
+        dbName: persisted.dbName,
+      };
+    }
+
+    return options?.consume ? this.reserveNextTenantSequence() : this.peekNextTenantSequence();
+  }
+
+  private parseConnectionString(connectionString?: string | null): {
+    host: string | null;
+    port: number | null;
+    databaseName: string | null;
+    username: string | null;
+    password: string | null;
+  } {
+    if (!connectionString || typeof connectionString !== 'string') {
+      return {
+        host: null,
+        port: null,
+        databaseName: null,
+        username: null,
+        password: null,
+      };
+    }
+
+    try {
+      const parsed = new URL(connectionString);
+      return {
+        host: parsed.hostname || null,
+        port: parsed.port ? this.normalizePort(parsed.port) : 5432,
+        databaseName: parsed.pathname?.replace(/^\//, '') || null,
+        username: parsed.username || null,
+        password: parsed.password || null,
+      };
+    } catch {
+      return {
+        host: null,
+        port: null,
+        databaseName: null,
+        username: null,
+        password: null,
+      };
+    }
+  }
+
+  private normalizeDatabaseConnectionDetails(payload: any, companyCode: string, databaseHostingType: 'self-hosted' | 'service-provider') {
+    const incomingDetails = payload?.databaseConnectionDetails ?? {};
+    const parsedConnection = this.parseConnectionString(
+      incomingDetails?.connectionString ?? payload?.pgConnectionString ?? null,
+    );
+    const reservedTenant = this.extractTenantSequenceReservation(payload);
+
+    if (databaseHostingType === 'self-hosted') {
+      const connectionString = String(incomingDetails?.connectionString ?? payload?.pgConnectionString ?? '').trim() || null;
+
+      return {
+        ...incomingDetails,
+        connectionString,
+        host: String(incomingDetails?.host ?? parsedConnection.host ?? '').trim() || null,
+        port: this.normalizePort(incomingDetails?.port ?? parsedConnection.port ?? 5432),
+        databaseName:
+          String(incomingDetails?.databaseName ?? incomingDetails?.dbName ?? parsedConnection.databaseName ?? '')
+            .trim() || null,
+        username: String(incomingDetails?.username ?? parsedConnection.username ?? '').trim() || null,
+        password: String(incomingDetails?.password ?? parsedConnection.password ?? '').trim() || null,
+        pgVersion: incomingDetails?.pgVersion ?? payload?.pgVersion ?? null,
+        connectionVerified: Boolean(incomingDetails?.connectionVerified ?? payload?.pgOwnershipConfirmed),
+      };
+    }
+
+    return {
+      ...incomingDetails,
+      host: String(incomingDetails?.host ?? incomingDetails?.ip ?? process.env.TENANT_DB_HOST ?? '').trim() || null,
+      port: this.normalizePort(incomingDetails?.port ?? process.env.TENANT_DB_PORT ?? 5432),
+      databaseName:
+        String(incomingDetails?.databaseName ?? incomingDetails?.dbName ?? reservedTenant?.dbName ?? '').trim() ||
+        reservedTenant?.dbName ||
+        null,
+      tenantSeq: reservedTenant?.tenantSeq ?? this.normalizeTenantSequence(incomingDetails?.tenantSeq),
+      pgVersion: incomingDetails?.pgVersion ?? payload?.pgVersion ?? null,
+      connectionVerified: Boolean(incomingDetails?.connectionVerified),
+      validationStatus: incomingDetails?.validationStatus ?? incomingDetails?.providerChecks ?? null,
+    };
   }
 
   private normalizeAuthorizedAccounts(value: unknown): number {
@@ -110,15 +402,7 @@ constructor(
         customizeWorkflowManagementSystem: false,
       };
 
-    const connectionDetails =
-      payload?.databaseConnectionDetails ??
-      (databaseHostingType === 'self-hosted'
-        ? {
-            connectionString: payload?.pgConnectionString ?? null,
-            pgVersion: payload?.pgVersion ?? null,
-            connectionVerified: Boolean(payload?.pgOwnershipConfirmed),
-          }
-        : null);
+    const connectionDetails = this.normalizeDatabaseConnectionDetails(payload, companyCode, databaseHostingType);
 
     return {
       companyCode,
@@ -134,6 +418,7 @@ constructor(
       countryRegion: payload?.country ?? payload?.countryRegion ?? 'US',
       registeredAddress: payload?.registeredAddress ?? 'Address',
       contactPersonName: payload?.contactPersonName ?? payload?.contactName ?? 'Contact',
+      contactPosition: payload?.contactPosition ?? payload?.contactRole ?? null,
       telephoneNumber: payload?.contactTelephone ?? payload?.telephoneNumber ?? payload?.contactPhone ?? '+1234567890',
       contactEmail,
       website: payload?.website ?? null,
@@ -150,6 +435,7 @@ constructor(
       coreServices,
       additionalServices,
       databaseHostingType,
+      tenantSeq: this.normalizeTenantSequence(payload?.tenantSeq ?? connectionDetails?.tenantSeq),
       databaseConnectionDetails: connectionDetails,
       preferredLanguage: payload?.preferredLanguage ?? payload?.locale ?? 'en',
       createdBy: payload?.createdBy ?? null,
@@ -166,6 +452,19 @@ constructor(
         WHERE table_schema = 'public'
           AND table_name = ${tableName}
           AND column_name = ${columnName}
+      ) AS "exists"
+    `;
+    return Boolean(rows?.[0]?.exists);
+  }
+
+  private async hasTrigger(tableName: string, triggerName: string): Promise<boolean> {
+    const rows = await this.prisma.$queryRaw<Array<{ exists: boolean }>>`
+      SELECT EXISTS (
+        SELECT 1
+        FROM information_schema.triggers
+        WHERE event_object_schema = 'public'
+          AND event_object_table = ${tableName}
+          AND trigger_name = ${triggerName}
       ) AS "exists"
     `;
     return Boolean(rows?.[0]?.exists);
@@ -227,6 +526,35 @@ constructor(
     return rows?.[0]?.id ?? null;
   }
 
+  private async findCentralUserIdByEmail(email?: string | null, companyCode?: string | null): Promise<string | null> {
+    const normalizedEmail = String(email ?? '').trim().toLowerCase();
+    if (!normalizedEmail) return null;
+
+    const normalizedCompanyCode = String(companyCode ?? '').trim().toUpperCase();
+    if (normalizedCompanyCode) {
+      const byCompany = await this.prisma.centralUser.findFirst({
+        where: {
+          email: normalizedEmail,
+          companyCode: normalizedCompanyCode,
+          isDeleted: false,
+        },
+        select: { id: true },
+        orderBy: { createdAt: 'desc' },
+      });
+      if (byCompany?.id) return byCompany.id;
+    }
+
+    const byEmail = await this.prisma.centralUser.findFirst({
+      where: {
+        email: normalizedEmail,
+        isDeleted: false,
+      },
+      select: { id: true },
+      orderBy: { createdAt: 'desc' },
+    });
+    return byEmail?.id ?? null;
+  }
+
   private async resolveRequestedByUserId(createdBy?: string | null): Promise<string | null> {
     const actorId = createdBy?.trim() || null;
     if (actorId) {
@@ -238,14 +566,11 @@ constructor(
 
       const login = await this.prisma.login.findUnique({
         where: { id: actorId },
-        select: { email: true },
+        select: { email: true, companyCode: true },
       });
       if (login?.email) {
-        const byLoginEmail = await this.prisma.centralUser.findUnique({
-          where: { email: login.email.toLowerCase() },
-          select: { id: true },
-        });
-        if (byLoginEmail?.id) return byLoginEmail.id;
+        const byLoginEmail = await this.findCentralUserIdByEmail(login.email, login.companyCode);
+        if (byLoginEmail) return byLoginEmail;
       }
     }
     const rows = await this.prisma.$queryRaw<Array<{ id: string }>>`
@@ -321,9 +646,11 @@ constructor(
   private async resolveCentralUserIdFromActor(input: {
     actorId?: string | null;
     actorEmail?: string | null;
+    actorCompanyCode?: string | null;
   }): Promise<string | null> {
     const actorId = input.actorId?.trim() || null;
     const actorEmail = input.actorEmail?.trim().toLowerCase() || null;
+    const actorCompanyCode = input.actorCompanyCode?.trim().toUpperCase() || null;
 
     if (actorId) {
       const byId = await this.prisma.centralUser.findUnique({
@@ -334,23 +661,17 @@ constructor(
 
       const login = await this.prisma.login.findUnique({
         where: { id: actorId },
-        select: { email: true },
+        select: { email: true, companyCode: true },
       });
       if (login?.email) {
-        const byLoginEmail = await this.prisma.centralUser.findUnique({
-          where: { email: login.email.toLowerCase() },
-          select: { id: true },
-        });
-        if (byLoginEmail?.id) return byLoginEmail.id;
+        const byLoginEmail = await this.findCentralUserIdByEmail(login.email, login.companyCode);
+        if (byLoginEmail) return byLoginEmail;
       }
     }
 
     if (actorEmail) {
-      const byEmail = await this.prisma.centralUser.findUnique({
-        where: { email: actorEmail },
-        select: { id: true },
-      });
-      if (byEmail?.id) return byEmail.id;
+      const byEmail = await this.findCentralUserIdByEmail(actorEmail, actorCompanyCode);
+      if (byEmail) return byEmail;
     }
 
     return this.resolveRequestedByUserId(null);
@@ -444,8 +765,10 @@ constructor(
   }
 
   private async upsertCentralUserCompat(input: {
+    companyCode?: string | null;
     email: string;
     username: string;
+    loginId?: string | null;
     displayName: string;
     fullName?: string | null;
     phoneNumber?: string | null;
@@ -456,6 +779,7 @@ constructor(
     createdBy?: string | null;
     updatedBy?: string | null;
   }): Promise<{ id: string }> {
+    const companyCode = String(input.companyCode ?? '').trim().toUpperCase();
     const email = String(input.email ?? '').trim().toLowerCase();
     if (!email) {
       throw new BadRequestException('central_user email is required');
@@ -463,6 +787,8 @@ constructor(
 
     const [
       hasUsername,
+      hasLoginId,
+      hasCompanyCode,
       hasEmail,
       hasDisplayName,
       hasFullName,
@@ -477,6 +803,8 @@ constructor(
       hasUpdatedAt,
     ] = await Promise.all([
       this.hasColumn('central_user', 'username'),
+      this.hasColumn('central_user', 'login_id'),
+      this.hasColumn('central_user', 'company_code'),
       this.hasColumn('central_user', 'email'),
       this.hasColumn('central_user', 'display_name'),
       this.hasColumn('central_user', 'full_name'),
@@ -494,6 +822,9 @@ constructor(
     if (!hasEmail) {
       throw new InternalServerErrorException('Unsupported central_user schema: email column is missing');
     }
+    if (hasCompanyCode && !companyCode) {
+      throw new BadRequestException('central_user company_code is required');
+    }
 
     const roleUdt = hasRole ? await this.getColumnUdtName('central_user', 'role') : null;
     const statusUdt = hasStatus ? await this.getColumnUdtName('central_user', 'status') : null;
@@ -508,12 +839,20 @@ constructor(
       ? await this.resolveCentralUserStatusValue(input.statusCandidates ?? ['active'])
       : null;
 
-    const existingRows = await this.prisma.$queryRaw<Array<{ id: string }>>`
-      SELECT id
-      FROM central_user
-      WHERE LOWER(email) = LOWER(${email})
-      LIMIT 1
-    `;
+    const existingRows = hasCompanyCode
+      ? await this.prisma.$queryRaw<Array<{ id: string }>>`
+          SELECT id
+          FROM central_user
+          WHERE LOWER(email) = LOWER(${email})
+            AND UPPER(company_code) = UPPER(${companyCode})
+          LIMIT 1
+        `
+      : await this.prisma.$queryRaw<Array<{ id: string }>>`
+          SELECT id
+          FROM central_user
+          WHERE LOWER(email) = LOWER(${email})
+          LIMIT 1
+        `;
     const existingId = existingRows?.[0]?.id ?? null;
 
     const addBinding = (
@@ -533,6 +872,8 @@ constructor(
       const bindings: any[] = [];
 
       if (hasDisplayName) addBinding(setFragments, bindings, 'display_name', input.displayName);
+      if (hasLoginId && input.loginId) addBinding(setFragments, bindings, 'login_id', input.loginId);
+      if (hasCompanyCode) addBinding(setFragments, bindings, 'company_code', companyCode);
       if (hasFullName) addBinding(setFragments, bindings, 'full_name', input.fullName ?? input.displayName);
       if (hasPhoneNumber) addBinding(setFragments, bindings, 'phone_number', input.phoneNumber ?? null);
       if (hasRole && roleValue) addBinding(setFragments, bindings, 'role', roleValue, roleCast);
@@ -568,6 +909,8 @@ constructor(
     };
 
     if (hasUsername) pushInsert('username', input.username);
+    if (hasLoginId && input.loginId) pushInsert('login_id', input.loginId);
+    if (hasCompanyCode) pushInsert('company_code', companyCode);
     pushInsert('email', email);
     if (hasDisplayName) pushInsert('display_name', input.displayName);
     if (hasFullName) pushInsert('full_name', input.fullName ?? input.displayName);
@@ -601,10 +944,579 @@ constructor(
     return { id };
   }
 
+  private splitDisplayName(displayName: string): { firstName: string; lastName: string } {
+    const parts = String(displayName ?? '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) {
+      return { firstName: 'Tenant', lastName: 'Admin' };
+    }
+    if (parts.length === 1) {
+      return { firstName: parts[0], lastName: 'Admin' };
+    }
+    return {
+      firstName: parts[0],
+      lastName: parts.slice(1).join(' '),
+    };
+  }
+
+  private buildTenantAdminSeedContext(input: {
+    contactEmail: string;
+    contactPersonName: string;
+    telephoneNumber?: string | null;
+    centralUserId?: string | null;
+    username?: string | null;
+  }) {
+    const displayName = String(input.contactPersonName ?? '').trim() || 'Tenant Admin';
+    const { firstName, lastName } = this.splitDisplayName(displayName);
+
+    return {
+      email: String(input.contactEmail ?? '').trim().toLowerCase(),
+      displayName,
+      firstName,
+      lastName,
+      phoneNumber: String(input.telephoneNumber ?? '').trim(),
+      centralUserId: String(input.centralUserId ?? '').trim() || null,
+      username: String(input.username ?? '').trim() || null,
+    };
+  }
+
+  private async writeCentralAuditLogCompat(input: {
+    tenantId?: string | null;
+    userId?: string | null;
+    action: string;
+    entityType: string;
+    entityId?: string | null;
+    workflowType?: string | null;
+    tableName: string;
+    recordId?: string | null;
+    summary?: string | null;
+    details?: Record<string, any> | null;
+    createdBy?: string | null;
+  }): Promise<void> {
+    const [
+      hasTenantId,
+      hasUserId,
+      hasAction,
+      hasEntityType,
+      hasEntityId,
+      hasWorkflowType,
+      hasTableName,
+      hasRecordId,
+      hasSummary,
+      hasEventType,
+      hasEventTime,
+      hasMetadata,
+      hasDetails,
+      hasDescription,
+      hasCreatedBy,
+      hasCreatedAt,
+      hasIsDeleted,
+    ] = await Promise.all([
+      this.hasColumn('central_audit_logs', 'tenant_id'),
+      this.hasColumn('central_audit_logs', 'user_id'),
+      this.hasColumn('central_audit_logs', 'action'),
+      this.hasColumn('central_audit_logs', 'entity_type'),
+      this.hasColumn('central_audit_logs', 'entity_id'),
+      this.hasColumn('central_audit_logs', 'workflow_type'),
+      this.hasColumn('central_audit_logs', 'table_name'),
+      this.hasColumn('central_audit_logs', 'record_id'),
+      this.hasColumn('central_audit_logs', 'summary'),
+      this.hasColumn('central_audit_logs', 'event_type'),
+      this.hasColumn('central_audit_logs', 'event_time'),
+      this.hasColumn('central_audit_logs', 'metadata'),
+      this.hasColumn('central_audit_logs', 'details'),
+      this.hasColumn('central_audit_logs', 'description'),
+      this.hasColumn('central_audit_logs', 'created_by'),
+      this.hasColumn('central_audit_logs', 'created_at'),
+      this.hasColumn('central_audit_logs', 'is_deleted'),
+    ]);
+
+    const columns: string[] = [];
+    const placeholders: string[] = [];
+    const values: any[] = [];
+    const pushValue = (column: string, value: any, cast?: string) => {
+      columns.push(column);
+      values.push(value);
+      placeholders.push(`$${values.length}${cast ? `::${cast}` : ''}`);
+    };
+
+    const summary =
+      String(input.summary ?? '').trim() ||
+      `${input.action.toUpperCase()} on ${input.tableName}${input.recordId ? ` (${input.recordId})` : ''}`;
+    const metadata = {
+      table: input.tableName,
+      action: input.action,
+      entityType: input.entityType,
+      entityId: input.entityId ?? input.recordId ?? null,
+      details: input.details ?? null,
+    };
+
+    if (hasTenantId) pushValue('tenant_id', input.tenantId ?? null);
+    if (hasUserId) pushValue('user_id', input.userId ?? input.createdBy ?? null);
+    if (hasAction) pushValue('action', input.action);
+    if (hasEntityType) pushValue('entity_type', input.entityType);
+    if (hasEntityId) pushValue('entity_id', input.entityId ?? input.recordId ?? null);
+    if (hasWorkflowType) pushValue('workflow_type', input.workflowType ?? 'tenant_onboarding');
+    if (hasTableName) pushValue('table_name', input.tableName);
+    if (hasRecordId) pushValue('record_id', input.recordId ?? input.entityId ?? null);
+    if (hasSummary) pushValue('summary', summary);
+    if (hasEventType) pushValue('event_type', input.action.toUpperCase());
+    if (hasEventTime) pushValue('event_time', new Date());
+    if (hasMetadata) pushValue('metadata', JSON.stringify(metadata), 'jsonb');
+    if (hasDetails) pushValue('details', JSON.stringify(input.details ?? metadata), 'jsonb');
+    if (hasDescription) pushValue('description', summary);
+    if (hasCreatedBy) pushValue('created_by', input.createdBy ?? null);
+    if (hasCreatedAt) pushValue('created_at', new Date());
+    if (hasIsDeleted) pushValue('is_deleted', false);
+
+    if (columns.length === 0) return;
+
+    const sql = `
+      INSERT INTO central_audit_logs (${columns.join(', ')})
+      VALUES (${placeholders.join(', ')})
+    `;
+    await this.prisma.$executeRawUnsafe(sql, ...values);
+  }
+
+  private async upsertTenantDbProvisionCompat(input: {
+    tenantId: string;
+    companyCode: string;
+    dbName: string;
+    dbHost: string | null;
+    executedBy?: string | null;
+  }): Promise<void> {
+    const hasAuditTrigger = await this.hasTrigger('tenant_db_provision', 'trg_tenant_db_provision_audit_log');
+    const existing = await this.prisma.tenantDbProvision.findUnique({
+      where: { tenantId: input.tenantId },
+      select: { id: true },
+    });
+
+    const now = new Date();
+    if (existing?.id) {
+      await this.prisma.tenantDbProvision.update({
+        where: { id: existing.id },
+        data: {
+          companyCode: input.companyCode,
+          dbName: input.dbName,
+          dbHost: input.dbHost ?? 'service-provider',
+          provisionMethod: 'automated',
+          status: 'ready',
+          startedAt: now,
+          completedAt: now,
+          executedBy: input.executedBy ?? null,
+          updatedBy: input.executedBy ?? null,
+          updatedAt: now,
+          isDeleted: false,
+          deletedAt: null,
+          deletedBy: null,
+        },
+      });
+      if (!hasAuditTrigger) {
+        await this.writeCentralAuditLogCompat({
+          tenantId: input.tenantId,
+          userId: input.executedBy ?? null,
+          action: 'update',
+          entityType: 'tenant_db_provision',
+          entityId: existing.id,
+          tableName: 'tenant_db_provision',
+          recordId: existing.id,
+          summary: `Updated tenant DB provision record for ${input.companyCode}`,
+          details: {
+            companyCode: input.companyCode,
+            dbName: input.dbName,
+            dbHost: input.dbHost,
+            status: 'ready',
+          },
+          createdBy: input.executedBy ?? null,
+        });
+      }
+      return;
+    }
+
+    const created = await this.prisma.tenantDbProvision.create({
+      data: {
+        tenantId: input.tenantId,
+        companyCode: input.companyCode,
+        dbName: input.dbName,
+        dbHost: input.dbHost ?? 'service-provider',
+        provisionMethod: 'automated',
+        status: 'ready',
+        startedAt: now,
+        completedAt: now,
+        executedBy: input.executedBy ?? null,
+        createdBy: input.executedBy ?? null,
+        updatedBy: input.executedBy ?? null,
+      },
+      select: { id: true },
+    });
+
+    if (!hasAuditTrigger) {
+      await this.writeCentralAuditLogCompat({
+        tenantId: input.tenantId,
+        userId: input.executedBy ?? null,
+        action: 'insert',
+        entityType: 'tenant_db_provision',
+        entityId: created.id,
+        tableName: 'tenant_db_provision',
+        recordId: created.id,
+        summary: `Created tenant DB provision record for ${input.companyCode}`,
+        details: {
+          companyCode: input.companyCode,
+          dbName: input.dbName,
+          dbHost: input.dbHost,
+          status: 'ready',
+        },
+        createdBy: input.executedBy ?? null,
+      });
+    }
+  }
+
+  private async syncTenantAdminToTenantDatabase(input: {
+    host: string;
+    port: number;
+    dbName: string;
+    username: string;
+    password: string;
+    centralUserId: string;
+    email: string;
+    displayName: string;
+    firstName: string;
+    lastName: string;
+    phoneNumber?: string | null;
+    usernameAlias?: string | null;
+  }): Promise<{ tenantUserId: string; personalId: string | null }> {
+    const client = new Client({
+      host: input.host,
+      port: input.port,
+      database: input.dbName,
+      user: input.username,
+      password: input.password,
+      connectionTimeoutMillis: 30000,
+    });
+
+    const getColumns = async (tableName: string): Promise<Set<string>> => {
+      const rows = await client.query<{
+        column_name: string;
+      }>(
+        `
+          SELECT column_name
+          FROM information_schema.columns
+          WHERE table_schema = 'public'
+            AND table_name = $1
+        `,
+        [tableName],
+      );
+      return new Set(rows.rows.map((row) => String(row.column_name ?? '')));
+    };
+
+    const getColumnType = async (
+      tableName: string,
+      columnName: string,
+    ): Promise<{ dataType: string; udtName: string } | null> => {
+      const rows = await client.query<{
+        data_type: string;
+        udt_name: string;
+      }>(
+        `
+          SELECT data_type, udt_name
+          FROM information_schema.columns
+          WHERE table_schema = 'public'
+            AND table_name = $1
+            AND column_name = $2
+          LIMIT 1
+        `,
+        [tableName, columnName],
+      );
+      if (!rows.rows.length) return null;
+      return {
+        dataType: String(rows.rows[0].data_type ?? ''),
+        udtName: String(rows.rows[0].udt_name ?? ''),
+      };
+    };
+
+    const resolveEnumValue = async (
+      udtName: string | null,
+      candidates: string[],
+      fallback: string,
+    ): Promise<{ value: string; cast?: string }> => {
+      if (!udtName || ['text', 'varchar', 'bpchar'].includes(udtName)) {
+        return { value: fallback };
+      }
+
+      const rows = await client.query<{ enumlabel: string }>(
+        `
+          SELECT e.enumlabel
+          FROM pg_type t
+          JOIN pg_enum e ON e.enumtypid = t.oid
+          WHERE t.typname = $1
+          ORDER BY e.enumsortorder
+        `,
+        [udtName],
+      );
+      const labels = rows.rows.map((row) => String(row.enumlabel ?? ''));
+      for (const candidate of candidates) {
+        const matched = labels.find((label) => label.toLowerCase() === candidate.toLowerCase());
+        if (matched) return { value: matched, cast: udtName };
+      }
+      return { value: labels[0] ?? fallback, cast: udtName };
+    };
+
+    const pushValue = (
+      columns: string[],
+      values: any[],
+      placeholders: string[],
+      column: string,
+      value: any,
+      cast?: string,
+    ) => {
+      columns.push(column);
+      values.push(value);
+      placeholders.push(`$${values.length}${cast ? `::${cast}` : ''}`);
+    };
+
+    await client.connect();
+    try {
+      const tenantUserColumns = await getColumns('tenant_user');
+      const personalColumns = await getColumns('personal');
+      if (tenantUserColumns.size === 0) {
+        throw new Error(`tenant_user table is missing in ${input.dbName}`);
+      }
+
+      const tenantUserRoleType = await getColumnType('tenant_user', 'role');
+      const tenantUserStatusType = await getColumnType('tenant_user', 'status');
+      const personalStatusType = await getColumnType('personal', 'status');
+
+      const tenantRole = await resolveEnumValue(
+        tenantUserRoleType?.udtName ?? null,
+        ['tenant_admin', 'admin', 'ADMIN'],
+        'ADMIN',
+      );
+      const tenantStatus = await resolveEnumValue(
+        tenantUserStatusType?.udtName ?? null,
+        ['active', 'ACTIVE', 'enabled'],
+        'ACTIVE',
+      );
+      const personalStatus = await resolveEnumValue(
+        personalStatusType?.udtName ?? null,
+        ['active', 'ACTIVE'],
+        'active',
+      );
+
+      let tenantUserId: string | null = null;
+      if (tenantUserColumns.has('central_user_id')) {
+        const rows = await client.query<{ id: string }>(
+          'SELECT id FROM tenant_user WHERE central_user_id = $1 LIMIT 1',
+          [input.centralUserId],
+        );
+        tenantUserId = rows.rows[0]?.id ?? null;
+      }
+      if (!tenantUserId && tenantUserColumns.has('central_user_email')) {
+        const rows = await client.query<{ id: string }>(
+          'SELECT id FROM tenant_user WHERE LOWER(central_user_email) = LOWER($1) LIMIT 1',
+          [input.email],
+        );
+        tenantUserId = rows.rows[0]?.id ?? null;
+      }
+
+      if (tenantUserId) {
+        const setFragments: string[] = [];
+        const values: any[] = [];
+        const addSet = (column: string, value: any, cast?: string) => {
+          values.push(value);
+          setFragments.push(`${this.quoteIdentifier(column)} = $${values.length}${cast ? `::${cast}` : ''}`);
+        };
+
+        if (tenantUserColumns.has('central_user_id')) addSet('central_user_id', input.centralUserId);
+        if (tenantUserColumns.has('central_user_email')) addSet('central_user_email', input.email);
+        if (tenantUserColumns.has('username') && input.usernameAlias) addSet('username', input.usernameAlias);
+        if (tenantUserColumns.has('role')) addSet('role', tenantRole.value, tenantRole.cast);
+        if (tenantUserColumns.has('status')) addSet('status', tenantStatus.value, tenantStatus.cast);
+        if (tenantUserColumns.has('is_active')) addSet('is_active', true);
+        if (tenantUserColumns.has('first_login')) addSet('first_login', false);
+        if (tenantUserColumns.has('updated_by')) addSet('updated_by', input.centralUserId);
+        if (tenantUserColumns.has('updated_at')) addSet('updated_at', new Date());
+
+        values.push(tenantUserId);
+        await client.query(
+          `UPDATE tenant_user SET ${setFragments.join(', ')} WHERE id = $${values.length}`,
+          values,
+        );
+      } else {
+        const columns: string[] = [];
+        const values: any[] = [];
+        const placeholders: string[] = [];
+
+        if (tenantUserColumns.has('central_user_id')) {
+          pushValue(columns, values, placeholders, 'central_user_id', input.centralUserId);
+        }
+        if (tenantUserColumns.has('central_user_email')) {
+          pushValue(columns, values, placeholders, 'central_user_email', input.email);
+        }
+        if (tenantUserColumns.has('username') && input.usernameAlias) {
+          pushValue(columns, values, placeholders, 'username', input.usernameAlias);
+        }
+        if (tenantUserColumns.has('role')) {
+          pushValue(columns, values, placeholders, 'role', tenantRole.value, tenantRole.cast);
+        }
+        if (tenantUserColumns.has('status')) {
+          pushValue(columns, values, placeholders, 'status', tenantStatus.value, tenantStatus.cast);
+        }
+        if (tenantUserColumns.has('is_active')) {
+          pushValue(columns, values, placeholders, 'is_active', true);
+        }
+        if (tenantUserColumns.has('first_login')) {
+          pushValue(columns, values, placeholders, 'first_login', false);
+        }
+        if (tenantUserColumns.has('created_by')) {
+          pushValue(columns, values, placeholders, 'created_by', input.centralUserId);
+        }
+        if (tenantUserColumns.has('updated_by')) {
+          pushValue(columns, values, placeholders, 'updated_by', input.centralUserId);
+        }
+        if (tenantUserColumns.has('updated_at')) {
+          pushValue(columns, values, placeholders, 'updated_at', new Date());
+        }
+
+        const rows = await client.query<{ id: string }>(
+          `
+            INSERT INTO tenant_user (${columns.map((column) => this.quoteIdentifier(column)).join(', ')})
+            VALUES (${placeholders.join(', ')})
+            RETURNING id
+          `,
+          values,
+        );
+        tenantUserId = rows.rows[0]?.id ?? null;
+      }
+
+      if (!tenantUserId) {
+        throw new Error(`Failed to resolve tenant_user row in ${input.dbName}`);
+      }
+
+      let personalId: string | null = null;
+      if (personalColumns.size > 0) {
+        if (personalColumns.has('tenant_user_id')) {
+          const rows = await client.query<{ id: string }>(
+            'SELECT id FROM personal WHERE tenant_user_id = $1 LIMIT 1',
+            [tenantUserId],
+          );
+          personalId = rows.rows[0]?.id ?? null;
+        }
+        if (!personalId && personalColumns.has('contact_email')) {
+          const rows = await client.query<{ id: string }>(
+            'SELECT id FROM personal WHERE LOWER(contact_email) = LOWER($1) LIMIT 1',
+            [input.email],
+          );
+          personalId = rows.rows[0]?.id ?? null;
+        }
+
+        if (personalId) {
+          const setFragments: string[] = [];
+          const values: any[] = [];
+          const addSet = (column: string, value: any, cast?: string) => {
+            values.push(value);
+            setFragments.push(`${this.quoteIdentifier(column)} = $${values.length}${cast ? `::${cast}` : ''}`);
+          };
+
+          if (personalColumns.has('full_name')) addSet('full_name', input.displayName);
+          if (personalColumns.has('contact_email')) addSet('contact_email', input.email);
+          if (personalColumns.has('phone_number')) addSet('phone_number', input.phoneNumber ?? '');
+          if (personalColumns.has('tenant_user_id')) addSet('tenant_user_id', tenantUserId);
+          if (personalColumns.has('first_name')) addSet('first_name', input.firstName);
+          if (personalColumns.has('last_name')) addSet('last_name', input.lastName);
+          if (personalColumns.has('display_name')) addSet('display_name', input.displayName);
+          if (personalColumns.has('status')) addSet('status', personalStatus.value, personalStatus.cast);
+          if (personalColumns.has('updated_by')) addSet('updated_by', input.centralUserId);
+          if (personalColumns.has('updated_at')) addSet('updated_at', new Date());
+
+          values.push(personalId);
+          await client.query(
+            `UPDATE personal SET ${setFragments.join(', ')} WHERE id = $${values.length}`,
+            values,
+          );
+        } else {
+          const columns: string[] = [];
+          const values: any[] = [];
+          const placeholders: string[] = [];
+
+          if (personalColumns.has('full_name')) {
+            pushValue(columns, values, placeholders, 'full_name', input.displayName);
+          }
+          if (personalColumns.has('contact_email')) {
+            pushValue(columns, values, placeholders, 'contact_email', input.email);
+          }
+          if (personalColumns.has('phone_number')) {
+            pushValue(columns, values, placeholders, 'phone_number', input.phoneNumber ?? '');
+          }
+          if (personalColumns.has('tenant_user_id')) {
+            pushValue(columns, values, placeholders, 'tenant_user_id', tenantUserId);
+          }
+          if (personalColumns.has('first_name')) {
+            pushValue(columns, values, placeholders, 'first_name', input.firstName);
+          }
+          if (personalColumns.has('last_name')) {
+            pushValue(columns, values, placeholders, 'last_name', input.lastName);
+          }
+          if (personalColumns.has('display_name')) {
+            pushValue(columns, values, placeholders, 'display_name', input.displayName);
+          }
+          if (personalColumns.has('status')) {
+            pushValue(columns, values, placeholders, 'status', personalStatus.value, personalStatus.cast);
+          }
+          if (personalColumns.has('created_by')) {
+            pushValue(columns, values, placeholders, 'created_by', input.centralUserId);
+          }
+          if (personalColumns.has('updated_by')) {
+            pushValue(columns, values, placeholders, 'updated_by', input.centralUserId);
+          }
+          if (personalColumns.has('updated_at')) {
+            pushValue(columns, values, placeholders, 'updated_at', new Date());
+          }
+
+          const rows = await client.query<{ id: string }>(
+            `
+              INSERT INTO personal (${columns.map((column) => this.quoteIdentifier(column)).join(', ')})
+              VALUES (${placeholders.join(', ')})
+              RETURNING id
+            `,
+            values,
+          );
+          personalId = rows.rows[0]?.id ?? null;
+        }
+
+        if (personalId && tenantUserColumns.has('personal_id')) {
+          await client.query(
+            `
+              UPDATE tenant_user
+              SET personal_id = $1,
+                  updated_by = CASE WHEN EXISTS (
+                    SELECT 1
+                    FROM information_schema.columns
+                    WHERE table_schema = 'public'
+                      AND table_name = 'tenant_user'
+                      AND column_name = 'updated_by'
+                  ) THEN $2 ELSE updated_by END
+              WHERE id = $3
+            `,
+            [personalId, input.centralUserId, tenantUserId],
+          ).catch(async () => {
+            await client.query('UPDATE tenant_user SET personal_id = $1 WHERE id = $2', [personalId, tenantUserId]);
+          });
+        }
+      }
+
+      return {
+        tenantUserId,
+        personalId,
+      };
+    } finally {
+      await client.end().catch(() => {});
+    }
+  }
+
   private async createTenantRegistryEnhancedForApproval(input: {
     companyCode: string;
     payload: any;
     reviewerId: string | null;
+    tenantSeq?: number | null;
     dbInfo: { dbName: string; host: string | null; user: string | null; password: string | null };
   }): Promise<string> {
     const normalizedPlan = this.normalizePlan(input.payload?.registrationPlan);
@@ -629,6 +1541,7 @@ constructor(
     const safeCreatedBy = await this.resolveCentralUserIdFromActor({
       actorId: input.reviewerId ?? null,
       actorEmail: null,
+      actorCompanyCode: input.companyCode,
     });
 
     const columns: string[] = [
@@ -671,6 +1584,12 @@ constructor(
     const optionalColumnValues: Array<{ column: string; value: any; cast?: string }> = [];
     if (await this.hasColumn('tenant_registry', 'contact_email')) {
       optionalColumnValues.push({ column: 'contact_email', value: input.payload?.contactEmail ?? null });
+    }
+    if (input.tenantSeq && (await this.hasColumn('tenant_registry', 'tenant_seq'))) {
+      optionalColumnValues.push({ column: 'tenant_seq', value: input.tenantSeq });
+    }
+    if (await this.hasColumn('tenant_registry', 'contact_position')) {
+      optionalColumnValues.push({ column: 'contact_position', value: input.payload?.contactPosition ?? null });
     }
     if (await this.hasColumn('tenant_registry', 'website')) {
       optionalColumnValues.push({ column: 'website', value: input.payload?.website ?? null });
@@ -811,64 +1730,89 @@ constructor(
       customizeWorkflowManagementSystem: Boolean(normalized.additionalServices?.customizeWorkflowManagementSystem),
     };
     const tenantStatusValue = await this.resolveTenantStatusValue(['active', 'provisioning', 'suspended', 'terminated']);
+    const columns = [
+      'company_code',
+      'company_legal_name',
+      'company_local_name',
+      'primary_domain',
+      'country_region',
+      'business_account_number',
+      'registered_address',
+      'contact_person_name',
+      'contact_position',
+      'contact_phone_number',
+      'contact_email',
+      'company_website',
+      'plan',
+      'max_accounts',
+      'subscription_years',
+      'storage_quota_gb',
+      'enabled_modules',
+      'db_architecture',
+      'db_ownership',
+      'pg_version',
+      'db_name',
+      'db_host',
+      'db_user',
+      'db_password',
+      'status',
+      'created_by',
+    ];
+    const values: any[] = [
+      normalized.companyCode,
+      normalized.companyNameEn,
+      normalized.companyNameZh,
+      normalized.primaryDomainName,
+      normalized.countryRegion,
+      normalized.businessAccountNumber,
+      normalized.registeredAddress,
+      normalized.contactPersonName,
+      normalized.contactPosition,
+      normalized.telephoneNumber,
+      normalized.contactEmail,
+      normalized.website,
+      normalized.registrationPlan,
+      normalized.numberOfAuthorizedAccounts,
+      safeSubscriptionYears,
+      normalized.storageQuota,
+      JSON.stringify(enabledModules),
+      normalized.dbArchitecture,
+      dbOwnership,
+      normalized.databaseConnectionDetails?.pgVersion ?? null,
+      dbInfo.dbName,
+      dbInfo.host,
+      dbInfo.user,
+      dbInfo.password,
+      tenantStatusValue,
+      normalized.createdBy,
+    ];
 
-    const rows = await this.prisma.$queryRaw<Array<{ id: string }>>`
-      INSERT INTO tenant_registry (
-        company_code,
-        company_legal_name,
-        company_local_name,
-        primary_domain,
-        country_region,
-        business_account_number,
-        registered_address,
-        contact_person_name,
-        contact_phone_number,
-        contact_email,
-        company_website,
-        plan,
-        max_accounts,
-        subscription_years,
-        storage_quota_gb,
-        enabled_modules,
-        db_architecture,
-        db_ownership,
-        pg_version,
-        db_name,
-        db_host,
-        db_user,
-        db_password,
-        status,
-        created_by
-      )
-      VALUES (
-        ${normalized.companyCode},
-        ${normalized.companyNameEn},
-        ${normalized.companyNameZh},
-        ${normalized.primaryDomainName},
-        ${normalized.countryRegion},
-        ${normalized.businessAccountNumber},
-        ${normalized.registeredAddress},
-        ${normalized.contactPersonName},
-        ${normalized.telephoneNumber},
-        ${normalized.contactEmail},
-        ${normalized.website},
-        CAST(${normalized.registrationPlan} AS tenant_plan_enum),
-        ${normalized.numberOfAuthorizedAccounts},
-        ${safeSubscriptionYears},
-        ${normalized.storageQuota},
-        ${JSON.stringify(enabledModules)}::jsonb,
-        CAST(${normalized.dbArchitecture} AS db_architecture_enum),
-        CAST(${dbOwnership} AS db_ownership_enum),
-        ${normalized.databaseConnectionDetails?.pgVersion ?? null},
-        ${dbInfo.dbName},
-        ${dbInfo.host},
-        ${dbInfo.user},
-        ${dbInfo.password},
-        CAST(${tenantStatusValue} AS tenant_status_enum),
-        ${normalized.createdBy}
-      )
-      RETURNING id
-    `;
+    if (normalized.tenantSeq && (await this.hasColumn('tenant_registry', 'tenant_seq'))) {
+      columns.splice(1, 0, 'tenant_seq');
+      values.splice(1, 0, normalized.tenantSeq);
+    }
+
+    const castsByColumn = new Map<string, string>([
+      ['plan', 'tenant_plan_enum'],
+      ['enabled_modules', 'jsonb'],
+      ['db_architecture', 'db_architecture_enum'],
+      ['db_ownership', 'db_ownership_enum'],
+      ['status', 'tenant_status_enum'],
+    ]);
+    const placeholders = columns.map((column, index) => `$${index + 1}${castsByColumn.get(column) ? `::${castsByColumn.get(column)}` : ''}`);
+
+    const rows = await this.prisma.$queryRawUnsafe<Array<{ id: string }>>(
+      `
+        INSERT INTO tenant_registry (
+          ${columns.join(', ')}
+        )
+        VALUES (
+          ${placeholders.join(', ')}
+        )
+        RETURNING id
+      `,
+      ...values,
+    );
 
     const id = rows?.[0]?.id;
     if (!id) {
@@ -1027,6 +1971,7 @@ constructor(
       countryRegion: normalized.countryRegion,
       registeredAddress: normalized.registeredAddress,
       contactPersonName: normalized.contactPersonName,
+      contactPosition: normalized.contactPosition,
       telephoneNumber: normalized.telephoneNumber,
       contactEmail: normalized.contactEmail,
       website: normalized.website,
@@ -1036,15 +1981,20 @@ constructor(
       coreServices: normalized.coreServices,
       additionalServices: normalized.additionalServices,
       databaseHostingType: normalized.databaseHostingType,
+      tenantSeq: normalized.tenantSeq ?? normalized.databaseConnectionDetails?.tenantSeq ?? null,
       databaseConnectionDetails: normalized.databaseConnectionDetails,
       preferredLanguage: normalized.preferredLanguage,
       requestedAt: new Date().toISOString(),
     };
   }
 
-  private async findPendingRegistrationRequestByCompanyCode(companyCode: string): Promise<{ id: string } | null> {
-    const rows = await this.prisma.$queryRaw<Array<{ id: string }>>`
-      SELECT t.id
+  private async findPendingRegistrationRequestByCompanyCode(
+    companyCode: string,
+  ): Promise<{ id: string; payload: Record<string, any> | null } | null> {
+    const rows = await this.prisma.$queryRaw<Array<{ id: string; payload: any }>>`
+      SELECT
+        t.id,
+        t.payload
       FROM tenant_user_approval_request t
       WHERE
         UPPER(COALESCE(to_jsonb(t)->>'company_code', to_jsonb(t)->>'companyCode', '')) = UPPER(${companyCode})
@@ -1056,7 +2006,18 @@ constructor(
       ) DESC NULLS LAST
       LIMIT 1
     `;
-    return rows?.[0] ?? null;
+    const row = rows?.[0];
+    if (!row?.id) return null;
+
+    return {
+      id: row.id,
+      payload:
+        row.payload == null
+          ? null
+          : typeof row.payload === 'string'
+            ? JSON.parse(row.payload)
+            : row.payload,
+    };
   }
 
   private async updateRegistrationRequestPayload(
@@ -1378,6 +2339,7 @@ constructor(
           raw.primary_domain_name ?? raw.primaryDomainName ?? raw.primary_domain ?? raw.primaryDomain ?? null,
         registeredAddress: raw.registered_address ?? raw.registeredAddress ?? null,
         contactPersonName: raw.contact_person_name ?? raw.contactPersonName ?? null,
+        contactPosition: raw.contact_position ?? raw.contactPosition ?? null,
         telephoneNumber:
           raw.telephone_number ?? raw.telephoneNumber ?? raw.contact_phone_number ?? raw.contactPhoneNumber ?? null,
         contactEmail: raw.contact_email ?? raw.contactEmail ?? null,
@@ -1395,6 +2357,7 @@ constructor(
         additionalServices: normalizeJsonValue(raw.additional_services ?? raw.additionalServices),
         databaseHostingType:
           raw.database_hosting_type ?? raw.databaseHostingType ?? raw.db_ownership ?? raw.dbOwnership ?? null,
+        tenantSeq: raw.tenant_seq ?? raw.tenantSeq ?? null,
         databaseConnectionDetails: normalizeJsonValue(raw.database_connection_details ?? raw.databaseConnectionDetails),
         preferredLanguage: raw.preferred_language ?? raw.preferredLanguage ?? null,
         dbName: raw.db_name ?? raw.dbName ?? null,
@@ -1707,6 +2670,7 @@ constructor(
     const requestedBy = await this.resolveCentralUserIdFromActor({
       actorId: payload?.requestedBy ?? null,
       actorEmail: payload?.requestedByEmail ?? null,
+      actorCompanyCode: tenantContext.companyCode,
     });
 
     if (!requestedBy) {
@@ -1738,7 +2702,10 @@ constructor(
         continue;
       }
 
-      const emailValidation = await this.validation.validateEmail({ email: contactEmail });
+      const emailValidation = await this.validation.validateEmail({
+        email: contactEmail,
+        companyCode: tenantContext.companyCode,
+      });
       if (!emailValidation.isValid) {
         errors.push({
           rowNumber,
@@ -1938,15 +2905,14 @@ constructor(
       throw new BadRequestException(`Request ${requestId} is not pending (current: ${currentStatus})`);
     }
 
-    const reviewerId = await this.resolveCentralUserIdFromActor({
-      actorId: decision?.reviewedBy ?? null,
-      actorEmail: decision?.reviewedByEmail ?? null,
-    });
-    if (!reviewerId) {
-      throw new BadRequestException('Unable to resolve reviewedBy central user');
-    }
-
     if (requestedStatus === 'rejected') {
+      const reviewerId = await this.resolveCentralUserIdFromActor({
+        actorId: decision?.reviewedBy ?? null,
+        actorEmail: decision?.reviewedByEmail ?? null,
+      });
+      if (!reviewerId) {
+        throw new BadRequestException('Unable to resolve reviewedBy central user');
+      }
       await this.markApprovalRequestStatus(
         requestId,
         'rejected',
@@ -1967,6 +2933,14 @@ constructor(
     )
       .trim()
       .toUpperCase();
+    const reviewerId = await this.resolveCentralUserIdFromActor({
+      actorId: decision?.reviewedBy ?? null,
+      actorEmail: decision?.reviewedByEmail ?? null,
+      actorCompanyCode: companyCode || null,
+    });
+    if (!reviewerId) {
+      throw new BadRequestException('Unable to resolve reviewedBy central user');
+    }
     const fullName = String(requestPayload?.fullName ?? '').trim();
     const contactEmail = String(requestPayload?.contactEmail ?? '').trim().toLowerCase();
     const phoneNumber = String(requestPayload?.phoneNumber ?? '').trim();
@@ -2003,6 +2977,22 @@ constructor(
         String(existingLogin.companyCode ?? '').toUpperCase() === companyCode
       ) {
         const passwordHash = await this.passwordService.hash(temporaryPassword);
+        const username = await this.generateUniqueUsername(contactEmail, companyCode, 50);
+        const existingCentralUser = await this.upsertCentralUserCompat({
+          companyCode,
+          email: contactEmail,
+          username,
+          loginId: existingLogin.id,
+          displayName: fullName,
+          fullName,
+          phoneNumber,
+          roleCandidates: ['operator', 'tenant_user', 'admin', 'user'],
+          statusCandidates: ['active'],
+          tenantId,
+          notes: JSON.stringify({ roleAssignment, permissions }),
+          createdBy: reviewerId,
+          updatedBy: reviewerId,
+        });
         await this.prisma.login.update({
           where: { id: existingLogin.id },
           data: {
@@ -2034,7 +3024,7 @@ constructor(
           status: 'approved',
           tenantId,
           companyCode,
-          centralUserId: null,
+          centralUserId: existingCentralUser.id,
           loginId: existingLogin.id,
           email: contactEmail,
           credentialDelivery: credential.delivery,
@@ -2049,20 +3039,6 @@ constructor(
 
     const passwordHash = await this.passwordService.hash(temporaryPassword);
     const username = await this.generateUniqueUsername(contactEmail, companyCode, 50);
-    const centralUser = await this.upsertCentralUserCompat({
-      email: contactEmail,
-      username,
-      displayName: fullName,
-      fullName,
-      phoneNumber,
-      roleCandidates: ['operator', 'tenant_user', 'admin', 'user'],
-      statusCandidates: ['active'],
-      tenantId,
-      notes: JSON.stringify({ roleAssignment, permissions }),
-      createdBy: reviewerId,
-      updatedBy: reviewerId,
-    });
-
     const login = await this.prisma.login.create({
       data: {
         companyCode,
@@ -2075,6 +3051,21 @@ constructor(
         mfaMethod: 'email',
         createdBy: reviewerId,
       },
+    });
+    const centralUser = await this.upsertCentralUserCompat({
+      companyCode,
+      email: contactEmail,
+      username,
+      loginId: login.id,
+      displayName: fullName,
+      fullName,
+      phoneNumber,
+      roleCandidates: ['operator', 'tenant_user', 'admin', 'user'],
+      statusCandidates: ['active'],
+      tenantId,
+      notes: JSON.stringify({ roleAssignment, permissions }),
+      createdBy: reviewerId,
+      updatedBy: reviewerId,
     });
 
     const credential = await this.sendInitialCredentialEmail({
@@ -2109,58 +3100,580 @@ constructor(
     };
   }
 
-  private parseDbConnectionDetails(payload: any): { dbName: string; host: string | null; user: string | null; password: string | null } {
-    const connectionString = payload?.databaseConnectionDetails?.connectionString;
-    if (!connectionString || typeof connectionString !== 'string') {
+  private parseDbConnectionDetails(payload: any): {
+    dbName: string;
+    host: string | null;
+    port: number | null;
+    user: string | null;
+    password: string | null;
+    connectionString: string | null;
+    tenantSeq: number | null;
+  } {
+    const connectionDetails = payload?.databaseConnectionDetails ?? {};
+    const parsedFromConnectionString = this.parseConnectionString(connectionDetails?.connectionString);
+    const tenantReservation = this.extractTenantSequenceReservation(payload);
+
+    return {
+      dbName:
+        String(
+          connectionDetails?.databaseName ??
+            connectionDetails?.dbName ??
+            parsedFromConnectionString.databaseName ??
+            tenantReservation?.dbName ??
+            '',
+        ).trim() ||
+        tenantReservation?.dbName ||
+        '',
+      host: String(connectionDetails?.host ?? parsedFromConnectionString.host ?? '').trim() || null,
+      port: this.normalizePort(connectionDetails?.port ?? parsedFromConnectionString.port ?? 5432),
+      user: String(connectionDetails?.username ?? parsedFromConnectionString.username ?? '').trim() || null,
+      password: String(connectionDetails?.password ?? parsedFromConnectionString.password ?? '').trim() || null,
+      connectionString: String(connectionDetails?.connectionString ?? '').trim() || null,
+      tenantSeq: tenantReservation?.tenantSeq ?? null,
+    };
+  }
+
+  private getSelectedServiceKeys(payload: any): string[] {
+    const services = {
+      ...(payload?.coreServices ?? {}),
+      ...(payload?.additionalServices ?? {}),
+    } as Record<string, boolean>;
+
+    return Object.entries(services)
+      .filter(([, enabled]) => enabled === true)
+      .map(([key]) => key);
+  }
+
+  private getSelectedServiceLabels(payload: any): string[] {
+    const labels: Record<string, string> = {
+      projectManagementSystem: 'Project Management',
+      basicWorkflowManagementSystem: 'Basic Workflow',
+      documentManagementSystem: 'Document Management',
+      equipmentManagementSystem: 'Equipment Management',
+      sampleManagementSystem: 'Sample Management',
+      testSuiteManagementSystem: 'Test Suite',
+      customizeWorkflowManagementSystem: 'Custom Workflow',
+    };
+
+    return this.getSelectedServiceKeys(payload).map((key) => labels[key] ?? key);
+  }
+
+  private isDatabaseNameAlreadyInUse(result: {
+    success: boolean;
+    message?: string;
+    errorDetails?: string;
+    checks?: {
+      hostAccessible?: boolean;
+      portAvailable?: boolean;
+      databaseNameAvailable?: boolean;
+    };
+  }): boolean {
+    if (result?.success) return false;
+    if (result?.checks?.hostAccessible !== true || result?.checks?.portAvailable !== true) {
+      return false;
+    }
+
+    const reason = `${String(result?.message ?? '')} ${String(result?.errorDetails ?? '')}`.toLowerCase();
+    return reason.includes('database name is already in use') || reason.includes('already in use');
+  }
+
+  async validateDatabaseSetup(input: any) {
+    const companyCode = String(input?.companyCode ?? 'TENANT').trim().toUpperCase() || 'TENANT';
+    const databaseHostingType = this.normalizeDatabaseHostingType(input);
+    const details = this.normalizeDatabaseConnectionDetails(input, companyCode, databaseHostingType);
+
+    if (databaseHostingType === 'self-hosted') {
+      const result = await this.dbConn.testConnectionByType(
+        {
+          host: String(details?.host ?? '').trim(),
+          port: this.normalizePort(details?.port ?? 5432),
+          databaseName: String(details?.databaseName ?? '').trim(),
+          username: String(details?.username ?? '').trim(),
+          password: String(details?.password ?? '').trim(),
+        },
+        'postgresql',
+      );
+
       return {
-        dbName: `tenant_${String(payload?.companyCode ?? 'tenant').toLowerCase()}_${Date.now()}`,
-        host: null,
-        user: null,
-        password: null,
+        success: result.success,
+        message: result.success ? result.message : result.errorDetails ?? result.message,
+        checks: {
+          hostAccessible: result.success,
+          portAvailable: result.success,
+          databaseNameAvailable: result.success,
+        },
+        errorDetails: result.success ? undefined : result.errorDetails,
+        connectionTime: result.connectionTime,
       };
     }
 
-    try {
-      const parsed = new URL(connectionString);
-      const dbName = parsed.pathname?.replace(/^\//, '') || `tenant_${Date.now()}`;
+    const reservation = await this.resolveTenantSequenceReservation(input, {
+      consume: false,
+      companyCode,
+    });
+    const result = await this.dbConn.validateServiceProviderTarget({
+      host: String(details?.host ?? '').trim(),
+      port: this.normalizePort(details?.port ?? 5432),
+      databaseName: reservation.dbName,
+    });
+    const persistedTenant = await this.findExistingTenantSequenceReservation({ companyCode });
+
+    if (
+      this.isDatabaseNameAlreadyInUse(result) &&
+      persistedTenant &&
+      persistedTenant.dbName === reservation.dbName
+    ) {
       return {
-        dbName,
-        host: parsed.hostname || null,
-        user: parsed.username || null,
-        password: parsed.password || null,
-      };
-    } catch {
-      return {
-        dbName: `tenant_${String(payload?.companyCode ?? 'tenant').toLowerCase()}_${Date.now()}`,
-        host: null,
-        user: null,
-        password: null,
+        success: true,
+        message: `Database target ${String(details?.host ?? '').trim()}:${this.normalizePort(details?.port ?? 5432)}/${reservation.dbName} already exists for tenant ${companyCode} and will be reused.`,
+        checks: {
+          hostAccessible: true,
+          portAvailable: true,
+          databaseNameAvailable: true,
+        },
+        tenantSeq: reservation.tenantSeq,
+        databaseName: reservation.dbName,
+        reusedExistingDatabase: true,
       };
     }
+
+    return {
+      ...result,
+      tenantSeq: reservation.tenantSeq,
+      databaseName: reservation.dbName,
+    };
+  }
+
+  private async attachTenantIdToApprovalRequest(requestId: string, tenantId: string): Promise<void> {
+    const tenantIdColumn = await this.resolveColumnName('tenant_user_approval_request', ['tenant_id', 'tenantId']);
+    if (!tenantIdColumn) return;
+
+    const tenantColumnSql = tenantIdColumn === 'tenant_id' ? 'tenant_id' : `"tenantId"`;
+    await this.prisma.$executeRawUnsafe(
+      `
+        UPDATE tenant_user_approval_request
+        SET ${tenantColumnSql} = $1
+        WHERE id = $2
+          AND (${tenantColumnSql} IS NULL OR ${tenantColumnSql} = '')
+      `,
+      tenantId,
+      requestId,
+    );
+  }
+
+  private async updateTenantProvisioningDetails(input: {
+    tenantId: string;
+    tenantSeq?: number | null;
+    dbName: string;
+    dbHost: string | null;
+    dbUser: string | null;
+    dbPassword: string | null;
+    databaseConnectionDetails: Record<string, any>;
+    updatedBy: string | null;
+  }): Promise<void> {
+    const setFragments: string[] = [];
+    const values: any[] = [];
+    const add = (fragment: string, value: any) => {
+      values.push(value);
+      setFragments.push(fragment.replace(/\?/g, `$${values.length}`));
+    };
+
+    if (input.tenantSeq && (await this.hasColumn('tenant_registry', 'tenant_seq'))) {
+      add('tenant_seq = ?', input.tenantSeq);
+    }
+    if (await this.hasColumn('tenant_registry', 'db_name')) {
+      add('db_name = ?', input.dbName);
+    }
+    if (await this.hasColumn('tenant_registry', 'db_host')) {
+      add('db_host = ?', input.dbHost);
+    }
+    if (await this.hasColumn('tenant_registry', 'db_user')) {
+      add('db_user = ?', input.dbUser);
+    }
+    if (await this.hasColumn('tenant_registry', 'db_password')) {
+      add('db_password = ?', input.dbPassword);
+    }
+    if (await this.hasColumn('tenant_registry', 'database_connection_details')) {
+      add('database_connection_details = ?::jsonb', JSON.stringify(input.databaseConnectionDetails));
+    }
+    if (await this.hasColumn('tenant_registry', 'connection_verified_at')) {
+      add('connection_verified_at = ?', new Date());
+    }
+    if (await this.hasColumn('tenant_registry', 'updated_by')) {
+      add('updated_by = ?', input.updatedBy);
+    }
+    if (await this.hasColumn('tenant_registry', 'updated_at')) {
+      add('updated_at = ?', new Date());
+    }
+
+    if (setFragments.length === 0) {
+      return;
+    }
+
+    values.push(input.tenantId);
+    await this.prisma.$executeRawUnsafe(
+      `
+        UPDATE tenant_registry
+        SET ${setFragments.join(', ')}
+        WHERE id = $${values.length}
+      `,
+      ...values,
+    );
+  }
+
+  private async runAddTenantScript(input: {
+    companyCode: string;
+    host: string;
+    port: number;
+    dbName: string;
+    contactEmail?: string | null;
+    contactPersonName?: string | null;
+    tenantAdminCentralUserId?: string | null;
+    resetPublicSchema?: boolean;
+  }): Promise<{
+    dbName: string;
+    host: string;
+    port: number;
+    user: string;
+    password: string;
+    connectionString: string;
+  }> {
+    const adminUser = String(process.env.TENANT_DB_USER ?? process.env.PGUSER ?? 'postgres').trim();
+    const adminPassword = String(process.env.TENANT_DB_PASSWORD ?? process.env.PGPASSWORD ?? 'postgres').trim();
+    const adminDb = String(process.env.TENANT_DB_ADMIN_DB ?? 'postgres').trim() || 'postgres';
+
+    if (!adminUser || !adminPassword) {
+      throw new InternalServerErrorException('TENANT_DB_USER and TENANT_DB_PASSWORD must be configured for service-provider provisioning');
+    }
+
+    const scriptPath = join(process.cwd(), 'scripts', 'add-tenant.sh');
+    const initSqlPath = join(process.cwd(), '..', 'docker', 'init', 'tenant_template_final');
+    const adminConnectionString = `postgresql://${encodeURIComponent(adminUser)}:${encodeURIComponent(adminPassword)}@${input.host}:${input.port}/${adminDb}`;
+    const seedContext = this.buildTenantAdminSeedContext({
+      contactEmail: String(input.contactEmail ?? '').trim().toLowerCase(),
+      contactPersonName: String(input.contactPersonName ?? '').trim() || `${input.companyCode} Admin`,
+      centralUserId: input.tenantAdminCentralUserId ?? null,
+    });
+
+    try {
+      const { stdout } = await execFileAsync(
+        scriptPath,
+        [
+          '--company-code',
+          input.companyCode,
+          '--connection-string',
+          adminConnectionString,
+          '--tenant-db-name',
+          input.dbName,
+          '--admin-db',
+          adminDb,
+          '--init-sql',
+          initSqlPath,
+          ...(input.resetPublicSchema ? ['--reset-public-schema'] : []),
+        ],
+        {
+          cwd: process.cwd(),
+          env: {
+            ...process.env,
+            NODE_OPTIONS: '',
+            TENANT_ADMIN_EMAIL: seedContext.email,
+            TENANT_ADMIN_CENTRAL_USER_ID: seedContext.centralUserId ?? '',
+            TENANT_ADMIN_DISPLAY_NAME: seedContext.displayName,
+            TENANT_ADMIN_FIRST_NAME: seedContext.firstName,
+            TENANT_ADMIN_LAST_NAME: seedContext.lastName,
+          },
+          maxBuffer: 1024 * 1024,
+        },
+      );
+
+      const parsed = stdout
+        .split(/\r?\n/)
+        .map((line) => line.match(/^([a-z_]+):\s*(.+)$/))
+        .filter(Boolean)
+        .reduce<Record<string, string>>((acc, match) => {
+          acc[(match as RegExpMatchArray)[1]] = (match as RegExpMatchArray)[2];
+          return acc;
+        }, {});
+
+      const dbName = parsed.tenant_db_name ?? input.dbName;
+      const host = parsed.tenant_db_host ?? input.host;
+      const port = this.normalizePort(parsed.tenant_db_port ?? input.port);
+      const user = parsed.tenant_db_user;
+      const connectionString = parsed.tenant_connection_string;
+
+      if (!dbName || !host || !user || !connectionString) {
+        throw new Error(`Unexpected add-tenant.sh output: ${stdout}`);
+      }
+
+      const parsedProvisionedConnection = this.parseConnectionString(connectionString);
+      return {
+        dbName,
+        host,
+        port,
+        user,
+        password: parsedProvisionedConnection.password ?? '',
+        connectionString,
+      };
+    } catch (error: any) {
+      const stderr = String(error?.stderr ?? '').trim();
+      const stdout = String(error?.stdout ?? '').trim();
+      throw new InternalServerErrorException(
+        `Failed to provision tenant database via add-tenant.sh${stderr || stdout ? `: ${stderr || stdout}` : ''}`,
+      );
+    }
+  }
+
+  private async provisionTenantDatabaseForApproval(input: {
+    tenantId: string;
+    companyCode: string;
+    payload: any;
+    reviewerId: string | null;
+    tenantAdminSeed?: {
+      email: string;
+      displayName: string;
+      firstName: string;
+      lastName: string;
+      phoneNumber?: string | null;
+      centralUserId?: string | null;
+      username?: string | null;
+    } | null;
+  }): Promise<{
+    tenantSeq?: number | null;
+    dbName: string;
+    dbHost: string | null;
+    dbPort: number | null;
+    dbUser: string | null;
+    dbPassword: string | null;
+    databaseConnectionDetails: Record<string, any>;
+  }> {
+    const databaseHostingType =
+      String(input.payload?.databaseHostingType ?? '').trim().toLowerCase() === 'self-hosted'
+        ? 'self-hosted'
+        : 'service-provider';
+    const parsedConnection = this.parseDbConnectionDetails({
+      ...input.payload,
+      companyCode: input.companyCode,
+    });
+    const selectedServices = this.getSelectedServiceKeys(input.payload);
+    const tenantReservation =
+      databaseHostingType === 'service-provider'
+        ? await this.resolveTenantSequenceReservation(input.payload, {
+            consume: true,
+            tenantId: input.tenantId,
+            companyCode: input.companyCode,
+          })
+        : null;
+    const existingTenantReservation =
+      databaseHostingType === 'service-provider'
+        ? await this.findExistingTenantSequenceReservation({
+            tenantId: input.tenantId,
+            companyCode: input.companyCode,
+          })
+        : null;
+
+    if (databaseHostingType === 'self-hosted') {
+      const config = {
+        host: String(parsedConnection.host ?? '').trim(),
+        port: this.normalizePort(parsedConnection.port ?? 5432),
+        databaseName: parsedConnection.dbName,
+        username: String(parsedConnection.user ?? '').trim(),
+        password: String(parsedConnection.password ?? '').trim(),
+      };
+
+      const testResult = await this.dbConn.testConnectionByType(config, 'postgresql');
+      if (!testResult.success) {
+        throw new BadRequestException(testResult.errorDetails ?? testResult.message);
+      }
+
+      const createResult = await this.dbConn.createTenantDatabase({
+        tenantId: input.tenantId,
+        companyCode: input.companyCode,
+        databaseName: config.databaseName,
+        hostingType: 'self-hosted',
+        connectionDetails: config,
+        contactEmail: input.payload?.contactEmail ?? null,
+        contactPersonName: input.tenantAdminSeed?.displayName ?? input.payload?.contactPersonName ?? null,
+        telephoneNumber: input.tenantAdminSeed?.phoneNumber ?? input.payload?.telephoneNumber ?? null,
+        tenantAdminCentralUserId: input.tenantAdminSeed?.centralUserId ?? null,
+        tenantAdminDisplayName: input.tenantAdminSeed?.displayName ?? null,
+        tenantAdminFirstName: input.tenantAdminSeed?.firstName ?? null,
+        tenantAdminLastName: input.tenantAdminSeed?.lastName ?? null,
+        selectedServices,
+        preferredLanguage: String(input.payload?.preferredLanguage ?? 'en'),
+      });
+      if (!createResult.success) {
+        throw new InternalServerErrorException(createResult.errorDetails ?? createResult.message);
+      }
+
+      const databaseConnectionDetails = {
+        ...(input.payload?.databaseConnectionDetails ?? {}),
+        connectionString: parsedConnection.connectionString,
+        host: config.host,
+        port: config.port,
+        databaseName: config.databaseName,
+        username: config.username,
+        password: config.password,
+        pgVersion: input.payload?.databaseConnectionDetails?.pgVersion ?? null,
+        connectionVerified: true,
+        validatedAt: new Date().toISOString(),
+      };
+
+      await this.updateTenantProvisioningDetails({
+        tenantId: input.tenantId,
+        tenantSeq: parsedConnection.tenantSeq,
+        dbName: config.databaseName,
+        dbHost: config.host,
+        dbUser: config.username,
+        dbPassword: config.password,
+        databaseConnectionDetails,
+        updatedBy: input.reviewerId,
+      });
+
+      return {
+        tenantSeq: parsedConnection.tenantSeq,
+        dbName: config.databaseName,
+        dbHost: config.host,
+        dbPort: config.port,
+        dbUser: config.username,
+        dbPassword: config.password,
+        databaseConnectionDetails,
+      };
+    }
+
+    const providerValidation = await this.dbConn.validateServiceProviderTarget({
+      host: String(parsedConnection.host ?? '').trim(),
+      port: this.normalizePort(parsedConnection.port ?? 5432),
+      databaseName: tenantReservation?.dbName ?? parsedConnection.dbName,
+    });
+    const canReuseExistingDatabase =
+      this.isDatabaseNameAlreadyInUse(providerValidation) &&
+      existingTenantReservation &&
+      existingTenantReservation.dbName === (tenantReservation?.dbName ?? parsedConnection.dbName);
+    if (!providerValidation.success && !canReuseExistingDatabase) {
+      throw new BadRequestException(providerValidation.errorDetails ?? providerValidation.message);
+    }
+    const effectiveProviderValidation = canReuseExistingDatabase
+      ? {
+          success: true,
+          message: `Database ${tenantReservation?.dbName ?? parsedConnection.dbName} already exists for tenant ${input.companyCode} and will be reused.`,
+          checks: {
+            hostAccessible: true,
+            portAvailable: true,
+            databaseNameAvailable: true,
+          },
+          errorDetails: undefined,
+        }
+      : providerValidation;
+
+    const provisionedDatabase = await this.runAddTenantScript({
+      companyCode: input.companyCode,
+      host: String(parsedConnection.host ?? '').trim(),
+      port: this.normalizePort(parsedConnection.port ?? 5432),
+      dbName: tenantReservation?.dbName ?? parsedConnection.dbName,
+      contactEmail: input.payload?.contactEmail ?? null,
+      contactPersonName: input.tenantAdminSeed?.displayName ?? input.payload?.contactPersonName ?? null,
+      tenantAdminCentralUserId: input.tenantAdminSeed?.centralUserId ?? null,
+      resetPublicSchema: canReuseExistingDatabase,
+    });
+
+    const databaseConnectionDetails = {
+      ...(input.payload?.databaseConnectionDetails ?? {}),
+      tenantSeq: tenantReservation?.tenantSeq ?? parsedConnection.tenantSeq ?? null,
+      host: provisionedDatabase.host,
+      port: provisionedDatabase.port,
+      databaseName: provisionedDatabase.dbName,
+      username: provisionedDatabase.user,
+      password: provisionedDatabase.password,
+      connectionString: provisionedDatabase.connectionString,
+      pgVersion: input.payload?.databaseConnectionDetails?.pgVersion ?? null,
+      connectionVerified: true,
+      validationStatus: effectiveProviderValidation.checks,
+      reusedExistingDatabase: canReuseExistingDatabase,
+      validatedAt: new Date().toISOString(),
+    };
+
+    await this.updateTenantProvisioningDetails({
+      tenantId: input.tenantId,
+      tenantSeq: tenantReservation?.tenantSeq ?? parsedConnection.tenantSeq ?? null,
+      dbName: provisionedDatabase.dbName,
+      dbHost: provisionedDatabase.host,
+      dbUser: provisionedDatabase.user,
+      dbPassword: provisionedDatabase.password,
+      databaseConnectionDetails,
+      updatedBy: input.reviewerId,
+    });
+
+    return {
+      tenantSeq: tenantReservation?.tenantSeq ?? parsedConnection.tenantSeq ?? null,
+      dbName: provisionedDatabase.dbName,
+      dbHost: provisionedDatabase.host,
+      dbPort: provisionedDatabase.port,
+      dbUser: provisionedDatabase.user,
+      dbPassword: provisionedDatabase.password,
+      databaseConnectionDetails,
+    };
+  }
+
+  private async activateTenantIfNeeded(tenantId: string, updatedBy: string | null): Promise<void> {
+    if (!tenantId) return;
+
+    const tenant = await this.prisma.tenantRegistry.findUnique({
+      where: { id: tenantId },
+      select: { status: true },
+    });
+
+    if (!tenant || tenant.status === 'active') {
+      return;
+    }
+
+    await this.prisma.tenantRegistry.update({
+      where: { id: tenantId },
+      data: {
+        status: 'active',
+        updatedBy: updatedBy ?? undefined,
+      },
+    });
   }
 
   private async ensureTenantForApprovalRequest(request: any, reviewerId: string | null): Promise<string> {
     const requestTenantId = request?.tenant_id ?? request?.tenantId ?? null;
-    if (requestTenantId) return requestTenantId;
+    if (requestTenantId) {
+      await this.activateTenantIfNeeded(requestTenantId, reviewerId);
+      return requestTenantId;
+    }
 
-    const companyCode = String(request?.company_code ?? request?.companyCode ?? '').toUpperCase();
+    const companyCode = String(request?.company_code ?? request?.companyCode ?? '').trim().toUpperCase();
     if (!companyCode) throw new BadRequestException('Approval request is missing company code');
 
     const existing = await this.resolveExistingTenantIdByCompanyCode(companyCode);
-    if (existing) return existing;
+    if (existing) {
+      await this.activateTenantIfNeeded(existing, reviewerId);
+      return existing;
+    }
 
     const payload = request?.payload ?? {};
-    const dbFromConnection = this.parseDbConnectionDetails({ ...payload, companyCode });
+    const databaseHostingType = this.normalizeDatabaseHostingType(payload);
+    const tenantReservation =
+      databaseHostingType === 'service-provider'
+        ? await this.resolveTenantSequenceReservation(payload, {
+            consume: true,
+            companyCode,
+          })
+        : null;
+    const normalizedPayload = this.applyTenantSequenceReservation(payload, tenantReservation);
+    const dbFromConnection = this.parseDbConnectionDetails({ ...normalizedPayload, companyCode });
     const hasEnhancedTenantRegistrySchema = await this.hasColumn('tenant_registry', 'company_legal_name_en');
 
     if (hasEnhancedTenantRegistrySchema) {
       try {
         const enhancedTenantId = await this.createTenantRegistryEnhancedForApproval({
           companyCode,
-          payload,
+          payload: normalizedPayload,
           reviewerId,
+          tenantSeq: tenantReservation?.tenantSeq ?? normalizedPayload?.tenantSeq ?? null,
           dbInfo: dbFromConnection,
         });
+        await this.activateTenantIfNeeded(enhancedTenantId, reviewerId);
         return enhancedTenantId;
       } catch (enhancedError: any) {
         this.logger.warn(
@@ -2171,25 +3684,27 @@ constructor(
 
     const normalizedForLegacy = {
       companyCode,
-      companyNameEn: payload?.companyNameEn ?? 'Company',
-      companyNameZh: payload?.companyNameZh ?? payload?.companyNameEn ?? 'Company',
-      primaryDomainName: payload?.primaryDomainName ?? companyCode.toLowerCase(),
-      countryRegion: payload?.countryRegion ?? 'US',
-      businessAccountNumber: payload?.businessAccountNumber ?? `BAN-${Date.now()}`,
-      registeredAddress: payload?.registeredAddress ?? 'Address',
-      contactPersonName: payload?.contactPersonName ?? 'Contact',
-      telephoneNumber: payload?.telephoneNumber ?? '+10000000000',
-      contactEmail: payload?.contactEmail ?? null,
-      website: payload?.website ?? null,
-      registrationPlan: this.normalizePlan(payload?.registrationPlan),
-      numberOfAuthorizedAccounts: this.normalizeAuthorizedAccounts(payload?.numberOfAuthorizedAccounts),
-      subscriptionPeriod: String(payload?.subscriptionPeriod ?? '1'),
+      companyNameEn: normalizedPayload?.companyNameEn ?? 'Company',
+      companyNameZh: normalizedPayload?.companyNameZh ?? normalizedPayload?.companyNameEn ?? 'Company',
+      primaryDomainName: normalizedPayload?.primaryDomainName ?? companyCode.toLowerCase(),
+      countryRegion: normalizedPayload?.countryRegion ?? 'US',
+      businessAccountNumber: normalizedPayload?.businessAccountNumber ?? `BAN-${Date.now()}`,
+      registeredAddress: normalizedPayload?.registeredAddress ?? 'Address',
+      contactPersonName: normalizedPayload?.contactPersonName ?? 'Contact',
+      contactPosition: normalizedPayload?.contactPosition ?? null,
+      telephoneNumber: normalizedPayload?.telephoneNumber ?? '+10000000000',
+      contactEmail: normalizedPayload?.contactEmail ?? null,
+      website: normalizedPayload?.website ?? null,
+      registrationPlan: this.normalizePlan(normalizedPayload?.registrationPlan),
+      numberOfAuthorizedAccounts: this.normalizeAuthorizedAccounts(normalizedPayload?.numberOfAuthorizedAccounts),
+      subscriptionPeriod: String(normalizedPayload?.subscriptionPeriod ?? '1'),
       storageQuota: 100,
-      coreServices: payload?.coreServices ?? {},
-      additionalServices: payload?.additionalServices ?? {},
+      coreServices: normalizedPayload?.coreServices ?? {},
+      additionalServices: normalizedPayload?.additionalServices ?? {},
       dbArchitecture: 'standard',
-      databaseHostingType: payload?.databaseHostingType ?? 'service-provider',
-      databaseConnectionDetails: payload?.databaseConnectionDetails ?? null,
+      databaseHostingType: normalizedPayload?.databaseHostingType ?? 'service-provider',
+      tenantSeq: tenantReservation?.tenantSeq ?? normalizedPayload?.tenantSeq ?? null,
+      databaseConnectionDetails: normalizedPayload?.databaseConnectionDetails ?? null,
       createdBy: reviewerId,
     };
 
@@ -2200,6 +3715,7 @@ constructor(
       user: dbFromConnection.user ?? '',
       password: dbFromConnection.password ?? '',
     });
+    await this.activateTenantIfNeeded(legacyTenant.id, reviewerId);
     return legacyTenant.id;
   }
 
@@ -2323,13 +3839,24 @@ constructor(
     }
 
     const payload = request?.payload ?? {};
-    const companyCode = String(request?.company_code ?? request?.companyCode ?? payload?.companyCode ?? '').toUpperCase();
+    const companyCode = String(request?.company_code ?? request?.companyCode ?? payload?.companyCode ?? '').trim().toUpperCase();
+    const databaseHostingType = this.normalizeDatabaseHostingType(payload);
+    const tenantReservation =
+      databaseHostingType === 'service-provider'
+        ? await this.resolveTenantSequenceReservation(payload, {
+            consume: true,
+            tenantId: request?.tenant_id ?? request?.tenantId ?? null,
+            companyCode,
+          })
+        : null;
+    const preparedPayload = this.applyTenantSequenceReservation(payload, tenantReservation);
     const contactEmail = String(payload?.contactEmail ?? '').trim().toLowerCase();
     const contactPersonName = String(payload?.contactPersonName ?? 'Tenant Admin').trim();
     const telephoneNumber = String(payload?.telephoneNumber ?? '+10000000000').trim();
     const reviewerId = await this.resolveCentralUserIdFromActor({
       actorId: options?.reviewedBy ?? (request?.requested_by ?? request?.requestedBy ?? null),
       actorEmail: options?.reviewedByEmail ?? null,
+      actorCompanyCode: companyCode || null,
     });
     if (!reviewerId) {
       throw new BadRequestException('Unable to resolve reviewedBy central user');
@@ -2337,6 +3864,15 @@ constructor(
 
     if (!companyCode) throw new BadRequestException('Approval request payload missing company code');
     if (!contactEmail) throw new BadRequestException('Approval request payload missing contact email');
+
+    const normalizedForLicense = {
+      registrationPlan: this.normalizePlan(preparedPayload?.registrationPlan),
+      numberOfAuthorizedAccounts: this.normalizeAuthorizedAccounts(preparedPayload?.numberOfAuthorizedAccounts),
+      coreServices: preparedPayload?.coreServices ?? {},
+      additionalServices: preparedPayload?.additionalServices ?? {},
+      subscriptionPeriod: String(preparedPayload?.subscriptionPeriod ?? '1'),
+      createdBy: reviewerId,
+    };
 
     const existingLogin = await this.prisma.login.findFirst({
       where: {
@@ -2349,6 +3885,88 @@ constructor(
         existingLogin.accountType === 'tenant_admin' &&
         String(existingLogin.companyCode ?? '').toUpperCase() === companyCode
       ) {
+        const existingTenantId = await this.ensureTenantForApprovalRequest(
+          {
+            ...request,
+            payload: preparedPayload,
+          },
+          reviewerId,
+        );
+        await this.attachTenantIdToApprovalRequest(requestId, existingTenantId);
+        const existingUsername = await this.generateUniqueUsername(contactEmail, companyCode, 50);
+        const existingCentralUser = await this.upsertCentralUserCompat({
+          companyCode,
+          email: contactEmail,
+          username: existingUsername,
+          loginId: existingLogin.id,
+          displayName: contactPersonName,
+          fullName: contactPersonName,
+          phoneNumber: telephoneNumber,
+          roleCandidates: ['admin', 'tenant_admin', 'superadmin', 'operator'],
+          statusCandidates: ['active'],
+          tenantId: existingTenantId,
+          createdBy: reviewerId,
+          updatedBy: reviewerId,
+        });
+        const existingTenantAdminSeed = this.buildTenantAdminSeedContext({
+          contactEmail,
+          contactPersonName,
+          telephoneNumber,
+          centralUserId: existingCentralUser.id,
+          username: existingUsername,
+        });
+        const provisionedDb = await this.provisionTenantDatabaseForApproval({
+          tenantId: existingTenantId,
+          companyCode,
+          payload: preparedPayload,
+          reviewerId,
+          tenantAdminSeed: existingTenantAdminSeed,
+        });
+        await this.ensureSchemaMigrationForTenant(existingTenantId, companyCode, reviewerId);
+        const validationResult = await this.dbConn.validateDatabaseStructure(existingTenantId);
+        if (!validationResult.success) {
+          throw new InternalServerErrorException(validationResult.errorDetails ?? validationResult.message);
+        }
+        await this.syncTenantAdminToTenantDatabase({
+          host: String(provisionedDb.dbHost ?? provisionedDb.databaseConnectionDetails?.host ?? 'localhost'),
+          port: Number(
+            provisionedDb.dbPort ??
+              provisionedDb.databaseConnectionDetails?.port ??
+              this.normalizePort(process.env.TENANT_DB_PORT ?? 5432),
+          ),
+          dbName: provisionedDb.dbName,
+          username: String(
+            provisionedDb.dbUser ??
+              provisionedDb.databaseConnectionDetails?.username ??
+              provisionedDb.databaseConnectionDetails?.user ??
+              'postgres',
+          ),
+          password: String(
+            provisionedDb.dbPassword ??
+              provisionedDb.databaseConnectionDetails?.password ??
+              process.env.TENANT_DB_PASSWORD ??
+              'postgres',
+          ),
+          centralUserId: existingCentralUser.id,
+          email: existingTenantAdminSeed.email,
+          displayName: existingTenantAdminSeed.displayName,
+          firstName: existingTenantAdminSeed.firstName,
+          lastName: existingTenantAdminSeed.lastName,
+          phoneNumber: existingTenantAdminSeed.phoneNumber,
+          usernameAlias: existingTenantAdminSeed.username,
+        });
+        const existingLicense = await this.createTenantLicense(existingTenantId, normalizedForLicense);
+        if (!existingLicense?.id) {
+          throw new InternalServerErrorException('Failed to create tenant license during approval');
+        }
+        await this.upsertTenantDbProvisionCompat({
+          tenantId: existingTenantId,
+          companyCode,
+          dbName: provisionedDb.dbName,
+          dbHost: provisionedDb.dbHost,
+          executedBy: reviewerId,
+        });
+
         const reissuedPassword = this.passwordService.generateSecurePassword({ userRole: 'tenant_admin' }).password;
         const reissuedPasswordHash = await this.passwordService.hash(reissuedPassword);
         await this.prisma.login.update({
@@ -2376,47 +3994,35 @@ constructor(
         return {
           success: true,
           requestId,
-          tenantId: request?.tenant_id ?? request?.tenantId ?? null,
+          tenantId: existingTenantId,
           companyCode,
+          centralUserId: existingCentralUser.id,
           loginId: existingLogin.id,
           email: contactEmail,
           credentialDelivery: credential.delivery,
           credentialEmail: credential.maskedEmail,
           alreadyProvisioned: true,
+          dbName: provisionedDb.dbName,
+          dbHost: provisionedDb.dbHost,
+          subscribedServices: this.getSelectedServiceLabels(preparedPayload),
           message: 'Tenant admin account already exists. A one-time password setup link was emailed.',
         };
       }
       throw new ConflictException(`Login email already exists in company ${companyCode}: ${contactEmail}`);
     }
 
-    const tenantId = await this.ensureTenantForApprovalRequest(request, reviewerId);
-
-    const normalizedForLicense = {
-      registrationPlan: this.normalizePlan(payload?.registrationPlan),
-      numberOfAuthorizedAccounts: this.normalizeAuthorizedAccounts(payload?.numberOfAuthorizedAccounts),
-      coreServices: payload?.coreServices ?? {},
-      additionalServices: payload?.additionalServices ?? {},
-      subscriptionPeriod: String(payload?.subscriptionPeriod ?? '1'),
-      createdBy: reviewerId,
-    };
-    await this.ensureSchemaMigrationForTenant(tenantId, companyCode, reviewerId);
+    const tenantId = await this.ensureTenantForApprovalRequest(
+      {
+        ...request,
+        payload: preparedPayload,
+      },
+      reviewerId,
+    );
+    await this.attachTenantIdToApprovalRequest(requestId, tenantId);
 
     const tempPassword = this.passwordService.generateSecurePassword({ userRole: 'tenant_admin' }).password;
     const passwordHash = await this.passwordService.hash(tempPassword);
     const username = await this.generateUniqueUsername(contactEmail, companyCode, 50);
-    const centralUser = await this.upsertCentralUserCompat({
-      email: contactEmail,
-      username,
-      displayName: contactPersonName,
-      fullName: contactPersonName,
-      phoneNumber: telephoneNumber,
-      roleCandidates: ['admin', 'tenant_admin', 'superadmin', 'operator'],
-      statusCandidates: ['active'],
-      tenantId,
-      createdBy: reviewerId,
-      updatedBy: reviewerId,
-    });
-
     let login: { id: string };
     try {
       login = await this.prisma.login.create({
@@ -2465,11 +4071,79 @@ constructor(
         select: { id: true },
       });
     }
+    const centralUser = await this.upsertCentralUserCompat({
+      companyCode,
+      email: contactEmail,
+      username,
+      loginId: login.id,
+      displayName: contactPersonName,
+      fullName: contactPersonName,
+      phoneNumber: telephoneNumber,
+      roleCandidates: ['admin', 'tenant_admin', 'superadmin', 'operator'],
+      statusCandidates: ['active'],
+      tenantId,
+      createdBy: reviewerId,
+      updatedBy: reviewerId,
+    });
+    const tenantAdminSeed = this.buildTenantAdminSeedContext({
+      contactEmail,
+      contactPersonName,
+      telephoneNumber,
+      centralUserId: centralUser.id,
+      username,
+    });
+    const provisionedDb = await this.provisionTenantDatabaseForApproval({
+      tenantId,
+      companyCode,
+      payload: preparedPayload,
+      reviewerId,
+      tenantAdminSeed,
+    });
+    await this.ensureSchemaMigrationForTenant(tenantId, companyCode, reviewerId);
+    const validationResult = await this.dbConn.validateDatabaseStructure(tenantId);
+    if (!validationResult.success) {
+      throw new InternalServerErrorException(validationResult.errorDetails ?? validationResult.message);
+    }
+    await this.syncTenantAdminToTenantDatabase({
+      host: String(provisionedDb.dbHost ?? provisionedDb.databaseConnectionDetails?.host ?? 'localhost'),
+      port: Number(
+        provisionedDb.dbPort ??
+          provisionedDb.databaseConnectionDetails?.port ??
+          this.normalizePort(process.env.TENANT_DB_PORT ?? 5432),
+      ),
+      dbName: provisionedDb.dbName,
+      username: String(
+        provisionedDb.dbUser ??
+          provisionedDb.databaseConnectionDetails?.username ??
+          provisionedDb.databaseConnectionDetails?.user ??
+          'postgres',
+      ),
+      password: String(
+        provisionedDb.dbPassword ??
+          provisionedDb.databaseConnectionDetails?.password ??
+          process.env.TENANT_DB_PASSWORD ??
+          'postgres',
+      ),
+      centralUserId: centralUser.id,
+      email: tenantAdminSeed.email,
+      displayName: tenantAdminSeed.displayName,
+      firstName: tenantAdminSeed.firstName,
+      lastName: tenantAdminSeed.lastName,
+      phoneNumber: tenantAdminSeed.phoneNumber,
+      usernameAlias: tenantAdminSeed.username,
+    });
 
     const createdLicense = await this.createTenantLicense(tenantId, normalizedForLicense);
     if (!createdLicense?.id) {
       throw new InternalServerErrorException('Failed to create tenant license during approval');
     }
+    await this.upsertTenantDbProvisionCompat({
+      tenantId,
+      companyCode,
+      dbName: provisionedDb.dbName,
+      dbHost: provisionedDb.dbHost,
+      executedBy: reviewerId,
+    });
 
     await this.markApprovalRequestApproved(
       requestId,
@@ -2503,8 +4177,11 @@ constructor(
       loginId: login.id,
       companyCode,
       email: contactEmail,
+      dbName: provisionedDb.dbName,
+      dbHost: provisionedDb.dbHost,
       credentialDelivery,
       credentialEmail,
+      subscribedServices: this.getSelectedServiceLabels(preparedPayload),
       message:
         credentialDelivery === 'email'
           ? 'Approval completed. Tenant admin account created and a one-time password setup link was sent by email.'
@@ -2517,6 +4194,7 @@ constructor(
     normalized.createdBy = await this.resolveCentralUserIdFromActor({
       actorId: normalized.createdBy ?? null,
       actorEmail: payload?.createdByEmail ?? null,
+      actorCompanyCode: normalized.companyCode,
     });
     this.logger.debug(`[SUBMIT] Starting for ${normalized.companyCode}`);
 
@@ -2530,7 +4208,25 @@ constructor(
     if (!normalized.createLoginAccount) {
       const existingTenantId = await this.resolveExistingTenantIdByCompanyCode(normalized.companyCode);
       const pendingRequest = await this.findPendingRegistrationRequestByCompanyCode(normalized.companyCode);
-      const requestPayload = this.buildRegistrationRequestPayload(normalized);
+      let preparedNormalized = normalized;
+      if (normalized.databaseHostingType === 'service-provider') {
+        const existingReservation = this.extractTenantSequenceReservation(pendingRequest?.payload);
+        const persistedReservation = await this.findExistingTenantSequenceReservation({
+          tenantId: existingTenantId,
+          companyCode: normalized.companyCode,
+        });
+        const reservation = persistedReservation
+          ? { tenantSeq: persistedReservation.tenantSeq, dbName: persistedReservation.dbName }
+          : pendingRequest?.id
+          ? await this.resolveTenantSequenceReservation(pendingRequest?.payload ?? normalized, {
+              consume: !existingReservation,
+              tenantId: existingTenantId,
+              companyCode: normalized.companyCode,
+            })
+          : await this.reserveNextTenantSequence();
+        preparedNormalized = this.applyTenantSequenceReservation(normalized, reservation);
+      }
+      const requestPayload = this.buildRegistrationRequestPayload(preparedNormalized);
 
       let registrationRequest: any;
       let registrationRequestUpdated = false;
@@ -2548,7 +4244,7 @@ constructor(
         this.logger.log(`✅ Registration request updated: ${registrationRequest.id}`);
       } else {
         await this.quota.checkAndConsume({ companyCode: normalized.companyCode });
-        registrationRequest = await this.createRegistrationRequest(normalized, existingTenantId);
+        registrationRequest = await this.createRegistrationRequest(preparedNormalized, existingTenantId);
         this.logger.log(`✅ Registration request created: ${registrationRequest.id}`);
       }
 
@@ -2574,10 +4270,22 @@ constructor(
     await this.quota.checkAndConsume({ companyCode: normalized.companyCode });
 
     const hashedPassword = normalized.password ? await this.passwordService.hash(normalized.password) : '';
+    const tenantReservation =
+      normalized.databaseHostingType === 'service-provider'
+        ? await this.resolveTenantSequenceReservation(normalized, {
+            consume: true,
+            companyCode: normalized.companyCode,
+          })
+        : null;
+    const preparedNormalized = this.applyTenantSequenceReservation(normalized, tenantReservation);
 
     const dbInfo = await this.dbConn.provisionDatabase({
-      companyCode: normalized.companyCode,
-      companyName: normalized.companyNameEn,
+      companyCode: preparedNormalized.companyCode,
+      companyName: preparedNormalized.companyNameEn,
+      dbName:
+        preparedNormalized.databaseHostingType === 'service-provider'
+          ? tenantReservation?.dbName ?? preparedNormalized.databaseConnectionDetails?.databaseName ?? null
+          : preparedNormalized.databaseConnectionDetails?.databaseName ?? null,
     });
     this.logger.log(`✅ Database provisioned: ${dbInfo.dbName}`);
 
@@ -2588,30 +4296,43 @@ constructor(
       tenantReg = await this.prisma.tenantRegistry.create({
         data: {
           companyCode: normalized.companyCode,
-          companyLegalNameEn: normalized.companyNameEn,
-          companyLocalName: normalized.companyNameZh,
-          businessAccountNumber: normalized.businessAccountNumber,
-          primaryDomainName: normalized.primaryDomainName,
-          countryRegion: normalized.countryRegion,
-          registeredAddress: normalized.registeredAddress,
-          contactPersonName: normalized.contactPersonName,
-          telephoneNumber: normalized.telephoneNumber,
-          contactEmail: normalized.contactEmail,
-          website: normalized.website,
-          registrationPlan: normalized.registrationPlan,
-          subscriptionPeriod: normalized.subscriptionPeriod,
-          numberOfAuthorizedAccounts: normalized.numberOfAuthorizedAccounts,
-          coreServices: normalized.coreServices,
-          additionalServices: normalized.additionalServices,
-          databaseHostingType: normalized.databaseHostingType,
-          databaseConnectionDetails: normalized.databaseConnectionDetails,
-          preferredLanguage: normalized.preferredLanguage,
+          companyLegalNameEn: preparedNormalized.companyNameEn,
+          companyLocalName: preparedNormalized.companyNameZh,
+          businessAccountNumber: preparedNormalized.businessAccountNumber,
+          primaryDomainName: preparedNormalized.primaryDomainName,
+          countryRegion: preparedNormalized.countryRegion,
+          registeredAddress: preparedNormalized.registeredAddress,
+          contactPersonName: preparedNormalized.contactPersonName,
+          contactPosition: preparedNormalized.contactPosition,
+          telephoneNumber: preparedNormalized.telephoneNumber,
+          contactEmail: preparedNormalized.contactEmail,
+          website: preparedNormalized.website,
+          registrationPlan: preparedNormalized.registrationPlan,
+          subscriptionPeriod: preparedNormalized.subscriptionPeriod,
+          numberOfAuthorizedAccounts: preparedNormalized.numberOfAuthorizedAccounts,
+          coreServices: preparedNormalized.coreServices,
+          additionalServices: preparedNormalized.additionalServices,
+          databaseHostingType: preparedNormalized.databaseHostingType,
+          databaseConnectionDetails: preparedNormalized.databaseConnectionDetails,
+          preferredLanguage: preparedNormalized.preferredLanguage,
+          tenantSeq: tenantReservation?.tenantSeq != null ? BigInt(tenantReservation.tenantSeq) : undefined,
           dbName: dbInfo.dbName,
           dbHost: dbInfo.host,
           dbUser: dbInfo.user,
           dbPassword: dbInfo.password,
           status: 'provisioning',
-          createdBy: normalized.createdBy,
+          createdBy: preparedNormalized.createdBy,
+        },
+        select: {
+          id: true,
+          companyCode: true,
+          registrationPlan: true,
+          status: true,
+          dbName: true,
+          dbHost: true,
+          dbUser: true,
+          dbPassword: true,
+          createdBy: true,
         },
       });
     } else {
@@ -2619,7 +4340,7 @@ constructor(
         'Legacy tenant_registry schema detected (missing company_legal_name_en). ' +
           'Using compatibility insert path. Please run central DB migration script.',
       );
-      tenantReg = await this.createTenantRegistryLegacy(normalized, dbInfo);
+      tenantReg = await this.createTenantRegistryLegacy(preparedNormalized, dbInfo);
     }
     this.logger.log(`✅ Tenant registry created: ${tenantReg.id}`);
 
@@ -2630,13 +4351,31 @@ constructor(
     }
     this.logger.log(`✅ Tenant license created: ${license.id}`);
 
+    // Ensure tenant is fully login-eligible for tenant_admin accounts.
+    await this.activateTenantIfNeeded(tenantReg.id, normalized.createdBy ?? null);
+    await this.ensureSchemaMigrationForTenant(tenantReg.id, normalized.companyCode, normalized.createdBy ?? null);
+
     let adminUser: any = null;
     if (normalized.createLoginAccount && hashedPassword && normalized.contactEmail) {
       // STEP 3: Optional account creation path (disabled for registration-only flows).
       const adminUsername = await this.generateUniqueUsername(normalized.contactEmail, normalized.companyCode, 50);
+      const login = await this.prisma.login.create({
+        data: {
+          companyCode: normalized.companyCode,
+          accountType: 'tenant_admin',
+          email: normalized.contactEmail,
+          passwordHash: hashedPassword,
+          status: 'active',
+          mfaSkip: false,
+          mfaMethod: 'email',
+          createdBy: normalized.createdBy,
+        },
+      });
       const upsertedAdmin = await this.upsertCentralUserCompat({
+        companyCode: normalized.companyCode,
         email: normalized.contactEmail,
         username: adminUsername,
+        loginId: login.id,
         displayName: normalized.contactPersonName,
         fullName: normalized.contactPersonName,
         phoneNumber: normalized.telephoneNumber,
@@ -2653,18 +4392,6 @@ constructor(
       this.logger.log(`✅ Central admin user created: ${adminUser.id}`);
 
       // STEP 4: Create Login record for authentication
-      await this.prisma.login.create({
-        data: {
-          companyCode: normalized.companyCode,
-          accountType: 'tenant_admin',
-          email: normalized.contactEmail,
-          passwordHash: hashedPassword,
-          status: 'active',
-          mfaSkip: false,
-          mfaMethod: 'email',
-          createdBy: normalized.createdBy,
-        },
-      });
       this.logger.log(`✅ Login record created for ${normalized.contactEmail}`);
 
       // STEP 5: Log to audit trail
@@ -2692,25 +4419,22 @@ constructor(
     tenantId?: string,
   ): Promise<void> {
     try {
-      await this.prisma.centralAuditLog.create({
-        data: {
-          userId,
-          action,
-          entityType: 'central_user',
-          entityId: userId,
-          workflowType: 'self_approval',
-          tableName: 'central_user',
-          recordId: userId,
-          ipAddress: '0.0.0.0',
-          userAgent: 'system',
-          details: {
-            targetUserId: userId,
-            userRole: 'tenant_admin',
-          },
+      await this.writeCentralAuditLogCompat({
+        tenantId: tenantId ?? null,
+        userId,
+        action,
+        entityType: 'central_user',
+        entityId: userId,
+        workflowType: 'self_approval',
+        tableName: 'central_user',
+        recordId: userId,
+        summary: `${action} central_user ${userId}`,
+        details: {
+          targetUserId: userId,
+          userRole: 'tenant_admin',
           complianceFlags: ['ISO_27001', 'USER_CREATION'],
-          tenantId,
-          createdBy,
         },
+        createdBy,
       });
     } catch (error) {
       this.logger.error('Failed to create audit log:', error);
@@ -2767,10 +4491,18 @@ constructor(
     const username = this.generateUsername(createDto.contactEmail);
 
     try {
+      // Create login record for authentication
+      const login = await this.createLoginRecord(
+        { email: createDto.contactEmail },
+        passwordHash,
+        createdBy,
+      );
       // Create central_user record
       const centralUser = await this.upsertCentralUserCompat({
+        companyCode: 'CENTRAL',
         email: createDto.contactEmail,
         username,
+        loginId: login.id,
         displayName: createDto.fullName,
         fullName: createDto.fullName,
         phoneNumber: createDto.phoneNumber,
@@ -2780,13 +4512,6 @@ constructor(
         createdBy,
         updatedBy: createdBy,
       });
-
-      // Create login record for authentication
-      await this.createLoginRecord(
-        { email: createDto.contactEmail },
-        passwordHash,
-        createdBy,
-      );
 
       // Log audit trail
       await this.logAuditTrail(centralUser.id, createdBy, 'central_admin_created');
@@ -2815,11 +4540,12 @@ constructor(
   /**
    * Check for duplicate email in both central_user and login tables
    */
-  private async checkDuplicateEmail(email: string): Promise<void> {
+  private async checkDuplicateEmail(email: string, companyCode = 'CENTRAL'): Promise<void> {
     // Check central_user table
     const existingUser = await this.prisma.centralUser.findFirst({
       where: {
         email,
+        companyCode,
         isDeleted: false,
       },
       select: { id: true },
@@ -2833,6 +4559,7 @@ constructor(
     const existingLogin = await this.prisma.login.findFirst({
       where: {
         email,
+        companyCode,
       },
     });
 
@@ -2897,8 +4624,8 @@ constructor(
     centralUser: any,
     passwordHash: string,
     createdBy: string,
-  ): Promise<void> {
-    await this.prisma.login.create({
+  ): Promise<{ id: string }> {
+    return this.prisma.login.create({
       data: {
         email: centralUser.email,
         passwordHash,
@@ -2910,6 +4637,7 @@ constructor(
         createdBy,
         failedAttempts: 0,
       },
+      select: { id: true },
     });
   }
 
@@ -3047,6 +4775,8 @@ constructor(
     await this.prisma.login.updateMany({
       where: {
         email: (await this.prisma.centralUser.findUnique({ where: { id }, select: { email: true } })).email,
+        companyCode: 'CENTRAL',
+        accountType: 'central_admin',
       },
       data: {
         status: 'disabled',
@@ -3094,6 +4824,8 @@ constructor(
     await this.prisma.login.updateMany({
       where: {
         email: user.email,
+        companyCode: 'CENTRAL',
+        accountType: 'central_admin',
       },
       data: {
         status: 'active',
@@ -3149,6 +4881,8 @@ constructor(
     await this.prisma.login.updateMany({
       where: {
         email: user.email,
+        companyCode: 'CENTRAL',
+        accountType: 'central_admin',
       },
       data: {
         passwordHash,

@@ -2,18 +2,16 @@
 /*
  # pms-backend/lib/prisma/central.prisma.service.ts
  #
- # Prisma 7-compatible central Prisma service
- # - Uses Prisma's adapter system to manage a single connection pool
- # - Safe for multi-tenant usage without datasource URL mutation
+ # Central Prisma service (Prisma 6 compatible)
+ # - Uses datasource URL in constructor
  */
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { PrismaClient } from '../../generated/central';
-import { Pool } from 'pg';
-import { PrismaPg } from '@prisma/adapter-pg';
+import { Logger } from '@nestjs/common';
 
 @Injectable()
 export class CentralPrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
-  private readonly pool: Pool;
+  private readonly logger = new Logger(CentralPrismaService.name);
 
   constructor() {
     const url = process.env.CENTRAL_DATABASE_URL || process.env.DATABASE_URL;
@@ -21,21 +19,40 @@ export class CentralPrismaService extends PrismaClient implements OnModuleInit, 
       throw new Error('CENTRAL_DATABASE_URL (or DATABASE_URL) is not set');
     }
 
-    const pool = new Pool({ connectionString: url });
-    const adapter = new PrismaPg(pool);
-
-    super({ adapter });
-
-    this.pool = pool;
+    super({
+      datasources: {
+        db: { url },
+      },
+    });
   }
 
   async onModuleInit() {
-    await this.$connect();
+    const maxAttempts = Number.parseInt(process.env.PRISMA_CONNECT_RETRIES ?? '20', 10);
+    const retryDelayMs = Number.parseInt(process.env.PRISMA_CONNECT_RETRY_DELAY_MS ?? '1500', 10);
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      try {
+        await this.$connect();
+        if (attempt > 1) {
+          this.logger.log(`Connected to central database on attempt ${attempt}/${maxAttempts}`);
+        }
+        return;
+      } catch (error: any) {
+        if (attempt >= maxAttempts) {
+          this.logger.error(
+            `Failed to connect to central database after ${maxAttempts} attempts: ${error?.message ?? error}`,
+          );
+          throw error;
+        }
+        this.logger.warn(
+          `Central database not ready (attempt ${attempt}/${maxAttempts}). Retrying in ${retryDelayMs}ms...`,
+        );
+        await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+      }
+    }
   }
 
   async onModuleDestroy() {
     await this.$disconnect();
-    await this.pool.end();
   }
 }
-

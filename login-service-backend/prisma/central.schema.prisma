@@ -4,8 +4,9 @@
  * This schema defines models corresponding to the central database tables.
  */
 generator client {
-  provider = "prisma-client-js"
-  output   = "../src/generated/central"
+  provider      = "prisma-client-js"
+  output        = "../src/generated/central"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
 }
 
 datasource db {
@@ -203,7 +204,6 @@ model Login {
   loginHistory CentralLoginHistory[]
 
   @@unique([companyCode, email], map: "login_company_code_email_key")
-  @@index([companyCode, email])
   @@map("login")
 }
 
@@ -249,7 +249,8 @@ model AuditLog {
 model CentralUser {
   id          String            @id @default(dbgenerated("gen_nano_id('central_user')"))
   username    String            @unique
-  email       String            
+  companyCode String            @map("company_code")
+  email       String
   displayName String?           @map("display_name")
   role        CentralUserRole   @default(superadmin)
   status      CentralUserStatus @default(active)
@@ -267,6 +268,8 @@ model CentralUser {
 
   approvalRequestsReviewed TenantUserApprovalRequest[] @relation("approval_reviewed_by")
 
+  @@unique([companyCode, email], map: "central_user_company_code_email_key")
+  @@index([companyCode, email], map: "idx_central_user_company_email")
   @@map("central_user")
 }
 
@@ -380,6 +383,7 @@ model TenantRegistry {
   dbOwnership    DbOwnership    @default(provider) @map("db_ownership")
   pgVersion      String?        @map("pg_version")
 
+  tenantSeq BigInt? @unique @map("tenant_seq")
   dbName     String  @unique @map("db_name")
   dbHost     String? @map("db_host")
   dbUser     String? @map("db_user")

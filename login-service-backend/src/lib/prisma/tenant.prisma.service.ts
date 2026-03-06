@@ -1,17 +1,13 @@
 /*
  # pms-backend/lib/prisma/tenant.prisma.service.ts
  #
- # Prisma 7-compatible tenant Prisma service
- # - Uses adapter-based per-tenant pools
- # - No datasources constructor option
+ # Tenant Prisma service (Prisma 6 compatible)
+ # - Uses datasource URL per tenant
  */
 
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { PrismaClient } from '../../generated/tenant';
-import { Pool } from 'pg';
-import { PrismaPg } from '@prisma/adapter-pg';
-
-type CachedTenantClient = { client: PrismaClient; pool: Pool };
+type CachedTenantClient = { client: PrismaClient };
 
 @Injectable()
 export class TenantPrismaService implements OnModuleDestroy {
@@ -21,19 +17,19 @@ export class TenantPrismaService implements OnModuleDestroy {
     const cached = this.cache.get(url);
     if (cached) return cached.client;
 
-    const pool = new Pool({ connectionString: url });
-    const adapter = new PrismaPg(pool);
-    const client = new PrismaClient({ adapter });
+    const client = new PrismaClient({
+      datasources: {
+        db: { url },
+      },
+    });
 
-    this.cache.set(url, { client, pool });
+    this.cache.set(url, { client });
     return client;
   }
 
   async onModuleDestroy() {
-    for (const { client, pool } of this.cache.values()) {
+    for (const { client } of this.cache.values()) {
       await client.$disconnect().catch(() => {});
-      await pool.end().catch(() => {});
     }
   }
 }
-

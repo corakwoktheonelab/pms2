@@ -1,37 +1,22 @@
 -- =====================================================================
--- 020 CORE PMS TABLES (CORRECTED)
+-- 020 CORE PMS TABLES (TENANT A ALIGNED)
 -- =====================================================================
 
 -----------------------------------------------------
--- AUTH ACCOUNT
+-- TENANT USER
 -----------------------------------------------------
-DROP TABLE IF EXISTS auth_account;
+DROP TABLE IF EXISTS tenant_user;
 
-CREATE TABLE auth_account (
-  id                VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('auth_account'),
-  email             CITEXT UNIQUE NOT NULL,
-  password_hash     TEXT NOT NULL,
-  status            auth_account_status_enum NOT NULL DEFAULT 'active',
-    -- mfa fields
-  mfa_skip          BOOLEAN DEFAULT FALSE, -- NEW
-  mfa_skip_reason   TEXT ,         -- optional: audit trail
-  mfa_method        mfa_method_enum DEFAULT 'email',
-  last_login_at     TIMESTAMPTZ,
-  personal_id       VARCHAR(100),
-  failed_attempts   INTEGER  NOT NULL DEFAULT 0,
-  locked_at         TIMESTAMPTZ,
+CREATE TABLE tenant_user (
+  id                  VARCHAR(50) PRIMARY KEY DEFAULT gen_nano_id('tenant_user'),
+  central_user_id     VARCHAR(50) UNIQUE,
+  central_user_email  CITEXT,
+  role                VARCHAR(50) NOT NULL,
+  status              VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
 
-  -- Audit Fields (corrected)
-  created_by        VARCHAR(100),
-  created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_by        VARCHAR(100),
-  updated_at        TIMESTAMPTZ,
-  deleted_by        VARCHAR(100),
-  deleted_at        TIMESTAMPTZ,
-  is_deleted        BOOLEAN DEFAULT FALSE
+  created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at          TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-
-
 
 -----------------------------------------------------
 -- PERSONAL
@@ -44,7 +29,7 @@ CREATE TABLE personal (
   last_name         TEXT,
   display_name      TEXT,
   status            personal_status_enum NOT NULL DEFAULT 'active',
-
+  tenant_user_id    VARCHAR(100) UNIQUE NOT NULL,
   created_by        VARCHAR(100),
   created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_by        VARCHAR(100),
@@ -53,8 +38,6 @@ CREATE TABLE personal (
   deleted_at        TIMESTAMPTZ,
   is_deleted        BOOLEAN DEFAULT FALSE
 );
-
-
 
 -----------------------------------------------------
 -- DEPARTMENT
@@ -76,8 +59,6 @@ CREATE TABLE department (
   is_deleted        BOOLEAN DEFAULT FALSE
 );
 
-
-
 -----------------------------------------------------
 -- PERSONAL ↔ DEPARTMENT (hard delete)
 -----------------------------------------------------
@@ -92,8 +73,6 @@ CREATE TABLE personal_department (
 
   PRIMARY KEY(personal_id, department_id)
 );
-
-
 
 -----------------------------------------------------
 -- ROLE
@@ -114,8 +93,6 @@ CREATE TABLE role (
   deleted_at        TIMESTAMPTZ,
   is_deleted        BOOLEAN DEFAULT FALSE
 );
-
-
 
 -----------------------------------------------------
 -- PERMISSION
@@ -138,8 +115,6 @@ CREATE TABLE permission (
   is_deleted        BOOLEAN DEFAULT FALSE
 );
 
-
-
 -----------------------------------------------------
 -- ROLE ↔ PERMISSION (hard delete)
 -----------------------------------------------------
@@ -155,8 +130,6 @@ CREATE TABLE role_permission (
 
   UNIQUE(role_id, permission_id)
 );
-
-
 
 -----------------------------------------------------
 -- USER ↔ ROLE (hard delete)
@@ -174,25 +147,28 @@ CREATE TABLE user_role (
   UNIQUE(personal_id, role_id)
 );
 
-
-
 -----------------------------------------------------
--- LOGIN HISTORY (hard delete)
+-- USER ↔ PERMISSION
 -----------------------------------------------------
-DROP TABLE IF EXISTS login_history;
+DROP TABLE IF EXISTS user_permission;
 
-CREATE TABLE login_history (
-  id                VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('login_history'),
-  auth_account_id   VARCHAR(100) NOT NULL,
-  ip_address        TEXT,
-  user_agent        TEXT,
-  login_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+CREATE TABLE user_permission (
+  id                VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('user_permission'),
+  personal_id       VARCHAR(100) NOT NULL,
+  permission_name   VARCHAR(100) NOT NULL,
+  granted_by        VARCHAR(100) NOT NULL DEFAULT 'system',
+  granted_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+  is_active         BOOLEAN NOT NULL DEFAULT TRUE,
 
   created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
-  created_by        VARCHAR(100)
+  created_by        VARCHAR(100),
+
+  UNIQUE(personal_id, permission_name)
 );
 
-
+CREATE INDEX idx_user_permission_personal_id ON user_permission(personal_id);
+CREATE INDEX idx_user_permission_name ON user_permission(permission_name);
+CREATE INDEX idx_user_permission_active ON user_permission(is_active);
 
 -----------------------------------------------------
 -- WORKFLOW DEF
@@ -212,8 +188,6 @@ CREATE TABLE workflow_def (
   deleted_at        TIMESTAMPTZ,
   is_deleted        BOOLEAN DEFAULT FALSE
 );
-
-
 
 -----------------------------------------------------
 -- WORKFLOW STEP DEF
@@ -236,38 +210,21 @@ CREATE TABLE workflow_step_def (
   is_deleted        BOOLEAN DEFAULT FALSE
 );
 
-
-
 DROP TABLE IF EXISTS workflow_instance;
 
 CREATE TABLE workflow_instance (
-  id VARCHAR(100) PRIMARY KEY
-     DEFAULT gen_nano_id('workflow_instance'),
-
-  -- Workflow definition
+  id                    VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('workflow_instance'),
   workflow_def_id       VARCHAR(100) NOT NULL,
-
-  -- Business object being processed (project, subproject, sample, etc.)
   business_object_id    VARCHAR(100),
-
   owner_personal_id     VARCHAR(100),
-
-  -- Human friendly identifiers
   instance_code         TEXT UNIQUE NOT NULL,
   instance_name         TEXT NOT NULL,
-
-  -- Initiator & current step
   initiator_account_id  VARCHAR(100),
   current_step_id       VARCHAR(100),
-
-  -- Execution state
   status                workflow_instance_status_enum NOT NULL DEFAULT 'in_progress',
   started_at            TIMESTAMPTZ NOT NULL DEFAULT now(),
   completed_at          TIMESTAMPTZ,
-  
   metadata              JSONB NOT NULL DEFAULT '{}'::jsonb,
-
-  -- Audit (Option B)
   created_by            VARCHAR(100),
   created_at            TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_by            VARCHAR(100),
@@ -280,66 +237,71 @@ CREATE TABLE workflow_instance (
 DROP TABLE IF EXISTS workflow_step_instance;
 
 CREATE TABLE workflow_step_instance (
-  id VARCHAR(100) PRIMARY KEY
-    DEFAULT gen_nano_id('workflow_step_instance'),
-
-  workflow_instance_id   VARCHAR(100) NOT NULL,
-  workflow_step_def_id   VARCHAR(100) NOT NULL,
-
-  status                 workflow_step_status_enum NOT NULL DEFAULT 'pending',
-  started_at             TIMESTAMPTZ NOT NULL DEFAULT now(),
-  completed_at           TIMESTAMPTZ,
-
-  metadata               JSONB NOT NULL DEFAULT '{}'::jsonb,
-
-  created_by             VARCHAR(100),
-  created_at             TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_by             VARCHAR(100),
-  updated_at             TIMESTAMPTZ NOT NULL DEFAULT now(),
-  is_deleted             BOOLEAN NOT NULL DEFAULT FALSE,
-  deleted_at             TIMESTAMPTZ,
-  deleted_by             VARCHAR(100)
+  id                    VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('workflow_step_instance'),
+  workflow_instance_id  VARCHAR(100) NOT NULL,
+  workflow_step_def_id  VARCHAR(100) NOT NULL,
+  status                workflow_step_status_enum NOT NULL DEFAULT 'pending',
+  started_at            TIMESTAMPTZ NOT NULL DEFAULT now(),
+  completed_at          TIMESTAMPTZ,
+  metadata              JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_by            VARCHAR(100),
+  created_at            TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_by            VARCHAR(100),
+  updated_at            TIMESTAMPTZ NOT NULL DEFAULT now(),
+  is_deleted            BOOLEAN NOT NULL DEFAULT FALSE,
+  deleted_at            TIMESTAMPTZ,
+  deleted_by            VARCHAR(100)
 );
-
-
 
 -----------------------------------------------------
 -- WORKFLOW TASK
 -----------------------------------------------------
 DROP TABLE IF EXISTS workflow_task;
 
-DROP TABLE IF EXISTS workflow_task;
-
 CREATE TABLE workflow_task (
-  id VARCHAR(100) PRIMARY KEY
-     DEFAULT gen_nano_id('workflow_task'),
-
-  workflow_step_instance_id VARCHAR(100) NOT NULL,
-  workflow_task_def_id      VARCHAR(100),
-
-  task_name                 TEXT,
-  assignee_account_id       VARCHAR(100),
-  assignee_personal_id      VARCHAR(100),
-
-  status                    workflow_task_status_enum NOT NULL DEFAULT 'pending',
-  started_at                TIMESTAMPTZ NOT NULL DEFAULT now(),
-  completed_at              TIMESTAMPTZ,
-  decision                  TEXT,
-  decision_at               TIMESTAMPTZ,
-  comments                  TEXT,
-
-  metadata                  JSONB NOT NULL DEFAULT '{}'::jsonb,
-
-  created_by                VARCHAR(100),
-  created_at                TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_by                VARCHAR(100),
-  updated_at                TIMESTAMPTZ NOT NULL DEFAULT now(),
-  is_deleted                BOOLEAN NOT NULL DEFAULT FALSE,
-  deleted_at                TIMESTAMPTZ,
-  deleted_by                VARCHAR(100)
+  id                         VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('workflow_task'),
+  workflow_step_instance_id  VARCHAR(100) NOT NULL,
+  workflow_task_def_id       VARCHAR(100),
+  task_name                  TEXT,
+  assignee_account_id        VARCHAR(100),
+  assignee_personal_id       VARCHAR(100),
+  status                     workflow_task_status_enum NOT NULL DEFAULT 'pending',
+  started_at                 TIMESTAMPTZ NOT NULL DEFAULT now(),
+  completed_at               TIMESTAMPTZ,
+  decision                   TEXT,
+  decision_at                TIMESTAMPTZ,
+  comments                   TEXT,
+  metadata                   JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_by                 VARCHAR(100),
+  created_at                 TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_by                 VARCHAR(100),
+  updated_at                 TIMESTAMPTZ NOT NULL DEFAULT now(),
+  is_deleted                 BOOLEAN NOT NULL DEFAULT FALSE,
+  deleted_at                 TIMESTAMPTZ,
+  deleted_by                 VARCHAR(100)
 );
 
+-----------------------------------------------------
+-- WORKFLOW TASK DEFINITION (CONFIGURABLE TASKS)
+-----------------------------------------------------
+DROP TABLE IF EXISTS workflow_task_def;
 
+CREATE TABLE workflow_task_def (
+  id                   VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('workflow_task_def'),
+  workflow_step_def_id VARCHAR(100) NOT NULL,
+  task_name            TEXT NOT NULL,
+  assignee_role        TEXT,
+  assignee_type        TEXT,
+  is_mandatory         BOOLEAN NOT NULL DEFAULT TRUE,
+  on_approve_step_id   VARCHAR(100),
+  on_reject_step_id    VARCHAR(100),
+  metadata             JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_by           VARCHAR(100),
+  created_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_by           VARCHAR(100),
+  updated_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
+  is_deleted           BOOLEAN NOT NULL DEFAULT FALSE
+);
 
 -----------------------------------------------------
 -- DELEGATION
@@ -362,8 +324,6 @@ CREATE TABLE delegation (
   deleted_at        TIMESTAMPTZ,
   is_deleted        BOOLEAN DEFAULT FALSE
 );
-
-
 
 -----------------------------------------------------
 -- SHIFT
@@ -388,8 +348,6 @@ CREATE TABLE shift (
   is_deleted      BOOLEAN NOT NULL DEFAULT FALSE
 );
 
-
-
 -----------------------------------------------------
 -- PERSONAL SHIFT (hard delete)
 -----------------------------------------------------
@@ -399,19 +357,15 @@ CREATE TABLE personal_shift (
   id              VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('personal_shift'),
   personal_id     VARCHAR(100) NOT NULL,
   shift_id        VARCHAR(100) NOT NULL,
-
   effective_from  DATE NOT NULL,
   effective_to    DATE,
   status          personal_shift_status_enum NOT NULL DEFAULT 'active',
-
   created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
   created_by      VARCHAR(100),
 
   CHECK (effective_to IS NULL OR effective_to >= effective_from),
   UNIQUE (personal_id, shift_id, effective_from)
 );
-
-
 
 -----------------------------------------------------
 -- CALENDAR EXCEPTION (hard delete)
@@ -422,12 +376,9 @@ CREATE TABLE calendar_exception (
   id                VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('calendar_exception'),
   date              DATE NOT NULL,
   description       TEXT,
-
   created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
   created_by        VARCHAR(100)
 );
-
-
 
 -----------------------------------------------------
 -- LEAVE TYPE
@@ -447,8 +398,6 @@ CREATE TABLE leave_type (
   deleted_at        TIMESTAMPTZ,
   is_deleted        BOOLEAN DEFAULT FALSE
 );
-
-
 
 -----------------------------------------------------
 -- LEAVE REQUEST

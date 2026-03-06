@@ -6,10 +6,10 @@
 window.__SERVICE_CONFIG__ = {
   "services": {
     "login-backend": {
-      "port": 39999
+      "port": 5002
     },
     "login-frontend": {
-      "port": 49999
+      "port": 3100
     },
     "os-frontend": {
       "port": 40000
@@ -33,7 +33,7 @@ window.__SERVICE_CONFIG__ = {
       "port": 41003
     },
     "pgadmin": {
-      "port": 5050
+      "port": 5051
     }
   }
 };

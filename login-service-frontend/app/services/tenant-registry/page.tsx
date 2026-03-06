@@ -10,6 +10,7 @@ type TenantRecord = {
   companyLocalName: string | null;
   primaryDomainName: string | null;
   contactPersonName: string | null;
+  contactPosition: string | null;
   contactEmail: string | null;
   registrationPlan: string | null;
   subscriptionPeriod: string | null;
@@ -247,6 +248,9 @@ export default function TenantRegistryPage() {
                   </td>
                   <td className="p-2">
                     <div>{tenant.contactPersonName ?? "-"}</div>
+                    {tenant.contactPosition && (
+                      <div className="text-xs text-muted-foreground">{tenant.contactPosition}</div>
+                    )}
                     <div className="text-xs text-muted-foreground">{tenant.contactEmail ?? "-"}</div>
                   </td>
                   <td className="p-2">

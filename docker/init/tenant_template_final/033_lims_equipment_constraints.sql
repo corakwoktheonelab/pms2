@@ -8,10 +8,6 @@ ALTER TABLE equipment
   ON UPDATE CASCADE
   ON DELETE SET NULL;
 
-
-
-
-
 -- ============================================================
 -- EQUIPMENT_CALIBRATION (history)
 -- ============================================================
@@ -22,8 +18,6 @@ ALTER TABLE equipment_calibration
     ON UPDATE CASCADE
     ON DELETE SET NULL;
 
- 
-
 -- ============================================================
 -- EQUIPMENT_MAINTENANCE
 -- ============================================================
@@ -33,5 +27,3 @@ ALTER TABLE equipment_maintenance
     REFERENCES equipment(id)
     ON UPDATE CASCADE
     ON DELETE SET NULL;
-
-  

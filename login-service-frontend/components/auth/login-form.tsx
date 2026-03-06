@@ -222,7 +222,14 @@ export function LoginForm() {
         }
 
         if (res.status === 401) {
-          const newFailedAttempts = data.failedAttempts || failedAttempts + 1;
+          const newFailedAttempts =
+            typeof data.failedAttempts === "number"
+              ? data.failedAttempts
+              : failedAttempts + 1;
+          const remainingAttempts =
+            typeof data.remainingAttempts === "number"
+              ? data.remainingAttempts
+              : Math.max(0, 5 - newFailedAttempts);
           setFailedAttempts(newFailedAttempts);
 
           setFormData({
@@ -233,8 +240,8 @@ export function LoginForm() {
           setCaptcha({ text: "", answer: "" });
           refreshCaptcha();
 
-          if (data.remainingAttempts !== undefined) {
-            if (data.remainingAttempts <= 1) {
+          if (typeof data.remainingAttempts === "number") {
+            if (remainingAttempts <= 1) {
               toast.error(
                 `⚠️ ${data.message} Next failed attempt will lock your account for 5 minutes!`,
                 {
@@ -519,7 +526,7 @@ export function LoginForm() {
               <a className="pms-login__link" href="/forgot-password">
                 Forget Password?
               </a>
-              <a className="pms-login__link" href="/change-password">
+              <a className="pms-login__link" href="/auth/change-password">
                 Change Password
               </a>
             </div>

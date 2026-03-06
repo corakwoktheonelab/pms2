@@ -79,8 +79,7 @@ services:
       - tenant_c_db
     env_file:
       - .env
-    # Use non-dist startup so backend still runs even when image was built without dist/.
-    command: ["npm", "run", "start"]
+    command: ["npm", "run", "start:prod"]
     ports:
       - "5002:5002"
     networks:

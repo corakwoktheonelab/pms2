@@ -60,6 +60,10 @@ export class EmailValidationDto {
 
   @IsOptional()
   @IsString()
+  companyCode?: string;
+
+  @IsOptional()
+  @IsString()
   tenantId?: string;
 
   @IsOptional()

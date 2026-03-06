@@ -28,6 +28,15 @@ CREATE TABLE id_sequence_tracker (
 
 CREATE INDEX idx_idseqtracker_table ON id_sequence_tracker(table_name);
 
+INSERT INTO id_sequence_tracker (table_name, company_code, current_seq, updated_at)
+SELECT 'tenant', NULL, 0, now()
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM id_sequence_tracker
+  WHERE table_name = 'tenant'
+    AND company_code IS NULL
+);
+
 -- ---------------------------------------------------------------
 -- 1. FUNCTIONS
 -- ---------------------------------------------------------------
@@ -348,6 +357,7 @@ CREATE TABLE IF NOT EXISTS tenant_registry (
   id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('tenant_registry', 'central'),
   company_id VARCHAR(100) REFERENCES company(id) ON DELETE CASCADE,
   company_code TEXT NOT NULL,
+  tenant_seq BIGINT UNIQUE,
   db_name TEXT NOT NULL UNIQUE,
   db_host TEXT,
   db_user TEXT,
@@ -858,6 +868,26 @@ CREATE TRIGGER trg_tenant_registry_deleted
   FOR EACH ROW
   WHEN (old.deleted_at IS NULL AND new.deleted_at IS NOT NULL)
   EXECUTE FUNCTION trg_set_deleted_flags();
+
+DROP TRIGGER IF EXISTS trg_central_user_audit_log ON central_user;
+CREATE TRIGGER trg_central_user_audit_log
+  AFTER INSERT OR UPDATE OR DELETE ON central_user
+  FOR EACH ROW EXECUTE FUNCTION central_trg_insert_audit_log();
+
+DROP TRIGGER IF EXISTS trg_tenant_db_provision_audit_log ON tenant_db_provision;
+CREATE TRIGGER trg_tenant_db_provision_audit_log
+  AFTER INSERT OR UPDATE OR DELETE ON tenant_db_provision
+  FOR EACH ROW EXECUTE FUNCTION central_trg_insert_audit_log();
+
+DROP TRIGGER IF EXISTS trg_tenant_license_audit_log ON tenant_license;
+CREATE TRIGGER trg_tenant_license_audit_log
+  AFTER INSERT OR UPDATE OR DELETE ON tenant_license
+  FOR EACH ROW EXECUTE FUNCTION central_trg_insert_audit_log();
+
+DROP TRIGGER IF EXISTS trg_tenant_user_approval_request_audit_log ON tenant_user_approval_request;
+CREATE TRIGGER trg_tenant_user_approval_request_audit_log
+  AFTER INSERT OR UPDATE OR DELETE ON tenant_user_approval_request
+  FOR EACH ROW EXECUTE FUNCTION central_trg_insert_audit_log();
 
 CREATE TRIGGER trg_tenant_license_audit
   BEFORE INSERT OR UPDATE ON tenant_license

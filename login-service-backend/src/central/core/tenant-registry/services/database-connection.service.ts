@@ -1,8 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Client } from 'pg';
-import { readFile } from 'fs/promises';
+import { readFile, readdir } from 'fs/promises';
 import { join } from 'path';
 import { randomBytes, createHash } from 'crypto';
+import { lookup } from 'dns/promises';
+import { Socket } from 'net';
 import { 
   DatabaseConnectionConfig, 
   ConnectionTestResult,
@@ -34,13 +36,292 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
 
   constructor(private readonly prisma: CentralPrismaService) {}
 
+  private normalizeJsonValue<T = any>(value: any): T | null {
+    if (value == null) return null;
+    if (typeof value === 'string') {
+      try {
+        return JSON.parse(value) as T;
+      } catch {
+        return value as T;
+      }
+    }
+    return value as T;
+  }
+
+  private async getTenantRegistryCompat(tenantId: string): Promise<{
+    id: string;
+    companyCode: string | null;
+    databaseHostingType: 'self-hosted' | 'service-provider';
+    databaseConnectionDetails: Record<string, any> | null;
+    contactEmail: string | null;
+    contactPersonName: string | null;
+    telephoneNumber: string | null;
+    preferredLanguage: string | null;
+    dbName: string | null;
+    dbHost: string | null;
+    dbUser: string | null;
+    dbPassword: string | null;
+  } | null> {
+    const rows = await this.prisma.$queryRaw<Array<{ row: any }>>`
+      SELECT to_jsonb(t) AS row
+      FROM tenant_registry t
+      WHERE t.id = ${tenantId}
+      LIMIT 1
+    `;
+
+    const raw = rows?.[0]?.row;
+    if (!raw) return null;
+
+    const databaseHostingTypeRaw =
+      raw.database_hosting_type ??
+      raw.databaseHostingType ??
+      raw.db_ownership ??
+      raw.dbOwnership ??
+      null;
+    const normalizedHostingType =
+      String(databaseHostingTypeRaw ?? '').trim().toLowerCase() === 'self-hosted' ||
+      String(databaseHostingTypeRaw ?? '').trim().toLowerCase() === 'client'
+        ? 'self-hosted'
+        : 'service-provider';
+
+    return {
+      id: String(raw.id ?? tenantId),
+      companyCode: raw.company_code ?? raw.companyCode ?? null,
+      databaseHostingType: normalizedHostingType,
+      databaseConnectionDetails: this.normalizeJsonValue<Record<string, any>>(
+        raw.database_connection_details ?? raw.databaseConnectionDetails,
+      ),
+      contactEmail: raw.contact_email ?? raw.contactEmail ?? null,
+      contactPersonName: raw.contact_person_name ?? raw.contactPersonName ?? null,
+      telephoneNumber: raw.contact_phone_number ?? raw.telephoneNumber ?? null,
+      preferredLanguage: raw.preferred_language ?? raw.preferredLanguage ?? null,
+      dbName: raw.db_name ?? raw.dbName ?? null,
+      dbHost: raw.db_host ?? raw.dbHost ?? null,
+      dbUser: raw.db_user ?? raw.dbUser ?? null,
+      dbPassword: raw.db_password ?? raw.dbPassword ?? null,
+    };
+  }
+
+  private normalizePort(value: unknown): number | null {
+    const parsed = Number.parseInt(String(value ?? '').trim(), 10);
+    return Number.isFinite(parsed) && parsed >= 1 && parsed <= 65535 ? parsed : null;
+  }
+
+  private parseHostPort(value: unknown): { host: string | null; port: number | null } {
+    const raw = String(value ?? '').trim();
+    if (!raw) {
+      return { host: null, port: null };
+    }
+
+    const ipv6Match = raw.match(/^\[([^\]]+)\](?::(\d+))?$/);
+    if (ipv6Match) {
+      return {
+        host: ipv6Match[1] || null,
+        port: this.normalizePort(ipv6Match[2] ?? null),
+      };
+    }
+
+    const firstColonIndex = raw.indexOf(':');
+    const lastColonIndex = raw.lastIndexOf(':');
+    if (firstColonIndex > 0 && firstColonIndex === lastColonIndex) {
+      const host = raw.slice(0, firstColonIndex).trim();
+      const port = this.normalizePort(raw.slice(lastColonIndex + 1));
+      if (host && port) {
+        return { host, port };
+      }
+    }
+
+    return { host: raw, port: null };
+  }
+
+  private async getTenantDbProvisionCompat(tenantId: string): Promise<{
+    dbName: string | null;
+    dbHost: string | null;
+  } | null> {
+    const rows = await this.prisma.$queryRaw<Array<{ row: any }>>`
+      SELECT to_jsonb(t) AS row
+      FROM tenant_db_provision t
+      WHERE t.tenant_id = ${tenantId}
+        AND COALESCE((to_jsonb(t)->>'is_deleted')::boolean, false) = false
+      ORDER BY COALESCE(
+        (to_jsonb(t)->>'completed_at')::timestamptz,
+        (to_jsonb(t)->>'updated_at')::timestamptz,
+        (to_jsonb(t)->>'created_at')::timestamptz
+      ) DESC NULLS LAST
+      LIMIT 1
+    `;
+
+    const raw = rows?.[0]?.row;
+    if (!raw) return null;
+
+    return {
+      dbName: raw.db_name ?? raw.dbName ?? null,
+      dbHost: raw.db_host ?? raw.dbHost ?? null,
+    };
+  }
+
+  private async getLatestApprovalRequestConnectionDetails(input: {
+    tenantId: string;
+    companyCode: string | null;
+  }): Promise<Record<string, any> | null> {
+    const rows = await this.prisma.$queryRaw<Array<{ payload: any }>>`
+      SELECT t.payload
+      FROM tenant_user_approval_request t
+      WHERE (
+        COALESCE(to_jsonb(t)->>'tenant_id', to_jsonb(t)->>'tenantId', '') = ${input.tenantId}
+        OR (
+          ${input.companyCode}::text IS NOT NULL
+          AND UPPER(COALESCE(
+            to_jsonb(t)->>'company_code',
+            to_jsonb(t)->>'companyCode',
+            to_jsonb(t)->'payload'->>'companyCode',
+            ''
+          )) = UPPER(${input.companyCode})
+        )
+      )
+        AND COALESCE(to_jsonb(t)->'payload'->>'registrationType', 'tenant_onboarding') = 'tenant_onboarding'
+      ORDER BY COALESCE(
+        (to_jsonb(t)->>'updated_at')::timestamptz,
+        (to_jsonb(t)->>'created_at')::timestamptz,
+        (to_jsonb(t)->>'createdAt')::timestamptz
+      ) DESC NULLS LAST
+      LIMIT 1
+    `;
+
+    const payload = this.normalizeJsonValue<Record<string, any>>(rows?.[0]?.payload ?? null);
+    return this.normalizeJsonValue<Record<string, any>>(payload?.databaseConnectionDetails ?? null);
+  }
+
+  private async buildServiceProviderValidationConnectionConfig(
+    tenantId: string,
+    tenant: {
+      companyCode: string | null;
+      databaseConnectionDetails: Record<string, any> | null;
+      dbName: string | null;
+      dbHost: string | null;
+      dbUser: string | null;
+      dbPassword: string | null;
+    },
+  ): Promise<DatabaseConnectionConfig> {
+    const providerDetails = (tenant.databaseConnectionDetails ?? {}) as Record<string, any>;
+    const provision = await this.getTenantDbProvisionCompat(tenantId);
+    const requestDetails = await this.getLatestApprovalRequestConnectionDetails({
+      tenantId,
+      companyCode: tenant.companyCode ?? null,
+    });
+
+    const providerHost = this.parseHostPort(providerDetails.host ?? providerDetails.dbHost ?? null);
+    const requestHost = this.parseHostPort(requestDetails?.host ?? requestDetails?.dbHost ?? null);
+    const provisionHost = this.parseHostPort(provision?.dbHost ?? null);
+    const tenantHost = this.parseHostPort(tenant.dbHost ?? null);
+
+    const host =
+      providerHost.host ??
+      requestHost.host ??
+      provisionHost.host ??
+      tenantHost.host ??
+      String(process.env.TENANT_DB_HOST ?? 'localhost');
+
+    const port =
+      this.normalizePort(providerDetails.port ?? providerDetails.dbPort ?? null) ??
+      this.normalizePort(requestDetails?.port ?? requestDetails?.dbPort ?? null) ??
+      provisionHost.port ??
+      tenantHost.port ??
+      this.normalizePort(process.env.TENANT_DB_PORT ?? null) ??
+      5432;
+
+    return {
+      host,
+      port,
+      databaseName: String(tenant.dbName ?? provision?.dbName ?? providerDetails.databaseName ?? requestDetails?.databaseName ?? ''),
+      username: String(
+        tenant.dbUser ??
+          providerDetails.username ??
+          providerDetails.user ??
+          requestDetails?.username ??
+          requestDetails?.user ??
+          process.env.TENANT_DB_USER ??
+          process.env.PGUSER ??
+          'postgres',
+      ),
+      password: String(
+        tenant.dbPassword ??
+          providerDetails.password ??
+          requestDetails?.password ??
+          process.env.TENANT_DB_PASSWORD ??
+          process.env.PGPASSWORD ??
+          'postgres',
+      ),
+    };
+  }
+
+  private getTenantTemplateDirectory(): string {
+    return join(process.cwd(), '..', 'docker', 'init', 'tenant_template_final');
+  }
+
+  private async getTenantTemplateSqlFiles(templateDirectory = this.getTenantTemplateDirectory()): Promise<string[]> {
+    const entries = await readdir(templateDirectory, { withFileTypes: true });
+    return entries
+      .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith('.sql'))
+      .map((entry) => entry.name)
+      .sort((left, right) => left.localeCompare(right))
+      .map((name) => join(templateDirectory, name));
+  }
+
+  private getTenantTemplateAdminEmail(tenantConfig: TenantDatabaseConfig): string {
+    const configuredEmail = String(tenantConfig.contactEmail ?? '').trim().toLowerCase();
+    if (configuredEmail) return configuredEmail;
+    return `admin@${tenantConfig.companyCode.toLowerCase()}.local`;
+  }
+
+  private getTenantTemplateAdminDisplayName(tenantConfig: TenantDatabaseConfig): string {
+    const configuredName = String(
+      tenantConfig.tenantAdminDisplayName ?? tenantConfig.contactPersonName ?? '',
+    ).trim();
+    if (configuredName) return configuredName;
+    return `${tenantConfig.companyCode} Admin`;
+  }
+
+  private getTenantTemplateAdminFirstName(tenantConfig: TenantDatabaseConfig): string {
+    const configuredFirstName = String(tenantConfig.tenantAdminFirstName ?? '').trim();
+    if (configuredFirstName) return configuredFirstName;
+
+    const displayName = this.getTenantTemplateAdminDisplayName(tenantConfig);
+    const [firstName] = displayName.split(/\s+/).filter(Boolean);
+    return firstName || tenantConfig.companyCode;
+  }
+
+  private getTenantTemplateAdminLastName(tenantConfig: TenantDatabaseConfig): string {
+    const configuredLastName = String(tenantConfig.tenantAdminLastName ?? '').trim();
+    if (configuredLastName) return configuredLastName;
+
+    const displayName = this.getTenantTemplateAdminDisplayName(tenantConfig);
+    const parts = displayName.split(/\s+/).filter(Boolean);
+    return parts.slice(1).join(' ') || 'Admin';
+  }
+
+  private renderTenantTemplateSql(sql: string, tenantConfig: TenantDatabaseConfig): string {
+    return sql
+      .replace(/\{\{COMPANY_CODE\}\}/g, tenantConfig.companyCode)
+      .replace(/\{\{TENANT_ADMIN_EMAIL\}\}/g, this.getTenantTemplateAdminEmail(tenantConfig))
+      .replace(
+        /\{\{TENANT_ADMIN_CENTRAL_USER_ID\}\}/g,
+        String(tenantConfig.tenantAdminCentralUserId ?? '').trim(),
+      )
+      .replace(/\{\{TENANT_ADMIN_DISPLAY_NAME\}\}/g, this.getTenantTemplateAdminDisplayName(tenantConfig))
+      .replace(/\{\{TENANT_ADMIN_FIRST_NAME\}\}/g, this.getTenantTemplateAdminFirstName(tenantConfig))
+      .replace(/\{\{TENANT_ADMIN_LAST_NAME\}\}/g, this.getTenantTemplateAdminLastName(tenantConfig));
+  }
+
     /**
    * Provision a tenant database and return connection info.
    * Replace the body with real provisioning logic (create schema, user, run migrations, etc).
    */
   async provisionDatabase(payload: any): Promise<{ host: string; port: number; dbName: string; user: string; password: string }> {
     // Example placeholder implementation — replace with real DB provisioning
-    const dbName = `tenant_${(payload.companyCode ?? payload.companyName ?? 'unnamed').toString().toLowerCase().replace(/[^a-z0-9]+/g, '_')}_${Date.now()}`;
+    const dbName =
+      String(payload?.dbName ?? '').trim() ||
+      `tenant_${(payload.companyCode ?? payload.companyName ?? 'unnamed').toString().toLowerCase().replace(/[^a-z0-9]+/g, '_')}_${Date.now()}`;
     const user = `u_${randomBytes(4).toString('hex')}`;
     const password = randomBytes(12).toString('hex');
     const host = process.env.TENANT_DB_HOST ?? 'localhost';
@@ -256,22 +537,26 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
       this.logger.log(`Executing migration scripts for tenant ${tenantId} with services: ${services.join(', ')}`);
 
       // Get tenant information
-      const tenant = await this.prisma.tenantRegistry.findUnique({
-        where: { id: tenantId }
-      });
+      const tenant = await this.getTenantRegistryCompat(tenantId);
 
       if (!tenant) {
         throw new Error(`Tenant not found: ${tenantId}`);
+      }
+      if (!tenant.companyCode || !tenant.dbName) {
+        throw new Error(`Tenant ${tenantId} is missing company code or database name`);
       }
 
       const tenantConfig: TenantDatabaseConfig = {
         tenantId,
         companyCode: tenant.companyCode,
         databaseName: tenant.dbName,
-        hostingType: tenant.databaseHostingType as 'self-hosted' | 'service-provider',
+        hostingType: tenant.databaseHostingType,
         connectionDetails: tenant.databaseConnectionDetails as unknown as DatabaseConnectionConfig,
+        contactEmail: tenant.contactEmail ?? null,
+        contactPersonName: tenant.contactPersonName ?? null,
+        telephoneNumber: tenant.telephoneNumber ?? null,
         selectedServices: services,
-        preferredLanguage: tenant.preferredLanguage
+        preferredLanguage: tenant.preferredLanguage ?? 'en',
       };
 
       const migrationResults = await this.executeMigrationScriptsInternal(tenantConfig);
@@ -315,15 +600,20 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
       this.logger.log(`Validating database structure for tenant ${tenantId}`);
 
       // Get tenant information
-      const tenant = await this.prisma.tenantRegistry.findUnique({
-        where: { id: tenantId }
-      });
+      const tenant = await this.getTenantRegistryCompat(tenantId);
 
       if (!tenant) {
         return {
           success: false,
           message: 'Tenant not found',
           errorDetails: `Tenant with ID ${tenantId} not found`
+        };
+      }
+      if (!tenant.dbName) {
+        return {
+          success: false,
+          message: 'Database connection details not found',
+          errorDetails: `Tenant ${tenantId} is missing database name`
         };
       }
 
@@ -340,14 +630,7 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
           };
         }
       } else {
-        // For service-provider hosting, use default connection
-        connectionConfig = {
-          host: process.env.TENANT_DB_HOST || 'localhost',
-          port: parseInt(process.env.TENANT_DB_PORT || '5432'),
-          databaseName: tenant.dbName,
-          username: process.env.TENANT_DB_USER || 'postgres',
-          password: process.env.TENANT_DB_PASSWORD || 'password'
-        };
+        connectionConfig = await this.buildServiceProviderValidationConnectionConfig(tenantId, tenant);
       }
 
       // Create database client
@@ -373,7 +656,7 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
 
       return {
         success: true,
-        message: `Database structure validation passed for tenant ${tenant.companyCode}`
+        message: `Database structure validation passed for tenant ${tenant.companyCode ?? tenantId}`
       };
 
     } catch (error) {
@@ -429,9 +712,7 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
       this.logger.log(`Setting up database access for tenant ${tenantId}, admin user ${adminUserId}`);
 
       // Get tenant information
-      const tenant = await this.prisma.tenantRegistry.findUnique({
-        where: { id: tenantId }
-      });
+      const tenant = await this.getTenantRegistryCompat(tenantId);
 
       if (!tenant) {
         return {
@@ -448,11 +729,11 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
       // 3. Set up connection pooling
       // 4. Configure access controls
 
-      this.logger.log(`Database access setup completed for tenant ${tenant.companyCode}`);
+      this.logger.log(`Database access setup completed for tenant ${tenant.companyCode ?? tenantId}`);
 
       return {
         success: true,
-        message: `Database access configured for tenant ${tenant.companyCode}`
+        message: `Database access configured for tenant ${tenant.companyCode ?? tenantId}`
       };
 
     } catch (error) {
@@ -507,6 +788,67 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
     }
 
     return null;
+  }
+
+  private validateServiceProviderTargetConfig(input: {
+    host: string;
+    port: number;
+    databaseName: string;
+  }): string | null {
+    if (!input.host || input.host.trim().length === 0) {
+      return 'Database host is required';
+    }
+
+    if (!input.port || input.port < 1 || input.port > 65535) {
+      return 'Database port must be between 1 and 65535';
+    }
+
+    if (!input.databaseName || input.databaseName.trim().length === 0) {
+      return 'Database name is required';
+    }
+
+    const hostPattern = /^[a-zA-Z0-9.-]+$/;
+    if (!hostPattern.test(input.host)) {
+      return 'Invalid host format. Host should contain only alphanumeric characters, dots, and hyphens';
+    }
+
+    const dbNamePattern = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
+    if (!dbNamePattern.test(input.databaseName)) {
+      return 'Invalid database name format. Database name must start with a letter or underscore and contain only alphanumeric characters and underscores';
+    }
+
+    return null;
+  }
+
+  private async checkPortAvailability(host: string, port: number): Promise<{ success: boolean; errorDetails?: string }> {
+    return new Promise((resolve) => {
+      const socket = new Socket();
+      let settled = false;
+
+      const finish = (result: { success: boolean; errorDetails?: string }) => {
+        if (settled) return;
+        settled = true;
+        socket.destroy();
+        resolve(result);
+      };
+
+      socket.setTimeout(5000);
+      socket.once('connect', () => finish({ success: true }));
+      socket.once('timeout', () =>
+        finish({
+          success: false,
+          errorDetails: 'Timed out while connecting to the database port',
+        }),
+      );
+      socket.once('error', (error: any) =>
+        finish({
+          success: false,
+          errorDetails: this.parseConnectionError(error),
+        }),
+      );
+
+      socket.connect(port, host);
+    });
   }
 
   /**
@@ -584,6 +926,108 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
           message: 'Unsupported database type',
           errorDetails: `Database type '${dbType}' is not supported. Currently only PostgreSQL is supported.`
         };
+    }
+  }
+
+  async validateServiceProviderTarget(input: {
+    host: string;
+    port: number;
+    databaseName: string;
+  }): Promise<{
+    success: boolean;
+    message: string;
+    checks: {
+      hostAccessible: boolean;
+      portAvailable: boolean;
+      databaseNameAvailable: boolean;
+    };
+    errorDetails?: string;
+  }> {
+    const checks = {
+      hostAccessible: false,
+      portAvailable: false,
+      databaseNameAvailable: false,
+    };
+
+    const validationError = this.validateServiceProviderTargetConfig(input);
+    if (validationError) {
+      return {
+        success: false,
+        message: validationError,
+        checks,
+        errorDetails: validationError,
+      };
+    }
+
+    try {
+      await lookup(input.host);
+      checks.hostAccessible = true;
+    } catch (error: any) {
+      return {
+        success: false,
+        message: `Database host '${input.host}' is not reachable.`,
+        checks,
+        errorDetails: error?.message ?? 'Host lookup failed',
+      };
+    }
+
+    const portResult = await this.checkPortAvailability(input.host, input.port);
+    if (!portResult.success) {
+      return {
+        success: false,
+        message: `Database port ${input.port} on ${input.host} is not reachable.`,
+        checks,
+        errorDetails: portResult.errorDetails,
+      };
+    }
+    checks.portAvailable = true;
+
+    const adminUser = process.env.TENANT_DB_USER || process.env.PGUSER || 'postgres';
+    const adminPassword = process.env.TENANT_DB_PASSWORD || process.env.PGPASSWORD || 'postgres';
+    const adminDatabase = process.env.TENANT_DB_ADMIN_DB || 'postgres';
+    let client: Client | null = null;
+
+    try {
+      client = new Client({
+        host: input.host,
+        port: input.port,
+        database: adminDatabase,
+        user: adminUser,
+        password: adminPassword,
+        connectionTimeoutMillis: 10000,
+      });
+
+      await client.connect();
+      const result = await client.query<{ available: boolean }>(
+        'SELECT NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = $1) AS available',
+        [input.databaseName],
+      );
+
+      checks.databaseNameAvailable = Boolean(result.rows?.[0]?.available);
+
+      return {
+        success: checks.databaseNameAvailable,
+        message: checks.databaseNameAvailable
+          ? `Database target ${input.host}:${input.port}/${input.databaseName} is available for provisioning.`
+          : `Database name '${input.databaseName}' is already in use on ${input.host}:${input.port}.`,
+        checks,
+        errorDetails: checks.databaseNameAvailable ? undefined : 'Database name is already in use',
+      };
+    } catch (error: any) {
+      return {
+        success: false,
+        message: 'Unable to verify database name availability on the service provider database server.',
+        checks,
+        errorDetails: this.parseConnectionError(error),
+      };
+    } finally {
+      if (client) {
+        try {
+          await client.end();
+        } catch (closeError) {
+          this.logger.warn('Error closing service-provider validation connection', closeError);
+        }
+      }
     }
   }
 
@@ -682,20 +1126,23 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
 
       await client.connect();
 
-      // Load tenant schema migration template
-      const migrationScriptPath = join(process.cwd(), 'scripts', 'tenant-schema-migration-template.sql');
-      let migrationScript = await readFile(migrationScriptPath, 'utf-8');
+      const templateFiles = await this.getTenantTemplateSqlFiles();
+      if (templateFiles.length === 0) {
+        throw new Error(`No SQL files found in tenant template directory: ${this.getTenantTemplateDirectory()}`);
+      }
 
-      // Replace template variables
-      migrationScript = migrationScript.replace(/\{\{COMPANY_CODE\}\}/g, tenantConfig.companyCode);
-
-      // Execute migration script
-      await client.query(migrationScript);
+      for (const templateFile of templateFiles) {
+        const migrationScript = this.renderTenantTemplateSql(
+          await readFile(templateFile, 'utf-8'),
+          tenantConfig,
+        );
+        await client.query(migrationScript);
+      }
 
       results.push({
-        scriptName: 'tenant-schema-migration-template.sql',
+        scriptName: 'tenant_template_final',
         success: true,
-        message: `Successfully executed tenant schema migration for ${tenantConfig.companyCode}`
+        message: `Successfully executed tenant template initialization for ${tenantConfig.companyCode}`
       });
 
       // Execute service-specific migrations if needed
@@ -709,7 +1156,7 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
       this.logger.error(errorMessage, error.stack);
 
       results.push({
-        scriptName: 'tenant-schema-migration-template.sql',
+        scriptName: 'tenant_template_final',
         success: false,
         message: 'Migration script execution failed',
         errorDetails: errorMessage
@@ -740,11 +1187,11 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
     try {
       // Use service provider database connection
       const connectionConfig = {
-        host: process.env.TENANT_DB_HOST || 'localhost',
-        port: parseInt(process.env.TENANT_DB_PORT || '5432'),
+        host: tenantConfig.connectionDetails?.host || process.env.TENANT_DB_HOST || 'localhost',
+        port: tenantConfig.connectionDetails?.port || parseInt(process.env.TENANT_DB_PORT || '5432', 10),
         database: tenantConfig.databaseName,
         username: process.env.TENANT_DB_USER || 'postgres',
-        password: process.env.TENANT_DB_PASSWORD || 'password'
+        password: process.env.TENANT_DB_PASSWORD || 'postgres'
       };
 
       client = new Client({
@@ -758,16 +1205,23 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
 
       await client.connect();
 
-      // Load and execute tenant migration script
-      const migrationScriptPath = join(process.cwd(), 'scripts', 'migrations', '001-tenant-user-creation-tenant.sql');
-      const migrationScript = await readFile(migrationScriptPath, 'utf-8');
+      const templateFiles = await this.getTenantTemplateSqlFiles();
+      if (templateFiles.length === 0) {
+        throw new Error(`No SQL files found in tenant template directory: ${this.getTenantTemplateDirectory()}`);
+      }
 
-      await client.query(migrationScript);
+      for (const templateFile of templateFiles) {
+        const migrationScript = this.renderTenantTemplateSql(
+          await readFile(templateFile, 'utf-8'),
+          tenantConfig,
+        );
+        await client.query(migrationScript);
+      }
 
       results.push({
-        scriptName: '001-tenant-user-creation-tenant.sql',
+        scriptName: 'tenant_template_final',
         success: true,
-        message: `Successfully created tenant tables for ${tenantConfig.companyCode}`
+        message: `Successfully initialized tenant template for ${tenantConfig.companyCode}`
       });
 
       // Create service-specific tables based on selected services
@@ -781,7 +1235,7 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
       this.logger.error(errorMessage, error.stack);
 
       results.push({
-        scriptName: '001-tenant-user-creation-tenant.sql',
+        scriptName: 'tenant_template_final',
         success: false,
         message: 'Service provider table creation failed',
         errorDetails: errorMessage
@@ -807,28 +1261,14 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
    * @param companyCode Company code
    * @returns Promise<MigrationResult> Migration result
    */
-  private async executeServiceMigration(client: Client, service: string, companyCode: string): Promise<MigrationResult> {
+  private async executeServiceMigration(_client: Client, service: string, companyCode: string): Promise<MigrationResult> {
     try {
-      // This is a placeholder for service-specific migrations
-      // In a full implementation, this would load and execute service-specific SQL scripts
-      
       this.logger.log(`Executing service migration for ${service} (${companyCode})`);
-      
-      // For now, just log the service setup
-      await client.query(`
-        INSERT INTO tenant_audit_logs (
-          user_id, action, entity_type, entity_id, details, timestamp
-        ) VALUES (
-          'system', 'SERVICE_SETUP', 'service', $1, 
-          jsonb_build_object('service', $1, 'company_code', $2),
-          NOW()
-        )
-      `, [service, companyCode]);
 
       return {
         scriptName: `${service}-migration.sql`,
         success: true,
-        message: `Successfully set up service: ${service}`
+        message: `No additional migration required for service: ${service}`
       };
 
     } catch (error) {
@@ -849,28 +1289,14 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
    * @param companyCode Company code
    * @returns Promise<MigrationResult> Migration result
    */
-  private async createServiceTables(client: Client, service: string, companyCode: string): Promise<MigrationResult> {
+  private async createServiceTables(_client: Client, service: string, companyCode: string): Promise<MigrationResult> {
     try {
-      // This is a placeholder for service-specific table creation
-      // In a full implementation, this would create tables based on the selected service
-      
       this.logger.log(`Creating service tables for ${service} (${companyCode})`);
-      
-      // For now, just log the service setup
-      await client.query(`
-        INSERT INTO tenant_audit_logs (
-          user_id, action, entity_type, entity_id, details, timestamp
-        ) VALUES (
-          'system', 'SERVICE_TABLES_CREATED', 'service', $1, 
-          jsonb_build_object('service', $1, 'company_code', $2),
-          NOW()
-        )
-      `, [service, companyCode]);
 
       return {
         scriptName: `${service}-tables.sql`,
         success: true,
-        message: `Successfully created tables for service: ${service}`
+        message: `No additional table creation required for service: ${service}`
       };
 
     } catch (error) {

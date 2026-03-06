@@ -78,7 +78,8 @@ export class ValidationService {
    * Validate email with uniqueness check
    */
   async validateEmail(dto: EmailValidationDto): Promise<ValidationResponseDto> {
-    const { email, tenantId, excludeUserId } = dto;
+    const { email, companyCode, tenantId, excludeUserId } = dto;
+    const normalizedCompanyCode = String(companyCode ?? '').trim().toUpperCase();
 
     // First validate format
     const formatResult = EmailValidator.validate(email);
@@ -96,6 +97,7 @@ export class ValidationService {
     const existingCentralUser = await this.prisma.centralUser.findFirst({
       where: {
         email: formatResult.sanitizedValue,
+        ...(normalizedCompanyCode && { companyCode: normalizedCompanyCode }),
         ...(excludeUserId && { id: { not: excludeUserId } })
       },
       select: { id: true },

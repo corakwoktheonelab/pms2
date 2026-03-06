@@ -13,7 +13,7 @@
   var LP = function() {
     var saved = null;
     try { saved = localStorage.getItem("theone_login_frontend_port_v1"); } catch(e) {}
-    return saved || P("login-frontend");
+    return P("login-frontend") || saved || "3100";
   };
 
   window.ServiceList = [

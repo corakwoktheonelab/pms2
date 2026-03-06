@@ -1,117 +1,240 @@
 BEGIN;
 
-DO $$
-DECLARE
-  v_sys_auth_id   text;
-  v_admin_person  text;
-  v_manager_person text;
-  v_eng1_person   text;
-  v_eng2_person   text;
-  v_reviewer_person text;
-  v_cs_person     text;
-BEGIN
-  --------------------------------------------------
-  -- SYSTEM ACCOUNT (ROOT)
-  --------------------------------------------------
-  INSERT INTO auth_account (
-    id, email, password_hash, status, created_by
-  )
-  VALUES (
-    gen_nano_id('auth'),
-    'system@tenant.local',
-    'SYSTEM',
-    'active',
-    'system'
-  )
-  ON CONFLICT (email) DO NOTHING
-  RETURNING id INTO v_sys_auth_id;
+-- --------------------------------------------------
+-- TENANT USERS
+-- --------------------------------------------------
+INSERT INTO tenant_user (id, central_user_id, central_user_email, role, status)
+SELECT
+  gen_nano_id('tenant_user'),
+  NULLIF('{{TENANT_ADMIN_CENTRAL_USER_ID}}', ''),
+  '{{TENANT_ADMIN_EMAIL}}',
+  'ADMIN',
+  'ACTIVE'
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM tenant_user
+  WHERE LOWER(central_user_email) = LOWER('{{TENANT_ADMIN_EMAIL}}')
+);
 
-  --------------------------------------------------
-  -- DEPARTMENTS
-  --------------------------------------------------
-  INSERT INTO department (id, department_name, created_by)
+-- --------------------------------------------------
+-- PERSONAL
+-- --------------------------------------------------
+INSERT INTO personal (
+  id,
+  first_name,
+  last_name,
+  display_name,
+  tenant_user_id,
+  created_by
+)
+SELECT
+  gen_nano_id('person'),
+  '{{TENANT_ADMIN_FIRST_NAME}}',
+  '{{TENANT_ADMIN_LAST_NAME}}',
+  '{{TENANT_ADMIN_DISPLAY_NAME}}',
+  tu.id,
+  'system'
+FROM tenant_user tu
+WHERE tu.central_user_email = '{{TENANT_ADMIN_EMAIL}}'
+  AND NOT EXISTS (
+    SELECT 1 FROM personal WHERE display_name = '{{TENANT_ADMIN_DISPLAY_NAME}}'
+  );
+
+-- --------------------------------------------------
+-- SYSTEM IDENTITY / TENANT SETTINGS
+-- --------------------------------------------------
+INSERT INTO system_identity (id, db_role)
+SELECT gen_nano_id('system_identity'), 'tenant'
+WHERE NOT EXISTS (
+  SELECT 1 FROM system_identity WHERE db_role = 'tenant'
+);
+
+INSERT INTO tenant_settings (
+  id,
+  company_code,
+  max_account_no,
+  default_timezone,
+  default_locale,
+  sample_numbering_rule,
+  equipment_numbering_rule,
+  report_numbering_rule,
+  created_at,
+  created_by
+)
+SELECT
+  gen_nano_id('tenant_settings'),
+  '{{COMPANY_CODE}}',
+  200,
+  'Asia/Taipei',
+  'en-US',
+  'SMP-{YYYY}{MM}{SEQ:5}',
+  'EQP-{YYYY}{SEQ:4}',
+  'RPT-{YYYY}{MM}{SEQ:5}',
+  now(),
+  'system'
+WHERE NOT EXISTS (
+  SELECT 1 FROM tenant_settings WHERE company_code = '{{COMPANY_CODE}}'
+);
+
+-- --------------------------------------------------
+-- DEPARTMENTS
+-- --------------------------------------------------
+INSERT INTO department (id, department_name, status, created_by)
+SELECT gen_nano_id('dept'), 'Administration', 'active'::department_status_enum, 'system'
+WHERE NOT EXISTS (
+  SELECT 1 FROM department WHERE department_name = 'Administration'
+);
+
+INSERT INTO department (id, department_name, status, created_by)
+SELECT gen_nano_id('dept'), 'Laboratory', 'active'::department_status_enum, 'system'
+WHERE NOT EXISTS (
+  SELECT 1 FROM department WHERE department_name = 'Laboratory'
+);
+
+INSERT INTO personal_department (personal_id, department_id, created_by)
+SELECT p.id, d.id, 'system'
+FROM personal p
+JOIN department d ON d.department_name = 'Administration'
+WHERE p.display_name = '{{TENANT_ADMIN_DISPLAY_NAME}}'
+  AND NOT EXISTS (
+    SELECT 1
+    FROM personal_department pd
+    WHERE pd.personal_id = p.id
+      AND pd.department_id = d.id
+  );
+
+-- --------------------------------------------------
+-- PERMISSIONS
+-- --------------------------------------------------
+INSERT INTO permission (id, permission_code, permission_name, category, created_by)
+SELECT
+  gen_nano_id('permission'),
+  v.permission_code,
+  v.permission_name,
+  v.category::permission_category_enum,
+  'system'
+FROM (
   VALUES
-    (gen_nano_id('dept'),'Administration',      v_sys_auth_id),
-    (gen_nano_id('dept'),'Project Management',  v_sys_auth_id),
-    (gen_nano_id('dept'),'Testing Laboratory',  v_sys_auth_id),
-    (gen_nano_id('dept'),'Customer Service',    v_sys_auth_id);
+    ('CORE_LOGIN', 'Login system', 'core'),
+    ('CORE_USER_MANAGE', 'Manage users', 'core'),
+    ('LIMS_SAMPLE', 'Manage samples', 'sample'),
+    ('LIMS_REPORT', 'Issue reports', 'document'),
+    ('LIMS_EQUIPMENT', 'Manage equipment', 'equipment'),
+    ('ADMIN_ROLES', 'Manage roles', 'admin')
+) AS v(permission_code, permission_name, category)
+WHERE NOT EXISTS (
+  SELECT 1 FROM permission p WHERE p.permission_code = v.permission_code
+);
 
-  --------------------------------------------------
-  -- ROLES
-  --------------------------------------------------
-  INSERT INTO role (id, role_name, role_type, created_by)
+-- --------------------------------------------------
+-- ROLES
+-- --------------------------------------------------
+INSERT INTO role (id, role_name, role_type, created_by)
+SELECT gen_nano_id('role'), v.role_name, 'system'::role_type_enum, 'system'
+FROM (
   VALUES
-    (gen_nano_id('role'),'System Admin','system', v_sys_auth_id),
-    (gen_nano_id('role'),'Project Manager','system', v_sys_auth_id),
-    (gen_nano_id('role'),'Lab Engineer','system', v_sys_auth_id),
-    (gen_nano_id('role'),'Reviewer','system', v_sys_auth_id),
-    (gen_nano_id('role'),'Customer Service','system', v_sys_auth_id);
+    ('Tenant Admin'),
+    ('Project Manager'),
+    ('Customer Service Officer'),
+    ('Engineer'),
+    ('Reviewer')
+) AS v(role_name)
+WHERE NOT EXISTS (
+  SELECT 1 FROM role r WHERE r.role_name = v.role_name
+);
 
-  --------------------------------------------------
-  -- PERSONAL
-  --------------------------------------------------
-  INSERT INTO personal (id, english_name, department_id, created_by)
-  SELECT gen_nano_id('person'),'System Administrator', d.id, v_sys_auth_id
-  FROM department d WHERE d.department_name='Administration'
-  RETURNING id INTO v_admin_person;
-
-  INSERT INTO personal (id, english_name, department_id, created_by)
-  SELECT gen_nano_id('person'),'Project Manager', d.id, v_sys_auth_id
-  FROM department d WHERE d.department_name='Project Management'
-  RETURNING id INTO v_manager_person;
-
-  INSERT INTO personal (id, english_name, department_id, created_by)
-  SELECT gen_nano_id('person'),'Engineer One', d.id, v_sys_auth_id
-  FROM department d WHERE d.department_name='Testing Laboratory'
-  RETURNING id INTO v_eng1_person;
-
-  INSERT INTO personal (id, english_name, department_id, created_by)
-  SELECT gen_nano_id('person'),'Engineer Two', d.id, v_sys_auth_id
-  FROM department d WHERE d.department_name='Testing Laboratory'
-  RETURNING id INTO v_eng2_person;
-
-  INSERT INTO personal (id, english_name, department_id, created_by)
-  SELECT gen_nano_id('person'),'Reviewer One', d.id, v_sys_auth_id
-  FROM department d WHERE d.department_name='Project Management'
-  RETURNING id INTO v_reviewer_person;
-
-  INSERT INTO personal (id, english_name, department_id, created_by)
-  SELECT gen_nano_id('person'),'Customer Service One', d.id, v_sys_auth_id
-  FROM department d WHERE d.department_name='Customer Service'
-  RETURNING id INTO v_cs_person;
-
-  --------------------------------------------------
-  -- AUTH ACCOUNTS
-  --------------------------------------------------
-  INSERT INTO auth_account (id,email,password_hash,personal_id,created_by)
+-- --------------------------------------------------
+-- ROLE ↔ PERMISSION
+-- --------------------------------------------------
+INSERT INTO role_permission (id, role_id, permission_id, created_by)
+SELECT gen_nano_id('role_permission'), r.id, p.id, 'system'
+FROM (
   VALUES
-    (gen_nano_id('auth'),'admin@demo.lab','hash123',v_admin_person,v_sys_auth_id),
-    (gen_nano_id('auth'),'manager@demo.lab','hash123',v_manager_person,v_sys_auth_id),
-    (gen_nano_id('auth'),'eng1@demo.lab','hash123',v_eng1_person,v_sys_auth_id),
-    (gen_nano_id('auth'),'eng2@demo.lab','hash123',v_eng2_person,v_sys_auth_id),
-    (gen_nano_id('auth'),'reviewer@demo.lab','hash123',v_reviewer_person,v_sys_auth_id),
-    (gen_nano_id('auth'),'cs1@demo.lab','hash123',v_cs_person,v_sys_auth_id);
+    ('Tenant Admin', 'CORE_LOGIN'),
+    ('Tenant Admin', 'CORE_USER_MANAGE'),
+    ('Tenant Admin', 'ADMIN_ROLES'),
+    ('Tenant Admin', 'LIMS_SAMPLE'),
+    ('Tenant Admin', 'LIMS_REPORT'),
+    ('Tenant Admin', 'LIMS_EQUIPMENT'),
+    ('Engineer', 'LIMS_SAMPLE'),
+    ('Engineer', 'LIMS_EQUIPMENT')
+) AS m(role_name, permission_code)
+JOIN role r ON r.role_name = m.role_name
+JOIN permission p ON p.permission_code = m.permission_code
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM role_permission rp
+  WHERE rp.role_id = r.id
+    AND rp.permission_id = p.id
+);
 
-  --------------------------------------------------
-  -- USER ROLE MAPPING
-  --------------------------------------------------
-  INSERT INTO user_role (id, account_id, role_id, created_by)
-  SELECT
-    gen_nano_id('usrrole'),
-    a.id,
-    r.id,
-    v_sys_auth_id
-  FROM auth_account a
-  JOIN role r
-    ON (a.email='admin@demo.lab'    AND r.role_name='System Admin')
-    OR (a.email='manager@demo.lab'  AND r.role_name='Project Manager')
-    OR (a.email='eng1@demo.lab'     AND r.role_name='Lab Engineer')
-    OR (a.email='eng2@demo.lab'     AND r.role_name='Lab Engineer')
-    OR (a.email='reviewer@demo.lab' AND r.role_name='Reviewer')
-    OR (a.email='cs1@demo.lab'      AND r.role_name='Customer Service');
+-- --------------------------------------------------
+-- USER ↔ ROLE
+-- --------------------------------------------------
+INSERT INTO user_role (id, personal_id, role_id, created_by)
+SELECT gen_nano_id('user_role'), p.id, r.id, 'system'
+FROM (
+  VALUES
+    ('{{TENANT_ADMIN_DISPLAY_NAME}}', 'Tenant Admin')
+) AS m(display_name, role_name)
+JOIN personal p ON p.display_name = m.display_name
+JOIN role r ON r.role_name = m.role_name
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM user_role ur
+  WHERE ur.personal_id = p.id
+    AND ur.role_id = r.id
+);
 
-END $$;
+-- --------------------------------------------------
+-- SHIFT / LEAVE TYPES
+-- --------------------------------------------------
+INSERT INTO shift (
+  id,
+  shift_code,
+  name,
+  start_time,
+  end_time,
+  timezone,
+  is_default,
+  created_by
+)
+SELECT
+  gen_nano_id('shift'),
+  'DAY',
+  'Day Shift',
+  '08:00:00'::TIME,
+  '17:00:00'::TIME,
+  'Asia/Taipei',
+  TRUE,
+  'system'
+WHERE NOT EXISTS (
+  SELECT 1 FROM shift WHERE shift_code = 'DAY'
+);
+
+INSERT INTO leave_type (id, leave_type_name, status, created_by)
+SELECT
+  gen_nano_id('leave_type'),
+  v.leave_type_name,
+  'active'::leave_type_status_enum,
+  'system'
+FROM (
+  VALUES
+    ('Annual Leave'),
+    ('Sick Leave'),
+    ('Unpaid Leave'),
+    ('Maternity Leave'),
+    ('Paternity Leave'),
+    ('Compassionate Leave'),
+    ('Bereavement Leave'),
+    ('Study Leave'),
+    ('Public Holiday'),
+    ('Work From Home'),
+    ('Marriage Leave'),
+    ('Others')
+) AS v(leave_type_name)
+WHERE NOT EXISTS (
+  SELECT 1 FROM leave_type lt WHERE lt.leave_type_name = v.leave_type_name
+);
 
 COMMIT;
--- ============================================================
--- IGNORE BELOW - FOR DEMO DATA ONLY

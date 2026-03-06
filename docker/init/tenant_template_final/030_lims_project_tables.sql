@@ -1,5 +1,5 @@
 -- =====================================================================
--- 030 LIMS PROJECT TABLES (REGENERATED, CLEAN, PMS-LIMS2 COMPLIANT)
+-- 030 LIMS PROJECT TABLES (TENANT A ALIGNED)
 -- =====================================================================
 
 -- ###########################################################
@@ -8,12 +8,9 @@
 DROP TABLE IF EXISTS project_request_form;
 
 CREATE TABLE project_request_form (
-  id VARCHAR(100) PRIMARY KEY
-    DEFAULT gen_nano_id('prf'),
-
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('prf'),
   prf_code TEXT,
 
-  -- Basic customer & product fields
   client_company_name TEXT,
   client_company_address TEXT,
   client_contact_name TEXT,
@@ -26,7 +23,6 @@ CREATE TABLE project_request_form (
   model_name TEXT,
   project_type TEXT,
 
-  -- B60x structured JSON blocks
   client_info JSONB,
   applicant_info JSONB,
   manufacturer_info JSONB,
@@ -52,22 +48,21 @@ CREATE TABLE project_request_form (
   sales_id VARCHAR(100),
   template BOOLEAN DEFAULT FALSE,
   is_gma BOOLEAN DEFAULT FALSE,
-
-  -- PRF documents (Option C structure)
   prf_documents JSONB DEFAULT '[]'::jsonb,
 
-  -- Audit
   created_by VARCHAR(100),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_by VARCHAR(100),
   updated_at TIMESTAMPTZ,
 
-  -- Soft delete
-  isDeleted Boolean DEFAULT FALSE,
+  isDeleted BOOLEAN DEFAULT FALSE,
   deleted_at TIMESTAMPTZ,
-  deleted_by VARCHAR(100)
+  deleted_by VARCHAR(100),
+
+  UNIQUE(prf_code)
 );
 
+CREATE INDEX idx_prf_code ON project_request_form(prf_code);
 
 -- ###########################################################
 -- PROJECT
@@ -75,9 +70,7 @@ CREATE TABLE project_request_form (
 DROP TABLE IF EXISTS project;
 
 CREATE TABLE project (
-  id VARCHAR(100) PRIMARY KEY
-    DEFAULT gen_nano_id('project'),
-
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('project'),
   project_code TEXT,
   project_title TEXT,
   client_name TEXT,
@@ -97,27 +90,25 @@ CREATE TABLE project (
 
   prf_id VARCHAR(100),
 
-  -- Structured info copied from PRF
   product_info JSONB,
   wireless_features JSONB,
   antenna_features JSONB,
   band_features JSONB,
   safety_features JSONB,
 
-  -- Audit
   created_by VARCHAR(100),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_by VARCHAR(100),
   updated_at TIMESTAMPTZ,
 
-  -- Soft delete
-  isDeleted Boolean DEFAULT FALSE,
+  isDeleted BOOLEAN DEFAULT FALSE,
   deleted_at TIMESTAMPTZ,
-  deleted_by VARCHAR(100)
+  deleted_by VARCHAR(100),
+
+  UNIQUE(project_code)
 );
 
 CREATE INDEX idx_project_code ON project(project_code);
-
 
 -- ###########################################################
 -- PRF STATUS
@@ -142,7 +133,6 @@ CREATE TABLE prf_status (
 
 CREATE UNIQUE INDEX uq_prf_status_code ON prf_status(status_code);
 
-
 -- ###########################################################
 -- PROJECT STATUS
 -- ###########################################################
@@ -165,7 +155,6 @@ CREATE TABLE project_status (
 );
 
 CREATE UNIQUE INDEX uq_project_status_code ON project_status(status_code);
-
 
 -- ###########################################################
 -- SUB-PROJECT STATUS
@@ -190,7 +179,6 @@ CREATE TABLE sub_project_status (
 
 CREATE UNIQUE INDEX uq_sub_project_status_code ON sub_project_status(status_code);
 
-
 -- ###########################################################
 -- PROJECT STATUS HISTORY
 -- ###########################################################
@@ -198,14 +186,11 @@ DROP TABLE IF EXISTS status_history;
 
 CREATE TABLE status_history (
   id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('status_history'),
-
   project_id VARCHAR(100) NOT NULL,
   old_status_id VARCHAR(100),
   new_status_id VARCHAR(100),
-
   changed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   changed_by VARCHAR(100),
-
   created_by VARCHAR(100),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_by VARCHAR(100),
@@ -216,17 +201,14 @@ CREATE TABLE status_history (
 
 CREATE INDEX idx_status_history_project ON status_history(project_id);
 
-
 -- ###########################################################
 -- SUB-PROJECT
 -- ###########################################################
 DROP TABLE IF EXISTS sub_project;
 
 CREATE TABLE sub_project (
-  id VARCHAR(100) PRIMARY KEY
-    DEFAULT gen_nano_id('sub_project'),
-
-  sub_project_code TEXT NOT NULL, 
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('sub_project'),
+  sub_project_code TEXT NOT NULL,
   project_id VARCHAR(100) NOT NULL,
 
   start_date DATE DEFAULT CURRENT_DATE,
@@ -239,14 +221,12 @@ CREATE TABLE sub_project (
   sub_project_manager_id VARCHAR(100),
   sub_project_coordinator_id VARCHAR(100),
 
-  -- Country / Service
   country TEXT,
   region TEXT,
   service_code TEXT,
   service_item_code TEXT,
   item_name TEXT,
 
-  -- structured info
   product_info JSONB,
   applicant_info JSONB,
   country_info JSONB,
@@ -262,20 +242,19 @@ CREATE TABLE sub_project (
 
   status_id VARCHAR(100),
 
-  -- Soft-delete
-  isDeleted Boolean DEFAULT FALSE,
+  isDeleted BOOLEAN DEFAULT FALSE,
   deleted_at TIMESTAMPTZ,
   deleted_by VARCHAR(100),
 
-  -- Audit
   created_by VARCHAR(100),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_by VARCHAR(100),
-  updated_at TIMESTAMPTZ
+  updated_at TIMESTAMPTZ,
+
+  UNIQUE(sub_project_code)
 );
 
 CREATE INDEX idx_sub_project_project ON sub_project(project_id);
-
 
 -- ###########################################################
 -- DOCUMENT (Metadata only)
@@ -283,27 +262,21 @@ CREATE INDEX idx_sub_project_project ON sub_project(project_id);
 DROP TABLE IF EXISTS document;
 
 CREATE TABLE document (
-  id VARCHAR(100) PRIMARY KEY
-    DEFAULT gen_nano_id('document'),
-
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('document'),
   document_code TEXT,
   document_name TEXT,
   business_object_id VARCHAR(100),
-
   document_status document_status_enum DEFAULT 'draft',
 
-  -- Soft delete
-  isDeleted Boolean DEFAULT FALSE,
+  isDeleted BOOLEAN DEFAULT FALSE,
   deleted_at TIMESTAMPTZ,
   deleted_by VARCHAR(100),
 
-  -- Audit
   created_by VARCHAR(100),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_by VARCHAR(100),
   updated_at TIMESTAMPTZ
 );
-
 
 -- ###########################################################
 -- SUB-PROJECT DOCUMENT REQUIREMENT
@@ -311,9 +284,8 @@ CREATE TABLE document (
 DROP TABLE IF EXISTS sub_project_document_requirement;
 
 CREATE TABLE sub_project_document_requirement (
-  id VARCHAR(100) PRIMARY KEY
-    DEFAULT gen_nano_id('subproj_doc_req'),
-
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('subproj_doc_req'),
+  sub_project_id VARCHAR(100) NOT NULL,
   service_code TEXT,
   group_name TEXT,
   document_category TEXT,
@@ -324,18 +296,15 @@ CREATE TABLE sub_project_document_requirement (
   project_type TEXT,
   document_feature TEXT,
 
-  -- Soft-delete
-  isDeleted Boolean DEFAULT FALSE,
+  isDeleted BOOLEAN DEFAULT FALSE,
   deleted_at TIMESTAMPTZ,
   deleted_by VARCHAR(100),
 
-  -- Audit
   created_by VARCHAR(100),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_by VARCHAR(100),
   updated_at TIMESTAMPTZ
 );
-
 
 -- ###########################################################
 -- SAMPLE
@@ -343,9 +312,7 @@ CREATE TABLE sub_project_document_requirement (
 DROP TABLE IF EXISTS sample;
 
 CREATE TABLE sample (
-  id VARCHAR(100) PRIMARY KEY
-    DEFAULT gen_nano_id('sample'),
-
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('sample'),
   sample_code TEXT NOT NULL,
   sample_type TEXT,
   sample_status sample_status_enum DEFAULT 'draft',
@@ -357,21 +324,20 @@ CREATE TABLE sample (
   project_id VARCHAR(100),
   sub_project_id VARCHAR(100),
 
-  -- Soft-delete
-  isDeleted Boolean DEFAULT FALSE,
+  isDeleted BOOLEAN DEFAULT FALSE,
   deleted_at TIMESTAMPTZ,
   deleted_by VARCHAR(100),
 
-  -- Audit
   created_by VARCHAR(100),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_by VARCHAR(100),
-  updated_at TIMESTAMPTZ
+  updated_at TIMESTAMPTZ,
+
+  UNIQUE(sample_code)
 );
 
 CREATE INDEX idx_sample_code ON sample(sample_code);
 CREATE INDEX idx_sample_project ON sample(project_id);
-
 
 -- ###########################################################
 -- SAMPLE EVENT
@@ -379,17 +345,12 @@ CREATE INDEX idx_sample_project ON sample(project_id);
 DROP TABLE IF EXISTS sample_event;
 
 CREATE TABLE sample_event (
-  id VARCHAR(100) PRIMARY KEY
-    DEFAULT gen_nano_id('sample_event'),
-
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('sample_event'),
   sample_id VARCHAR(100) NOT NULL,
   event_type TEXT NOT NULL,
   event_detail JSONB,
-
   event_time TIMESTAMPTZ NOT NULL DEFAULT now(),
   performed_by VARCHAR(100),
-
-  -- Hard delete
   created_by VARCHAR(100),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );

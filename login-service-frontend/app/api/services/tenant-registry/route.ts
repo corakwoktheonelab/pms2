@@ -4,9 +4,13 @@ export async function GET(req: Request) {
   try {
     const url = new URL(req.url);
     const query = url.search || '';
+    const authHeader = req.headers.get('authorization');
     const res = await fetch(`${process.env.BACKEND_URL}/api/services/tenant-registry${query}`, {
       method: 'GET',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(authHeader ? { Authorization: authHeader } : {}),
+      },
       cache: 'no-store',
     });
 
@@ -31,10 +35,14 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const body = await req.json();
+    const authHeader = req.headers.get('authorization');
 
     const res = await fetch(`${process.env.BACKEND_URL}/api/services/tenant-registry`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(authHeader ? { Authorization: authHeader } : {}),
+      },
       body: JSON.stringify(body),
     });
 

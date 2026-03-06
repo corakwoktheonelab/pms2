@@ -64,9 +64,15 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async changePassword(
     @Req() req,
-    @Body() body: { currentPassword: string; newPassword: string },
+    @Body() body: { email: string; companyCode: string; currentPassword: string; newPassword: string },
   ) {
-    return this.authService.changePassword(req.user?.sub, body?.currentPassword, body?.newPassword);
+    return this.authService.changePassword(
+      req.user?.sub,
+      body?.currentPassword,
+      body?.newPassword,
+      body?.email,
+      body?.companyCode,
+    );
   }
 
   @Post('set-password-by-token')

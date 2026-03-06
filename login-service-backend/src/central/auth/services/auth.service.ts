@@ -14,6 +14,8 @@ import { LoginResponse, AuthResponse, ResendResponse } from '../interfaces';
 
 @Injectable()
 export class AuthService {
+  private readonly MAX_FAILED_ATTEMPTS = 5;
+
   constructor(
     private readonly prisma: CentralPrismaService,
     private readonly passwordService: PasswordService,
@@ -21,6 +23,41 @@ export class AuthService {
     private readonly accountSecurity: AccountSecurityService,
     private readonly jwtService: JwtService,
   ) {}
+
+  /**
+   * Find login by exact match first (index-friendly), then normalized fallback
+   * to tolerate legacy values with casing/whitespace drift.
+   */
+  private async findLoginByCompanyAndEmail(companyCode: string, email: string) {
+    const exact = await this.prisma.login.findFirst({
+      where: {
+        email,
+        companyCode,
+      },
+    });
+
+    if (exact) {
+      return exact;
+    }
+
+    const normalized = await this.prisma.$queryRaw<Array<{ id: string }>>`
+      SELECT id
+      FROM login
+      WHERE lower(btrim(company_code)) = lower(${companyCode})
+        AND lower(btrim(email)) = lower(${email})
+      ORDER BY created_at DESC
+      LIMIT 1
+    `;
+
+    const fallbackId = normalized[0]?.id;
+    if (!fallbackId) {
+      return null;
+    }
+
+    return this.prisma.login.findUnique({
+      where: { id: fallbackId },
+    });
+  }
 
   private async verifyAndUpgradePassword(loginId: string, plainPassword: string, storedHash: string): Promise<boolean> {
     if (!storedHash) return false;
@@ -122,23 +159,22 @@ export class AuthService {
   /**
    * Handle initial login request
    */
-  async incrementFailedAttempts(loginId: string): Promise<void> {
-    const login = await this.prisma.login.update({
+  async incrementFailedAttempts(loginId: string): Promise<{ failedAttempts: number; isLocked: boolean }> {
+    await this.accountSecurity.incrementFailedAttempts(loginId);
+
+    const latest = await this.prisma.login.findUnique({
       where: { id: loginId },
-      data: {
-        failedAttempts: { increment: 1 },
-      },
+      select: { failedAttempts: true, status: true, lockedAt: true },
     });
 
-    if (login.failedAttempts >= 5 && !login.lockedAt) {
-      await this.prisma.login.update({
-        where: { id: loginId },
-        data: {
-          lockedAt: new Date(),
-          status: 'locked',
-        },
-      });
+    if (!latest) {
+      return { failedAttempts: 0, isLocked: false };
     }
+
+    return {
+      failedAttempts: latest.failedAttempts,
+      isLocked: latest.status === 'locked' || Boolean(latest.lockedAt),
+    };
   }
   async login(
   loginDto: LoginDto,
@@ -150,14 +186,18 @@ export class AuthService {
   const account = loginDto.account.trim().toLowerCase();
 
   // 1️⃣ Find login (single source of truth)
-  const login = await this.prisma.login.findFirst({
-    where: {
-      email: account,
-      companyCode: companyCode,
-    },
-  });
+  const login = await this.findLoginByCompanyAndEmail(companyCode, account);
 
   if (!login) {
+    await this.prisma.centralLoginHistory.create({
+      data: {
+        loginId: null,
+        success: false,
+        failureReason: 'INVALID_CREDENTIAL_LOGIN_NOT_FOUND',
+        ipAddress,
+        userAgent,
+      },
+    });
     throw new UnauthorizedException('Invalid credentials');
   }
 
@@ -185,7 +225,8 @@ export class AuthService {
   const passwordValid = await this.verifyAndUpgradePassword(login.id, loginDto.password, login.passwordHash);
 
   if (!passwordValid) {
-    await this.incrementFailedAttempts(login.id);
+    const attemptState = await this.incrementFailedAttempts(login.id);
+    const remainingAttempts = Math.max(0, this.MAX_FAILED_ATTEMPTS - attemptState.failedAttempts);
 
     await this.prisma.centralLoginHistory.create({
       data: {
@@ -197,7 +238,30 @@ export class AuthService {
       },
     });
 
-    throw new UnauthorizedException('Invalid credentials');
+    if (attemptState.isLocked || attemptState.failedAttempts >= this.MAX_FAILED_ATTEMPTS) {
+      throw new HttpException(
+        {
+          success: false,
+          code: 'ACCOUNT_LOCKED',
+          message: 'Account is locked due to too many failed attempts',
+          failedAttempts: attemptState.failedAttempts,
+          remainingAttempts: 0,
+          remainingSeconds: 300,
+        },
+        423,
+      );
+    }
+
+    throw new HttpException(
+      {
+        success: false,
+        code: 'INVALID_CREDENTIALS',
+        message: 'Invalid credentials',
+        failedAttempts: attemptState.failedAttempts,
+        remainingAttempts,
+      },
+      HttpStatus.UNAUTHORIZED,
+    );
   }
 
   if (login.status !== 'active') {
@@ -281,12 +345,10 @@ export class AuthService {
   userAgent = 'unknown',
 ): Promise<AuthResponse> {
 
-  const login = await this.prisma.login.findFirst({
-    where: {
-      email: dto.email.trim().toLowerCase(),
-      companyCode: dto.companyCode.toUpperCase(),
-    },
-  });
+  const login = await this.findLoginByCompanyAndEmail(
+    dto.companyCode.trim().toUpperCase(),
+    dto.email.trim().toLowerCase(),
+  );
 
   if (!login) {
     throw new UnauthorizedException('Invalid credentials');
@@ -328,14 +390,34 @@ export class AuthService {
   };
 }
 
-  async changePassword(loginId: string, currentPassword: string, newPassword: string) {
+  async changePassword(
+    loginId: string,
+    currentPassword: string,
+    newPassword: string,
+    email: string,
+    companyCode: string,
+  ) {
     if (!loginId) throw new UnauthorizedException('Invalid session');
-    if (!currentPassword || !newPassword) {
-      throw new UnauthorizedException('Current password and new password are required');
+    if (!email || !companyCode || !currentPassword || !newPassword) {
+      throw new UnauthorizedException('Email, company code, current password and new password are required');
     }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedCompanyCode = companyCode.trim().toUpperCase();
 
     const login = await this.prisma.login.findUnique({ where: { id: loginId } });
     if (!login) throw new UnauthorizedException('Account not found');
+
+    if (
+      login.email.trim().toLowerCase() !== normalizedEmail ||
+      login.companyCode.trim().toUpperCase() !== normalizedCompanyCode
+    ) {
+      throw new UnauthorizedException('Email or company code does not match your account');
+    }
+
+    if (login.accountType !== 'central_admin') {
+      await this.validateTenantAccess(normalizedCompanyCode);
+    }
 
     const currentPasswordValid = await this.verifyAndUpgradePassword(login.id, currentPassword, login.passwordHash);
     if (!currentPasswordValid) {
@@ -420,12 +502,10 @@ export class AuthService {
    * Resend MFA token
    */
   async resendMfa(dto: ResendMfaDto): Promise<ResendResponse> {
-  const login = await this.prisma.login.findFirst({
-    where: {
-      email: dto.email.trim().toLowerCase(),
-      companyCode: dto.companyCode.toUpperCase(),
-    },
-  });
+  const login = await this.findLoginByCompanyAndEmail(
+    dto.companyCode.trim().toUpperCase(),
+    dto.email.trim().toLowerCase(),
+  );
 
   if (!login) {
     throw new UnauthorizedException('Invalid credentials');

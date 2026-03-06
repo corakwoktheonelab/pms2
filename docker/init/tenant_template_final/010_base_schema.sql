@@ -1,17 +1,13 @@
 -- =====================================================================
--- 010 BASE SCHEMA (CORRECTED VERSION)
--- Pyramid PMS-LIMS2 Tenant Template
+-- 010 BASE SCHEMA (TENANT A ALIGNED)
 -- =====================================================================
 
 -- =====================================================================
 -- AUDIT LOG TABLE (immutable)
 -- =====================================================================
--- =====================================================================
--- AUDIT LOG TABLE (immutable)
--- =====================================================================
-DROP TABLE IF EXISTS audit_logs;
+DROP TABLE IF EXISTS tenant_audit_logs;
 
-CREATE TABLE audit_logs (
+CREATE TABLE tenant_audit_logs (
   id              VARCHAR(100) PRIMARY KEY,
   action          audit_log_action_enum NOT NULL,
   table_name      TEXT NOT NULL,
@@ -27,16 +23,14 @@ CREATE TABLE audit_logs (
   created_by      VARCHAR(100) DEFAULT 'system'
 );
 
-CREATE INDEX IF NOT EXISTS idx_audit_logs_table
-  ON audit_logs(table_name);
+CREATE INDEX IF NOT EXISTS idx_tenant_audit_logs_table
+  ON tenant_audit_logs(table_name);
 
-CREATE INDEX IF NOT EXISTS idx_audit_logs_record
-  ON audit_logs(record_id);
+CREATE INDEX IF NOT EXISTS idx_tenant_audit_logs_record
+  ON tenant_audit_logs(record_id);
 
-CREATE INDEX IF NOT EXISTS idx_audit_logs_performed_time
-  ON audit_logs(performed_at);
-
-
+CREATE INDEX IF NOT EXISTS idx_tenant_audit_logs_performed_time
+  ON tenant_audit_logs(performed_at);
 
 -- =====================================================================
 -- TENANT SETTINGS (hard delete)
@@ -49,9 +43,11 @@ CREATE TABLE tenant_settings (
   max_account_no            INTEGER DEFAULT 50,
   default_timezone          TEXT NOT NULL DEFAULT 'Asia/Taipei',
   default_locale            TEXT DEFAULT 'zh-TW',
+  project_numbering_rule    TEXT DEFAULT 'PT-YYYY-#####',
   sample_numbering_rule     TEXT DEFAULT 'SAMPLE-YYYYMM-#####',
   equipment_numbering_rule  TEXT DEFAULT 'EQUIP-YYYY-#####',
   report_numbering_rule     TEXT DEFAULT 'REPORT-YYYYMM-#####',
+  enabled_modules           JSONB NOT NULL DEFAULT '[]'::jsonb,
 
   created_at                TIMESTAMPTZ NOT NULL DEFAULT now(),
   created_by                VARCHAR(100)
@@ -59,7 +55,6 @@ CREATE TABLE tenant_settings (
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_tenant_settings_company
   ON tenant_settings(company_code);
-
 
 -- =====================================================================
 -- STANDARD
@@ -91,7 +86,6 @@ CREATE UNIQUE INDEX idx_standard_code ON standard(standard_code);
 CREATE INDEX idx_country_code ON standard(country_code);
 CREATE INDEX idx_country_region ON standard(country_region);
 
-
 -- =====================================================================
 -- DOCUMENT TYPE
 -- =====================================================================
@@ -107,7 +101,6 @@ CREATE TABLE document_type (
 
   UNIQUE(type_code)
 );
-
 
 -- =====================================================================
 -- REQUIRED DOCUMENT FOR STANDARD
@@ -129,7 +122,6 @@ CREATE INDEX IF NOT EXISTS idx_reqdoc_standard
 CREATE INDEX IF NOT EXISTS idx_reqdoc_document
   ON required_document_for_standard(document_type_id);
 
-
 -- =====================================================================
 -- UPLOADED DOCUMENT (hard delete)
 -- =====================================================================
@@ -149,7 +141,6 @@ CREATE TABLE uploaded_document (
   created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
   created_by      VARCHAR(100)
 );
-
 
 -- =====================================================================
 -- BUSINESS OBJECT REGISTRY
@@ -173,17 +164,12 @@ CREATE INDEX IF NOT EXISTS idx_business_object_record
   ON business_object(record_id);
 
 -- =====================================================================
--- mfa_token
+-- SYSTEM IDENTITY
 -- =====================================================================
-DROP TABLE IF EXISTS mfa_token;
-CREATE TABLE mfa_token (
-  id              VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('mfa_token'),
-  auth_account_id VARCHAR(100) NOT NULL,
+DROP TABLE IF EXISTS system_identity;
 
-  token           TEXT NOT NULL,
-  used       Boolean @default(false),
-  expires_at      TIMESTAMPTZ NOT NULL,
-
-  created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
-  created_by      VARCHAR(100)
+CREATE TABLE system_identity (
+  id TEXT PRIMARY KEY,
+  db_role TEXT NOT NULL,
+  issued_at TIMESTAMPTZ DEFAULT now()
 );

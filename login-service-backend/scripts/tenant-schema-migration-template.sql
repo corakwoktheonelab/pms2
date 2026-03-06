@@ -37,7 +37,7 @@ CREATE OR REPLACE FUNCTION gen_nano_id(
     company_code_param TEXT DEFAULT '{{COMPANY_CODE}}'
 ) RETURNS TEXT
 LANGUAGE plpgsql
-AS $
+AS $$
 DECLARE
   seq_val BIGINT;
   last_reset_date DATE;
@@ -75,13 +75,13 @@ BEGIN
     RETURN tbl || '_' || today || '_' || padded_seq;
   END IF;
 END;
-$;
+$$;
 
 -- =====================================================================
 -- ENUMS
 -- =====================================================================
 
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'personal_status_enum') THEN
     CREATE TYPE personal_status_enum AS ENUM ('active','inactive');
@@ -95,7 +95,7 @@ BEGIN
     CREATE TYPE role_status_enum AS ENUM ('active','inactive');
   END IF;
 END;
-$;
+$$;
 
 -- =====================================================================
 -- CORE TABLES FOR TENANT-USER-CREATION
@@ -271,7 +271,7 @@ CREATE INDEX IF NOT EXISTS idx_tenant_audit_session_id ON tenant_audit_logs(sess
 CREATE OR REPLACE FUNCTION tenant_trg_insert_audit_log()
 RETURNS TRIGGER
 LANGUAGE plpgsql
-AS $
+AS $$
 DECLARE
   v_event_type TEXT;
   v_actor TEXT;
@@ -327,7 +327,7 @@ BEGIN
 
   RETURN NULL;
 END;
-$;
+$$;
 
 -- =====================================================================
 -- AUDIT TRIGGERS
@@ -370,10 +370,10 @@ ON CONFLICT DO NOTHING;
 -- COMPLETION MESSAGE
 -- =====================================================================
 
-DO $
+DO $$
 BEGIN
   RAISE NOTICE '✅ Tenant schema migration template applied successfully for company: {{COMPANY_CODE}}';
   RAISE NOTICE '📋 Created tables: personal, tenant_user, role, user_role, user_permission, tenant_audit_logs';
   RAISE NOTICE '📋 Created indexes and triggers for audit logging';
   RAISE NOTICE '📋 Seeded default roles: tenant_user, tenant_admin, viewer, editor';
-END $;
+END $$;

@@ -63,9 +63,9 @@
     const token = localStorage.getItem("authToken") || localStorage.getItem("access_token");
     const payload = parseJwtPayload(token) || {};
     const companyCode = String(payload.companyCode || localStorage.getItem("company_code") || "").toUpperCase();
-    const accountType = String(payload.accountType || "").toLowerCase();
+    const accountType = String(payload.accountType || payload.role || "").toLowerCase();
 
-    return companyCode === "ADMIN" && accountType === "central_admin";
+    return (companyCode === "ADMIN" || companyCode === "HQ") && accountType === "central_admin";
   }
 
   // ✅ keep stable object reference (so other modules won't hold stale refs)

@@ -14,8 +14,8 @@ CREATE EXTENSION IF NOT EXISTS citext;
 -- ===========================================================
 DO $$
 BEGIN
-  PERFORM set_config('app.company_code', 'TENANT_TEMPLATE', true);
-  PERFORM set_config('app.auth_account_id', 'system-bootstrap', true);
+  PERFORM set_config('app.company_code', '{{COMPANY_CODE}}', true);
+  PERFORM set_config('app.tenant_user_id', 'system-bootstrap', true);
   PERFORM set_config('app.user_agent', 'bootstrap-init', true);
   PERFORM set_config('app.ip_address', '127.0.0.1', true);
 END $$;
@@ -23,24 +23,6 @@ END $$;
 -- =====================================================================
 -- ENUM DEFINITIONS (CLEANED)
 -- =====================================================================
-
--- -------------------------
--- AUTH
--- -------------------------
-DO $$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname='auth_account_status_enum') THEN
-    CREATE TYPE auth_account_status_enum AS ENUM ('active','inactive','locked');
-  END IF;
-END $$;
-
-DO $$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname='mfa_method_enum') THEN
-    CREATE TYPE mfa_method_enum AS ENUM ('email','sms','totp');
-  END IF;
-END $$;
-
 
 -- -------------------------
 -- PERSONAL / DEPARTMENT / HR
@@ -82,22 +64,11 @@ BEGIN
 END $$;
 
 -- -------------------------
--- Project ENUMS
+-- WORKFLOW
 -- -------------------------
-CREATE TYPE prf_status_enum AS ENUM (
-  'draft',
-  'submitted',
-  'in_review',
-  'approved',
-  'rejected',
-  'revoked',
-  'project_generated'
-);
-
-
--- ------------------------------------------------------------------
--- WORKFLOW ENUMS — FINAL VERSION
--- ------------------------------------------------------------------
+--------------------------------------------------------------------
+-- WORKFLOW ENUMS - FINAL VERSION
+--------------------------------------------------------------------
 
 -- Instance-level status
 DO $$
@@ -112,11 +83,10 @@ BEGIN
       'rejected',
       'cancelled'
     );
-  
   END IF;
 END $$;
 
--- Workflow Step
+-- Step-level status
 DO $$
 BEGIN
   IF NOT EXISTS (
@@ -129,7 +99,6 @@ BEGIN
       'rejected',
       'skipped'
     );
-
   END IF;
 END $$;
 
@@ -148,19 +117,18 @@ BEGIN
       'cancelled',
       'completed'
     );
-
   END IF;
 END $$;
+
 -- Approval mode
 DO $$
 BEGIN
-
   IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname='workflow_approval_mode_enum') THEN
     CREATE TYPE workflow_approval_mode_enum AS ENUM (
-      'single','all','any','sequential','parallel');
+      'single','all','any','sequential','parallel'
+    );
   END IF;
 END $$;
-
 
 -- -------------------------
 -- LEAVE MODULE
@@ -187,8 +155,6 @@ END $$;
 -- -------------------------
 -- SAMPLE / TEST
 -- -------------------------
-
-
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname='sample_status_enum') THEN
@@ -243,22 +209,19 @@ DROP TABLE IF EXISTS id_sequence_tracker;
 CREATE TABLE id_sequence_tracker (
   id SERIAL PRIMARY KEY,
   table_name TEXT NOT NULL,
-  company_code TEXT,
   current_seq BIGINT NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
 
-  -- Each table has its own daily sequence per company code
-  UNIQUE (table_name, company_code)
+  UNIQUE (table_name)
 );
 
 CREATE INDEX idx_idseqtracker_table ON id_sequence_tracker(table_name);
 
-
 -- =====================================================================
 -- gen_nano_id (FINAL VERSION)
 -- =====================================================================
-CREATE OR REPLACE FUNCTION gen_nano_id(tbl TEXT, company_code_param TEXT DEFAULT NULL)
+CREATE OR REPLACE FUNCTION gen_nano_id(tbl TEXT)
 RETURNS TEXT
 LANGUAGE plpgsql
 AS $$
@@ -271,14 +234,12 @@ BEGIN
   SELECT current_seq, date_trunc('day', updated_at)::date
   INTO seq_val, last_reset
   FROM id_sequence_tracker
-  WHERE table_name = tbl
-    AND (company_code IS NOT DISTINCT FROM company_code_param);
+  WHERE table_name = tbl;
 
   IF NOT FOUND THEN
     seq_val := 1;
-    INSERT INTO id_sequence_tracker (table_name, company_code, current_seq)
-    VALUES (tbl, company_code_param, seq_val);
-
+    INSERT INTO id_sequence_tracker (table_name, current_seq)
+    VALUES (tbl, seq_val);
   ELSE
     IF last_reset < CURRENT_DATE THEN
       seq_val := 1;
@@ -288,24 +249,20 @@ BEGIN
 
     UPDATE id_sequence_tracker
       SET current_seq = seq_val, updated_at = now()
-      WHERE table_name = tbl
-        AND (company_code IS NOT DISTINCT FROM company_code_param);
+      WHERE table_name = tbl;
   END IF;
 
   padded := LPAD(seq_val::TEXT, 5, '0');
-
-  IF company_code_param IS NULL THEN
-    RETURN tbl || '_' || ymd || '_' || padded;
-  ELSE
-    RETURN company_code_param || '_' || tbl || '_' || ymd || '_' || padded;
-  END IF;
+  RETURN tbl || '_' || ymd || '_' || padded;
 END $$;
 
 -- =====================================================================
 -- jsonb_deep_merge
 -- =====================================================================
 CREATE OR REPLACE FUNCTION jsonb_deep_merge(a jsonb, b jsonb)
-RETURNS jsonb LANGUAGE sql AS $$
+RETURNS jsonb
+LANGUAGE sql
+AS $$
   SELECT jsonb_object_agg(
       COALESCE(k1, k2),
       CASE
@@ -320,6 +277,3 @@ RETURNS jsonb LANGUAGE sql AS $$
   FULL JOIN jsonb_each(b) AS y(k2,v2)
     ON k1 = k2;
 $$;
-
-
-

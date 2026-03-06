@@ -48,6 +48,13 @@ export interface TenantDatabaseConfig {
   databaseName: string;
   hostingType: 'self-hosted' | 'service-provider';
   connectionDetails?: DatabaseConnectionConfig;
+  contactEmail?: string | null;
+  contactPersonName?: string | null;
+  telephoneNumber?: string | null;
+  tenantAdminCentralUserId?: string | null;
+  tenantAdminDisplayName?: string | null;
+  tenantAdminFirstName?: string | null;
+  tenantAdminLastName?: string | null;
   selectedServices: string[];
   preferredLanguage: string;
 }

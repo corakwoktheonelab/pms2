@@ -11,10 +11,13 @@ Usage:
     [--tenant-db-user tenant_one] \
     [--tenant-db-password "StrongPassword!"] \
     [--admin-db postgres] \
+    [--init-sql ./path/to/init.sql|./path/to/init-dir] \
+    [--reset-public-schema] \
     [--dry-run]
 
 Description:
-  Create/update tenant DB role and create tenant database if it does not exist.
+  Create/update tenant DB role, create tenant database if it does not exist,
+  and optionally initialize the tenant schema.
   Intended for central admin onboarding based on tenant registration details.
 EOF
 }
@@ -25,6 +28,8 @@ TENANT_DB_NAME=""
 TENANT_DB_USER=""
 TENANT_DB_PASSWORD=""
 ADMIN_DB="postgres"
+INIT_SQL=""
+RESET_PUBLIC_SCHEMA="false"
 DRY_RUN="false"
 
 while [[ $# -gt 0 ]]; do
@@ -52,6 +57,14 @@ while [[ $# -gt 0 ]]; do
     --admin-db)
       ADMIN_DB="${2:-}"
       shift 2
+      ;;
+    --init-sql)
+      INIT_SQL="${2:-}"
+      shift 2
+      ;;
+    --reset-public-schema)
+      RESET_PUBLIC_SCHEMA="true"
+      shift
       ;;
     --dry-run)
       DRY_RUN="true"
@@ -115,9 +128,43 @@ fi
 
 TENANT_DB_NAME="$(to_identifier "$TENANT_DB_NAME")"
 TENANT_DB_USER="$(to_identifier "$TENANT_DB_USER")"
+TENANT_ADMIN_EMAIL="${TENANT_ADMIN_EMAIL:-admin@$(to_identifier "$COMPANY_CODE").local}"
+TENANT_ADMIN_DISPLAY_NAME="${TENANT_ADMIN_DISPLAY_NAME:-${COMPANY_CODE} Admin}"
+TENANT_ADMIN_FIRST_NAME="${TENANT_ADMIN_FIRST_NAME:-${COMPANY_CODE}}"
+TENANT_ADMIN_LAST_NAME="${TENANT_ADMIN_LAST_NAME:-Admin}"
+TENANT_ADMIN_CENTRAL_USER_ID="${TENANT_ADMIN_CENTRAL_USER_ID:-}"
 
 sql_escape_literal() {
   printf "%s" "$1" | sed "s/'/''/g"
+}
+
+render_init_sql_file() {
+  local source_path="$1"
+  local target_path="$2"
+  sed \
+    -e "s/{{COMPANY_CODE}}/${COMPANY_CODE}/g" \
+    -e "s/{{TENANT_ADMIN_EMAIL}}/${TENANT_ADMIN_EMAIL}/g" \
+    -e "s/{{TENANT_ADMIN_CENTRAL_USER_ID}}/${TENANT_ADMIN_CENTRAL_USER_ID}/g" \
+    -e "s/{{TENANT_ADMIN_DISPLAY_NAME}}/${TENANT_ADMIN_DISPLAY_NAME}/g" \
+    -e "s/{{TENANT_ADMIN_FIRST_NAME}}/${TENANT_ADMIN_FIRST_NAME}/g" \
+    -e "s/{{TENANT_ADMIN_LAST_NAME}}/${TENANT_ADMIN_LAST_NAME}/g" \
+    "$source_path" > "$target_path"
+}
+
+collect_init_sql_files() {
+  local init_path="$1"
+  if [[ -f "$init_path" ]]; then
+    printf '%s\n' "$init_path"
+    return 0
+  fi
+
+  if [[ -d "$init_path" ]]; then
+    find "$init_path" -maxdepth 1 -type f -name '*.sql' | sort
+    return 0
+  fi
+
+  echo "Error: init SQL path not found: ${init_path}" >&2
+  return 1
 }
 
 TENANT_DB_PASSWORD_SQL="$(sql_escape_literal "$TENANT_DB_PASSWORD")"
@@ -145,13 +192,202 @@ GRANT ALL PRIVILEGES ON DATABASE "${TENANT_DB_NAME}" TO "${TENANT_DB_USER}";
 EOF
 )
 
+if [[ -z "$INIT_SQL" ]]; then
+  INIT_SQL="$(cd "$(dirname "$0")/../../docker/init/tenant_template_final" && pwd)"
+fi
+
 if [[ "$DRY_RUN" == "true" ]]; then
   echo "[DRY RUN] Would execute against: ${ADMIN_URL}"
   echo "$SQL"
+  if [[ -e "$INIT_SQL" ]]; then
+    echo "[DRY RUN] Would initialize tenant schema using:"
+    collect_init_sql_files "$INIT_SQL" | sed 's/^/  - /'
+  fi
+  if [[ "$RESET_PUBLIC_SCHEMA" == "true" ]]; then
+    echo "[DRY RUN] Would reset public schema before initialization."
+  fi
   exit 0
 fi
 
-psql "$ADMIN_URL" -v ON_ERROR_STOP=1 <<<"$SQL"
+if command -v psql >/dev/null 2>&1; then
+  psql "$ADMIN_URL" -v ON_ERROR_STOP=1 <<<"$SQL"
+else
+  if ! command -v node >/dev/null 2>&1; then
+    echo "Error: neither 'psql' nor 'node' is available to provision the tenant database." >&2
+    exit 1
+  fi
+
+  unset NODE_OPTIONS
+
+  ADMIN_URL="$ADMIN_URL" \
+  ADMIN_USER="$ADMIN_USER" \
+  ADMIN_PASS="$ADMIN_PASS" \
+  DB_HOST="$DB_HOST" \
+  DB_PORT="$DB_PORT" \
+  TENANT_DB_NAME="$TENANT_DB_NAME" \
+  TENANT_DB_USER="$TENANT_DB_USER" \
+  TENANT_DB_PASSWORD="$TENANT_DB_PASSWORD" \
+  COMPANY_CODE="$COMPANY_CODE" \
+  TENANT_ADMIN_EMAIL="${TENANT_ADMIN_EMAIL:-}" \
+  TENANT_ADMIN_CENTRAL_USER_ID="${TENANT_ADMIN_CENTRAL_USER_ID:-}" \
+  TENANT_ADMIN_DISPLAY_NAME="${TENANT_ADMIN_DISPLAY_NAME:-}" \
+  TENANT_ADMIN_FIRST_NAME="${TENANT_ADMIN_FIRST_NAME:-}" \
+  TENANT_ADMIN_LAST_NAME="${TENANT_ADMIN_LAST_NAME:-}" \
+  RESET_PUBLIC_SCHEMA="$RESET_PUBLIC_SCHEMA" \
+  INIT_SQL="$INIT_SQL" \
+  node <<'NODE'
+const fs = require('fs');
+const path = require('path');
+const { Client } = require('pg');
+
+function quoteIdent(value) {
+  return `"${String(value).replace(/"/g, '""')}"`;
+}
+
+function quoteLiteral(value) {
+  return `'${String(value).replace(/'/g, "''")}'`;
+}
+
+async function ensureRoleAndDatabase() {
+  const adminClient = new Client({ connectionString: process.env.ADMIN_URL });
+  const tenantDbName = String(process.env.TENANT_DB_NAME || '').trim();
+  const tenantDbUser = String(process.env.TENANT_DB_USER || '').trim();
+  const tenantDbPassword = String(process.env.TENANT_DB_PASSWORD || '');
+
+  await adminClient.connect();
+  try {
+    const roleExists = await adminClient.query('SELECT 1 FROM pg_roles WHERE rolname = $1 LIMIT 1', [tenantDbUser]);
+    if (roleExists.rowCount > 0) {
+      await adminClient.query(
+        `ALTER ROLE ${quoteIdent(tenantDbUser)} WITH LOGIN PASSWORD ${quoteLiteral(tenantDbPassword)}`,
+      );
+    } else {
+      await adminClient.query(
+        `CREATE ROLE ${quoteIdent(tenantDbUser)} LOGIN PASSWORD ${quoteLiteral(tenantDbPassword)}`,
+      );
+    }
+
+    const databaseExists = await adminClient.query(
+      'SELECT 1 FROM pg_database WHERE datname = $1 LIMIT 1',
+      [tenantDbName],
+    );
+    if (databaseExists.rowCount === 0) {
+      await adminClient.query(
+        `CREATE DATABASE ${quoteIdent(tenantDbName)} OWNER ${quoteIdent(tenantDbUser)}`,
+      );
+    }
+
+    await adminClient.query(
+      `GRANT ALL PRIVILEGES ON DATABASE ${quoteIdent(tenantDbName)} TO ${quoteIdent(tenantDbUser)}`,
+    );
+  } finally {
+    await adminClient.end().catch(() => {});
+  }
+}
+
+async function applyInitSql() {
+  const initSqlPath = String(process.env.INIT_SQL || '').trim();
+  if (!initSqlPath) return;
+  if (!fs.existsSync(initSqlPath)) {
+    throw new Error(`Init SQL path not found: ${initSqlPath}`);
+  }
+
+  const tenantUrl = `postgresql://${encodeURIComponent(process.env.ADMIN_USER || '')}:${encodeURIComponent(process.env.ADMIN_PASS || '')}@${process.env.DB_HOST}:${process.env.DB_PORT}/${encodeURIComponent(process.env.TENANT_DB_NAME || '')}`;
+  const tenantClient = new Client({ connectionString: tenantUrl });
+  const initSqlFiles = fs.statSync(initSqlPath).isDirectory()
+    ? fs
+        .readdirSync(initSqlPath)
+        .filter((name) => name.toLowerCase().endsWith('.sql'))
+        .sort((left, right) => left.localeCompare(right))
+        .map((name) => path.join(initSqlPath, name))
+    : [initSqlPath];
+
+  await tenantClient.connect();
+  try {
+    if (String(process.env.RESET_PUBLIC_SCHEMA || '').toLowerCase() === 'true') {
+      await tenantClient.query('DROP SCHEMA IF EXISTS public CASCADE');
+      await tenantClient.query('CREATE SCHEMA public');
+      await tenantClient.query('GRANT ALL ON SCHEMA public TO postgres');
+      await tenantClient.query('GRANT ALL ON SCHEMA public TO public');
+    }
+    for (const sqlFile of initSqlFiles) {
+      const sql = fs
+        .readFileSync(sqlFile, 'utf8')
+        .replace(/{{COMPANY_CODE}}/g, String(process.env.COMPANY_CODE || ''))
+        .replace(/{{TENANT_ADMIN_EMAIL}}/g, String(process.env.TENANT_ADMIN_EMAIL || ''))
+        .replace(/{{TENANT_ADMIN_CENTRAL_USER_ID}}/g, String(process.env.TENANT_ADMIN_CENTRAL_USER_ID || ''))
+        .replace(/{{TENANT_ADMIN_DISPLAY_NAME}}/g, String(process.env.TENANT_ADMIN_DISPLAY_NAME || ''))
+        .replace(/{{TENANT_ADMIN_FIRST_NAME}}/g, String(process.env.TENANT_ADMIN_FIRST_NAME || ''))
+        .replace(/{{TENANT_ADMIN_LAST_NAME}}/g, String(process.env.TENANT_ADMIN_LAST_NAME || ''));
+      await tenantClient.query(sql);
+    }
+  } finally {
+    await tenantClient.end().catch(() => {});
+  }
+}
+
+async function grantTenantPrivileges() {
+  const tenantUrl = `postgresql://${encodeURIComponent(process.env.ADMIN_USER || '')}:${encodeURIComponent(process.env.ADMIN_PASS || '')}@${process.env.DB_HOST}:${process.env.DB_PORT}/${encodeURIComponent(process.env.TENANT_DB_NAME || '')}`;
+  const tenantClient = new Client({ connectionString: tenantUrl });
+  const tenantDbUser = String(process.env.TENANT_DB_USER || '').trim();
+
+  await tenantClient.connect();
+  try {
+    await tenantClient.query(`GRANT USAGE, CREATE ON SCHEMA public TO ${quoteIdent(tenantDbUser)}`);
+    await tenantClient.query(`GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO ${quoteIdent(tenantDbUser)}`);
+    await tenantClient.query(`GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO ${quoteIdent(tenantDbUser)}`);
+    await tenantClient.query(`GRANT ALL PRIVILEGES ON ALL FUNCTIONS IN SCHEMA public TO ${quoteIdent(tenantDbUser)}`);
+    await tenantClient.query(`ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL PRIVILEGES ON TABLES TO ${quoteIdent(tenantDbUser)}`);
+    await tenantClient.query(`ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL PRIVILEGES ON SEQUENCES TO ${quoteIdent(tenantDbUser)}`);
+    await tenantClient.query(`ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL PRIVILEGES ON FUNCTIONS TO ${quoteIdent(tenantDbUser)}`);
+  } finally {
+    await tenantClient.end().catch(() => {});
+  }
+}
+
+(async () => {
+  await ensureRoleAndDatabase();
+  await applyInitSql();
+  await grantTenantPrivileges();
+})().catch((error) => {
+  console.error(error?.stack || error?.message || String(error));
+  process.exit(1);
+});
+NODE
+fi
+
+if [[ -n "$INIT_SQL" ]]; then
+  if command -v psql >/dev/null 2>&1; then
+    if [[ "$RESET_PUBLIC_SCHEMA" == "true" ]]; then
+      psql "postgresql://${ADMIN_USER}:${ADMIN_PASS}@${DB_HOST}:${DB_PORT}/${TENANT_DB_NAME}" -v ON_ERROR_STOP=1 <<'EOF'
+DROP SCHEMA IF EXISTS public CASCADE;
+CREATE SCHEMA public;
+GRANT ALL ON SCHEMA public TO postgres;
+GRANT ALL ON SCHEMA public TO public;
+EOF
+    fi
+    while IFS= read -r init_sql_file; do
+      TMP_SQL="$(mktemp)"
+      trap 'rm -f "$TMP_SQL"' EXIT
+      render_init_sql_file "$init_sql_file" "$TMP_SQL"
+      psql "postgresql://${ADMIN_USER}:${ADMIN_PASS}@${DB_HOST}:${DB_PORT}/${TENANT_DB_NAME}" -v ON_ERROR_STOP=1 -f "$TMP_SQL"
+      rm -f "$TMP_SQL"
+      trap - EXIT
+    done < <(collect_init_sql_files "$INIT_SQL")
+  fi
+fi
+
+if command -v psql >/dev/null 2>&1; then
+  psql "postgresql://${ADMIN_USER}:${ADMIN_PASS}@${DB_HOST}:${DB_PORT}/${TENANT_DB_NAME}" -v ON_ERROR_STOP=1 <<EOF
+GRANT USAGE, CREATE ON SCHEMA public TO "${TENANT_DB_USER}";
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO "${TENANT_DB_USER}";
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO "${TENANT_DB_USER}";
+GRANT ALL PRIVILEGES ON ALL FUNCTIONS IN SCHEMA public TO "${TENANT_DB_USER}";
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL PRIVILEGES ON TABLES TO "${TENANT_DB_USER}";
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL PRIVILEGES ON SEQUENCES TO "${TENANT_DB_USER}";
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL PRIVILEGES ON FUNCTIONS TO "${TENANT_DB_USER}";
+EOF
+fi
 
 echo "Tenant DB ready."
 echo "company_code: ${COMPANY_CODE}"

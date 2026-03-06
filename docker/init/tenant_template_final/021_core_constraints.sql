@@ -1,11 +1,9 @@
 -- =====================================================================
--- 021 CORE + BASE CONSTRAINTS (Enterprise PMS-LIMS2 Tenant Template)
+-- 021 CORE + BASE CONSTRAINTS (TENANT A ALIGNED)
 -- This file must run AFTER:
 --   - 010_base_schema.sql
 --   - 020_core_tables.sql
 -- =====================================================================
-
-
 
 -- ###########################################################
 -- REQUIRED DOCUMENT FOR STANDARD
@@ -22,23 +20,15 @@ ALTER TABLE required_document_for_standard
     REFERENCES document_type(id)
     ON DELETE CASCADE;
 
-
-
 -- =====================================================================
 -- 021 CORE PMS CONSTRAINTS (CORRECTED)
 -- =====================================================================
 
--- ---------------------------------------------------
--- tenant_user
--- ---------------------------------------------------
-ALTER TABLE tenant_user
-  ADD CONSTRAINT fk_tenant_user_personal
-    FOREIGN KEY (personal_id)
-    REFERENCES personal(id)
-    ON DELETE SET NULL;
-
-
-
+ALTER TABLE personal
+  ADD CONSTRAINT fk_tenant_personal_user
+    FOREIGN KEY (tenant_user_id)
+    REFERENCES tenant_user(id)
+    ON DELETE CASCADE;
 
 -- ---------------------------------------------------
 -- DEPARTMENT
@@ -48,8 +38,6 @@ ALTER TABLE department
     FOREIGN KEY (parent_id)
     REFERENCES department(id)
     ON DELETE SET NULL;
-
-
 
 -- ---------------------------------------------------
 -- PERSONAL ↔ DEPARTMENT
@@ -66,11 +54,6 @@ ALTER TABLE personal_department
     REFERENCES department(id)
     ON DELETE CASCADE;
 
-
-
-
-
-
 -- ---------------------------------------------------
 -- ROLE ↔ PERMISSION
 -- ---------------------------------------------------
@@ -85,9 +68,6 @@ ALTER TABLE role_permission
     FOREIGN KEY (permission_id)
     REFERENCES permission(id)
     ON DELETE CASCADE;
-
-
-
 
 -- ---------------------------------------------------
 -- USER ROLE
@@ -104,16 +84,14 @@ ALTER TABLE user_role
     REFERENCES role(id)
     ON DELETE CASCADE;
 
-
-
-
-
-
- 
-
-
-
-
+-- ---------------------------------------------------
+-- USER PERMISSION
+-- ---------------------------------------------------
+ALTER TABLE user_permission
+  ADD CONSTRAINT fk_user_permission_personal
+    FOREIGN KEY (personal_id)
+    REFERENCES personal(id)
+    ON DELETE CASCADE;
 
 -- ---------------------------------------------------
 -- WORKFLOW STEP DEF
@@ -124,27 +102,22 @@ ALTER TABLE workflow_step_def
     REFERENCES workflow_def(id)
     ON DELETE CASCADE;
 
-
-
-
 -- ---------------------------------------------------
 -- WORKFLOW INSTANCE
 -- ---------------------------------------------------
 ALTER TABLE workflow_instance
   ADD CONSTRAINT fk_workflow_instance_workflow_def
-    FOREIGN KEY (workflow_def_id) REFERENCES workflow_def(id) 
+    FOREIGN KEY (workflow_def_id) REFERENCES workflow_def(id)
     ON DELETE CASCADE,
   ADD CONSTRAINT fk_workflow_instance_business_object
-    FOREIGN KEY (business_object_id) REFERENCES business_object(id) 
+    FOREIGN KEY (business_object_id) REFERENCES business_object(id)
     ON DELETE SET NULL,
   ADD CONSTRAINT fk_workflow_instance_initiator
-    FOREIGN KEY (initiator_account_id) REFERENCES auth_account(id) 
+    FOREIGN KEY (initiator_account_id) REFERENCES tenant_user(id)
     ON DELETE SET NULL,
   ADD CONSTRAINT fk_workflow_instance_current_step
-    FOREIGN KEY (current_step_id) REFERENCES workflow_step_def(id) 
+    FOREIGN KEY (current_step_id) REFERENCES workflow_step_def(id)
     ON DELETE SET NULL;
-
-
 
 -- ---------------------------------------------------
 -- WORKFLOW TASK
@@ -155,15 +128,11 @@ ALTER TABLE workflow_task
     REFERENCES workflow_step_instance(id)
     ON DELETE CASCADE;
 
-
 ALTER TABLE workflow_task
   ADD CONSTRAINT fk_workflow_task_step_def
     FOREIGN KEY (workflow_task_def_id)
     REFERENCES workflow_step_def(id)
     ON DELETE SET NULL;
-
-
-
 
 -- ---------------------------------------------------
 -- DELEGATION
@@ -173,12 +142,10 @@ ALTER TABLE delegation
     FOREIGN KEY (delegator_id)
     REFERENCES personal(id)
     ON DELETE CASCADE,
-
   ADD CONSTRAINT fk_delegation_delegatee
     FOREIGN KEY (delegatee_id)
     REFERENCES personal(id)
     ON DELETE CASCADE;
-
 
 -- ---------------------------------------------------
 -- PERSONAL SHIFT
@@ -188,13 +155,10 @@ ALTER TABLE personal_shift
     FOREIGN KEY (personal_id)
     REFERENCES personal(id)
     ON DELETE CASCADE,
-
   ADD CONSTRAINT fk_personal_shift_shift
     FOREIGN KEY (shift_id)
     REFERENCES shift(id)
     ON DELETE CASCADE;
-
-
 
 -- ---------------------------------------------------
 -- LEAVE REQUEST
@@ -210,10 +174,3 @@ ALTER TABLE leave_request
     FOREIGN KEY (leave_type_id)
     REFERENCES leave_type(id)
     ON DELETE SET NULL;
-
-
-
-  
--- ---------------------------------------------------
--- END OF FILE
--- ---------------------------------------------------

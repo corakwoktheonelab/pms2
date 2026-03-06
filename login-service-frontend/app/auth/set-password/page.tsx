@@ -2,6 +2,7 @@
 
 import { Suspense, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Eye, EyeOff } from "lucide-react";
 
 function SetPasswordFormInner() {
   const router = useRouter();
@@ -13,6 +14,8 @@ function SetPasswordFormInner() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const passwordChecks = [
     { label: "At least 8 characters", passed: newPassword.length >= 8 },
@@ -82,13 +85,24 @@ function SetPasswordFormInner() {
       <form className="mt-4 space-y-3" onSubmit={onSubmit}>
         <div>
           <label className="mb-1 block text-sm font-medium">New Password</label>
-          <input
-            className="w-full rounded border px-3 py-2 text-sm"
-            type="password"
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            required
-          />
+          <div className="relative">
+            <input
+              className="w-full rounded border px-3 py-2 pr-10 text-sm"
+              type={showNewPassword ? "text" : "password"}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShowNewPassword((value) => !value)}
+              className="absolute inset-y-0 right-0 inline-flex items-center px-3 text-slate-500 hover:text-slate-700"
+              aria-label={showNewPassword ? "Hide new password" : "Show new password"}
+              title={showNewPassword ? "Hide password" : "Show password"}
+            >
+              {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
         </div>
         <div className="rounded border bg-slate-50 p-2 text-xs">
           <div className="font-medium text-slate-700">Password requirements</div>
@@ -102,13 +116,24 @@ function SetPasswordFormInner() {
         </div>
         <div>
           <label className="mb-1 block text-sm font-medium">Confirm New Password</label>
-          <input
-            className="w-full rounded border px-3 py-2 text-sm"
-            type="password"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            required
-          />
+          <div className="relative">
+            <input
+              className="w-full rounded border px-3 py-2 pr-10 text-sm"
+              type={showConfirmPassword ? "text" : "password"}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShowConfirmPassword((value) => !value)}
+              className="absolute inset-y-0 right-0 inline-flex items-center px-3 text-slate-500 hover:text-slate-700"
+              aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+              title={showConfirmPassword ? "Hide password" : "Show password"}
+            >
+              {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
         </div>
 
         {error && <div className="rounded border border-red-300 bg-red-50 p-2 text-xs text-red-700">{error}</div>}

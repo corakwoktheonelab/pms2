@@ -30,7 +30,14 @@ export default function TenantUserApprovalsPage() {
   const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "approved" | "rejected">("all");
   const [requestTypeFilter, setRequestTypeFilter] = useState<"all" | RequestType>("all");
   const [actionLoadingById, setActionLoadingById] = useState<Record<string, boolean>>({});
-  const [approveResult, setApproveResult] = useState<{ requestId: string; credentialEmail: string; message: string } | null>(null);
+  const [approveResult, setApproveResult] = useState<{
+    requestId: string;
+    credentialEmail: string;
+    message: string;
+    subscribedServices?: string[];
+    dbName?: string | null;
+    dbHost?: string | null;
+  } | null>(null);
 
   useEffect(() => {
     requireAuth();
@@ -157,6 +164,9 @@ export default function TenantUserApprovalsPage() {
         requestId: data.requestId,
         credentialEmail: data.credentialEmail ?? data.email ?? "-",
         message: data.message ?? "Approval completed for tenant user request.",
+        subscribedServices: Array.isArray(data?.subscribedServices) ? data.subscribedServices : [],
+        dbName: data?.dbName ?? null,
+        dbHost: data?.dbHost ?? null,
       });
       await loadRequests();
     } catch (e: any) {
@@ -198,6 +208,9 @@ export default function TenantUserApprovalsPage() {
         requestId: data.requestId ?? requestId,
         credentialEmail: data.credentialEmail ?? data.email ?? "-",
         message: data.message ?? "Tenant registration self-approval completed.",
+        subscribedServices: Array.isArray(data?.subscribedServices) ? data.subscribedServices : [],
+        dbName: data?.dbName ?? null,
+        dbHost: data?.dbHost ?? null,
       });
       await loadRequests();
     } catch (e: any) {
@@ -205,6 +218,11 @@ export default function TenantUserApprovalsPage() {
     } finally {
       setActionLoadingById((prev) => ({ ...prev, [requestId]: false }));
     }
+  };
+
+  const editTenantRegistration = (requestId: string) => {
+    const target = `/services/tenant-registration-form?requestId=${encodeURIComponent(requestId)}&edit=1`;
+    window.location.assign(target);
   };
 
   if (isLoading || loading) {
@@ -264,6 +282,11 @@ export default function TenantUserApprovalsPage() {
             <div>Request: {approveResult.requestId}</div>
             <div>Credential Email: {approveResult.credentialEmail}</div>
             <div>{approveResult.message}</div>
+            {approveResult.dbName && <div>Tenant Database: {approveResult.dbName}</div>}
+            {approveResult.dbHost && <div>Database Host: {approveResult.dbHost}</div>}
+            {approveResult.subscribedServices && approveResult.subscribedServices.length > 0 && (
+              <div>Subscribed Services: {approveResult.subscribedServices.join(", ")}</div>
+            )}
             <div className="mt-1 text-xs text-muted-foreground">
               For security, temporary passwords are not shown in the UI.
             </div>
@@ -336,13 +359,22 @@ export default function TenantUserApprovalsPage() {
                         {actionLoading ? "Processing..." : "Approve"}
                       </button>
                     ) : isCentralAdmin && request.requestType === "tenant_onboarding" && request.status === "pending" ? (
-                      <button
-                        className="rounded bg-blue-600 px-3 py-1 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
-                        onClick={() => selfApproveTenantRegistration(request.id)}
-                        disabled={actionLoading}
-                      >
-                        {actionLoading ? "Processing..." : "Self Approve"}
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          className="rounded border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                          onClick={() => editTenantRegistration(request.id)}
+                          disabled={actionLoading}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          className="rounded bg-blue-600 px-3 py-1 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                          onClick={() => selfApproveTenantRegistration(request.id)}
+                          disabled={actionLoading}
+                        >
+                          {actionLoading ? "Processing..." : "Self Approve"}
+                        </button>
+                      </div>
                     ) : (
                       <span className="text-xs text-muted-foreground">View only</span>
                     )}

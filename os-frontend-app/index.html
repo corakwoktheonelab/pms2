@@ -47,7 +47,8 @@
       (function(){
         var savedLoginFrontendPort = null;
         try { savedLoginFrontendPort = localStorage.getItem('theone_login_frontend_port_v1'); } catch(e){}
-        var loginPort = savedLoginFrontendPort || ((window.__getServicePort__ && window.__getServicePort__('login-frontend')) || 49999);
+        var configuredLoginFrontendPort = (window.__getServicePort__ && window.__getServicePort__('login-frontend')) || null;
+        var loginPort = configuredLoginFrontendPort || savedLoginFrontendPort || 3100;
         var LOGIN_URL = window.location.protocol + '//' + window.location.hostname + ':' + loginPort + '/auth/login';
 
         // Read token and email from URL params or localStorage and store token in localStorage as 'authToken'

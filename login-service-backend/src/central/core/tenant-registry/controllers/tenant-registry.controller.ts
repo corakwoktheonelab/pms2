@@ -43,6 +43,11 @@ export class TenantRegistryController {
     return this.service.getApprovalRequestById(requestId);
   }
 
+  @Post('database-validation')
+  async validateDatabaseSetup(@Body() payload: any) {
+    return this.service.validateDatabaseSetup(payload);
+  }
+
   @Get('licenses')
   async listLicenses(@Query('limit') limit?: string) {
     const parsedLimit = Number.parseInt(String(limit ?? 50), 10);

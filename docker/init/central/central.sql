@@ -27,6 +27,10 @@ CREATE TABLE id_sequence_tracker (
 
 CREATE INDEX idx_idseqtracker_table ON id_sequence_tracker(table_name);
 
+INSERT INTO id_sequence_tracker (table_name, current_seq, updated_at)
+VALUES ('tenant', 0, now())
+ON CONFLICT (table_name) DO NOTHING;
+
 
 -- -------------------------------------------------------------
 -- 1. FUNCTIONS
@@ -117,6 +121,61 @@ BEGIN
   RETURN NULL;
 END;
 $$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION central_trg_insert_audit_log()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_payload jsonb;
+  v_record_id text;
+  v_tenant_id text;
+  v_actor text;
+BEGIN
+  v_payload := CASE
+    WHEN TG_OP = 'DELETE' THEN to_jsonb(OLD)
+    ELSE to_jsonb(NEW)
+  END;
+  v_record_id := COALESCE(v_payload ->> 'id', '');
+  v_tenant_id := NULLIF(v_payload ->> 'tenant_id', '');
+  v_actor := COALESCE(
+    NULLIF(current_setting('app.login_id', true), ''),
+    NULLIF(current_setting('app.user_id', true), ''),
+    NULLIF(v_payload ->> 'updated_by', ''),
+    NULLIF(v_payload ->> 'created_by', ''),
+    'system'
+  );
+
+  INSERT INTO central_audit_logs (
+    tenant_id,
+    event_type,
+    summary,
+    event_time,
+    metadata,
+    created_at,
+    created_by,
+    is_deleted
+  )
+  VALUES (
+    v_tenant_id,
+    TG_OP,
+    format('%s on %s%s', TG_OP, TG_TABLE_NAME, CASE WHEN v_record_id <> '' THEN format(' (id=%s)', v_record_id) ELSE '' END),
+    now(),
+    jsonb_build_object(
+      'table', TG_TABLE_NAME,
+      'operation', TG_OP,
+      'recordId', NULLIF(v_record_id, ''),
+      'old', CASE WHEN TG_OP IN ('UPDATE', 'DELETE') THEN to_jsonb(OLD) ELSE NULL END,
+      'new', CASE WHEN TG_OP IN ('INSERT', 'UPDATE') THEN to_jsonb(NEW) ELSE NULL END
+    ),
+    now(),
+    v_actor,
+    false
+  );
+
+  RETURN NULL;
+END;
+$$;
 
 
 
@@ -310,8 +369,9 @@ CREATE TABLE login (
   created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX IF NOT EXISTS idx_login_company_account_type
-  ON login (company_code, email, account_type);
+CREATE INDEX IF NOT EXISTS idx_login_company_code_email
+  ON login (company_code, email);
+
   -- -------------------------------------------------------------------------
   -- Login History
   -- -------------------------------------------------------------------------
@@ -408,6 +468,7 @@ CREATE TABLE IF NOT EXISTS tenant_registry (
   db_ownership    db_ownership_enum    NOT NULL DEFAULT 'provider',
   pg_version TEXT,
 
+  tenant_seq BIGINT UNIQUE,
   db_name TEXT NOT NULL UNIQUE,
   db_host TEXT,
   db_user TEXT,
@@ -882,6 +943,34 @@ DO $$
 BEGIN
   RAISE NOTICE '✓ Trigger trg_tenant_registry_audit_log created';
 END $$;
+
+DROP TRIGGER IF EXISTS trg_central_user_audit_log ON central_user;
+CREATE TRIGGER trg_central_user_audit_log
+AFTER INSERT OR UPDATE OR DELETE
+ON central_user
+FOR EACH ROW
+EXECUTE FUNCTION central_trg_insert_audit_log();
+
+DROP TRIGGER IF EXISTS trg_tenant_db_provision_audit_log ON tenant_db_provision;
+CREATE TRIGGER trg_tenant_db_provision_audit_log
+AFTER INSERT OR UPDATE OR DELETE
+ON tenant_db_provision
+FOR EACH ROW
+EXECUTE FUNCTION central_trg_insert_audit_log();
+
+DROP TRIGGER IF EXISTS trg_tenant_license_audit_log ON tenant_license;
+CREATE TRIGGER trg_tenant_license_audit_log
+AFTER INSERT OR UPDATE OR DELETE
+ON tenant_license
+FOR EACH ROW
+EXECUTE FUNCTION central_trg_insert_audit_log();
+
+DROP TRIGGER IF EXISTS trg_tenant_user_approval_request_audit_log ON tenant_user_approval_request;
+CREATE TRIGGER trg_tenant_user_approval_request_audit_log
+AFTER INSERT OR UPDATE OR DELETE
+ON tenant_user_approval_request
+FOR EACH ROW
+EXECUTE FUNCTION central_trg_insert_audit_log();
 
 
 
@@ -1538,8 +1627,6 @@ END IF;
 
   RAISE NOTICE '✅ central_db seeded successfully (CLEAN + REPEATABLE)';
 END $$;
-
-
 
 
 
