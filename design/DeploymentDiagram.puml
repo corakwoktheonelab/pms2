@@ -1,0 +1,21 @@
+@startuml
+node "Client Browser" {
+  component "Frontend UI"
+}
+
+node "Application Server" {
+  component "Central API (NestJS)"
+}
+
+node "Database Server" {
+  database "Central PostgreSQL"
+}
+
+node "Mail Server" {
+  component "SMTP Server"
+}
+
+"Frontend UI" --> "Central API (NestJS)"
+"Central API (NestJS)" --> "Central PostgreSQL"
+"Central API (NestJS)" --> "SMTP Server"
+@enduml
