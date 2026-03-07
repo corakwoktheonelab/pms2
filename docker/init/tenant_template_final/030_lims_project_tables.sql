@@ -210,6 +210,7 @@ CREATE TABLE sub_project (
   id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('sub_project'),
   sub_project_code TEXT NOT NULL,
   project_id VARCHAR(100) NOT NULL,
+  service_catalog_id VARCHAR(100),
 
   start_date DATE DEFAULT CURRENT_DATE,
   end_date DATE,
@@ -255,6 +256,95 @@ CREATE TABLE sub_project (
 );
 
 CREATE INDEX idx_sub_project_project ON sub_project(project_id);
+CREATE INDEX idx_sub_project_service_catalog ON sub_project(service_catalog_id);
+
+-- ###########################################################
+-- SERVICE AND COUNTRY CATALOG
+-- ###########################################################
+DROP TABLE IF EXISTS service_and_country_catalog;
+
+CREATE TABLE service_and_country_catalog (
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('service_and_country_catalog'),
+  source_oid TEXT NOT NULL,
+  service_code TEXT,
+  service_item_code TEXT,
+  sd_code TEXT,
+  country TEXT,
+  region TEXT,
+  certification_name TEXT,
+  item_name TEXT,
+  applied_tests_standard_name JSONB DEFAULT '[]'::jsonb,
+  authority TEXT,
+  certificate_validity TEXT,
+  certification_requirement TEXT,
+  in_country_testing TEXT,
+  item_number TEXT,
+  label_marking_requirement TEXT,
+  local_rep_required TEXT,
+  main_cert_field TEXT,
+  source_status TEXT,
+  title TEXT,
+  csm TEXT,
+  csm_backup TEXT,
+  source_payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+
+  isDeleted BOOLEAN DEFAULT FALSE,
+  deleted_at TIMESTAMPTZ,
+  deleted_by VARCHAR(100),
+
+  created_by VARCHAR(100),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_by VARCHAR(100),
+  updated_at TIMESTAMPTZ,
+
+  UNIQUE(source_oid)
+);
+
+CREATE INDEX idx_service_country_service_code
+  ON service_and_country_catalog(service_code);
+CREATE INDEX idx_service_country_service_item_code
+  ON service_and_country_catalog(service_item_code);
+CREATE INDEX idx_service_country_country
+  ON service_and_country_catalog(country);
+
+-- ###########################################################
+-- SUB-PROJECT DOCUMENT TEMPLATE
+-- ###########################################################
+DROP TABLE IF EXISTS sub_project_document_template;
+
+CREATE TABLE sub_project_document_template (
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('sub_project_document_template'),
+  source_oid TEXT NOT NULL,
+  service_code TEXT,
+  group_name TEXT,
+  group_description TEXT,
+  document_category TEXT,
+  document_type TEXT,
+  name TEXT,
+  cert_name TEXT,
+  country TEXT,
+  project_type TEXT,
+  document_feature TEXT,
+  cert_field TEXT,
+  remark_to_client TEXT,
+  source_payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+
+  isDeleted BOOLEAN DEFAULT FALSE,
+  deleted_at TIMESTAMPTZ,
+  deleted_by VARCHAR(100),
+
+  created_by VARCHAR(100),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_by VARCHAR(100),
+  updated_at TIMESTAMPTZ,
+
+  UNIQUE(source_oid)
+);
+
+CREATE INDEX idx_subproj_doc_template_lookup
+  ON sub_project_document_template(service_code, country, project_type);
+CREATE INDEX idx_subproj_doc_template_category
+  ON sub_project_document_template(document_category, document_type);
 
 -- ###########################################################
 -- DOCUMENT (Metadata only)
@@ -286,6 +376,7 @@ DROP TABLE IF EXISTS sub_project_document_requirement;
 CREATE TABLE sub_project_document_requirement (
   id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('subproj_doc_req'),
   sub_project_id VARCHAR(100) NOT NULL,
+  template_id VARCHAR(100),
   service_code TEXT,
   group_name TEXT,
   document_category TEXT,
@@ -305,6 +396,8 @@ CREATE TABLE sub_project_document_requirement (
   updated_by VARCHAR(100),
   updated_at TIMESTAMPTZ
 );
+
+CREATE INDEX idx_subproj_docreq_template ON sub_project_document_requirement(template_id);
 
 -- ###########################################################
 -- SAMPLE

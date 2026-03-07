@@ -113,6 +113,8 @@ export const translations = {
     providerDbPort: "Database Port",
     providerDatabaseName: "System Database Name",
     providerDatabaseNameAuto: "Generated after validation",
+    providerDbHostDefaultHint:
+      "System-assigned default host: {host}. Override this in staging or production if the tenant database is assigned to a different IP.",
     providerDatabaseNameHint: "The system assigns the next tenant database name from the tenant sequence tracker.",
     providerValidationHint: "We will assign the next tenant database name and verify host reachability, port accessibility, and database-name availability.",
     connectionEncrypted: "Connection string will be encrypted and stored securely",
@@ -272,6 +274,8 @@ export const translations = {
     providerDbPort: "資料庫連接埠",
     providerDatabaseName: "系統資料庫名稱",
     providerDatabaseNameAuto: "驗證後自動產生",
+    providerDbHostDefaultHint:
+      "系統預設主機為 {host}。如在 Staging 或 Production 為租戶指派不同 IP，請在此覆寫。",
     providerDatabaseNameHint: "系統會依租戶流水號自動分配下一個資料庫名稱。",
     providerValidationHint: "系統會自動分配下一個資料庫名稱，並檢查主機可達性、連接埠可用性，以及資料庫名稱是否可用。",
     connectionEncrypted: "連線字串將加密並安全儲存",

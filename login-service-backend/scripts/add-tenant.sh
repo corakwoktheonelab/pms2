@@ -141,14 +141,41 @@ sql_escape_literal() {
 render_init_sql_file() {
   local source_path="$1"
   local target_path="$2"
-  sed \
-    -e "s/{{COMPANY_CODE}}/${COMPANY_CODE}/g" \
-    -e "s/{{TENANT_ADMIN_EMAIL}}/${TENANT_ADMIN_EMAIL}/g" \
-    -e "s/{{TENANT_ADMIN_CENTRAL_USER_ID}}/${TENANT_ADMIN_CENTRAL_USER_ID}/g" \
-    -e "s/{{TENANT_ADMIN_DISPLAY_NAME}}/${TENANT_ADMIN_DISPLAY_NAME}/g" \
-    -e "s/{{TENANT_ADMIN_FIRST_NAME}}/${TENANT_ADMIN_FIRST_NAME}/g" \
-    -e "s/{{TENANT_ADMIN_LAST_NAME}}/${TENANT_ADMIN_LAST_NAME}/g" \
-    "$source_path" > "$target_path"
+  COMPANY_CODE="$COMPANY_CODE" \
+  TENANT_ADMIN_EMAIL="$TENANT_ADMIN_EMAIL" \
+  TENANT_ADMIN_CENTRAL_USER_ID="$TENANT_ADMIN_CENTRAL_USER_ID" \
+  TENANT_ADMIN_DISPLAY_NAME="$TENANT_ADMIN_DISPLAY_NAME" \
+  TENANT_ADMIN_FIRST_NAME="$TENANT_ADMIN_FIRST_NAME" \
+  TENANT_ADMIN_LAST_NAME="$TENANT_ADMIN_LAST_NAME" \
+  node - "$source_path" "$target_path" <<'NODE'
+const fs = require('fs');
+const path = require('path');
+
+const [, , sourcePath, targetPath] = process.argv;
+const dataDir = path.join(path.dirname(sourcePath), 'data');
+
+function readMaybe(fileName, fallback = '[]') {
+  const fullPath = path.join(dataDir, fileName);
+  return fs.existsSync(fullPath) ? fs.readFileSync(fullPath, 'utf8').trim() : fallback;
+}
+
+const replacements = new Map([
+  ['{{COMPANY_CODE}}', String(process.env.COMPANY_CODE || '')],
+  ['{{TENANT_ADMIN_EMAIL}}', String(process.env.TENANT_ADMIN_EMAIL || '')],
+  ['{{TENANT_ADMIN_CENTRAL_USER_ID}}', String(process.env.TENANT_ADMIN_CENTRAL_USER_ID || '')],
+  ['{{TENANT_ADMIN_DISPLAY_NAME}}', String(process.env.TENANT_ADMIN_DISPLAY_NAME || '')],
+  ['{{TENANT_ADMIN_FIRST_NAME}}', String(process.env.TENANT_ADMIN_FIRST_NAME || '')],
+  ['{{TENANT_ADMIN_LAST_NAME}}', String(process.env.TENANT_ADMIN_LAST_NAME || '')],
+  ['{{SERVICE_AND_COUNTRY_JSON}}', readMaybe('glodacert.serviceAndCountry.json')],
+  ['{{SUBPROJECT_DOCUMENT_LIST_JSON}}', readMaybe('glodacert.subProjectDocumentList.json')],
+]);
+
+let sql = fs.readFileSync(sourcePath, 'utf8');
+for (const [needle, value] of replacements.entries()) {
+  sql = sql.split(needle).join(value);
+}
+fs.writeFileSync(targetPath, sql);
+NODE
 }
 
 collect_init_sql_files() {
@@ -301,6 +328,10 @@ async function applyInitSql() {
         .sort((left, right) => left.localeCompare(right))
         .map((name) => path.join(initSqlPath, name))
     : [initSqlPath];
+  const readMaybe = (dirPath, fileName, fallback = '[]') => {
+    const fullPath = path.join(dirPath, 'data', fileName);
+    return fs.existsSync(fullPath) ? fs.readFileSync(fullPath, 'utf8').trim() : fallback;
+  };
 
   await tenantClient.connect();
   try {
@@ -311,6 +342,7 @@ async function applyInitSql() {
       await tenantClient.query('GRANT ALL ON SCHEMA public TO public');
     }
     for (const sqlFile of initSqlFiles) {
+      const sourceDir = path.dirname(sqlFile);
       const sql = fs
         .readFileSync(sqlFile, 'utf8')
         .replace(/{{COMPANY_CODE}}/g, String(process.env.COMPANY_CODE || ''))
@@ -318,7 +350,9 @@ async function applyInitSql() {
         .replace(/{{TENANT_ADMIN_CENTRAL_USER_ID}}/g, String(process.env.TENANT_ADMIN_CENTRAL_USER_ID || ''))
         .replace(/{{TENANT_ADMIN_DISPLAY_NAME}}/g, String(process.env.TENANT_ADMIN_DISPLAY_NAME || ''))
         .replace(/{{TENANT_ADMIN_FIRST_NAME}}/g, String(process.env.TENANT_ADMIN_FIRST_NAME || ''))
-        .replace(/{{TENANT_ADMIN_LAST_NAME}}/g, String(process.env.TENANT_ADMIN_LAST_NAME || ''));
+        .replace(/{{TENANT_ADMIN_LAST_NAME}}/g, String(process.env.TENANT_ADMIN_LAST_NAME || ''))
+        .replace(/{{SERVICE_AND_COUNTRY_JSON}}/g, readMaybe(sourceDir, 'glodacert.serviceAndCountry.json'))
+        .replace(/{{SUBPROJECT_DOCUMENT_LIST_JSON}}/g, readMaybe(sourceDir, 'glodacert.subProjectDocumentList.json'));
       await tenantClient.query(sql);
     }
   } finally {

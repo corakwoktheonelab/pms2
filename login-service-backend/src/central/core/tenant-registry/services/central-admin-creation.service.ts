@@ -91,6 +91,22 @@ constructor(
     return fallback;
   }
 
+  private normalizeHostValue(value: unknown): string | null {
+    const raw = String(value ?? '').trim();
+    if (!raw) return null;
+
+    try {
+      if (raw.includes('://')) {
+        return new URL(raw).hostname || null;
+      }
+    } catch {
+      // Fall through to plain host cleanup below.
+    }
+
+    const withoutPath = raw.replace(/\/.*$/, '').trim();
+    return withoutPath || null;
+  }
+
   private normalizeTenantSequence(value: unknown): number | null {
     if (typeof value === 'number' && Number.isSafeInteger(value) && value > 0) {
       return value;
@@ -341,7 +357,7 @@ constructor(
       return {
         ...incomingDetails,
         connectionString,
-        host: String(incomingDetails?.host ?? parsedConnection.host ?? '').trim() || null,
+        host: this.normalizeHostValue(incomingDetails?.host ?? parsedConnection.host),
         port: this.normalizePort(incomingDetails?.port ?? parsedConnection.port ?? 5432),
         databaseName:
           String(incomingDetails?.databaseName ?? incomingDetails?.dbName ?? parsedConnection.databaseName ?? '')
@@ -355,7 +371,7 @@ constructor(
 
     return {
       ...incomingDetails,
-      host: String(incomingDetails?.host ?? incomingDetails?.ip ?? process.env.TENANT_DB_HOST ?? '').trim() || null,
+      host: this.normalizeHostValue(incomingDetails?.host ?? incomingDetails?.ip ?? process.env.TENANT_DB_HOST),
       port: this.normalizePort(incomingDetails?.port ?? process.env.TENANT_DB_PORT ?? 5432),
       databaseName:
         String(incomingDetails?.databaseName ?? incomingDetails?.dbName ?? reservedTenant?.dbName ?? '').trim() ||
@@ -3124,7 +3140,7 @@ constructor(
         ).trim() ||
         tenantReservation?.dbName ||
         '',
-      host: String(connectionDetails?.host ?? parsedFromConnectionString.host ?? '').trim() || null,
+      host: this.normalizeHostValue(connectionDetails?.host ?? parsedFromConnectionString.host),
       port: this.normalizePort(connectionDetails?.port ?? parsedFromConnectionString.port ?? 5432),
       user: String(connectionDetails?.username ?? parsedFromConnectionString.username ?? '').trim() || null,
       password: String(connectionDetails?.password ?? parsedFromConnectionString.password ?? '').trim() || null,

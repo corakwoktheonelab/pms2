@@ -30,6 +30,8 @@ ALTER TABLE project_request_form
 ALTER TABLE sub_project
   ADD CONSTRAINT fk_sub_project_project
     FOREIGN KEY (project_id) REFERENCES project(id) ON DELETE RESTRICT,
+  ADD CONSTRAINT fk_sub_project_service_catalog
+    FOREIGN KEY (service_catalog_id) REFERENCES service_and_country_catalog(id) ON DELETE SET NULL,
   ADD CONSTRAINT fk_sub_project_status
     FOREIGN KEY (status_id) REFERENCES sub_project_status(id) ON DELETE SET NULL;
 
@@ -38,7 +40,9 @@ ALTER TABLE sub_project
 -- ============================================================
 ALTER TABLE sub_project_document_requirement
   ADD CONSTRAINT fk_sub_project_docreq_sub_project
-    FOREIGN KEY (sub_project_id) REFERENCES sub_project(id) ON DELETE CASCADE;
+    FOREIGN KEY (sub_project_id) REFERENCES sub_project(id) ON DELETE CASCADE,
+  ADD CONSTRAINT fk_sub_project_docreq_template
+    FOREIGN KEY (template_id) REFERENCES sub_project_document_template(id) ON DELETE SET NULL;
 
 -- ============================================================
 -- SAMPLE

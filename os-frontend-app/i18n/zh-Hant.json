@@ -13,6 +13,8 @@
   "lang.hi": "印地文（印度）",
 
   "user.role.systemAdmin": "角色：系統管理員",
+  "user.role.tenantAdmin": "角色：租戶管理員",
+  "user.role.tenantUser": "角色：租戶使用者",
 
   "nav.settings": "設定",
   "nav.logout": "登出",

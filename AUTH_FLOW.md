@@ -59,10 +59,10 @@ This document explains how users are authenticated and given access to the OS-fr
 #### Backend (port 5002):
 - Receives login request from frontend
 - Validates credentials against Postgres database:
-  - `central_db` (port 5442) - central authentication
-  - `tenant_a_db` (port 5443) - tenant data
-  - `tenant_b_db` (port 5444) - tenant data
-  - `tenant_c_db` (port 5446) - tenant data
+  - `central_db` (port 5443) - central authentication
+  - `tenant_00001_db` (port 5444) - tenant data
+  - `tenant_00002_db` (port 5445) - tenant data
+  - `tenant_00003_db` (port 5446) - tenant data
 - Generates JWT token with:
   - User ID
   - Email
@@ -228,10 +228,8 @@ PORT=5002
 CORS_ORIGINS=http://localhost:3100
 JWT_SECRET=your_super_secret_jwt_key_change_this_in_production
 JWT_EXPIRES_IN=8h
-CENTRAL_DATABASE_URL=postgres://postgres:postgres@localhost:5442/central_db
-TENANT_A_DATABASE_URL=postgres://postgres:postgres@localhost:5443/tenant_a_db
-TENANT_B_DATABASE_URL=postgres://postgres:postgres@localhost:5444/tenant_b_db
-TENANT_C_DATABASE_URL=postgres://postgres:postgres@localhost:5446/tenant_c_db
+CENTRAL_DATABASE_URL=postgres://postgres:postgres@localhost:5443/central_db
+TENANT_DATABASE_URL=postgres://u_ectest:PK7ZDc2l5uEvjgVZVC0PBFEE@localhost:5444/tenant_00001
 ```
 
 ### Frontend Environment ([login-service-frontend/.env.local](login-service-frontend/.env.local))
@@ -297,7 +295,7 @@ http://localhost:3100
 
 ## Database Schema (for reference)
 
-### Central DB (port 5442)
+### Central DB (port 5443)
 ```sql
 -- Login table (for authentication)
 CREATE TABLE login (

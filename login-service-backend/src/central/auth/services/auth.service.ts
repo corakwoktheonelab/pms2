@@ -5,22 +5,28 @@
 */
 import { Injectable, UnauthorizedException, ForbiddenException, HttpException, HttpStatus } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { randomUUID } from 'crypto';
 import { CentralPrismaService } from '../../../lib/prisma/central.prisma.service';
 import { PasswordService } from './password.service';
 import { MfaService } from './mfa.service';
 import { AccountSecurityService } from './account-security.service';
-import { LoginDto, VerifyMfaDto, ResendMfaDto } from '../dto';
+import { AuthSessionService } from './auth-session.service';
+import { LoginDto, VerifyMfaDto, ResendMfaDto, ForgotPasswordDto } from '../dto';
 import { LoginResponse, AuthResponse, ResendResponse } from '../interfaces';
 
 @Injectable()
 export class AuthService {
   private readonly MAX_FAILED_ATTEMPTS = 5;
+  private readonly MAX_ID_RETRY_ATTEMPTS = 3;
+  private readonly FORGOT_PASSWORD_SUCCESS_MESSAGE =
+    'If the account exists, a password reset link has been sent to the registered email address.';
 
   constructor(
     private readonly prisma: CentralPrismaService,
     private readonly passwordService: PasswordService,
     private readonly mfaService: MfaService,
     private readonly accountSecurity: AccountSecurityService,
+    private readonly authSessionService: AuthSessionService,
     private readonly jwtService: JwtService,
   ) {}
 
@@ -57,6 +63,48 @@ export class AuthService {
     return this.prisma.login.findUnique({
       where: { id: fallbackId },
     });
+  }
+
+  // Persistent PostgreSQL entities must use gen_nano_id().
+  private async nextPostgresId(tableName: string): Promise<string> {
+    const rows = await this.prisma.$queryRaw<Array<{ id: string }>>`
+      SELECT gen_nano_id(${tableName}) AS id
+    `;
+    const id = rows[0]?.id;
+    if (!id) {
+      throw new Error(`Failed to generate ID for ${tableName}`);
+    }
+    return id;
+  }
+
+  private async createCentralLoginHistory(data: {
+    loginId?: string | null;
+    centralUserId?: string | null;
+    success: boolean;
+    failureReason?: string | null;
+    ipAddress?: string;
+    userAgent?: string;
+  }) {
+    for (let attempt = 1; attempt <= this.MAX_ID_RETRY_ATTEMPTS; attempt += 1) {
+      try {
+        return await this.prisma.centralLoginHistory.create({
+          data: {
+            id: await this.nextPostgresId('central_login_history'),
+            loginId: data.loginId ?? null,
+            centralUserId: data.centralUserId ?? null,
+            success: data.success,
+            failureReason: data.failureReason ?? null,
+            ipAddress: data.ipAddress ?? 'unknown',
+            userAgent: data.userAgent ?? 'unknown',
+          },
+        });
+      } catch (error: any) {
+        if (error?.code === 'P2002' && attempt < this.MAX_ID_RETRY_ATTEMPTS) {
+          continue;
+        }
+        throw error;
+      }
+    }
   }
 
   private async verifyAndUpgradePassword(loginId: string, plainPassword: string, storedHash: string): Promise<boolean> {
@@ -155,6 +203,38 @@ export class AuthService {
   return { tenant, license };
 }
 
+  private async createSessionToken(
+    login: {
+      id: string;
+      email: string;
+      companyCode: string;
+      accountType: string;
+    },
+    ipAddress = 'unknown',
+    userAgent = 'unknown',
+  ): Promise<string> {
+    // Redis session keys must not advance PostgreSQL business sequences.
+    const sid = randomUUID();
+
+    await this.authSessionService.createSession({
+      sid,
+      userId: login.id,
+      email: login.email,
+      companyCode: login.companyCode,
+      accountType: login.accountType,
+      ipAddress,
+      userAgent,
+    });
+
+    return this.jwtService.sign({
+      sid,
+      sub: login.id,
+      email: login.email,
+      companyCode: login.companyCode,
+      accountType: login.accountType,
+    });
+  }
+
 
   /**
    * Handle initial login request
@@ -189,14 +269,12 @@ export class AuthService {
   const login = await this.findLoginByCompanyAndEmail(companyCode, account);
 
   if (!login) {
-    await this.prisma.centralLoginHistory.create({
-      data: {
-        loginId: null,
-        success: false,
-        failureReason: 'INVALID_CREDENTIAL_LOGIN_NOT_FOUND',
-        ipAddress,
-        userAgent,
-      },
+    await this.createCentralLoginHistory({
+      loginId: null,
+      success: false,
+      failureReason: 'INVALID_CREDENTIAL_LOGIN_NOT_FOUND',
+      ipAddress,
+      userAgent,
     });
     throw new UnauthorizedException('Invalid credentials');
   }
@@ -228,14 +306,12 @@ export class AuthService {
     const attemptState = await this.incrementFailedAttempts(login.id);
     const remainingAttempts = Math.max(0, this.MAX_FAILED_ATTEMPTS - attemptState.failedAttempts);
 
-    await this.prisma.centralLoginHistory.create({
-      data: {
-        loginId: login.id,
-        success: false,
-        failureReason: 'INVALID_CREDENTIAL',
-        ipAddress,
-        userAgent,
-      },
+    await this.createCentralLoginHistory({
+      loginId: login.id,
+      success: false,
+      failureReason: 'INVALID_CREDENTIAL',
+      ipAddress,
+      userAgent,
     });
 
     if (attemptState.isLocked || attemptState.failedAttempts >= this.MAX_FAILED_ATTEMPTS) {
@@ -299,13 +375,11 @@ export class AuthService {
   // 6️⃣ Successful login
   await this.accountSecurity.resetFailedAttempts(login.id);
 
-  await this.prisma.centralLoginHistory.create({
-    data: {
-      loginId: login.id,
-      success: true,
-      ipAddress,
-      userAgent,
-    },
+  await this.createCentralLoginHistory({
+    loginId: login.id,
+    success: true,
+    ipAddress,
+    userAgent,
   });
 
   await this.prisma.login.update({
@@ -313,12 +387,7 @@ export class AuthService {
     data: { lastLoginAt: new Date() },
   });
 
-  const token = this.jwtService.sign({
-    sub: login.id,
-    email: login.email,
-    companyCode: login.companyCode,
-    accountType: login.accountType,
-  });
+  const token = await this.createSessionToken(login, ipAddress, userAgent);
 
   return {
     success: true,
@@ -366,12 +435,7 @@ export class AuthService {
     data: { lastLoginAt: new Date() },
   });
 
-  const token = this.jwtService.sign({
-    sub: login.id,
-    email: login.email,
-    companyCode: login.companyCode,
-    accountType: login.accountType,
-  });
+  const token = await this.createSessionToken(login, ipAddress, userAgent);
 
   const passwordChangeRequired =
     login.mfaSkipReason === 'TEMP_PASSWORD' || login.mfaSkipReason === 'PASSWORD_SETUP_REQUIRED';
@@ -497,6 +561,60 @@ export class AuthService {
     };
   }
 
+  async forgotPassword(dto: ForgotPasswordDto) {
+    const companyCode = dto.companyCode.trim().toUpperCase();
+    const email = dto.email.trim().toLowerCase();
+
+    const successResponse = {
+      success: true,
+      message: this.FORGOT_PASSWORD_SUCCESS_MESSAGE,
+    };
+
+    const login = await this.findLoginByCompanyAndEmail(companyCode, email);
+    if (!login) {
+      return successResponse;
+    }
+
+    if (login.accountType !== 'central_admin') {
+      try {
+        await this.validateTenantAccess(companyCode);
+      } catch {
+        return successResponse;
+      }
+    }
+
+    if (login.status === 'disabled' || login.status === 'expried') {
+      return successResponse;
+    }
+
+    await this.mfaService.sendPasswordResetLinkEmail({
+      email: login.email,
+      loginId: login.id,
+      accountType: login.accountType as 'tenant_admin' | 'tenant_user' | 'central_admin',
+      companyCode: login.companyCode,
+    });
+
+    return successResponse;
+  }
+
+  async resendPasswordSetupLink(token: string): Promise<ResendResponse> {
+    if (!token) {
+      throw new UnauthorizedException('Invalid or expired password setup link');
+    }
+
+    try {
+      const result = await this.mfaService.resendPasswordSetupLinkByToken(token);
+      return {
+        success: true,
+        message: 'A new password setup link was sent.',
+        maskedEmail: result.maskedEmail,
+        expiresAt: result.expiresAt.toISOString(),
+      };
+    } catch (error: any) {
+      throw new UnauthorizedException(error?.message || 'Invalid or expired password setup link');
+    }
+  }
+
 
   /**
    * Resend MFA token
@@ -520,5 +638,22 @@ export class AuthService {
     maskedEmail: this.mfaService.maskEmail(login.email),
   };
 }
+
+  async logout(sessionId?: string) {
+    await this.authSessionService.revokeSession(sessionId);
+
+    return {
+      success: true,
+    };
+  }
+
+  async logoutAll(userId?: string) {
+    const revokedSessions = await this.authSessionService.revokeAllUserSessions(userId);
+
+    return {
+      success: true,
+      revokedSessions,
+    };
+  }
 
 }

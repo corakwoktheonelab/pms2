@@ -35,6 +35,7 @@ export interface ResendResponse {
   success: boolean;
   message: string;
   maskedEmail: string;
+  expiresAt?: string;
 }
 
 export interface ErrorResponse {

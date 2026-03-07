@@ -7,10 +7,10 @@ Backend (NestJS):        http://localhost:5002
 OS Frontend (Static):    http://localhost:40000
 
 Databases:
-  central_db:  localhost:5442
-  tenant_a_db: localhost:5443
-  tenant_b_db: localhost:5444
-  tenant_c_db: localhost:5446
+  central_db:  localhost:5443
+  tenant_00001_db: localhost:5444
+  tenant_00002_db: localhost:5445
+  tenant_00003_db: localhost:5446
 ```
 
 ## Start All Services
@@ -65,7 +65,7 @@ docker-compose up
 Check database for test accounts:
 ```bash
 # Connect to central DB
-psql -h localhost -p 5442 -U postgres -d central_db
+psql -h localhost -p 5443 -U postgres -d central_db
 
 # Query login table
 SELECT email, role FROM login LIMIT 10;
@@ -116,7 +116,7 @@ http://localhost:5050
 # Default: admin@admin.com / admin
 
 # Or use psql
-psql -h localhost -p 5442 -U postgres -d central_db
+psql -h localhost -p 5443 -U postgres -d central_db
 ```
 
 ### Debug Token
@@ -165,7 +165,7 @@ CORS_ORIGINS=http://localhost:3100 # Allowed frontend URL
 JWT_SECRET=...                     # Secret key for signing tokens
 JWT_EXPIRES_IN=8h                  # Token validity period
 CENTRAL_DATABASE_URL=...           # Central DB for authentication
-TENANT_*_DATABASE_URL=...          # Tenant DBs for data
+TENANT_DATABASE_URL=...            # Default tenant DB for CLI/manual tools
 ```
 
 ### Frontend (.env.local)

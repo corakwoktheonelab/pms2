@@ -86,6 +86,46 @@
         var storedEmail = localStorage.getItem('authEmail');
         var el = document.getElementById('auth-status');
         var userEl = document.getElementById('auth-user');
+        var currentAccountType = null;
+
+        function roleChipText(accountType) {
+          var roleChipEl = document.getElementById('roleChip');
+          var i18n = window.TheOneI18N;
+          var role = String(accountType || '').toLowerCase();
+          var key =
+            role === 'tenant_admin'
+              ? 'user.role.tenantAdmin'
+              : role === 'tenant_user'
+                ? 'user.role.tenantUser'
+                : 'user.role.systemAdmin';
+          var fallback =
+            role === 'tenant_admin'
+              ? 'Role: Tenant Administrator'
+              : role === 'tenant_user'
+                ? 'Role: Tenant User'
+                : 'Role: System Administrator';
+
+          if (roleChipEl) {
+            roleChipEl.setAttribute('data-i18n', key);
+          }
+
+          if (!i18n || typeof i18n.t !== 'function') {
+            return fallback;
+          }
+
+          var translated = i18n.t(key);
+          return translated && translated !== key ? translated : fallback;
+        }
+
+        function updateRoleChip(accountType) {
+          if (accountType) {
+            currentAccountType = accountType;
+          }
+
+          var roleChipEl = document.getElementById('roleChip');
+          if (!roleChipEl) return;
+          roleChipEl.innerText = roleChipText(currentAccountType);
+        }
 
         // ── AUTH GATE: block direct access without valid token ──
         if (!token) {
@@ -126,6 +166,8 @@
           }
 
           var email = payload.email || storedEmail;
+          var companyCode = payload.companyCode || localStorage.getItem('company_code') || null;
+          updateRoleChip(payload.accountType);
           // Also extract companyCode from JWT if not already set from URL
           if (payload.companyCode && !companyCodeFromUrl) {
             try { localStorage.setItem('company_code', payload.companyCode); } catch(e){}
@@ -135,11 +177,11 @@
             el.style.background = '#d4edda';
           }
           if (email && userEl) {
-            userEl.innerText = 'Logged in as: ' + email;
+            userEl.innerText = 'Logged in as: ' + email + (companyCode ? ' [' + companyCode + ']' : '');
             userEl.style.background = '#d4edda';
             try { localStorage.setItem('authEmail', email); } catch(e){}
           } else if (storedEmail && userEl) {
-            userEl.innerText = 'Logged in as: ' + storedEmail;
+            userEl.innerText = 'Logged in as: ' + storedEmail + (companyCode ? ' [' + companyCode + ']' : '');
             userEl.style.background = '#d4edda';
           }
         } catch (e) {
@@ -154,11 +196,41 @@
           return;
         }
 
+        window.addEventListener('theone:lang', function () {
+          try {
+            var currentToken = localStorage.getItem('authToken');
+            if (!currentToken) return;
+            var parts = currentToken.split('.');
+            if (parts.length < 2) return;
+            var b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+            var json = decodeURIComponent(atob(b64).split('').map(function(c){
+              return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+            }).join(''));
+            var payload = JSON.parse(json);
+            updateRoleChip(payload.accountType);
+          } catch (_) {}
+        });
+
+        document.addEventListener('DOMContentLoaded', function () {
+          updateRoleChip(currentAccountType);
+        });
+
         // Bind logout action
         bindLogout();
 
         function bindLogout(){
-          function doLogout(){
+          async function doLogout(){
+            try {
+              var logoutToken = localStorage.getItem('authToken');
+              if (logoutToken) {
+                await fetch(window.location.protocol + '//' + window.location.hostname + ':' + loginPort + '/api/auth/logout', {
+                  method: 'POST',
+                  headers: {
+                    Authorization: 'Bearer ' + logoutToken
+                  }
+                });
+              }
+            } catch(e) {}
             try { localStorage.removeItem('authToken'); localStorage.removeItem('authEmail'); } catch(e){}
             // If inside iframe, tell parent to navigate to login
             if (window.self !== window.top) {

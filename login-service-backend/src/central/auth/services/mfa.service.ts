@@ -310,21 +310,23 @@ export class MfaService {
     };
   }
 
-  async sendPasswordSetupLinkEmail(params: {
+  private resolveAccountLabel(accountType: 'tenant_admin' | 'tenant_user' | 'central_admin'): string {
+    return accountType === 'tenant_admin'
+      ? 'Tenant Admin'
+      : accountType === 'central_admin'
+        ? 'Central Admin'
+        : 'Tenant User';
+  }
+
+  private async sendPasswordSetupEmail(params: {
     email: string;
-    loginId: string;
     accountType: 'tenant_admin' | 'tenant_user' | 'central_admin';
     companyCode: string;
+    setupUrl: string;
+    loginUrl: string;
+    expiresAt: Date;
   }): Promise<void> {
-    const accountLabel =
-      params.accountType === 'tenant_admin'
-        ? 'Tenant Admin'
-        : params.accountType === 'central_admin'
-          ? 'Central Admin'
-          : 'Tenant User';
-    const { token, expiresAt } = await this.issuePasswordSetupToken(params.loginId);
-    const setupUrl = this.buildPasswordSetupUrl(token);
-    const loginUrl = this.buildLoginUrl();
+    const accountLabel = this.resolveAccountLabel(params.accountType);
 
     const htmlContent = `
       <!DOCTYPE html>
@@ -403,18 +405,18 @@ export class MfaService {
               <p>Click the button below to set your password:</p>
 
               <div class="button-wrap">
-                  <a class="button" href="${setupUrl}" target="_blank" rel="noopener noreferrer">Set Password</a>
+                  <a class="button" href="${params.setupUrl}" target="_blank" rel="noopener noreferrer">Set Password</a>
               </div>
 
               <p>If the button does not work, copy this link into your browser:</p>
-              <div class="link-box">${setupUrl}</div>
+              <div class="link-box">${params.setupUrl}</div>
 
               <p style="margin-top: 16px;">System login URL:</p>
-              <div class="link-box">${loginUrl}</div>
+              <div class="link-box">${params.loginUrl}</div>
 
               <div class="warning">
                   <strong>Security Notice:</strong> This is a one-time password setup link and expires at
-                  ${expiresAt.toISOString()}. Do not forward this email.
+                  ${params.expiresAt.toISOString()}. Do not forward this email.
               </div>
 
               <p>If you did not expect this email, contact your system administrator immediately.</p>
@@ -435,12 +437,217 @@ export class MfaService {
       text: [
         'PMS2.0 Account Setup',
         `${accountLabel} account is ready for organization code ${params.companyCode}.`,
-        `Set password link (one-time): ${setupUrl}`,
-        `Login URL: ${loginUrl}`,
-        `This setup link expires at: ${expiresAt.toISOString()}`,
+        `Set password link (one-time): ${params.setupUrl}`,
+        `Login URL: ${params.loginUrl}`,
+        `This setup link expires at: ${params.expiresAt.toISOString()}`,
         'Do not forward this email.',
       ].join('\n'),
     });
+  }
+
+  async sendPasswordSetupLinkEmail(params: {
+    email: string;
+    loginId: string;
+    accountType: 'tenant_admin' | 'tenant_user' | 'central_admin';
+    companyCode: string;
+  }): Promise<void> {
+    const { token, expiresAt } = await this.issuePasswordSetupToken(params.loginId);
+    const setupUrl = this.buildPasswordSetupUrl(token);
+    const loginUrl = this.buildLoginUrl();
+
+    await this.sendPasswordSetupEmail({
+      email: params.email,
+      accountType: params.accountType,
+      companyCode: params.companyCode,
+      setupUrl,
+      loginUrl,
+      expiresAt,
+    });
+  }
+
+  async sendPasswordResetLinkEmail(params: {
+    email: string;
+    loginId: string;
+    accountType: 'tenant_admin' | 'tenant_user' | 'central_admin';
+    companyCode: string;
+  }): Promise<void> {
+    const { token, expiresAt } = await this.issuePasswordSetupToken(params.loginId);
+    const setupUrl = this.buildPasswordSetupUrl(token);
+    const loginUrl = this.buildLoginUrl();
+    const accountLabel = this.resolveAccountLabel(params.accountType);
+
+    const htmlContent = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <title>Reset Password</title>
+          <style>
+              body {
+                  font-family: Arial, sans-serif;
+                  line-height: 1.6;
+                  color: #333;
+                  max-width: 600px;
+                  margin: 0 auto;
+                  padding: 20px;
+              }
+              .header {
+                  background-color: #0f766e;
+                  color: white;
+                  padding: 20px;
+                  text-align: center;
+                  border-radius: 8px 8px 0 0;
+              }
+              .content {
+                  background-color: #f8f9fa;
+                  padding: 30px;
+                  border-radius: 0 0 8px 8px;
+                  border: 1px solid #e9ecef;
+              }
+              .button-wrap {
+                  margin: 24px 0;
+                  text-align: center;
+              }
+              .button {
+                  display: inline-block;
+                  background-color: #0f766e;
+                  color: #fff !important;
+                  text-decoration: none;
+                  padding: 12px 20px;
+                  border-radius: 6px;
+                  font-weight: 600;
+              }
+              .link-box {
+                  background-color: #fff;
+                  border: 1px solid #d1d5db;
+                  border-radius: 6px;
+                  padding: 12px;
+                  word-break: break-all;
+                  font-size: 13px;
+              }
+              .warning {
+                  background-color: #fff3cd;
+                  border: 1px solid #ffeaa7;
+                  border-radius: 4px;
+                  padding: 15px;
+                  margin: 20px 0;
+                  color: #856404;
+              }
+              .footer {
+                  text-align: center;
+                  margin-top: 30px;
+                  font-size: 12px;
+                  color: #6c757d;
+              }
+          </style>
+      </head>
+      <body>
+          <div class="header">
+              <h1>Reset Password</h1>
+          </div>
+
+          <div class="content">
+              <h2>Reset Your Password</h2>
+              <p>We received a password reset request for your ${accountLabel} account under organization code <strong>${params.companyCode}</strong>.</p>
+              <p>Click the button below to reset your password:</p>
+
+              <div class="button-wrap">
+                  <a class="button" href="${setupUrl}" target="_blank" rel="noopener noreferrer">Reset Password</a>
+              </div>
+
+              <p>If the button does not work, copy this link into your browser:</p>
+              <div class="link-box">${setupUrl}</div>
+
+              <p style="margin-top: 16px;">System login URL:</p>
+              <div class="link-box">${loginUrl}</div>
+
+              <div class="warning">
+                  <strong>Security Notice:</strong> This is a one-time password reset link and expires at
+                  ${expiresAt.toISOString()}. Do not forward this email.
+              </div>
+
+              <p>If you did not expect this email, contact your system administrator immediately.</p>
+              <p>Best regards,<br>The PMS2.0 Team</p>
+          </div>
+
+          <div class="footer">
+              <p>This is an automated message. Please do not reply to this email.</p>
+          </div>
+      </body>
+      </html>
+    `;
+
+    await this.mailerService.sendMail({
+      to: params.email,
+      subject: 'Reset Password',
+      html: htmlContent,
+      text: [
+        'Reset Password',
+        `Password reset requested for ${accountLabel} account under organization code ${params.companyCode}.`,
+        `Reset password link (one-time): ${setupUrl}`,
+        `Login URL: ${loginUrl}`,
+        `This reset link expires at: ${expiresAt.toISOString()}`,
+        'Do not forward this email.',
+      ].join('\n'),
+    });
+  }
+
+  async resendPasswordSetupLinkByToken(token: string): Promise<{
+    email: string;
+    maskedEmail: string;
+    expiresAt: Date;
+  }> {
+    if (!token || !token.startsWith(this.PASSWORD_SETUP_TOKEN_PREFIX)) {
+      throw new Error('Invalid or expired password setup link');
+    }
+
+    const tokenRow = await this.prisma.mfaToken.findFirst({
+      where: { token },
+      include: {
+        login: {
+          select: {
+            id: true,
+            email: true,
+            companyCode: true,
+            accountType: true,
+            status: true,
+            mfaSkipReason: true,
+          },
+        },
+      },
+    });
+
+    if (!tokenRow?.login) {
+      throw new Error('Invalid or expired password setup link');
+    }
+
+    if (tokenRow.login.status !== 'active') {
+      throw new Error('This account is inactive. Please contact your administrator.');
+    }
+
+    if (tokenRow.login.mfaSkipReason !== 'PASSWORD_SETUP_REQUIRED') {
+      throw new Error('Password setup has already been completed. Please sign in.');
+    }
+
+    const { token: replacementToken, expiresAt } = await this.issuePasswordSetupToken(tokenRow.login.id);
+    const setupUrl = this.buildPasswordSetupUrl(replacementToken);
+    const loginUrl = this.buildLoginUrl();
+
+    await this.sendPasswordSetupEmail({
+      email: tokenRow.login.email,
+      accountType: tokenRow.login.accountType as 'tenant_admin' | 'tenant_user' | 'central_admin',
+      companyCode: tokenRow.login.companyCode,
+      setupUrl,
+      loginUrl,
+      expiresAt,
+    });
+
+    return {
+      email: tokenRow.login.email,
+      maskedEmail: this.maskEmail(tokenRow.login.email),
+      expiresAt,
+    };
   }
 
   /**

@@ -64,12 +64,31 @@ export function useAuth() {
     bootstrapAuth();
   }, []);
 
-  const logout = () => {
+  const clearLocalAuth = () => {
     localStorage.removeItem("authToken");
     localStorage.removeItem("userInfo");
     setUser(null);
     setIsAuthenticated(false);
-    router.push("/auth/login");
+  };
+
+  const logout = async () => {
+    const token = localStorage.getItem("authToken");
+
+    try {
+      if (token) {
+        await fetch("/api/auth/logout", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+      }
+    } catch {
+      // Local logout still proceeds if the revoke call fails.
+    } finally {
+      clearLocalAuth();
+      router.push("/auth/login");
+    }
   };
 
   const requireAuth = () => {

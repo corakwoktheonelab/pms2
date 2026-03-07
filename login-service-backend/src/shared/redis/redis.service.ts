@@ -1,0 +1,257 @@
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import Redis from 'ioredis';
+
+type CacheValue =
+  | { kind: 'string'; value: string; expiresAt: number | null }
+  | { kind: 'set'; value: Set<string>; expiresAt: number | null };
+
+class InMemoryRedisMulti {
+  private readonly operations: Array<() => void> = [];
+
+  constructor(private readonly store: InMemoryRedisStore) {}
+
+  set(key: string, value: string, mode?: string, ttlSeconds?: number) {
+    this.operations.push(() => this.store.setString(key, value, mode, ttlSeconds));
+    return this;
+  }
+
+  del(...keys: string[]) {
+    this.operations.push(() => this.store.del(...keys));
+    return this;
+  }
+
+  sadd(key: string, member: string) {
+    this.operations.push(() => this.store.sadd(key, member));
+    return this;
+  }
+
+  srem(key: string, member: string) {
+    this.operations.push(() => this.store.srem(key, member));
+    return this;
+  }
+
+  expire(key: string, ttlSeconds: number) {
+    this.operations.push(() => this.store.expire(key, ttlSeconds));
+    return this;
+  }
+
+  async exec(): Promise<Array<[null, 'OK']>> {
+    for (const operation of this.operations) {
+      operation();
+    }
+
+    return this.operations.map(() => [null, 'OK']);
+  }
+}
+
+class InMemoryRedisStore {
+  private readonly entries = new Map<string, CacheValue>();
+
+  multi(): InMemoryRedisMulti {
+    return new InMemoryRedisMulti(this);
+  }
+
+  get(key: string): string | null {
+    const entry = this.getEntry(key);
+    if (!entry || entry.kind !== 'string') {
+      return null;
+    }
+
+    return entry.value;
+  }
+
+  del(...keys: string[]): number {
+    let deleted = 0;
+    for (const key of keys) {
+      if (this.entries.delete(key)) {
+        deleted += 1;
+      }
+    }
+
+    return deleted;
+  }
+
+  smembers(key: string): string[] {
+    const entry = this.getEntry(key);
+    if (!entry || entry.kind !== 'set') {
+      return [];
+    }
+
+    return Array.from(entry.value);
+  }
+
+  setString(key: string, value: string, mode?: string, ttlSeconds?: number): void {
+    const expiresAt =
+      mode === 'EX' && typeof ttlSeconds === 'number' && ttlSeconds > 0
+        ? Date.now() + ttlSeconds * 1000
+        : null;
+
+    this.entries.set(key, { kind: 'string', value, expiresAt });
+  }
+
+  sadd(key: string, member: string): void {
+    const entry = this.getEntry(key);
+    if (!entry || entry.kind !== 'set') {
+      this.entries.set(key, { kind: 'set', value: new Set([member]), expiresAt: null });
+      return;
+    }
+
+    entry.value.add(member);
+  }
+
+  srem(key: string, member: string): void {
+    const entry = this.getEntry(key);
+    if (!entry || entry.kind !== 'set') {
+      return;
+    }
+
+    entry.value.delete(member);
+    if (entry.value.size === 0) {
+      this.entries.delete(key);
+    }
+  }
+
+  expire(key: string, ttlSeconds: number): void {
+    const entry = this.getEntry(key);
+    if (!entry || ttlSeconds <= 0) {
+      return;
+    }
+
+    entry.expiresAt = Date.now() + ttlSeconds * 1000;
+  }
+
+  private getEntry(key: string): CacheValue | null {
+    const entry = this.entries.get(key);
+    if (!entry) {
+      return null;
+    }
+
+    if (entry.expiresAt !== null && entry.expiresAt <= Date.now()) {
+      this.entries.delete(key);
+      return null;
+    }
+
+    return entry;
+  }
+}
+
+@Injectable()
+export class RedisService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(RedisService.name);
+  private readonly client: Redis;
+  private readonly fallbackStore = new InMemoryRedisStore();
+  private readonly requireRedis: boolean;
+  private readonly hasRedisConfig: boolean;
+  private useFallback = false;
+
+  constructor(private readonly configService: ConfigService) {
+    const configuredHost = this.configService.get<string>('REDIS_HOST');
+    const configuredPort = this.configService.get<string>('REDIS_PORT');
+    const host = configuredHost || '127.0.0.1';
+    const port = Number(configuredPort || '6379');
+    const db = Number(this.configService.get<string>('REDIS_DB') || '0');
+    const password = this.configService.get<string>('REDIS_PASSWORD');
+    const requireRedis = this.configService.get<string>('REDIS_REQUIRED');
+
+    this.requireRedis = requireRedis === 'true' || process.env.NODE_ENV === 'production';
+    this.hasRedisConfig = Boolean(configuredHost || configuredPort || password);
+
+    this.client = new Redis({
+      host,
+      port,
+      db,
+      password: password || undefined,
+      lazyConnect: true,
+      maxRetriesPerRequest: null,
+      enableReadyCheck: true,
+      retryStrategy: this.requireRedis ? undefined : () => null,
+    });
+
+    this.client.on('connect', () => {
+      this.logger.log(`Redis connected to ${host}:${port}/${db}`);
+    });
+
+    this.client.on('error', (error) => {
+      if (this.requireRedis) {
+        this.logger.error(`Redis error: ${error.message}`);
+        return;
+      }
+
+      this.logger.warn(`Redis error: ${error.message}`);
+    });
+  }
+
+  async onModuleInit(): Promise<void> {
+    if (!this.requireRedis && !this.hasRedisConfig) {
+      this.useFallback = true;
+      this.logger.warn('REDIS_HOST/REDIS_PORT not configured. Using in-memory session store.');
+      return;
+    }
+
+    try {
+      await this.client.connect();
+      this.useFallback = false;
+    } catch (error) {
+      if (this.requireRedis) {
+        throw error;
+      }
+
+      this.useFallback = true;
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(`Redis unavailable. Falling back to in-memory session store: ${message}`);
+    }
+  }
+
+  async onModuleDestroy(): Promise<void> {
+    if (this.useFallback) {
+      return;
+    }
+
+    if (this.client.status === 'end') {
+      return;
+    }
+
+    await this.client.quit();
+  }
+
+  getClient(): Redis {
+    return this.client;
+  }
+
+  multi() {
+    if (this.useFallback) {
+      return this.fallbackStore.multi();
+    }
+
+    return this.client.multi();
+  }
+
+  async get(key: string): Promise<string | null> {
+    if (this.useFallback) {
+      return this.fallbackStore.get(key);
+    }
+
+    return this.client.get(key);
+  }
+
+  async del(...keys: string[]): Promise<number> {
+    if (keys.length === 0) {
+      return 0;
+    }
+
+    if (this.useFallback) {
+      return this.fallbackStore.del(...keys);
+    }
+
+    return this.client.del(...keys);
+  }
+
+  async smembers(key: string): Promise<string[]> {
+    if (this.useFallback) {
+      return this.fallbackStore.smembers(key);
+    }
+
+    return this.client.smembers(key);
+  }
+}

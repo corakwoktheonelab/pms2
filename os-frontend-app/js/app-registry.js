@@ -58,12 +58,18 @@
   }
 
   function canAccessService(svc) {
-    if (!svc || !svc.requiresCentralAdmin) return true;
+    if (!svc) return true;
 
     const token = localStorage.getItem("authToken") || localStorage.getItem("access_token");
     const payload = parseJwtPayload(token) || {};
     const companyCode = String(payload.companyCode || localStorage.getItem("company_code") || "").toUpperCase();
     const accountType = String(payload.accountType || payload.role || "").toLowerCase();
+
+    if (Array.isArray(svc.allowedAccountTypes) && svc.allowedAccountTypes.length > 0) {
+      return svc.allowedAccountTypes.includes(accountType);
+    }
+
+    if (!svc.requiresCentralAdmin) return true;
 
     return (companyCode === "ADMIN" || companyCode === "HQ") && accountType === "central_admin";
   }

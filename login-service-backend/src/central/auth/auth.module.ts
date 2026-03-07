@@ -14,15 +14,18 @@ import { PasswordService } from './services/password.service';
 import { MfaService } from './services/mfa.service';
 import { AccountSecurityService } from './services/account-security.service';
 import { AuthService } from './services/auth.service';
+import { AuthSessionService } from './services/auth-session.service';
 import { AuthController } from './controllers/auth.controller';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
 import { CentralPrismaModule } from '../../lib/prisma/central.prisma.module';
+import { RedisModule } from '../../shared/redis/redis.module';
 
 @Module({
   imports: [
     ConfigModule,
     CentralPrismaModule,
+    RedisModule,
     // JWT Module configuration
     JwtModule.registerAsync({
       imports: [ConfigModule],
@@ -68,7 +71,7 @@ import { CentralPrismaModule } from '../../lib/prisma/central.prisma.module';
     }),
   ],
   controllers: [AuthController],
-  providers: [PasswordService, MfaService, AccountSecurityService, AuthService, JwtAuthGuard, RolesGuard],
-  exports: [JwtModule, PasswordService, MfaService, AccountSecurityService, AuthService, JwtAuthGuard, RolesGuard],
+  providers: [PasswordService, MfaService, AccountSecurityService, AuthSessionService, AuthService, JwtAuthGuard, RolesGuard],
+  exports: [JwtModule, PasswordService, MfaService, AccountSecurityService, AuthSessionService, AuthService, JwtAuthGuard, RolesGuard],
 })
 export class AuthModule {}

@@ -13,6 +13,8 @@
   "lang.hi": "Hindi (Indian)",
 
   "user.role.systemAdmin": "Role: System Administrator",
+  "user.role.tenantAdmin": "Role: Tenant Administrator",
+  "user.role.tenantUser": "Role: Tenant User",
 
   "nav.settings": "Settings",
   "nav.logout": "Logout",

@@ -13,6 +13,8 @@
   "lang.hi": "ヒンディー語（インド）",
 
   "user.role.systemAdmin": "役割：システム管理者",
+  "user.role.tenantAdmin": "役割：テナント管理者",
+  "user.role.tenantUser": "役割：テナントユーザー",
 
   "nav.settings": "設定",
   "nav.logout": "ログアウト",

@@ -755,7 +755,9 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
    * @returns string | null Validation error message or null if valid
    */
   private validateConnectionConfig(config: DatabaseConnectionConfig): string | null {
-    if (!config.host || config.host.trim().length === 0) {
+    const normalizedHost = this.normalizeHostValue(config.host);
+
+    if (!normalizedHost) {
       return 'Database host is required';
     }
 
@@ -776,8 +778,9 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
     }
 
     // Validate host format (basic validation)
-    const hostPattern = /^[a-zA-Z0-9.-]+$/;
-    if (!hostPattern.test(config.host)) {
+    // Allow underscore for internal Docker service/container aliases used in local stacks.
+    const hostPattern = /^[a-zA-Z0-9._-]+$/;
+    if (!hostPattern.test(normalizedHost)) {
       return 'Invalid host format. Host should contain only alphanumeric characters, dots, and hyphens';
     }
 
@@ -795,7 +798,9 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
     port: number;
     databaseName: string;
   }): string | null {
-    if (!input.host || input.host.trim().length === 0) {
+    const normalizedHost = this.normalizeHostValue(input.host);
+
+    if (!normalizedHost) {
       return 'Database host is required';
     }
 
@@ -807,8 +812,9 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
       return 'Database name is required';
     }
 
-    const hostPattern = /^[a-zA-Z0-9.-]+$/;
-    if (!hostPattern.test(input.host)) {
+    // Allow underscore for internal Docker service/container aliases used in local stacks.
+    const hostPattern = /^[a-zA-Z0-9._-]+$/;
+    if (!hostPattern.test(normalizedHost)) {
       return 'Invalid host format. Host should contain only alphanumeric characters, dots, and hyphens';
     }
 
@@ -818,6 +824,22 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
     }
 
     return null;
+  }
+
+  private normalizeHostValue(value: unknown): string | null {
+    const raw = String(value ?? '').trim();
+    if (!raw) return null;
+
+    try {
+      if (raw.includes('://')) {
+        return new URL(raw).hostname || null;
+      }
+    } catch {
+      // Fall through to plain host cleanup below.
+    }
+
+    const withoutPath = raw.replace(/\/.*$/, '').trim();
+    return withoutPath || null;
   }
 
   private async checkPortAvailability(host: string, port: number): Promise<{ success: boolean; errorDetails?: string }> {
@@ -948,6 +970,7 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
       portAvailable: false,
       databaseNameAvailable: false,
     };
+    const normalizedHost = this.normalizeHostValue(input.host);
 
     const validationError = this.validateServiceProviderTargetConfig(input);
     if (validationError) {
@@ -960,22 +983,22 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
     }
 
     try {
-      await lookup(input.host);
+      await lookup(normalizedHost as string);
       checks.hostAccessible = true;
     } catch (error: any) {
       return {
         success: false,
-        message: `Database host '${input.host}' is not reachable.`,
+        message: `Database host '${normalizedHost ?? input.host}' is not reachable.`,
         checks,
         errorDetails: error?.message ?? 'Host lookup failed',
       };
     }
 
-    const portResult = await this.checkPortAvailability(input.host, input.port);
+    const portResult = await this.checkPortAvailability(normalizedHost as string, input.port);
     if (!portResult.success) {
       return {
         success: false,
-        message: `Database port ${input.port} on ${input.host} is not reachable.`,
+        message: `Database port ${input.port} on ${normalizedHost} is not reachable.`,
         checks,
         errorDetails: portResult.errorDetails,
       };
@@ -989,7 +1012,7 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
 
     try {
       client = new Client({
-        host: input.host,
+        host: normalizedHost as string,
         port: input.port,
         database: adminDatabase,
         user: adminUser,
@@ -1008,8 +1031,8 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
       return {
         success: checks.databaseNameAvailable,
         message: checks.databaseNameAvailable
-          ? `Database target ${input.host}:${input.port}/${input.databaseName} is available for provisioning.`
-          : `Database name '${input.databaseName}' is already in use on ${input.host}:${input.port}.`,
+          ? `Database target ${normalizedHost}:${input.port}/${input.databaseName} is available for provisioning.`
+          : `Database name '${input.databaseName}' is already in use on ${normalizedHost}:${input.port}.`,
         checks,
         errorDetails: checks.databaseNameAvailable ? undefined : 'Database name is already in use',
       };

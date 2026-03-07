@@ -41,7 +41,8 @@
   badge: "History",
   entry: "http://{hostname}:" + LP() + "/services/login-history/index.html",
   iconUrl: "services/dailyReport/icon.png",
-  kind: "micro"
+  kind: "micro",
+  requiresCentralAdmin: true
 },
 {
   id: "tenant-registration-form",
@@ -53,7 +54,8 @@
   badge: "Register",
   entry: "http://{hostname}:" + LP() + "/services/tenant-registration-form",
   iconUrl: "services/services/icon.png",
-  kind: "micro"
+  kind: "micro",
+  requiresCentralAdmin: true
 },
 {
   id: "tenant-registry",
@@ -65,7 +67,8 @@
   badge: "Registry",
   entry: "http://{hostname}:" + LP() + "/services/tenant-registry",
   iconUrl: "services/clients/icon.png",
-  kind: "micro"
+  kind: "micro",
+  requiresCentralAdmin: true
 },
 {
   id: "tenant-user-approvals",
@@ -77,7 +80,8 @@
   badge: "Approvals",
   entry: "http://{hostname}:" + LP() + "/services/tenant-user-approvals",
   iconUrl: "services/users/icon.png",
-  kind: "micro"
+  kind: "micro",
+  requiresCentralAdmin: true
 },
 {
   id: "tenant-licenses",
@@ -89,7 +93,18 @@
   badge: "Licenses",
   entry: "http://{hostname}:" + LP() + "/services/tenant-licenses",
   iconUrl: "services/settings/icon.png",
-  kind: "micro"
+  kind: "micro",
+  requiresCentralAdmin: true
+},
+{
+  id: "tenant-personal",
+  nameZh: "租戶個人資料",
+  nameEn: "Tenant Personal",
+  badge: "Tenant DB",
+  entry: "http://{hostname}:" + LP() + "/services/tenant-personal",
+  iconUrl: "services/users/icon.png",
+  kind: "micro",
+  allowedAccountTypes: ["tenant_admin", "tenant_user"]
 },
 
   {

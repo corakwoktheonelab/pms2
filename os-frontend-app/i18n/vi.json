@@ -13,6 +13,8 @@
   "lang.hi": "Tiếng Hindi (Ấn Độ)",
 
   "user.role.systemAdmin": "Vai trò: Quản trị hệ thống",
+  "user.role.tenantAdmin": "Vai trò: Quản trị tenant",
+  "user.role.tenantUser": "Vai trò: Người dùng tenant",
 
   "nav.settings": "Cài đặt",
   "nav.logout": "Đăng xuất",

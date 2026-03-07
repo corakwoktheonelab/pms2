@@ -1,15 +1,21 @@
 import { Module } from '@nestjs/common';
 
-// (Optional) import tenant LIMS modules here later
-// import { LimsProjectModule } from './lims/project.module';
-// import { LimsTestSuiteModule } from './lims/test-suite.module';
+import { AuthModule } from '@/central/auth/auth.module';
+import { CentralPrismaModule } from '@/lib/prisma/central.prisma.module';
+import { TenantPrismaModule } from '@/lib/prisma/tenant.prisma.module';
+import { TenantDbRoutingService } from '@/lib/prisma/tenant-db-routing.service';
+
+import { TenantPersonalController } from './core/controller/tenant-personal.controller';
+import { TenantPersonalService } from './core/service/tenant-personal.service';
 
 @Module({
   imports: [
-    // add child modules here later
+    AuthModule,
+    CentralPrismaModule,
+    TenantPrismaModule,
   ],
-  controllers: [],
-  providers: [],
+  controllers: [TenantPersonalController],
+  providers: [TenantDbRoutingService, TenantPersonalService],
   exports: [],
 })
 export class TenantModule {}

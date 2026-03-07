@@ -9,7 +9,7 @@ export * from './central.prisma.module';
 
 export * from './tenant.prisma.service';
 export * from './tenant.prisma.module';
-
+export * from './tenant-db-routing.service';
 
 
 

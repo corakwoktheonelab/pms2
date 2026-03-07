@@ -85,6 +85,35 @@ function maskConnectionString(connStr: string): string {
   return connStr
 }
 
+function sanitizeHostInput(value: string): string {
+  const raw = String(value ?? "").trim()
+  if (!raw) return ""
+
+  try {
+    if (raw.includes("://")) {
+      return new URL(raw).hostname || raw
+    }
+  } catch {
+    // Fall through to the plain-host cleanup below.
+  }
+
+  return raw.replace(/\/.*$/, "")
+}
+
+function getSystemAssignedProviderDbHost(): string {
+  const envDefault = sanitizeHostInput(process.env.NEXT_PUBLIC_PROVIDER_DB_HOST_DEFAULT ?? "")
+  if (envDefault) return envDefault
+
+  if (typeof window !== "undefined") {
+    const browserHost = String(window.location.hostname ?? "").trim().toLowerCase()
+    if (browserHost === "localhost" || browserHost === "127.0.0.1") {
+      return "host.docker.internal"
+    }
+  }
+
+  return ""
+}
+
 function BilingualLabel({
   primary,
   secondary,
@@ -127,6 +156,7 @@ export function TenantRegistrationForm() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState("")
   const [formData, setFormData] = useState({ ...defaultFormData })
+  const [systemAssignedProviderDbHost, setSystemAssignedProviderDbHost] = useState("")
   const requestIdFromQuery = searchParams.get("requestId")?.trim() || null
   const isEditEmailMode = searchParams.get("editEmail") === "1"
   const isCentralAdminEditMode = searchParams.get("edit") === "1" && user?.role === "central_admin"
@@ -164,6 +194,14 @@ export function TenantRegistrationForm() {
   useEffect(() => {
     requireAuth()
   }, [requireAuth])
+
+  useEffect(() => {
+    const defaultHost = getSystemAssignedProviderDbHost()
+    if (!defaultHost) return
+
+    setSystemAssignedProviderDbHost(defaultHost)
+    setFormData((prev) => (prev.providerDbHost ? prev : { ...prev, providerDbHost: defaultHost }))
+  }, [])
 
   const normalizePlan = (value: unknown): "starter" | "professional" | "enterprise" => {
     const plan = String(value ?? "").trim().toLowerCase()
@@ -301,7 +339,7 @@ export function TenantRegistrationForm() {
           pgOwnership: isSelfHosted ? "client" : "provider",
           pgVersion: String(connectionDetails?.pgVersion ?? "16"),
           pgConnectionString: String(connectionDetails?.connectionString ?? ""),
-          providerDbHost: String(connectionDetails?.host ?? ""),
+          providerDbHost: sanitizeHostInput(String(connectionDetails?.host ?? "")) || prev.providerDbHost,
           providerDbPort: String(connectionDetails?.port ?? "5432"),
           providerDatabaseName: String(connectionDetails?.databaseName ?? connectionDetails?.dbName ?? ""),
           providerTenantSeq: String(connectionDetails?.tenantSeq ?? payload?.tenantSeq ?? ""),
@@ -354,7 +392,7 @@ export function TenantRegistrationForm() {
 
     const isSelfHosted = formData.pgOwnership === "client"
     const connectionString = formData.pgConnectionString.trim()
-    const providerDbHost = formData.providerDbHost.trim()
+    const providerDbHost = sanitizeHostInput(formData.providerDbHost || systemAssignedProviderDbHost)
     const providerDatabaseName = formData.providerDatabaseName.trim()
     const providerDbPort = Number.parseInt(formData.providerDbPort || "5432", 10)
     const providerTenantSeq = Number.parseInt(formData.providerTenantSeq || "", 10)
@@ -458,7 +496,10 @@ export function TenantRegistrationForm() {
   }
 
   const handleChange = (field: string, value: string | boolean) => {
-    setFormData((prev) => ({ ...prev, [field]: value }))
+    const normalizedValue =
+      field === "providerDbHost" && typeof value === "string" ? sanitizeHostInput(value) : value
+
+    setFormData((prev) => ({ ...prev, [field]: normalizedValue }))
     if (
       field === "pgConnectionString" ||
       field === "providerDbHost" ||
@@ -474,7 +515,8 @@ export function TenantRegistrationForm() {
   const handleTestConnection = async () => {
     const isSelfHosted = formData.pgOwnership === "client"
     if (isSelfHosted && !formData.pgConnectionString.trim()) return
-    if (!isSelfHosted && (!formData.providerDbHost.trim() || !formData.providerDbPort.trim())) return
+    const providerDbHost = sanitizeHostInput(formData.providerDbHost || systemAssignedProviderDbHost)
+    if (!isSelfHosted && (!providerDbHost || !formData.providerDbPort.trim())) return
 
     setConnectionTestStatus("testing")
     setConnectionTestMessage("")
@@ -498,7 +540,7 @@ export function TenantRegistrationForm() {
                 pgVersion: formData.pgVersion,
               }
             : {
-                host: formData.providerDbHost.trim(),
+                host: providerDbHost,
                 port: Number.parseInt(formData.providerDbPort || "5432", 10),
                 tenantSeq: formData.providerTenantSeq ? Number.parseInt(formData.providerTenantSeq, 10) : undefined,
                 databaseName: formData.providerDatabaseName.trim() || undefined,
@@ -538,7 +580,7 @@ export function TenantRegistrationForm() {
       }
       return connectionTestStatus !== "success"
     }
-    if (!formData.providerDbHost.trim() || !formData.providerDbPort.trim()) {
+    if (!sanitizeHostInput(formData.providerDbHost || systemAssignedProviderDbHost) || !formData.providerDbPort.trim()) {
       return true
     }
     return connectionTestStatus !== "success"
@@ -558,7 +600,10 @@ export function TenantRegistrationForm() {
     if (formData.pgOwnership === "client" && connectionTestStatus !== "success") {
       return "Please test and verify the PostgreSQL connection before submitting."
     }
-    if (formData.pgOwnership !== "client" && (!formData.providerDbHost.trim() || !formData.providerDbPort.trim())) {
+    if (
+      formData.pgOwnership !== "client" &&
+      (!sanitizeHostInput(formData.providerDbHost || systemAssignedProviderDbHost) || !formData.providerDbPort.trim())
+    ) {
       return "Please provide database host and port before submitting."
     }
     if (formData.pgOwnership !== "client" && connectionTestStatus !== "success") {
@@ -1295,9 +1340,14 @@ export function TenantRegistrationForm() {
                             id="providerDbHost"
                             value={formData.providerDbHost}
                             onChange={(e) => handleChange("providerDbHost", e.target.value)}
-                            placeholder="10.0.0.15"
+                            placeholder={systemAssignedProviderDbHost || "10.0.0.15"}
                             required
                           />
+                          {systemAssignedProviderDbHost ? (
+                            <p className="text-xs text-muted-foreground">
+                              {t("providerDbHostDefaultHint").replace("{host}", systemAssignedProviderDbHost)}
+                            </p>
+                          ) : null}
                         </div>
 
                         <div className="space-y-2">
@@ -1344,13 +1394,13 @@ export function TenantRegistrationForm() {
                       type="button"
                       variant="outline"
                       onClick={handleTestConnection}
-                      disabled={
-                        connectionTestStatus === "testing" ||
-                        (isSelfHosted
-                          ? !formData.pgConnectionString.trim()
-                          : !formData.providerDbHost.trim() ||
-                            !formData.providerDbPort.trim())
-                      }
+                        disabled={
+                          connectionTestStatus === "testing" ||
+                          (isSelfHosted
+                            ? !formData.pgConnectionString.trim()
+                            : !sanitizeHostInput(formData.providerDbHost || systemAssignedProviderDbHost) ||
+                              !formData.providerDbPort.trim())
+                        }
                       className="w-full bg-transparent"
                     >
                       {connectionTestStatus === "testing" ? (

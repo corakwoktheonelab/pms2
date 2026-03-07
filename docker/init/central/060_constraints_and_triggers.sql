@@ -1,0 +1,370 @@
+-- =============================================================
+-- central_alter_constraints_fix.sql
+-- Purpose: Add missing foreign key constraints and fix duplicates
+-- Version: 2025-11-06
+-- Compatible: PostgreSQL 18 / central_v5.1 schema
+-- =============================================================
+
+DO $$
+BEGIN
+  RAISE NOTICE 'Applying central_alter_constraints_fix.sql...';
+END $$;
+
+-- -------------------------------------------------------------
+-- 1. central_user (self-referencing audit FK)
+-- -------------------------------------------------------------
+DO $$
+BEGIN
+ ALTER TABLE central_user
+  ALTER COLUMN login_id TYPE VARCHAR(100);
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.table_constraints
+    WHERE constraint_name = 'fk_central_user_login'
+  ) THEN
+    ALTER TABLE central_user
+      ADD CONSTRAINT fk_central_user_login
+        FOREIGN KEY (login_id)
+        REFERENCES login(id)
+        ON DELETE SET NULL,
+        ADD CONSTRAINT fk_central_user_created_by
+        FOREIGN KEY (created_by)
+        REFERENCES central_user(id)
+        ON DELETE SET NULL,
+        ADD CONSTRAINT fk_central_user_updated_by
+        FOREIGN KEY (updated_by)
+        REFERENCES central_user(id)
+        ON DELETE SET NULL,
+        ADD CONSTRAINT fk_central_user_deleted_by
+        FOREIGN KEY (deleted_by)
+        REFERENCES central_user(id)
+        ON DELETE SET NULL;
+    RAISE NOTICE '✓ Added FK central_user → login';
+  ELSE
+    RAISE NOTICE '↺ central_user.login_id FK already exists, skipping';
+  END IF;
+END $$;
+
+
+
+
+
+
+
+
+-- -------------------------------------------------------------
+-- 3. tenant_registry → central_user (audit columns)
+-- -------------------------------------------------------------
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_indexes
+    WHERE indexname = 'idx_tenant_registry_company_code_active'
+  ) THEN
+      CREATE UNIQUE INDEX idx_tenant_registry_company_code_active
+        ON tenant_registry (company_code)
+        WHERE deleted_at IS NULL;
+
+      ALTER TABLE tenant_registry
+        ADD CONSTRAINT fk_tenant_registry_created_by
+          FOREIGN KEY (created_by) REFERENCES central_user(id) ON DELETE SET NULL,
+
+        ADD CONSTRAINT fk_tenant_registry_updated_by
+          FOREIGN KEY (updated_by) REFERENCES central_user(id) ON DELETE SET NULL,
+
+        ADD CONSTRAINT fk_tenant_registry_deleted_by
+          FOREIGN KEY (deleted_by) REFERENCES central_user(id) ON DELETE SET NULL;
+
+      RAISE NOTICE '✓ Added UNIQUE index on tenant_registry.company_code';
+    ELSE
+      RAISE NOTICE '↺ tenant_registry.company_code index already exists, skipping';
+    END IF;
+
+    IF NOT EXISTS (
+      SELECT 1 FROM information_schema.table_constraints
+      WHERE constraint_name = 'fk_tenant_user_approval_request_created_by'
+    ) THEN
+      ALTER TABLE tenant_user_approval_request
+      ADD  CONSTRAINT fk_approval_tenant
+      FOREIGN KEY (tenant_id)
+      REFERENCES tenant_registry(id)
+      ON DELETE RESTRICT,
+
+      ADD CONSTRAINT fk_approval_requested_by
+      FOREIGN KEY (requested_by)
+      REFERENCES central_user(id)
+      ON DELETE RESTRICT,
+
+      ADD CONSTRAINT fk_approval_reviewed_by
+      FOREIGN KEY (reviewed_by)
+      REFERENCES central_user(id)
+      ON DELETE SET NULL,
+
+      ADD CONSTRAINT fk_approval_created_by
+      FOREIGN KEY (created_by)
+      REFERENCES central_user(id)
+      ON DELETE SET NULL,
+
+      ADD CONSTRAINT fk_approval_updated_by
+      FOREIGN KEY (updated_by)
+      REFERENCES central_user(id)
+      ON DELETE SET NULL,
+
+      ADD CONSTRAINT fk_approval_deleted_by
+      FOREIGN KEY (deleted_by)
+      REFERENCES central_user(id)
+      ON DELETE SET NULL;
+
+      RAISE NOTICE '✓ Added FKs for tenant_user_approval_request (→ tenant_registry, central_user)';
+    ELSE
+      RAISE NOTICE '↺ tenant_user_approval_request FKs already exist, skipping.';
+    END IF;
+END $$;
+
+
+-- -------------------------------------------------------------
+-- 4. tenant_license → central_user (audit) and tenant_registry (ownership)
+-- -------------------------------------------------------------
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.table_constraints
+    WHERE constraint_name = 'fk_tenant_license_created_by'
+  ) THEN
+    ALTER TABLE tenant_license
+      ADD CONSTRAINT fk_tenant_license_created_by
+        FOREIGN KEY (created_by) REFERENCES central_user(id) ON DELETE SET NULL,
+      ADD CONSTRAINT fk_tenant_license_updated_by
+        FOREIGN KEY (updated_by) REFERENCES central_user(id) ON DELETE SET NULL,
+      ADD CONSTRAINT fk_tenant_license_deleted_by
+        FOREIGN KEY (deleted_by) REFERENCES central_user(id) ON DELETE SET NULL;
+    RAISE NOTICE '✓ Added FKs for tenant_license audit (→ central_user)';
+  ELSE
+    RAISE NOTICE '↺ tenant_license audit FKs already exist, skipping.';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.table_constraints
+    WHERE constraint_name = 'fk_tenant_license_tenant_id'
+  ) THEN
+    ALTER TABLE tenant_license
+      ADD CONSTRAINT fk_tenant_license_tenant_id
+        FOREIGN KEY (tenant_id) REFERENCES tenant_registry(id) ON DELETE CASCADE;
+    RAISE NOTICE '✓ Added FK tenant_license → tenant_registry';
+  ELSE
+    RAISE NOTICE '↺ tenant_license.tenant_id FK already exists, skipping.';
+  END IF;
+END $$;
+
+
+-- -------------------------------------------------------------
+-- 5. central_audit_logs → tenant_registry, central_user
+-- -------------------------------------------------------------
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.table_constraints
+    WHERE constraint_name = 'fk_central_audit_logs_tenant_id'
+  ) THEN
+    ALTER TABLE central_audit_logs
+      ADD CONSTRAINT fk_central_audit_logs_tenant_id
+        FOREIGN KEY (tenant_id)
+        REFERENCES tenant_registry(id)
+        ON DELETE SET NULL;
+
+    RAISE NOTICE '✓ Added FK for central_audit_logs.tenant_id';
+  ELSE
+    RAISE NOTICE '↺ central_audit_logs tenant FK already exists, skipping.';
+  END IF;
+END $$;
+
+-- -------------------------------------------------------------
+-- 6. schema_migration → central_user (audit)
+-- -------------------------------------------------------------
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.table_constraints
+    WHERE constraint_name = 'fk_tenant_schema_migration_created_by'
+  ) THEN
+    ALTER TABLE tenant_schema_migration
+      ADD CONSTRAINT fk_tenant_schema_migration_tenant_id
+        FOREIGN KEY (tenant_id) REFERENCES tenant_registry(id) ON DELETE CASCADE,
+      ADD CONSTRAINT fk_tenant_schema_migration_created_by
+        FOREIGN KEY (created_by) REFERENCES central_user(id) ON DELETE SET NULL,
+      ADD CONSTRAINT fk_tenant_schema_migration_updated_by
+        FOREIGN KEY (updated_by) REFERENCES central_user(id) ON DELETE SET NULL,
+      ADD CONSTRAINT fk_tenant_schema_migration_deleted_by
+        FOREIGN KEY (deleted_by) REFERENCES central_user(id) ON DELETE SET NULL;
+    RAISE NOTICE '✓ Added audit FKs for tenant_schema_migration (→ central_user)';
+  ELSE
+    RAISE NOTICE '↺ tenant_schema_migration FKs already exist, skipping.';
+  END IF;
+
+ IF NOT EXISTS (
+    SELECT 1 FROM information_schema.table_constraints
+    WHERE constraint_name = 'fk_tenant_db_provision_tenant'
+  ) THEN
+    ALTER TABLE tenant_db_provision
+      ADD CONSTRAINT fk_tenant_db_provision_tenant
+        FOREIGN KEY (tenant_id)
+        REFERENCES tenant_registry(id)
+        ON DELETE RESTRICT,
+
+      ADD CONSTRAINT uq_tenant_db_provision_tenant
+        UNIQUE (tenant_id);
+  RAISE NOTICE '✓ Added FK and UNIQUE constraint for tenant_db_provision.tenant_id';
+  ELSE
+      RAISE NOTICE '↺ tenant_db_provision.tenant_id FK already exists, skipping.';
+    END IF;
+
+END $$;
+
+-- -------------------------------------------------------------
+-- 5. TRIGGERS
+-- -------------------------------------------------------------
+DO $$
+DECLARE
+  tbl TEXT;
+BEGIN
+  FOREACH tbl IN ARRAY ARRAY[
+    'central_user',
+    'tenant_registry',
+    'tenant_license',
+    'tenant_schema_migration',
+    'tenant_db_provision',
+    'tenant_user_approval_request'
+  ]
+  LOOP
+    IF NOT EXISTS (
+      SELECT 1
+      FROM pg_trigger
+      WHERE tgname = format('trg_%s_audit', tbl)
+    ) THEN
+      EXECUTE format(
+        'CREATE TRIGGER trg_%I_audit
+         BEFORE INSERT OR UPDATE ON %I
+         FOR EACH ROW
+         EXECUTE FUNCTION trg_set_audit_user();',
+        tbl, tbl
+      );
+    END IF;
+
+    IF NOT EXISTS (
+      SELECT 1
+      FROM pg_trigger
+      WHERE tgname = format('trg_%s_deleted', tbl)
+    ) THEN
+      EXECUTE format(
+        'CREATE TRIGGER trg_%I_deleted
+         BEFORE UPDATE ON %I
+         FOR EACH ROW
+         WHEN (old.deleted_at IS NULL AND new.deleted_at IS NOT NULL)
+         EXECUTE FUNCTION trg_set_deleted_flags();',
+        tbl, tbl
+      );
+    END IF;
+  END LOOP;
+END $$;
+
+-- =============================================================
+-- Trigger: tenant_registry audit log
+-- =============================================================
+
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM pg_trigger
+    WHERE tgname = 'trg_tenant_registry_audit_log'
+  ) THEN
+    DROP TRIGGER trg_tenant_registry_audit_log ON tenant_registry;
+    RAISE NOTICE '↺ Dropped existing trigger trg_tenant_registry_audit_log';
+  END IF;
+END $$;
+
+CREATE TRIGGER trg_tenant_registry_audit_log
+AFTER UPDATE
+ON tenant_registry
+FOR EACH ROW
+EXECUTE FUNCTION fn_write_central_audit_log();
+
+DO $$
+BEGIN
+  RAISE NOTICE '✓ Trigger trg_tenant_registry_audit_log created';
+END $$;
+
+DROP TRIGGER IF EXISTS trg_central_user_audit_log ON central_user;
+CREATE TRIGGER trg_central_user_audit_log
+AFTER INSERT OR UPDATE OR DELETE
+ON central_user
+FOR EACH ROW
+EXECUTE FUNCTION central_trg_insert_audit_log();
+
+DROP TRIGGER IF EXISTS trg_tenant_db_provision_audit_log ON tenant_db_provision;
+CREATE TRIGGER trg_tenant_db_provision_audit_log
+AFTER INSERT OR UPDATE OR DELETE
+ON tenant_db_provision
+FOR EACH ROW
+EXECUTE FUNCTION central_trg_insert_audit_log();
+
+DROP TRIGGER IF EXISTS trg_tenant_license_audit_log ON tenant_license;
+CREATE TRIGGER trg_tenant_license_audit_log
+AFTER INSERT OR UPDATE OR DELETE
+ON tenant_license
+FOR EACH ROW
+EXECUTE FUNCTION central_trg_insert_audit_log();
+
+DROP TRIGGER IF EXISTS trg_tenant_user_approval_request_audit_log ON tenant_user_approval_request;
+CREATE TRIGGER trg_tenant_user_approval_request_audit_log
+AFTER INSERT OR UPDATE OR DELETE
+ON tenant_user_approval_request
+FOR EACH ROW
+EXECUTE FUNCTION central_trg_insert_audit_log();
+
+
+
+
+-- -------------------------------------------------------------
+-- ALTER TABLE ADD COLUMN is_deleted , true -> soft deleted
+-- -------------------------------------------------------------
+-- CENTRAL
+
+
+
+ALTER TABLE central_audit_logs ADD COLUMN IF NOT EXISTS is_deleted Boolean NOT NULL DEFAULT FALSE;
+ALTER TABLE tenant_schema_migration ADD COLUMN IF NOT EXISTS is_deleted Boolean NOT NULL DEFAULT FALSE;
+
+
+-- ---------------------------------------------------
+-- LOGIN HISTORY
+-- ---------------------------------------------------
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.table_constraints
+    WHERE constraint_name = 'fk_central_login_history_login'
+  ) THEN
+    ALTER TABLE central_login_history
+      ADD CONSTRAINT fk_central_login_history_login
+        FOREIGN KEY (login_id)
+        REFERENCES login(id)
+        ON DELETE SET NULL,
+        ADD CONSTRAINT fk_central_login_history_created_by
+        FOREIGN KEY (created_by)
+        REFERENCES central_user(id)
+        ON DELETE SET NULL;
+    RAISE NOTICE '✓ Added FK central_login_history → login';
+  ELSE
+    RAISE NOTICE '↺ central_login_history FK already exists, skipping';
+  END IF;
+END $$;
+
+
+-- -------------------------------------------------------------
+-- Completion Message
+-- -------------------------------------------------------------
+DO $$
+BEGIN
+  RAISE NOTICE '✅ All foreign key constraints verified or created successfully.';
+END $$;

@@ -15,8 +15,15 @@ import {
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 // Change from: import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { AuthService } from '../services/auth.service';
-import { LoginDto, VerifyMfaDto, ResendMfaDto, SetPasswordByTokenDto } from '../dto';
-import { LoginResponse, AuthResponse, ResendResponse } from '../interfaces';
+import {
+  LoginDto,
+  VerifyMfaDto,
+  ResendMfaDto,
+  ForgotPasswordDto,
+  ResendPasswordSetupLinkDto,
+  SetPasswordByTokenDto,
+} from '../dto';
+import { JwtPayload, LoginResponse, AuthResponse, ResendResponse } from '../interfaces';
 import { Request } from 'express';
 
 @Controller('api/auth')
@@ -59,6 +66,12 @@ export class AuthController {
     return this.authService.resendMfa(resendMfaDto);
   }
 
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.OK)
+  async forgotPassword(@Body() forgotPasswordDto: ForgotPasswordDto) {
+    return this.authService.forgotPassword(forgotPasswordDto);
+  }
+
   @Post('change-password')
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.OK)
@@ -81,9 +94,29 @@ export class AuthController {
     return this.authService.setPasswordByToken(body.token, body.newPassword);
   }
 
+  @Post('resend-password-setup-link')
+  @HttpCode(HttpStatus.OK)
+  async resendPasswordSetupLink(@Body() body: ResendPasswordSetupLinkDto) {
+    return this.authService.resendPasswordSetupLink(body.token);
+  }
+
+  @Post('logout')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  async logout(@Req() req: Request & { user?: JwtPayload }) {
+    return this.authService.logout(req.user?.sid);
+  }
+
+  @Post('logout-all')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  async logoutAll(@Req() req: Request & { user?: JwtPayload }) {
+    return this.authService.logoutAll(req.user?.sub);
+  }
+
   @Get('validate')
   @UseGuards(JwtAuthGuard)
-  validate(@Req() req) {
+  validate(@Req() req: Request & { user?: JwtPayload }) {
     return {
       success: true,
       user: req.user,

@@ -15,7 +15,7 @@ You now have a **fully secure authentication system** that ensures users can **o
                 ↓
 3. Frontend calls backend API (port 5002) to validate login
                 ↓
-4. Backend checks credentials against central_db (port 5442)
+4. Backend checks credentials against central_db (port 5443)
                 ↓
 5. Backend generates JWT token with 8-hour expiry + returns user data
                 ↓
@@ -47,17 +47,17 @@ You now have a **fully secure authentication system** that ensures users can **o
 | Frontend | 3100 | ✅ Running |
 | Backend | 5002 | ✅ Running |
 | OS Frontend | 40000 | ✅ Running |
-| Central DB | 5442 | ✅ Running |
-| Tenant A DB | 5443 | ✅ Running |
-| Tenant B DB | 5444 | ✅ Running |
-| Tenant C DB | 5446 | ✅ Running |
+| Central DB | 5443 | ✅ Running |
+| Tenant 00001 DB | 5444 | ✅ Running |
+| Tenant 00002 DB | 5445 | ✅ Running |
+| Tenant 00003 DB | 5446 | ✅ Running |
 
 ---
 
 ## Files Modified
 
 **Backend:**
-- `.env` - PORT=5002, CORS_ORIGINS=3100, DB URLs (5442-5446)
+- `.env` - PORT=5002, CORS_ORIGINS=3100, DB URLs (5443-5446)
 - `src/central/auth/` - JWT generation & validation
 - `src/central/core/login-history/` - API filtering & pagination
 
@@ -72,7 +72,7 @@ You now have a **fully secure authentication system** that ensures users can **o
 - `index.html` - JWT validation logic (already implemented)
 
 **Docker:**
-- `docker/docker-compose.yml` - Database ports 5442-5446
+- `docker/docker-compose.yml` - Database ports 5443-5446
 
 **Documentation:**
 - `AUTH_FLOW.md` - Complete architecture

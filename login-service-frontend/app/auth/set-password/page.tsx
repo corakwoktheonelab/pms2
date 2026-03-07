@@ -12,10 +12,13 @@ function SetPasswordFormInner() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isResending, setIsResending] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const canResendSetupLink =
+    Boolean(token) && /setup link/i.test(error) && /(invalid|expired)/i.test(error);
 
   const passwordChecks = [
     { label: "At least 8 characters", passed: newPassword.length >= 8 },
@@ -72,6 +75,38 @@ function SetPasswordFormInner() {
       setError(e?.message || "Failed to set password.");
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const onResendSetupLink = async () => {
+    if (!token || isResending) {
+      return;
+    }
+
+    setIsResending(true);
+    setSuccess("");
+    try {
+      const res = await fetch("/api/auth/resend-password-setup-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token }),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.message || `Resend setup link failed (${res.status})`);
+      }
+
+      setError("");
+      setSuccess(
+        data?.maskedEmail
+          ? `A new password setup link was sent to ${data.maskedEmail}.`
+          : "A new password setup link was sent.",
+      );
+    } catch (e: any) {
+      setError(e?.message || "Failed to resend the password setup link.");
+    } finally {
+      setIsResending(false);
     }
   };
 
@@ -136,7 +171,21 @@ function SetPasswordFormInner() {
           </div>
         </div>
 
-        {error && <div className="rounded border border-red-300 bg-red-50 p-2 text-xs text-red-700">{error}</div>}
+        {error && (
+          <div className="rounded border border-red-300 bg-red-50 p-2 text-xs text-red-700">
+            <div>{error}</div>
+            {canResendSetupLink && (
+              <button
+                type="button"
+                onClick={onResendSetupLink}
+                disabled={isResending}
+                className="mt-2 inline-flex rounded border border-red-300 bg-white px-2 py-1 font-medium text-red-700 disabled:opacity-60"
+              >
+                {isResending ? "Sending..." : "Resend setup link"}
+              </button>
+            )}
+          </div>
+        )}
         {success && (
           <div className="rounded border border-emerald-300 bg-emerald-50 p-2 text-xs text-emerald-700">{success}</div>
         )}

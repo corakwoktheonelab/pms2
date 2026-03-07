@@ -1,0 +1,47 @@
+{
+  "purpose": "debug-inspection-only",
+  "tenantId": "tenant_registry_20260303_00002",
+  "companyCode": "NHY",
+  "tenantSeq": 3,
+  "dbName": "tenant_00003",
+  "templateSource": "docker/init/tenant_template_final",
+  "schemaVersion": "unversioned",
+  "seedVersion": "unversioned",
+  "generatedAt": "2026-03-07T11:05:48.033Z",
+  "gitCommit": "7529811077c517d027d9f8ef4289f84190697cb9",
+  "renderedValues": {
+    "tenantAdminEmail": "corakwok.ectest@gmail.com",
+    "tenantAdminCentralUserId": "central_user_20260306_00001",
+    "tenantAdminDisplayName": "Norton Yuen",
+    "tenantAdminFirstName": "Norton",
+    "tenantAdminLastName": "Yuen"
+  },
+  "sqlFiles": [
+    "000_functions_and_enums.sql",
+    "010_base_schema.sql",
+    "020_core_tables.sql",
+    "021_core_constraints.sql",
+    "030_lims_project_tables.sql",
+    "031_lims_project_constraints.sql",
+    "032_lims_equipment_tables.sql",
+    "033_lims_equipment_constraints.sql",
+    "034_lims_test_tables.sql",
+    "035_lims_test_constriants.sql",
+    "040_triggers.sql",
+    "041_trigger_attach.sql",
+    "080_seed_test_standard.sql",
+    "081_seed_test_item.sql",
+    "082_seed_users.sql",
+    "083_seed_full_demo_workflow.sql",
+    "084_seed_service_catalog.sql"
+  ],
+  "sourceDataHashes": {
+    "glodacert.serviceAndCountry.json": "34f7e7f69b1fe524aca4f650873ce0311a9fa368f7f6c4c3c45419dbd8069e42",
+    "glodacert.subProjectDocumentList.json": "1cdd00e4728a94ea976bb78dc7caee8d5e80869711a982172b524fe04dfd8af6"
+  },
+  "notes": [
+    "This manifest is for local debugging only.",
+    "The canonical source remains docker/init/tenant_template_final.",
+    "The current schema/seed version fields are placeholders until formal versioning is introduced."
+  ]
+}

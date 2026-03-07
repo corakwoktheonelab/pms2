@@ -22,34 +22,50 @@ services:
       timeout: 5s
       retries: 5
 
-  postgres_tenant_a:
+  postgres_tenant_00001:
     image: postgres:15-alpine
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: tenant_a_db
+      POSTGRES_USER: u_ectest
+      POSTGRES_PASSWORD: PK7ZDc2l5uEvjgVZVC0PBFEE
+      POSTGRES_DB: tenant_00001
     volumes:
-      - postgres_tenant_a_data:/var/lib/postgresql/data
-      - ../docker/init/tenant/tenant_a:/docker-entrypoint-initdb.d
+      - postgres_tenant_00001_data:/var/lib/postgresql/data
+      - ../docker/init/tenant_00001:/docker-entrypoint-initdb.d
     # no host port mapping to avoid conflicts; container is reachable by service name
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U u_ectest"]
       interval: 5s
       timeout: 5s
       retries: 5
 
-  postgres_tenant_b:
+  postgres_tenant_00002:
     image: postgres:15-alpine
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: tenant_b_db
+      POSTGRES_USER: u_one
+      POSTGRES_PASSWORD: Jk4s86uPofKiGSUzWwtAqB0h
+      POSTGRES_DB: tenant_00002
     volumes:
-      - postgres_tenant_b_data:/var/lib/postgresql/data
-      - ../docker/init/tenant/tenant_b:/docker-entrypoint-initdb.d
+      - postgres_tenant_00002_data:/var/lib/postgresql/data
+      - ../docker/init/tenant_00002:/docker-entrypoint-initdb.d
     # no host port mapping to avoid conflicts; container is reachable by service name
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U u_one"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  postgres_tenant_00003:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: u_nhy
+      POSTGRES_PASSWORD: UDb28itf9l8Sg6J4WiSijsf9
+      POSTGRES_DB: tenant_00003
+    volumes:
+      - postgres_tenant_00003_data:/var/lib/postgresql/data
+      - ../docker/init/tenant_00003:/docker-entrypoint-initdb.d
+    # no host port mapping to avoid conflicts; container is reachable by service name
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U u_nhy"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -62,8 +78,7 @@ services:
       - PORT=39998
       - CENTRAL_DATABASE_URL=postgresql://postgres:postgres@postgres_central:5432/central_db
       - DATABASE_URL=postgresql://postgres:postgres@postgres_central:5432/central_db
-      - TENANT_A_DATABASE_URL=postgresql://postgres:postgres@postgres_tenant_a:5432/tenant_a_db
-      - TENANT_B_DATABASE_URL=postgresql://postgres:postgres@postgres_tenant_b:5432/tenant_b_db
+      - TENANT_DATABASE_URL=postgresql://u_ectest:PK7ZDc2l5uEvjgVZVC0PBFEE@postgres_tenant_00001:5432/tenant_00001
       - JWT_SECRET=your_super_secret_jwt_key_change_this_in_production
       - JWT_EXPIRES_IN=8h
       - SMTP_HOST=smtp.gmail.com
@@ -75,9 +90,11 @@ services:
     depends_on:
       postgres_central:
         condition: service_healthy
-      postgres_tenant_a:
+      postgres_tenant_00001:
         condition: service_healthy
-      postgres_tenant_b:
+      postgres_tenant_00002:
+        condition: service_healthy
+      postgres_tenant_00003:
         condition: service_healthy
     restart: unless-stopped
     command: sh -c "npm run start:prod"
@@ -121,9 +138,11 @@ services:
       - PORT=31001
       - NODE_ENV=production
     depends_on:
-      postgres_tenant_a:
+      postgres_tenant_00001:
         condition: service_healthy
-      postgres_tenant_b:
+      postgres_tenant_00002:
+        condition: service_healthy
+      postgres_tenant_00003:
         condition: service_healthy
     restart: unless-stopped
     healthcheck:
@@ -149,5 +168,6 @@ services:
 
 volumes:
   postgres_central_data:
-  postgres_tenant_a_data:
-  postgres_tenant_b_data:
+  postgres_tenant_00001_data:
+  postgres_tenant_00002_data:
+  postgres_tenant_00003_data:

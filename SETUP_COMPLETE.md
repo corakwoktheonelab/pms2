@@ -76,10 +76,10 @@ Your environment is now fully configured to ensure that users can **only access 
 | **Login Frontend** | 3100 | Next.js | ✅ Running | http://localhost:3100 |
 | **Login Backend** | 5002 | NestJS | ✅ Running | http://localhost:5002 |
 | **OS Frontend** | 40000 | Static | ✅ Running | http://localhost:40000 |
-| **Central DB** | 5442 | Postgres | ✅ Running | postgres://localhost:5442 |
-| **Tenant A DB** | 5443 | Postgres | ✅ Running | postgres://localhost:5443 |
-| **Tenant B DB** | 5444 | Postgres | ✅ Running | postgres://localhost:5444 |
-| **Tenant C DB** | 5446 | Postgres | ✅ Running | postgres://localhost:5446 |
+| **Central DB** | 5443 | Postgres | ✅ Running | postgres://localhost:5443 |
+| **Tenant 00001 DB** | 5444 | Postgres | ✅ Running | postgres://localhost:5444 |
+| **Tenant 00002 DB** | 5445 | Postgres | ✅ Running | postgres://localhost:5445 |
+| **Tenant 00003 DB** | 5446 | Postgres | ✅ Running | postgres://localhost:5446 |
 
 ---
 
@@ -90,10 +90,8 @@ Your environment is now fully configured to ensure that users can **only access 
 PORT=5002
 CORS_ORIGINS=http://localhost:3100
 # Databases configured to match Docker port mappings
-CENTRAL_DATABASE_URL=postgres://postgres:postgres@localhost:5442/central_db
-TENANT_A_DATABASE_URL=postgres://postgres:postgres@localhost:5443/tenant_a_db
-TENANT_B_DATABASE_URL=postgres://postgres:postgres@localhost:5444/tenant_b_db
-TENANT_C_DATABASE_URL=postgres://postgres:postgres@localhost:5446/tenant_c_db
+CENTRAL_DATABASE_URL=postgres://postgres:postgres@localhost:5443/central_db
+TENANT_DATABASE_URL=postgres://u_ectest:PK7ZDc2l5uEvjgVZVC0PBFEE@localhost:5444/tenant_00001
 JWT_SECRET=your_super_secret_jwt_key_change_this_in_production
 JWT_EXPIRES_IN=8h
 ```
@@ -154,13 +152,13 @@ window.getServiceUrl = function(serviceId, token, userEmail, companyCode) {
 ```yaml
 services:
   central_db:
-    ports: ["5442:5432"]   # ← Correct port mapping
-  tenant_a_db:
-    ports: ["5443:5432"]
-  tenant_b_db:
+    ports: ["5443:5432"]   # ← Correct port mapping
+  tenant_00001_db:
     ports: ["5444:5432"]
-  tenant_c_db:
-    ports: ["5446:5432"]   # ← Port 5446 (not 5445)
+  tenant_00002_db:
+    ports: ["5445:5432"]
+  tenant_00003_db:
+    ports: ["5446:5432"]
   login-service-backend:
     ports: ["5002:5002"]   # ← Backend port
 ```
@@ -350,4 +348,3 @@ docker-compose up -d
 - All services are running on their designated ports and communicating correctly
 
 **The system is secure and ready for use! 🔒**
-
