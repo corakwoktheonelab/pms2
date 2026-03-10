@@ -1,0 +1,562 @@
+/**
+ * central.schema.prisma
+ * Prisma schema file for the central database in a multi-tenant application.
+ * This schema defines models corresponding to the central database tables.
+ */
+generator client {
+  provider      = "prisma-client-js"
+  output        = "../../src/generated/central"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider     = "postgresql"
+  url          = env("CENTRAL_DATABASE_URL")
+  relationMode = "foreignKeys"
+}
+
+//
+// Central DB models (tenant registry, licenses, global auth, audit)
+// Add your existing models here:
+// - tenant registry
+// - central auth_account (if used)
+// - central audit logs
+// - license tables
+// - billing tables
+// - notifications
+//
+// You can paste your central models under this section.
+//
+// -------------------------------------------------------------
+// ENUMS (match central.sql definitions)
+// -------------------------------------------------------------
+// -------------------------
+// Auth / Account
+// -------------------------
+enum LoginStatus {
+  active
+  locked
+  failed
+  disabled
+  expried
+
+  @@map("login_status_enum")
+}
+
+enum AccountType {
+  central_admin
+  tenant_admin
+  tenant_user
+
+  @@map("account_type_enum")
+}
+
+enum MfaMethod {
+  email
+  totp
+  sms
+
+  @@map("mfa_method_enum")
+}
+
+enum UserType {
+  superadmin
+  clientAdmin
+  client
+
+  @@map("user_type_enum")
+}
+
+enum CentralUserRole {
+  superadmin
+  admin
+  auditor
+  operator
+
+  @@map("central_user_role_enum")
+}
+
+enum CentralUserStatus {
+  active
+  inactive
+  locked
+
+  @@map("central_user_status_enum")
+}
+
+enum TenantSchemaMigrationStatus {
+  applied
+  failed
+  pending
+
+  @@map("tenant_schema_migration_status_enum")
+}
+
+enum TenantStatus {
+  active
+  suspended
+  provisioning
+  terminated
+
+  @@map("tenant_status_enum")
+}
+
+enum TenantLicenseStatus {
+  active
+  expired
+  revoked
+
+  @@map("tenant_license_status_enum")
+}
+
+enum TenantUserApprovalStatus {
+  pending
+  approved
+  rejected
+
+  @@map("tenant_user_approval_status_enum")
+}
+
+enum TenantPlan {
+  starter
+  professional
+  enterprise
+
+  @@map("tenant_plan_enum")
+}
+
+enum DbOwnership {
+  provider
+  client
+
+  @@map("db_ownership_enum")
+}
+
+enum DbArchitecture {
+  standard
+  external
+
+  @@map("db_architecture_enum")
+}
+
+enum TenantProvisionStatus {
+  pending
+  provisioning
+  ready
+  failed
+  suspended
+
+  @@map("tenant_provision_status_enum")
+}
+
+enum ProvisionMethod {
+  automated
+  manual
+
+  @@map("provision_method_enum")
+}
+
+model Login {
+  id          String      @id @default(dbgenerated("gen_nano_id('logins')"))
+  companyCode String      @map("company_code")
+  accountType AccountType @map("account_type")
+
+  email        String
+  passwordHash String      @map("password_hash")
+  status       LoginStatus @default(active)
+
+  mfaSkip       Boolean    @default(false) @map("mfa_skip")
+  mfaSkipReason String?    @map("mfa_skip_reason")
+  mfaMethod     MfaMethod? @default(email) @map("mfa_method")
+
+  lastLoginAt    DateTime? @map("last_login_at") // ✅ THIS LINE
+  failedAttempts Int       @default(0) @map("failed_attempts")
+  lockedAt       DateTime? @map("locked_at")
+
+  createdBy String?  @map("created_by")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  mfaTokens    MfaToken[]            @relation("login_mfa_tokens")
+  loginHistory CentralLoginHistory[]
+
+  @@unique([companyCode, email], map: "login_company_code_email_key")
+  @@map("logins")
+}
+
+model MfaToken {
+  id String @id @default(dbgenerated("gen_nano_id('mfa_tokens')"))
+
+  loginId String @map("_id")
+
+  login Login @relation("login_mfa_tokens", fields: [loginId], references: [id], onDelete: Cascade)
+
+  token     String
+  used      Boolean  @default(false)
+  expiresAt DateTime @map("expires_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  createdBy String?  @map("created_by")
+
+  @@index([loginId])
+  @@index([token])
+  @@index([used])
+  @@map("mfa_tokens")
+}
+
+// ---------------------------------------------------------------------------
+// LOGIN HISTORY
+// ---------------------------------------------------------------------------
+
+model AuditLog {
+  id          String   @id @default(dbgenerated("gen_nano_id('audit_logs')"))
+  userId      String?  @map("user_id")
+  action      String
+  tableName   String   @map("table_name")
+  eventType   String   @map("event_type")
+  eventDetail Json?    @map("event_detail")
+  ipAddress   String?  @map("ip_address")
+  userAgent   String?  @map("user_agent")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("audit_logs")
+}
+
+// Example central models (match your existing tables):
+model CentralUser {
+  id          String  @id @default(dbgenerated("gen_nano_id('central_users')"))
+  username    String  @unique
+  companyCode String  @map("company_code")
+  email       String
+  displayName String? @map("display_name")
+
+  // Enhanced fields for tenant-user-creation spec
+  fullName    String? @map("full_name")
+  phoneNumber String? @map("phone_number")
+  tenantId    String? @map("tenant_id") // Reference to tenant for tenant_admin users
+
+  mfaEnabled     Boolean           @default(false) @map("mfa_enabled")
+  role           CentralUserRole   @default(superadmin)
+  failedAttempts Int               @default(0) @map("failed_attempts")
+  lockedAt       DateTime?         @map("locked_at")
+  status         CentralUserStatus @default(active)
+
+  // Enhanced administrative privileges for central_admin users
+  administrativePrivileges Json?   @map("administrative_privileges") @db.JsonB
+  notes                    String? @map("notes")
+
+  createdBy String?   @map("created_by")
+  createdAt DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
+  updatedBy String?   @map("updated_by")
+  updatedAt DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
+  deletedBy String?   @map("deleted_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  loginHistory         CentralLoginHistory[]
+  approvalRequestsMade TenantUserApprovalRequest[] @relation("approval_requested_by")
+
+  approvalRequestsReviewed TenantUserApprovalRequest[] @relation("approval_reviewed_by")
+
+  @@unique([companyCode, email], map: "central_user_company_code_email_key")
+  @@index([companyCode, email], map: "idx_central_user_company_email")
+  @@map("central_users")
+}
+
+model CentralLoginHistory {
+  id            String  @id @default(dbgenerated("gen_nano_id('central_login_histories')"))
+  loginId       String? @map("login_id")
+  login         Login?  @relation(fields: [loginId], references: [id], onDelete: SetNull)
+  centralUserId String? @map("central_user_id")
+  attemptedCompanyCode String? @map("attempted_company_code")
+  attemptedAccount     String? @map("attempted_account") @db.Citext
+
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  loginAt   DateTime @default(dbgenerated("now()")) @map("login_at") @db.Timestamptz
+
+  success       Boolean
+  failureReason String? @map("failure_reason")
+
+  createdBy String?  @map("created_by")
+  createdAt DateTime @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
+
+  centralUser CentralUser? @relation(fields: [centralUserId], references: [id])
+
+  @@index([centralUserId])
+  @@index([loginAt])
+  @@map("central_login_histories")
+}
+
+model TenantUserApprovalRequest {
+  id String @id @default(dbgenerated("gen_nano_id('tenant_user_approval_requests','central')"))
+
+  tenantId    String
+  companyCode String @map("company_code")
+
+  tenantUserId String @map("tenant_user_id")
+
+  requestedBy String
+  reviewedBy  String?
+
+  payload Json
+  status  TenantUserApprovalStatus @default(pending)
+
+  reviewedAt    DateTime? @map("reviewed_at")
+  reviewComment String?   @map("review_comment")
+
+  // Enhanced batch processing support
+  batchId String? @map("batch_id")
+
+  createdBy String?
+  createdAt DateTime  @default(now())
+  updatedBy String?
+  updatedAt DateTime  @default(now())
+  deletedBy String?
+  deletedAt DateTime?
+  isDeleted Boolean   @default(false)
+
+  tenant    TenantRegistry @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  requester CentralUser    @relation("approval_requested_by", fields: [requestedBy], references: [id])
+  reviewer  CentralUser?   @relation("approval_reviewed_by", fields: [reviewedBy], references: [id])
+
+  @@index([status])
+  @@index([tenantId])
+  @@index([companyCode])
+  @@index([batchId])
+  @@map("tenant_user_approval_requests")
+}
+
+model TenantRegistry {
+  // -------------------------------------------------------------------
+  // Identity
+  // -------------------------------------------------------------------
+  id          String @id @default(dbgenerated("gen_nano_id('tenant_registries')"))
+  companyCode String @unique @map("company_code")
+
+  // Enhanced company information fields for tenant-user-creation spec
+  companyLegalNameEn    String @map("company_legal_name_en")
+  companyLocalName      String @map("company_local_name")
+  businessAccountNumber String @unique @map("business_account_number")
+  primaryDomainName     String @map("primary_domain_name")
+  countryRegion         String @map("country_region")
+
+  registeredAddress String @map("registered_address")
+
+  // -------------------------------------------------------------------
+  // Contact (operational)
+  // -------------------------------------------------------------------
+  contactPersonName String  @map("contact_person_name")
+  contactPosition   String? @map("contact_position")
+  telephoneNumber   String  @map("telephone_number")
+  contactEmail      String? @map("contact_email")
+  website           String? @map("website")
+
+  // -------------------------------------------------------------------
+  // Subscription / Commercial - Enhanced for tenant-user-creation
+  // -------------------------------------------------------------------
+  registrationPlan           TenantPlan @map("registration_plan")
+  subscriptionPeriod         String     @map("subscription_period")
+  numberOfAuthorizedAccounts Int        @map("number_of_authorized_accounts")
+
+  coreServices Json @default("{}") @map("core_services") @db.JsonB
+  /**
+   * {
+   * "projectManagementSystem": true,
+   * "basicWorkflowManagementSystem": true
+   * }
+   */
+
+  additionalServices Json @default("{}") @map("additional_services") @db.JsonB
+  /**
+   * {
+   * "documentManagementSystem": false,
+   * "equipmentManagementSystem": false,
+   * "sampleManagementSystem": false,
+   * "testSuiteManagementSystem": false,
+   * "customizeWorkflowManagementSystem": false
+   * }
+   */
+
+  // -------------------------------------------------------------------
+  // Database / Provisioning - Enhanced for tenant-user-creation
+  // -------------------------------------------------------------------
+  databaseHostingType       String @map("database_hosting_type") // 'self-hosted' | 'service-provider'
+  databaseConnectionDetails Json?  @map("database_connection_details") @db.JsonB
+  preferredLanguage         String @map("preferred_language")
+
+  tenantSeq  BigInt? @unique @map("tenant_seq")
+  dbName     String  @unique @map("db_name")
+  dbHost     String? @map("db_host")
+  dbUser     String? @map("db_user")
+  dbPassword String? @map("db_password")
+
+  connectionVerifiedAt DateTime? @map("connection_verified_at")
+
+  // -------------------------------------------------------------------
+  // Status / Lifecycle
+  // -------------------------------------------------------------------
+  status TenantStatus @default(provisioning)
+
+  provisionedAt   DateTime  @default(dbgenerated("now()")) @map("provisioned_at")
+  lastHealthCheck DateTime? @map("last_health_check")
+  lastNotifiedAt  DateTime? @map("last_notified_at")
+
+  // Enhanced notes field
+  notes String? @map("notes")
+
+  createdBy String?   @map("created_by")
+  createdAt DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
+  updatedBy String?   @map("updated_by")
+  updatedAt DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
+  deletedBy String?   @map("deleted_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  // -------------------------------------------------------------------
+  // Relations
+  // -------------------------------------------------------------------
+
+  approvalRequests TenantUserApprovalRequest[]
+  licenses         TenantLicense[]             @relation("tenantregistry_licenses")
+  migrations       TenantSchemaMigration[]     @relation("tenantregistry_migrations")
+  dbProvision      TenantDbProvision?
+
+  @@map("tenant_registries")
+}
+
+model TenantLicense {
+  id       String @id @default(dbgenerated("gen_nano_id('tenant_licenses')"))
+  tenantId String @map("tenant_id")
+
+  registry TenantRegistry @relation("tenantregistry_licenses", fields: [tenantId], references: [id], onDelete: Cascade)
+
+  // Enhanced quota management fields for tenant-user-creation spec
+  licenseType String @map("license_type")
+  quotaLimit  Int    @default(100) @map("quota_limit")
+  quotaUsed   Int    @default(0) @map("quota_used")
+
+  modules   Json?               @default("[]")
+  issuedAt  DateTime            @map("issued_at") @db.Timestamptz
+  expiresAt DateTime?           @map("expires_at") @db.Timestamptz
+  status    TenantLicenseStatus @default(active)
+
+  // audit fields …
+  createdBy String?   @map("created_by")
+  createdAt DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
+  updatedBy String?   @map("updated_by")
+  updatedAt DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
+  deletedBy String?   @map("deleted_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  @@map("tenant_licenses")
+}
+
+model TenantSchemaMigration {
+  id            String         @id @default(dbgenerated("gen_nano_id('tenant_schema_migrations')")) @db.VarChar(100)
+  registry      TenantRegistry @relation("tenantregistry_migrations", fields: [tenantId], references: [id], onDelete: Cascade)
+  tenantId      String         @map("tenant_id")
+  companyCode   String         @map("company_code")
+  migrationName String         @map("migration_name")
+  migrationFile String?        @map("migration_file")
+
+  appliedAt DateTime @default(dbgenerated("now()")) @map("applied_at") @db.Timestamptz
+  appliedBy String?  @map("applied_by")
+
+  notes String?
+
+  status TenantSchemaMigrationStatus @default(pending)
+
+  // == Standard audit fields ==
+  createdBy String?   @map("created_by") @db.VarChar(100)
+  createdAt DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
+  updatedBy String?   @map("updated_by") @db.VarChar(100)
+  updatedAt DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
+  deletedBy String?   @map("deleted_by") @db.VarChar(100)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  @@map("tenant_schema_migrations")
+}
+
+model TenantDbProvision {
+  id String @id @default(dbgenerated("gen_nano_id('tenant_db_provisions')"))
+
+  tenantId    String @map("tenant_id")
+  companyCode String @map("company_code")
+
+  dbName String @map("db_name")
+  dbHost String @map("db_host")
+
+  provisionMethod ProvisionMethod       @map("provision_method")
+  status          TenantProvisionStatus
+
+  startedAt   DateTime? @map("started_at")
+  completedAt DateTime? @map("completed_at")
+
+  executedBy String? @map("executed_by")
+
+  createdBy String?  @map("created_by")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  updatedBy String?  @map("updated_by")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  deletedBy String?   @map("deleted_by")
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  // 🔗 RELATION (this is why TenantRegistry references it)
+  tenant TenantRegistry @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId])
+  @@index([companyCode])
+  @@index([status])
+  @@map("tenant_db_provisions")
+}
+
+model CentralAuditLog {
+  id       String  @id @default(dbgenerated("gen_nano_id('central_audit_logs')")) @db.VarChar(100)
+  tenantId String? @map("tenant_id")
+
+  // Enhanced audit fields for tenant-user-creation spec
+  userId       String? @map("user_id")
+  action       String
+  entityType   String  @map("entity_type")
+  entityId     String? @map("entity_id")
+  workflowType String  @map("workflow_type")
+
+  // Legacy fields for backward compatibility
+  tableName String  @map("table_name")
+  recordId  String? @map("record_id")
+  oldData   Json?   @map("old_data")
+  newData   Json?   @map("new_data")
+
+  // Enhanced metadata and compliance
+  details         Json?    @map("details") @db.JsonB
+  complianceFlags String[] @map("compliance_flags")
+
+  description String?
+  performedBy String?  @map("performed_by")
+  performedAt DateTime @default(dbgenerated("now()")) @map("performed_at") @db.Timestamptz
+
+  ipAddress String? @map("ip_address")
+  userAgent String? @map("user_agent")
+  sessionId String? @map("session_id")
+
+  // == Standard audit fields ==
+  createdBy String?   @map("created_by") @db.VarChar(100)
+  createdAt DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
+  updatedBy String?   @map("updated_by") @db.VarChar(100)
+  updatedAt DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
+  deletedBy String?   @map("deleted_by") @db.VarChar(100)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  @@index([tenantId])
+  @@index([performedAt])
+  @@index([userId])
+  @@index([workflowType])
+  @@index([action])
+  @@map("central_audit_logs")
+}

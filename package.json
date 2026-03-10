@@ -1,0 +1,14 @@
+{
+  "name": "os-workspace-tools",
+  "private": true,
+  "packageManager": "pnpm@10.18.3",
+  "scripts": {
+    "prisma:format:central": "pnpm --dir packages/prisma prisma:format:central",
+    "prisma:generate:central": "pnpm --dir packages/prisma prisma:generate:central",
+    "prisma:validate:central": "pnpm --dir packages/prisma prisma:validate:central",
+    
+    "prisma:format:tenant": "pnpm --dir packages/prisma prisma:format:tenant",
+    "prisma:generate:tenant": "pnpm --dir packages/prisma prisma:generate:tenant",
+    "prisma:validate:tenant": "pnpm --dir packages/prisma prisma:validate:tenant"
+  }
+}

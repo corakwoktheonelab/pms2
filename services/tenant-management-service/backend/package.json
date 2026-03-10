@@ -1,0 +1,30 @@
+{
+  "name": "tenant-management-backend",
+  "version": "1.0.0",
+  "description": "Tenant User Management Microservice",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "pnpm --dir ../../../packages/prisma prisma:format:tenant && pnpm --dir ../../../packages/prisma prisma:generate:tenant && nest build",
+    "start": "node dist/main",
+    "start:dev": "pnpm --dir ../../../packages/prisma prisma:format:tenant && pnpm --dir ../../../packages/prisma prisma:generate:tenant && nest start --watch",
+    "start:debug": "nest start --debug --watch",
+    "start:prod": "node dist/main"
+  },
+  "dependencies": {
+    "@os/prisma-tools": "file:../../../packages/prisma",
+    "@nestjs/common": "^10.0.0",
+    "@nestjs/core": "^10.0.0",
+    "@nestjs/platform-express": "^10.0.0",
+    "@prisma/adapter-pg": "7.4.2",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.0",
+    "pg": "^8.16.3",
+    "reflect-metadata": "^0.1.13"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^10.0.0",
+    "@types/node": "^20.0.0",
+    "ts-node": "^10.0.0",
+    "typescript": "^5.0.0"
+  }
+}

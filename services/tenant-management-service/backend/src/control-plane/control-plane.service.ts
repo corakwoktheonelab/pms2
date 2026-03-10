@@ -1,0 +1,126 @@
+import {
+  BadGatewayException,
+  HttpException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+
+import { QueryChangeLogsDto } from './dto/query-change-logs.dto';
+import { UpdateEndpointDto } from './dto/update-endpoint.dto';
+
+type HeaderMap = Record<string, string | undefined>;
+
+@Injectable()
+export class ControlPlaneService {
+  private readonly baseUrl: string;
+
+  constructor() {
+    this.baseUrl =
+      process.env.CENTRAL_CONTROL_BASE_URL ||
+      process.env.CENTRAL_ADMIN_BASE_URL ||
+      'http://login-service-backend:39999';
+  }
+
+  listEndpoints(headers: HeaderMap, status?: 'active' | 'draining' | 'disabled') {
+    const query = status ? `?status=${encodeURIComponent(status)}` : '';
+    return this.forward('GET', `/api/admin/tenant-db-endpoints${query}`, headers);
+  }
+
+  getEndpoint(headers: HeaderMap, tenantCode: string) {
+    return this.forward('GET', `/api/admin/tenant-db-endpoints/${encodeURIComponent(tenantCode)}`, headers);
+  }
+
+  updateEndpoint(headers: HeaderMap, tenantCode: string, body: UpdateEndpointDto) {
+    return this.forward(
+      'PATCH',
+      `/api/admin/tenant-db-endpoints/${encodeURIComponent(tenantCode)}`,
+      headers,
+      body,
+    );
+  }
+
+  activateEndpoint(headers: HeaderMap, tenantCode: string) {
+    return this.forward('POST', `/api/admin/tenant-db-endpoints/${encodeURIComponent(tenantCode)}/activate`, headers);
+  }
+
+  drainEndpoint(headers: HeaderMap, tenantCode: string) {
+    return this.forward('POST', `/api/admin/tenant-db-endpoints/${encodeURIComponent(tenantCode)}/drain`, headers);
+  }
+
+  testConnection(headers: HeaderMap, tenantCode: string, body?: { dbPassword?: string; credentialRef?: string }) {
+    return this.forward(
+      'POST',
+      `/api/admin/tenant-db-endpoints/${encodeURIComponent(tenantCode)}/test-connection`,
+      headers,
+      body || {},
+    );
+  }
+
+  queryChangeLogs(headers: HeaderMap, query: QueryChangeLogsDto) {
+    const params = new URLSearchParams();
+
+    if (query.tenantCode) params.set('tenantCode', query.tenantCode);
+    if (query.from) params.set('from', query.from);
+    if (query.to) params.set('to', query.to);
+    if (query.page) params.set('page', String(query.page));
+    if (query.limit) params.set('limit', String(query.limit));
+
+    const suffix = params.toString() ? `?${params.toString()}` : '';
+
+    return this.forward('GET', `/api/admin/tenant-db-change-logs${suffix}`, headers);
+  }
+
+  private async forward(
+    method: 'GET' | 'POST' | 'PATCH',
+    path: string,
+    incomingHeaders: HeaderMap,
+    body?: unknown,
+  ) {
+    const auth = this.extractAuthHeader(incomingHeaders);
+
+    const url = `${this.baseUrl}${path}`;
+    const response = await fetch(url, {
+      method,
+      headers: {
+        Authorization: auth,
+        'Content-Type': 'application/json',
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    }).catch((error) => {
+      throw new BadGatewayException(`Failed to reach central control-plane API: ${error}`);
+    });
+
+    const text = await response.text();
+    const payload = this.parseJson(text);
+
+    if (!response.ok) {
+      const normalized =
+        payload && typeof payload === 'object'
+          ? payload
+          : {
+              message: `Central control-plane API returned ${response.status}`,
+              upstreamBody: payload ?? text,
+            };
+      throw new HttpException(normalized as Record<string, unknown>, response.status);
+    }
+
+    return payload ?? text;
+  }
+
+  private extractAuthHeader(headers: HeaderMap): string {
+    const raw = headers.authorization || headers.Authorization;
+    if (!raw) {
+      throw new UnauthorizedException('Authorization header is required');
+    }
+    return raw;
+  }
+
+  private parseJson(raw: string): unknown {
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return raw;
+    }
+  }
+}

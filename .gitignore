@@ -55,6 +55,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+*.entity.ts
 
 _remote_snapshot/
 _merge_backup/
