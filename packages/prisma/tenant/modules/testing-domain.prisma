@@ -13,7 +13,7 @@
 // ---------------------------------------------------------------------------
 
 model Sample {
-  id               String  @id @default(dbgenerated("gen_nano_id('samples')"))
+  id               String  @id @default(dbgenerated("gen_nano_id('sample')"))
   subProjectId     String  @map("sub_project_id")
   businessObjectId String? @map("business_object_id")
   sampleNo         String  @map("sample_no")
@@ -36,11 +36,11 @@ model Sample {
 
   events SampleEvent[]
 
-  @@map("samples")
+  @@map("sample")
 }
 
 model SampleEvent {
-  id        String  @id @default(dbgenerated("gen_nano_id('sample_events')"))
+  id        String  @id @default(dbgenerated("gen_nano_id('sample_event')"))
   sampleId  String  @map("sample_id")
   eventType String  @map("event_type")
   remarks   String?
@@ -59,7 +59,7 @@ model SampleEvent {
 
   sample Sample @relation(fields: [sampleId], references: [id])
 
-  @@map("sample_events")
+  @@map("sample_event")
 }
 
 // ---------------------------------------------------------------------------
@@ -67,7 +67,7 @@ model SampleEvent {
 // ---------------------------------------------------------------------------
 
 model TestStandard {
-  id          String  @id @default(dbgenerated("gen_nano_id('test_standards')"))
+  id          String  @id @default(dbgenerated("gen_nano_id('test_standard')"))
   code        String
   title       String
   description String?
@@ -86,11 +86,11 @@ model TestStandard {
   items  TestItem[]
   suites TestSuite[]
 
-  @@map("test_standards")
+  @@map("test_standard")
 }
 
 model TestItem {
-  id             String  @id @default(dbgenerated("gen_nano_id('test_items')"))
+  id             String  @id @default(dbgenerated("gen_nano_id('test_item')"))
   testStandardId String  @map("test_standard_id")
   name           String
   method         String?
@@ -110,11 +110,11 @@ model TestItem {
   testStandard TestStandard    @relation(fields: [testStandardId], references: [id])
   suiteItems   TestSuiteItem[]
 
-  @@map("test_items")
+  @@map("test_item")
 }
 
 model TestSuite {
-  id               String  @id @default(dbgenerated("gen_nano_id('test_suites')"))
+  id               String  @id @default(dbgenerated("gen_nano_id('test_suite')"))
   testStandardId   String  @map("test_standard_id")
   businessObjectId String? @map("business_object_id")
   suiteName        String  @map("suite_name")
@@ -139,11 +139,11 @@ model TestSuite {
   suiteItems TestSuiteItem[]
   tasks      TestTask[]
 
-  @@map("test_suites")
+  @@map("test_suite")
 }
 
 model TestSuiteItem {
-  id          String @id @default(dbgenerated("gen_nano_id('test_suite_items')"))
+  id          String @id @default(dbgenerated("gen_nano_id('test_suite_item')"))
   testSuiteId String @map("test_suite_id")
   testItemId  String @map("test_item_id")
 
@@ -156,11 +156,11 @@ model TestSuiteItem {
   testItem  TestItem  @relation(fields: [testItemId], references: [id])
 
   @@unique([testSuiteId, testItemId])
-  @@map("test_suite_items")
+  @@map("test_suite_item")
 }
 
 model TestTask {
-  id               String    @id @default(dbgenerated("gen_nano_id('test_tasks')"))
+  id               String    @id @default(dbgenerated("gen_nano_id('test_task')"))
   testSuiteId      String    @map("test_suite_id")
   businessObjectId String?   @map("business_object_id")
   assignedTo       String?   @map("assigned_to")
@@ -187,21 +187,21 @@ model TestTask {
 
   reports TestReport[]
 
-  @@map("test_tasks")
+  @@map("test_task")
 }
 
 model TestTaskStatus {
-  id    String @id @default(dbgenerated("gen_nano_id('test_task_statuses')"))
+  id    String @id @default(dbgenerated("gen_nano_id('test_task_status')"))
   name  String
   order Int?
 
   tasks TestTask[]
 
-  @@map("test_task_statuses")
+  @@map("test_task_status")
 }
 
 model TestReport {
-  id               String  @id @default(dbgenerated("gen_nano_id('test_reports')"))
+  id               String  @id @default(dbgenerated("gen_nano_id('test_report')"))
   testTaskId       String  @map("test_task_id")
   businessObjectId String? @map("business_object_id")
   reportFile       String  @map("report_file")
@@ -222,7 +222,7 @@ model TestReport {
   testTask       TestTask        @relation(fields: [testTaskId], references: [id])
   businessObject BusinessObject? @relation("testreport_businessobject", fields: [businessObjectId], references: [id])
 
-  @@map("test_reports")
+  @@map("test_report")
 }
 
 // ============================================================================

@@ -30,10 +30,10 @@ CREATE INDEX idx_equipment_code ON equipment(equipment_code);
 -- ###########################################################
 -- EQUIPMENT CALIBRATION LOG
 -- ###########################################################
-DROP TABLE IF EXISTS equipment_calibrations;
+DROP TABLE IF EXISTS equipment_calibration;
 
-CREATE TABLE equipment_calibrations (
-  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('equipment_calibrations'),
+CREATE TABLE equipment_calibration (
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('equipment_calibration'),
   equipment_id VARCHAR(100) NOT NULL,
   calibration_date DATE NOT NULL,
   next_calibration_date DATE,
@@ -50,15 +50,15 @@ CREATE TABLE equipment_calibrations (
   updated_by VARCHAR(100)
 );
 
-CREATE INDEX idx_calibration_equipment ON equipment_calibrations(equipment_id);
+CREATE INDEX idx_calibration_equipment ON equipment_calibration(equipment_id);
 
 -- ###########################################################
 -- EQUIPMENT MAINTENANCE
 -- ###########################################################
-DROP TABLE IF EXISTS equipment_maintenances;
+DROP TABLE IF EXISTS equipment_maintenance;
 
-CREATE TABLE equipment_maintenances (
-  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('equipment_maintenances'),
+CREATE TABLE equipment_maintenance (
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('equipment_maintenance'),
   equipment_id VARCHAR(100) NOT NULL,
   maintenance_date DATE NOT NULL,
   maintenance_type TEXT,
@@ -74,4 +74,4 @@ CREATE TABLE equipment_maintenances (
   updated_by VARCHAR(100)
 );
 
-CREATE INDEX idx_maint_equipment ON equipment_maintenances(equipment_id);
+CREATE INDEX idx_maint_equipment ON equipment_maintenance(equipment_id);

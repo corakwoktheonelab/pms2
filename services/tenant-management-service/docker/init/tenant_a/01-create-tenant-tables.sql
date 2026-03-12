@@ -30,7 +30,7 @@ CREATE TABLE tenant_user (
 );
 
 -- Tenant Settings (per company)
-CREATE TABLE tenant_settings (
+CREATE TABLE tenant_setting (
     id VARCHAR(21) PRIMARY KEY,
     company_code VARCHAR(50) NOT NULL UNIQUE,
     max_account_no INT NOT NULL DEFAULT 100,
@@ -160,7 +160,7 @@ CREATE TABLE tenant_audit_logs (
 -- ============================================================================
 
 CREATE INDEX idx_tenant_user_central_user_id ON tenant_user(central_user_id);
-CREATE INDEX idx_tenant_settings_company_code ON tenant_settings(company_code);
+CREATE INDEX idx_tenant_setting_company_code ON tenant_setting(company_code);
 CREATE INDEX idx_personal_tenant_user_id ON personal(tenant_user_id);
 CREATE INDEX idx_personal_status ON personal(status);
 CREATE INDEX idx_department_parent_id ON department(parent_id);
@@ -176,7 +176,7 @@ CREATE INDEX idx_tenant_audit_logs_entity ON tenant_audit_logs(entity, entity_id
 -- ============================================================================
 
 -- Insert default company settings for "ONE"
-INSERT INTO tenant_settings (id, company_code, max_account_no, default_timezone, default_locale, created_at)
+INSERT INTO tenant_setting (id, company_code, max_account_no, default_timezone, default_locale, created_at)
 VALUES (
     'settings_ONE01',
     'ONE',

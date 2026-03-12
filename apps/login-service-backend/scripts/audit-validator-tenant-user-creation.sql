@@ -20,22 +20,22 @@ DECLARE
     SELECT 1
     FROM information_schema.tables
     WHERE table_schema = 'public'
-      AND table_name = 'tenant_registries'
+      AND table_name = 'tenant_registry'
   );
   v_is_tenant BOOLEAN := EXISTS (
     SELECT 1
     FROM information_schema.tables
     WHERE table_schema = 'public'
-      AND table_name = 'tenant_users'
+      AND table_name = 'tenant_user'
   );
 BEGIN
   IF v_is_central THEN
     FOREACH v_table_name IN ARRAY ARRAY[
-      'tenant_registries',
-      'central_users',
-      'tenant_licenses',
-      'tenant_user_approval_requests',
-      'tenant_db_provisions',
+      'tenant_registry',
+      'central_user',
+      'tenant_license',
+      'tenant_user_approval_request',
+      'tenant_db_provision',
       'central_audit_logs'
     ] LOOP
       IF NOT EXISTS (
@@ -61,7 +61,7 @@ BEGIN
         SELECT 1
         FROM information_schema.columns
         WHERE table_schema = 'public'
-          AND table_name = 'tenant_registries'
+          AND table_name = 'tenant_registry'
           AND column_name = v_column_name
       ) THEN
         v_missing_columns := array_append(v_missing_columns, 'tenant_registry.' || v_column_name);
@@ -78,7 +78,7 @@ BEGIN
         SELECT 1
         FROM information_schema.columns
         WHERE table_schema = 'public'
-          AND table_name = 'central_users'
+          AND table_name = 'central_user'
           AND column_name = v_column_name
       ) THEN
         v_missing_columns := array_append(v_missing_columns, 'central_user.' || v_column_name);
@@ -95,7 +95,7 @@ BEGIN
         SELECT 1
         FROM information_schema.columns
         WHERE table_schema = 'public'
-          AND table_name = 'tenant_licenses'
+          AND table_name = 'tenant_license'
           AND column_name = v_column_name
       ) THEN
         v_missing_columns := array_append(v_missing_columns, 'tenant_license.' || v_column_name);
@@ -112,7 +112,7 @@ BEGIN
         SELECT 1
         FROM information_schema.columns
         WHERE table_schema = 'public'
-          AND table_name = 'tenant_user_approval_requests'
+          AND table_name = 'tenant_user_approval_request'
           AND column_name = v_column_name
       ) THEN
         v_missing_columns := array_append(v_missing_columns, 'tenant_user_approval_request.' || v_column_name);
@@ -131,7 +131,7 @@ BEGIN
         SELECT 1
         FROM information_schema.columns
         WHERE table_schema = 'public'
-          AND table_name = 'tenant_db_provisions'
+          AND table_name = 'tenant_db_provision'
           AND column_name = v_column_name
       ) THEN
         v_missing_columns := array_append(v_missing_columns, 'tenant_db_provision.' || v_column_name);
@@ -159,31 +159,31 @@ BEGIN
     END LOOP;
   ELSIF v_is_tenant THEN
     FOREACH v_table_name IN ARRAY ARRAY[
-      'id_sequence_trackers',
+      'id_sequence_tracker',
       'tenant_audit_logs',
-      'tenant_settings',
-      'system_identities',
-      'tenant_users',
-      'persons',
-      'roles',
-      'permissions',
-      'role_permissions',
-      'user_roles',
-      'user_permissions',
-      'workflow_definitions',
-      'workflow_step_definitions',
-      'workflow_instances',
-      'workflow_step_instances',
-      'workflow_task_definitions',
-      'project_request_forms',
-      'projects',
-      'sub_projects',
-      'samples',
+      'tenant_setting',
+      'system_identity',
+      'tenant_user',
+      'personal',
+      'role',
+      'permission',
+      'role_permission',
+      'user_role',
+      'user_permission',
+      'workflow_def',
+      'workflow_step_def',
+      'workflow_instance',
+      'workflow_step_instance',
+      'workflow_task_def',
+      'project_request_form',
+      'project',
+      'sub_project',
+      'sample',
       'equipment',
-      'test_standards',
-      'test_items',
-      'test_suites',
-      'test_tasks'
+      'test_standard',
+      'test_item',
+      'test_suite',
+      'test_task'
     ] LOOP
       IF NOT EXISTS (
         SELECT 1
@@ -200,14 +200,14 @@ BEGIN
       'id',
       'central_user_id',
       'central_user_email',
-      'roles',
+      'role',
       'status'
     ] LOOP
       IF NOT EXISTS (
         SELECT 1
         FROM information_schema.columns
         WHERE table_schema = 'public'
-          AND table_name = 'tenant_users'
+          AND table_name = 'tenant_user'
           AND column_name = v_column_name
       ) THEN
         v_missing_columns := array_append(v_missing_columns, 'tenant_user.' || v_column_name);
@@ -226,7 +226,7 @@ BEGIN
         SELECT 1
         FROM information_schema.columns
         WHERE table_schema = 'public'
-          AND table_name = 'persons'
+          AND table_name = 'personal'
           AND column_name = v_column_name
       ) THEN
         v_missing_columns := array_append(v_missing_columns, 'personal.' || v_column_name);
@@ -243,7 +243,7 @@ BEGIN
         SELECT 1
         FROM information_schema.columns
         WHERE table_schema = 'public'
-          AND table_name = 'user_roles'
+          AND table_name = 'user_role'
           AND column_name = v_column_name
       ) THEN
         v_missing_columns := array_append(v_missing_columns, 'user_role.' || v_column_name);
@@ -263,7 +263,7 @@ BEGIN
         SELECT 1
         FROM information_schema.columns
         WHERE table_schema = 'public'
-          AND table_name = 'user_permissions'
+          AND table_name = 'user_permission'
           AND column_name = v_column_name
       ) THEN
         v_missing_columns := array_append(v_missing_columns, 'user_permission.' || v_column_name);
@@ -302,10 +302,10 @@ BEGIN
         SELECT 1
         FROM information_schema.columns
         WHERE table_schema = 'public'
-          AND table_name = 'tenant_settings'
+          AND table_name = 'tenant_setting'
           AND column_name = v_column_name
       ) THEN
-        v_missing_columns := array_append(v_missing_columns, 'tenant_settings.' || v_column_name);
+        v_missing_columns := array_append(v_missing_columns, 'tenant_setting.' || v_column_name);
         v_error_count := v_error_count + 1;
       END IF;
     END LOOP;
@@ -317,7 +317,7 @@ BEGIN
         SELECT 1
         FROM information_schema.columns
         WHERE table_schema = 'public'
-          AND table_name = 'workflow_definitions'
+          AND table_name = 'workflow_def'
           AND column_name = v_column_name
       ) THEN
         v_missing_columns := array_append(v_missing_columns, 'workflow_def.' || v_column_name);
@@ -336,7 +336,7 @@ BEGIN
         SELECT 1
         FROM information_schema.columns
         WHERE table_schema = 'public'
-          AND table_name = 'workflow_instances'
+          AND table_name = 'workflow_instance'
           AND column_name = v_column_name
       ) THEN
         v_missing_columns := array_append(v_missing_columns, 'workflow_instance.' || v_column_name);
@@ -402,7 +402,7 @@ BEGIN
       SELECT 1
       FROM information_schema.triggers
       WHERE event_object_schema = 'public'
-        AND event_object_table = 'persons'
+        AND event_object_table = 'personal'
         AND trigger_name = 'trg_insert_audit_log'
     ) THEN
       v_validation_errors := array_append(v_validation_errors, 'Missing personal audit trigger attachment');

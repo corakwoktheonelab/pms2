@@ -92,10 +92,10 @@ DECLARE
   actor TEXT;
 BEGIN
   IF TG_TABLE_NAME IN (
-      'id_sequence_trackers',
+      'id_sequence_tracker',
       'tenant_audit_logs',
       'workflow_action_log',
-      'tenant_schema_migrations'
+      'tenant_schema_migration'
   ) THEN
     RETURN NULL;
   END IF;

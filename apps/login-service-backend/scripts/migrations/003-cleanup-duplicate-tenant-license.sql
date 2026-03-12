@@ -6,7 +6,7 @@
 BEGIN;
 
 -- 1) Orphan rows (cannot be mapped to tenant registry)
-UPDATE tenant_licenses
+UPDATE tenant_license
 SET
   status = 'revoked'::tenant_license_status_enum,
   is_deleted = true,
@@ -24,11 +24,11 @@ WITH ranked AS (
       PARTITION BY tenant_id
       ORDER BY COALESCE(updated_at, created_at, issued_at) DESC NULLS LAST, id DESC
     ) AS rn
-  FROM tenant_licenses
+  FROM tenant_license
   WHERE tenant_id IS NOT NULL
     AND COALESCE(is_deleted, false) = false
 )
-UPDATE tenant_licenses l
+UPDATE tenant_license l
 SET
   status = 'revoked'::tenant_license_status_enum,
   is_deleted = true,
@@ -41,7 +41,7 @@ WHERE l.id = r.id
 COMMIT;
 
 -- Verification query (run separately if needed):
--- SELECT tenant_id, COUNT(*) FROM tenant_licenses
+-- SELECT tenant_id, COUNT(*) FROM tenant_license
 -- WHERE COALESCE(is_deleted, false) = false
 -- GROUP BY tenant_id
 -- ORDER BY tenant_id;

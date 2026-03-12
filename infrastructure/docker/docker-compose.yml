@@ -7,7 +7,7 @@ services:
     container_name: os_auth_redis
     restart: unless-stopped
     env_file:
-      - .env
+      - ../../.env
     command: ["sh", "-lc", "redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
     volumes:
       - redis_data:/data
@@ -32,6 +32,12 @@ services:
     volumes:
       - central_db_data:/var/lib/postgresql/data
       - ./init/central:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\" || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
     networks:
       - pms-net
 
@@ -93,15 +99,13 @@ services:
       redis:
         condition: service_healthy
       central_db:
-        condition: service_started
+        condition: service_healthy
       tenant_00001_db:
         condition: service_started
       tenant_00002_db:
         condition: service_started
-      tenant_00003_db:
-        condition: service_started
     env_file:
-      - .env
+      - ../../.env
     command: ["npm", "run", "start:prod"]
     ports:
       - "${LOGIN_BACKEND_PORT:-39999}:5002"
@@ -160,12 +164,10 @@ services:
     restart: unless-stopped
     depends_on:
       central_db:
-        condition: service_started
+        condition: service_healthy
       tenant_00001_db:
         condition: service_started
       tenant_00002_db:
-        condition: service_started
-      tenant_00003_db:
         condition: service_started
       login-service-backend:
         condition: service_started
@@ -212,7 +214,7 @@ services:
     restart: unless-stopped
     depends_on:
       central_db:
-        condition: service_started
+        condition: service_healthy
       login-service-backend:
         condition: service_started
     environment:
@@ -221,6 +223,24 @@ services:
       LOGIN_HISTORY_URL: ${SYSTEM_MONITOR_LOGIN_HISTORY_URL:-http://login-service-backend:5002/api/services/login-history?page=1&limit=50}
       CENTRAL_DATABASE_URL: ${CENTRAL_DATABASE_URL:-postgres://postgres:postgres@central_db:5432/central_db}
       MONITOR_PROFILE: ${MONITOR_PROFILE:-development}
+      MONITOR_LOGIN_FRONTEND_URL: http://login-service-frontend:3100/auth/login
+      MONITOR_OS_FRONTEND_URL: http://os-frontend-app/
+      MONITOR_TENANT_MGMT_FRONTEND_URL: http://tenant-management-frontend:41001/
+      MONITOR_SYSTEM_MONITOR_FRONTEND_URL: http://system-monitor-frontend:41003/
+      MONITOR_LOGIN_BACKEND_HOST: login-service-backend
+      MONITOR_LOGIN_BACKEND_PORT: 5002
+      MONITOR_TENANT_MGMT_BACKEND_URL: http://tenant-management-backend:${TENANT_MGMT_BACKEND_PORT:-31001}/health
+      MONITOR_SYSTEM_MONITOR_BACKEND_URL: http://system-monitor-backend:${SYSTEM_MONITOR_BACKEND_PORT:-31003}/health
+      MONITOR_REDIS_HOST: redis
+      MONITOR_REDIS_PORT: 6379
+      MONITOR_CENTRAL_DB_HOST: central_db
+      MONITOR_CENTRAL_DB_PORT: 5432
+      MONITOR_TENANT_00001_DB_HOST: tenant_00001_db
+      MONITOR_TENANT_00001_DB_PORT: 5432
+      MONITOR_TENANT_00002_DB_HOST: tenant_00002_db
+      MONITOR_TENANT_00002_DB_PORT: 5432
+      MONITOR_TENANT_00003_DB_HOST: tenant_00003_db
+      MONITOR_TENANT_00003_DB_PORT: 5432
       VM_STORAGE_TARGETS: ${VM_STORAGE_TARGETS:-}
       VM_STORAGE_LOCAL_PATH: ${VM_STORAGE_LOCAL_PATH:-/}
       VM_STORAGE_CRITICAL_FREE_PERCENT: ${VM_STORAGE_CRITICAL_FREE_PERCENT:-10}

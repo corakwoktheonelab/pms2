@@ -6,7 +6,7 @@
 // ---------------------------------------------------------------------------
 
 model Shift {
-  id        String    @id @default(dbgenerated("gen_nano_id('shifts')"))
+  id        String    @id @default(dbgenerated("gen_nano_id('shift')"))
   shiftCode String    @unique @map("shift_code")
   name      String
   startTime DateTime? @map("start_time")
@@ -28,7 +28,7 @@ model Shift {
 
   assignments PersonalShift[] @relation("shift_personalshift")
 
-  @@map("shifts")
+  @@map("shift")
 }
 
 // ---------------------------------------------------------------------------
@@ -36,7 +36,7 @@ model Shift {
 // ---------------------------------------------------------------------------
 
 model PersonalShift {
-  id String @id @default(dbgenerated("gen_nano_id('person_shifts')"))
+  id String @id @default(dbgenerated("gen_nano_id('personal_shift')"))
 
   personalId String
   shiftId    String
@@ -45,7 +45,7 @@ model PersonalShift {
 
   shift Shift @relation("shift_personalshift", fields: [shiftId], references: [id])
 
-  @@map("person_shifts")
+  @@map("personal_shift")
 }
 
 // ---------------------------------------------------------------------------
@@ -53,7 +53,7 @@ model PersonalShift {
 // ---------------------------------------------------------------------------
 
 model LeaveType {
-  id          String          @id @default(dbgenerated("gen_nano_id('leave_types')"))
+  id          String          @id @default(dbgenerated("gen_nano_id('leave_type')"))
   name        String
   description String?
   status      LeaveTypeStatus @default(active)
@@ -72,7 +72,7 @@ model LeaveType {
 
   leaveRequests LeaveRequest[] @relation("leavetype_leaverequest")
 
-  @@map("leave_types")
+  @@map("leave_type")
 }
 
 // ---------------------------------------------------------------------------
@@ -80,7 +80,7 @@ model LeaveType {
 // ---------------------------------------------------------------------------
 
 model LeaveRequest {
-  id String @id @default(dbgenerated("gen_nano_id('leave_requests')"))
+  id String @id @default(dbgenerated("gen_nano_id('leave_request')"))
 
   personalId  String
   leaveTypeId String?
@@ -89,5 +89,5 @@ model LeaveRequest {
 
   leaveType LeaveType? @relation("leavetype_leaverequest", fields: [leaveTypeId], references: [id])
 
-  @@map("leave_requests")
+  @@map("leave_request")
 }

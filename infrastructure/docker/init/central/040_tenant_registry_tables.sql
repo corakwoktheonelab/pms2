@@ -3,9 +3,9 @@
 
 
 -- Tenant registry
-CREATE TABLE IF NOT EXISTS tenant_registries (
+CREATE TABLE IF NOT EXISTS tenant_registry (
   id VARCHAR(100) PRIMARY KEY
-    DEFAULT gen_nano_id('tenant_registries'),
+    DEFAULT gen_nano_id('tenant_registry'),
 
   company_code TEXT NOT NULL UNIQUE,
 
@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS tenant_registries (
 
   enabled_modules JSONB NOT NULL DEFAULT '{}'::jsonb,
 
-  db_architecture db_architecture_enum NOT NULL DEFAULT 'standards',
+  db_architecture db_architecture_enum NOT NULL DEFAULT 'standard',
   db_ownership    db_ownership_enum    NOT NULL DEFAULT 'provider',
   pg_version TEXT,
 
@@ -65,9 +65,9 @@ CREATE TABLE IF NOT EXISTS tenant_registries (
 
 
 
-CREATE TABLE tenant_user_approval_requests (
+CREATE TABLE tenant_user_approval_request (
   id VARCHAR(100) PRIMARY KEY
-    DEFAULT gen_nano_id('tenant_user_approval_requests'),
+    DEFAULT gen_nano_id('tenant_user_approval_request'),
 
   tenant_id     VARCHAR(100) NOT NULL,
   company_code   TEXT NOT NULL,
@@ -100,16 +100,16 @@ CREATE TABLE tenant_user_approval_requests (
 );
 
 CREATE INDEX idx_approval_status
-  ON tenant_user_approval_requests(status);
+  ON tenant_user_approval_request(status);
 
 CREATE INDEX idx_approval_tenant
-  ON tenant_user_approval_requests(tenant_id);
+  ON tenant_user_approval_request(tenant_id);
 -- =======================================================
 
 -- License table
-CREATE TABLE IF NOT EXISTS tenant_licenses (
-  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('tenant_licenses'),
-  tenant_id VARCHAR(100) REFERENCES tenant_registries(id) ON DELETE CASCADE,
+CREATE TABLE IF NOT EXISTS tenant_license (
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('tenant_license'),
+  tenant_id VARCHAR(100) REFERENCES tenant_registry(id) ON DELETE CASCADE,
   max_users INTEGER DEFAULT 100,
   modules JSONB DEFAULT '[]'::jsonb,
   expires_at TIMESTAMPTZ,
@@ -127,11 +127,11 @@ CREATE TABLE IF NOT EXISTS tenant_licenses (
 -- =======================================================
 -- Tenant Schema Migration Tracking
 -- =======================================================
-DROP TABLE IF EXISTS tenant_schema_migrations CASCADE;
+DROP TABLE IF EXISTS tenant_schema_migration CASCADE;
 
 -- Schema migration table
-CREATE TABLE IF NOT EXISTS tenant_schema_migrations (
-  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('tenant_schema_migrations'),
+CREATE TABLE IF NOT EXISTS tenant_schema_migration (
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('tenant_schema_migration'),
   tenant_id VARCHAR(100) NOT NULL,
   company_code TEXT NOT NULL,
   migration_name   TEXT NOT NULL,
@@ -150,11 +150,11 @@ CREATE TABLE IF NOT EXISTS tenant_schema_migrations (
 );
 
 CREATE UNIQUE INDEX idx_tenant_migration_unique
-  ON tenant_schema_migrations (company_code, migration_name);
+  ON tenant_schema_migration (company_code, migration_name);
 
-CREATE TABLE tenant_db_provisions (
+CREATE TABLE tenant_db_provision (
   id VARCHAR(50) PRIMARY KEY
-    DEFAULT gen_nano_id('tenant_db_provisions'),
+    DEFAULT gen_nano_id('tenant_db_provision'),
 
   tenant_id   VARCHAR(50) NOT NULL,
   company_code TEXT NOT NULL,
@@ -185,16 +185,16 @@ CREATE TABLE tenant_db_provisions (
 );
 
 CREATE INDEX idx_tenant_db_provision_status
-  ON tenant_db_provisions(status);
+  ON tenant_db_provision(status);
 CREATE INDEX idx_tenant_db_provision_company_code
-  ON tenant_db_provisions(company_code);
+  ON tenant_db_provision(company_code);
 
-CREATE TABLE IF NOT EXISTS tenant_db_connections (
+CREATE TABLE IF NOT EXISTS tenant_db_connection (
   id VARCHAR(100) PRIMARY KEY
-    DEFAULT gen_nano_id('tenant_db_connections'),
+    DEFAULT gen_nano_id('tenant_db_connection'),
 
   tenant_id VARCHAR(100) NOT NULL
-    REFERENCES tenant_registries(id) ON DELETE CASCADE,
+    REFERENCES tenant_registry(id) ON DELETE CASCADE,
   company_code TEXT NOT NULL,
 
   connection_name TEXT NOT NULL DEFAULT 'primary',
@@ -230,14 +230,14 @@ CREATE TABLE IF NOT EXISTS tenant_db_connections (
 );
 
 CREATE INDEX IF NOT EXISTS idx_tenant_db_connection_tenant_id
-  ON tenant_db_connections (tenant_id);
+  ON tenant_db_connection (tenant_id);
 
 CREATE INDEX IF NOT EXISTS idx_tenant_db_connection_company_active
-  ON tenant_db_connections (company_code, is_active, is_deleted);
+  ON tenant_db_connection (company_code, is_active, is_deleted);
 
-CREATE TABLE IF NOT EXISTS tenant_db_endpoints (
+CREATE TABLE IF NOT EXISTS tenant_db_endpoint (
   tenant_code VARCHAR(32) PRIMARY KEY
-    REFERENCES tenant_registries(company_code) ON DELETE CASCADE,
+    REFERENCES tenant_registry(company_code) ON DELETE CASCADE,
 
   db_host TEXT NOT NULL,
   db_port INTEGER NOT NULL DEFAULT 5432,
@@ -278,14 +278,14 @@ CREATE TABLE IF NOT EXISTS tenant_db_endpoints (
 );
 
 CREATE INDEX IF NOT EXISTS idx_tenant_db_endpoint_status
-  ON tenant_db_endpoints (status, is_deleted);
+  ON tenant_db_endpoint (status, is_deleted);
 
 CREATE INDEX IF NOT EXISTS idx_tenant_db_endpoint_updated_at
-  ON tenant_db_endpoints (updated_at DESC);
+  ON tenant_db_endpoint (updated_at DESC);
 
-CREATE TABLE IF NOT EXISTS tenant_db_change_logs (
+CREATE TABLE IF NOT EXISTS tenant_db_change_log (
   id VARCHAR(100) PRIMARY KEY
-    DEFAULT gen_nano_id('tenant_db_change_logs'),
+    DEFAULT gen_nano_id('tenant_db_change_log'),
   tenant_code VARCHAR(32) NOT NULL,
   version BIGINT NOT NULL,
   action TEXT NOT NULL,
@@ -296,4 +296,4 @@ CREATE TABLE IF NOT EXISTS tenant_db_change_logs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_tenant_db_change_log_tenant_changed_at
-  ON tenant_db_change_logs (tenant_code, changed_at DESC);
+  ON tenant_db_change_log (tenant_code, changed_at DESC);

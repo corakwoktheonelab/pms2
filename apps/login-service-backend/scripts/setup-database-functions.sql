@@ -3,7 +3,7 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE EXTENSION IF NOT EXISTS citext;
 
 -- Create id_sequence_tracker table
-CREATE TABLE IF NOT EXISTS id_sequence_trackers (
+CREATE TABLE IF NOT EXISTS id_sequence_tracker (
   id SERIAL PRIMARY KEY,
   table_name TEXT NOT NULL,
   company_code TEXT,
@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS id_sequence_trackers (
   UNIQUE (table_name, company_code)
 );
 
-CREATE INDEX IF NOT EXISTS idx_idseqtracker_table ON id_sequence_trackers(table_name);
+CREATE INDEX IF NOT EXISTS idx_idseqtracker_table ON id_sequence_tracker(table_name);
 
 -- Create gen_nano_id function
 CREATE OR REPLACE FUNCTION gen_nano_id(
@@ -31,14 +31,14 @@ BEGIN
   -- Fetch tracker row
   SELECT current_seq, date_trunc('day', updated_at)::date
   INTO seq_val, last_reset_date
-  FROM id_sequence_trackers
+  FROM id_sequence_tracker
   WHERE table_name = tbl
     AND (company_code IS NOT DISTINCT FROM company_code_param);
 
   IF NOT FOUND THEN
     seq_val := 1;
 
-    INSERT INTO id_sequence_trackers (table_name, company_code, current_seq, updated_at)
+    INSERT INTO id_sequence_tracker (table_name, company_code, current_seq, updated_at)
     VALUES (tbl, company_code_param, seq_val, now());
 
   ELSE
@@ -48,7 +48,7 @@ BEGIN
       seq_val := seq_val + 1;
     END IF;
 
-    UPDATE id_sequence_trackers
+    UPDATE id_sequence_tracker
        SET current_seq = seq_val, updated_at = now()
      WHERE table_name = tbl
        AND (company_code IS NOT DISTINCT FROM company_code_param);

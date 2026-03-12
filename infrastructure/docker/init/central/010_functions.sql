@@ -20,13 +20,13 @@ BEGIN
   -- Fetch tracker row
   SELECT current_seq, date_trunc('day', updated_at)::date
   INTO seq_val, last_reset_date
-  FROM id_sequence_trackers
+  FROM id_sequence_tracker
   WHERE table_name = tbl;
 
   IF NOT FOUND THEN
     seq_val := 1;
 
-    INSERT INTO id_sequence_trackers (table_name,  current_seq, updated_at)
+    INSERT INTO id_sequence_tracker (table_name,  current_seq, updated_at)
     VALUES (tbl,  seq_val, now());
 
   ELSE
@@ -36,7 +36,7 @@ BEGIN
       seq_val := seq_val + 1;
     END IF;
 
-    UPDATE id_sequence_trackers
+    UPDATE id_sequence_tracker
        SET current_seq = seq_val, updated_at = now()
      WHERE table_name = tbl;
   END IF;

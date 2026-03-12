@@ -523,15 +523,13 @@ central.tenant_schema_migration
 啟動 docker：
 
 ```
-cd infrastructure/docker
-docker compose up -d
+pnpm docker:up
 ```
 
 查看 container：
 
 ```
-cd infrastructure/docker
-docker ps
+pnpm docker:ps
 ```
 
 ---
@@ -541,7 +539,7 @@ docker ps
 目前對外發布的 service port 由：
 
 ```
-infrastructure/docker/.env
+OS/.env
 ```
 
 統一管理。

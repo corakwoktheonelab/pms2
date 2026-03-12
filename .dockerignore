@@ -12,6 +12,9 @@
 
 infrastructure/docker/docker-data
 infrastructure/docker/init
+!infrastructure/docker/init/
+!infrastructure/docker/init/tenant_template_final/
+!infrastructure/docker/init/tenant_template_final/**
 _merge_backup
 _remote_snapshot
 _sync_auth_*

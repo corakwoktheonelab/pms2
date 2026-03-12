@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS central_audit_logs (
                  DEFAULT gen_nano_id('central_audit_logs'),
 
   tenant_id    VARCHAR(100)
-                 REFERENCES tenant_registries(id) ON DELETE SET NULL,
+                 REFERENCES tenant_registry(id) ON DELETE SET NULL,
 
   event_type   TEXT NOT NULL,
   summary      TEXT,

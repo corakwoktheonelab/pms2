@@ -35,10 +35,10 @@ CREATE INDEX IF NOT EXISTS idx_tenant_audit_logs_performed_time
 -- =====================================================================
 -- TENANT SETTINGS (hard delete)
 -- =====================================================================
-DROP TABLE IF EXISTS tenant_settings;
+DROP TABLE IF EXISTS tenant_setting;
 
-CREATE TABLE tenant_settings (
-  id                        VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('tenant_settings'),
+CREATE TABLE tenant_setting (
+  id                        VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('tenant_setting'),
   company_code              TEXT NOT NULL,
   max_account_no            INTEGER DEFAULT 50,
   default_timezone          TEXT NOT NULL DEFAULT 'Asia/Taipei',
@@ -53,16 +53,16 @@ CREATE TABLE tenant_settings (
   created_by                VARCHAR(100)
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS idx_tenant_settings_company
-  ON tenant_settings(company_code);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_tenant_setting_company
+  ON tenant_setting(company_code);
 
 -- =====================================================================
 -- STANDARD
 -- =====================================================================
-DROP TABLE IF EXISTS standards;
+DROP TABLE IF EXISTS standard;
 
-CREATE TABLE standards (
-  id                  VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('standards'),
+CREATE TABLE standard (
+  id                  VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('standard'),
   standard_code       TEXT NOT NULL,
   standard_name       TEXT NOT NULL,
 
@@ -82,17 +82,17 @@ CREATE TABLE standards (
   created_by          VARCHAR(100)
 );
 
-CREATE UNIQUE INDEX idx_standard_code ON standards(standard_code);
-CREATE INDEX idx_country_code ON standards(country_code);
-CREATE INDEX idx_country_region ON standards(country_region);
+CREATE UNIQUE INDEX idx_standard_code ON standard(standard_code);
+CREATE INDEX idx_country_code ON standard(country_code);
+CREATE INDEX idx_country_region ON standard(country_region);
 
 -- =====================================================================
 -- DOCUMENT TYPE
 -- =====================================================================
-DROP TABLE IF EXISTS document_types;
+DROP TABLE IF EXISTS document_type;
 
-CREATE TABLE document_types (
-  id              VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('document_types'),
+CREATE TABLE document_type (
+  id              VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('document_type'),
   type_code       TEXT NOT NULL,
   type_name       TEXT NOT NULL,
 
@@ -105,10 +105,10 @@ CREATE TABLE document_types (
 -- =====================================================================
 -- REQUIRED DOCUMENT FOR STANDARD
 -- =====================================================================
-DROP TABLE IF EXISTS required_documents_for_standards;
+DROP TABLE IF EXISTS required_document_for_standard;
 
-CREATE TABLE required_documents_for_standards (
-  id                  VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('required_documents_for_standards'),
+CREATE TABLE required_document_for_standard (
+  id                  VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('required_document_for_standard'),
   standard_id         VARCHAR(100) NOT NULL,
   document_type_id    VARCHAR(100) NOT NULL,
 
@@ -117,18 +117,18 @@ CREATE TABLE required_documents_for_standards (
 );
 
 CREATE INDEX IF NOT EXISTS idx_reqdoc_standard
-  ON required_documents_for_standards(standard_id);
+  ON required_document_for_standard(standard_id);
 
 CREATE INDEX IF NOT EXISTS idx_reqdoc_document
-  ON required_documents_for_standards(document_type_id);
+  ON required_document_for_standard(document_type_id);
 
 -- =====================================================================
 -- UPLOADED DOCUMENT (hard delete)
 -- =====================================================================
-DROP TABLE IF EXISTS uploaded_documents;
+DROP TABLE IF EXISTS uploaded_document;
 
-CREATE TABLE uploaded_documents (
-  id              VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('uploaded_documents'),
+CREATE TABLE uploaded_document (
+  id              VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('uploaded_document'),
   file_name       TEXT NOT NULL,
   file_type       TEXT,
   file_size       BIGINT,
@@ -145,10 +145,10 @@ CREATE TABLE uploaded_documents (
 -- =====================================================================
 -- BUSINESS OBJECT REGISTRY
 -- =====================================================================
-DROP TABLE IF EXISTS business_objects;
+DROP TABLE IF EXISTS business_object;
 
-CREATE TABLE business_objects (
-  id              VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('business_objects'),
+CREATE TABLE business_object (
+  id              VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('business_object'),
   object_type     TEXT NOT NULL,
   table_name      TEXT NOT NULL,
   record_id       VARCHAR(100) NOT NULL,
@@ -158,17 +158,17 @@ CREATE TABLE business_objects (
 );
 
 CREATE INDEX IF NOT EXISTS idx_business_object_type
-  ON business_objects(object_type);
+  ON business_object(object_type);
 
 CREATE INDEX IF NOT EXISTS idx_business_object_record
-  ON business_objects(record_id);
+  ON business_object(record_id);
 
 -- =====================================================================
 -- SYSTEM IDENTITY
 -- =====================================================================
-DROP TABLE IF EXISTS system_identities;
+DROP TABLE IF EXISTS system_identity;
 
-CREATE TABLE system_identities (
+CREATE TABLE system_identity (
   id TEXT PRIMARY KEY,
   db_role TEXT NOT NULL,
   issued_at TIMESTAMPTZ DEFAULT now()

@@ -58,7 +58,7 @@ model TenantAuditLogs {
 }
 
 model TenantSettings {
-  id String @id @default(dbgenerated("gen_nano_id('tenant_settings')"))
+  id String @id @default(dbgenerated("gen_nano_id('tenant_setting')"))
 
   companyCode  String @unique
   maxAccountNo Int
@@ -75,7 +75,7 @@ model TenantSettings {
   createdAt DateTime @default(now())
   createdBy String?
 
-  @@map("tenant_settings")
+  @@map("tenant_setting")
 }
 
 // ---------------------------------------------------------------------------

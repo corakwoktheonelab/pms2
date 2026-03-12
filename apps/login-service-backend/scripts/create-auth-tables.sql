@@ -2,7 +2,7 @@
 
 -- Create enums
 CREATE TYPE IF NOT EXISTS "LoginStatus" AS ENUM ('active', 'locked', 'failed', 'disabled', 'expried');
-CREATE TYPE IF NOT EXISTS "AccountType" AS ENUM ('central_admin', 'tenant_admin', 'tenant_users');
+CREATE TYPE IF NOT EXISTS "AccountType" AS ENUM ('central_admin', 'tenant_admin', 'tenant_user');
 CREATE TYPE IF NOT EXISTS "MfaMethod" AS ENUM ('email', 'totp', 'sms');
 
 -- Create Company table
@@ -25,8 +25,8 @@ CREATE TABLE IF NOT EXISTS "company" (
 CREATE UNIQUE INDEX IF NOT EXISTS "company_company_code_key" ON "company"("company_code");
 
 -- Create Login table
-CREATE TABLE IF NOT EXISTS "logins" (
-    "id" TEXT NOT NULL DEFAULT gen_nano_id('logins'),
+CREATE TABLE IF NOT EXISTS "login" (
+    "id" TEXT NOT NULL DEFAULT gen_nano_id('login'),
     "company_code" TEXT NOT NULL,
     "account_type" "AccountType" NOT NULL,
     "email" TEXT NOT NULL,
@@ -44,11 +44,11 @@ CREATE TABLE IF NOT EXISTS "logins" (
 );
 
 -- Create unique index on email
-CREATE UNIQUE INDEX IF NOT EXISTS "login_email_key" ON "logins"("email");
+CREATE UNIQUE INDEX IF NOT EXISTS "login_email_key" ON "login"("email");
 
 -- Create MfaToken table
-CREATE TABLE IF NOT EXISTS "mfa_tokens" (
-    "id" TEXT NOT NULL DEFAULT gen_nano_id('mfa_tokens'),
+CREATE TABLE IF NOT EXISTS "mfa_token" (
+    "id" TEXT NOT NULL DEFAULT gen_nano_id('mfa_token'),
     "_id" TEXT NOT NULL,
     "token" TEXT NOT NULL,
     "used" BOOLEAN NOT NULL DEFAULT false,
@@ -59,10 +59,10 @@ CREATE TABLE IF NOT EXISTS "mfa_tokens" (
 );
 
 -- Create indexes for mfa_token
-CREATE INDEX IF NOT EXISTS "mfa_token__id_idx" ON "mfa_tokens"("_id");
-CREATE INDEX IF NOT EXISTS "mfa_token_token_idx" ON "mfa_tokens"("token");
-CREATE INDEX IF NOT EXISTS "mfa_token_used_idx" ON "mfa_tokens"("used");
+CREATE INDEX IF NOT EXISTS "mfa_token__id_idx" ON "mfa_token"("_id");
+CREATE INDEX IF NOT EXISTS "mfa_token_token_idx" ON "mfa_token"("token");
+CREATE INDEX IF NOT EXISTS "mfa_token_used_idx" ON "mfa_token"("used");
 
 -- Add foreign key constraint
-ALTER TABLE "mfa_tokens" DROP CONSTRAINT IF EXISTS "mfa_token__id_fkey";
-ALTER TABLE "mfa_tokens" ADD CONSTRAINT "mfa_token__id_fkey" FOREIGN KEY ("_id") REFERENCES "logins"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "mfa_token" DROP CONSTRAINT IF EXISTS "mfa_token__id_fkey";
+ALTER TABLE "mfa_token" ADD CONSTRAINT "mfa_token__id_fkey" FOREIGN KEY ("_id") REFERENCES "login"("id") ON DELETE CASCADE ON UPDATE CASCADE;

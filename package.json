@@ -3,6 +3,9 @@
   "private": true,
   "packageManager": "pnpm@10.18.3",
   "scripts": {
+    "docker:up": "docker compose --env-file .env -f infrastructure/docker/docker-compose.yml up -d",
+    "docker:down": "docker compose --env-file .env -f infrastructure/docker/docker-compose.yml down",
+    "docker:ps": "docker compose --env-file .env -f infrastructure/docker/docker-compose.yml ps",
     "prisma:format:central": "pnpm --dir packages/prisma prisma:format:central",
     "prisma:generate:central": "pnpm --dir packages/prisma prisma:generate:central",
     "prisma:validate:central": "pnpm --dir packages/prisma prisma:validate:central",

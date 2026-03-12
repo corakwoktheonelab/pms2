@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 
 model BusinessObject {
-  id          String  @id @default(dbgenerated("gen_nano_id('business_objects')"))
+  id          String  @id @default(dbgenerated("gen_nano_id('business_object')"))
   module      String
   objectName  String? @map("object_name")
   description String?
@@ -28,7 +28,7 @@ model BusinessObject {
   testReportList     TestReport[]           @relation("testreport_businessobject")
   workflowInstances  WorkflowInstance[]     @relation("workflowinstance_businessobject")
 
-  @@map("business_objects")
+  @@map("business_object")
 }
 
 // ---------------------------------------------------------------------------
@@ -60,17 +60,17 @@ model ProjectRequestForm {
 
   projects Project[]
 
-  @@map("project_request_forms")
+  @@map("project_request_form")
 }
 
 model PRFStatus {
-  id    String @id @default(dbgenerated("gen_nano_id('prf_statuses')"))
+  id    String @id @default(dbgenerated("gen_nano_id('prf_status')"))
   name  String
   order Int?
 
   prfs ProjectRequestForm[]
 
-  @@map("prf_statuses")
+  @@map("prf_status")
 }
 
 // ---------------------------------------------------------------------------
@@ -78,7 +78,7 @@ model PRFStatus {
 // ---------------------------------------------------------------------------
 
 model Project {
-  id               String    @id @default(dbgenerated("gen_nano_id('projects')"))
+  id               String    @id @default(dbgenerated("gen_nano_id('project')"))
   prfId            String?   @map("prf_id")
   projectStatusId  String?   @map("project_status_id")
   startDate        DateTime? @map("start_date")
@@ -105,17 +105,17 @@ model Project {
   testSuites    SubProjectTestSuite[] @relation("project_testsuites")
   statusHistory StatusHistory[]       @relation("project_statushistory")
 
-  @@map("projects")
+  @@map("project")
 }
 
 model ProjectStatus {
-  id    String @id @default(dbgenerated("gen_nano_id('project_statuses')"))
+  id    String @id @default(dbgenerated("gen_nano_id('project_status')"))
   name  String
   order Int?
 
   projects Project[]
 
-  @@map("project_statuses")
+  @@map("project_status")
 }
 
 // ---------------------------------------------------------------------------
@@ -123,7 +123,7 @@ model ProjectStatus {
 // ---------------------------------------------------------------------------
 
 model SubProject {
-  id                 String    @id @default(dbgenerated("gen_nano_id('sub_projects')"))
+  id                 String    @id @default(dbgenerated("gen_nano_id('sub_project')"))
   projectId          String    @map("project_id")
   serviceCatalogId   String?   @map("service_catalog_id")
   subProjectStatusId String?   @map("sub_project_status_id")
@@ -153,11 +153,11 @@ model SubProject {
   statusHistory        StatusHistory[]       @relation("subproject_statushistory")
   documents            Document[]
 
-  @@map("sub_projects")
+  @@map("sub_project")
 }
 
 model ServiceAndCountryCatalog {
-  id                       String  @id @default(dbgenerated("gen_nano_id('service_and_country_catalogs')"))
+  id                       String  @id @default(dbgenerated("gen_nano_id('service_and_country_catalog')"))
   sourceOid                String  @unique @map("source_oid")
   serviceCode              String? @map("service_code")
   serviceItemCode          String? @map("service_item_code")
@@ -194,11 +194,11 @@ model ServiceAndCountryCatalog {
   @@index([serviceCode], map: "idx_service_country_service_code")
   @@index([serviceItemCode], map: "idx_service_country_service_item_code")
   @@index([country], map: "idx_service_country_country")
-  @@map("service_and_country_catalogs")
+  @@map("service_and_country_catalog")
 }
 
 model SubProjectDocumentTemplate {
-  id               String  @id @default(dbgenerated("gen_nano_id('sub_project_document_templates')"))
+  id               String  @id @default(dbgenerated("gen_nano_id('sub_project_document_template')"))
   sourceOid        String  @unique @map("source_oid")
   serviceCode      String? @map("service_code")
   groupName        String? @map("group_name")
@@ -224,17 +224,17 @@ model SubProjectDocumentTemplate {
 
   @@index([serviceCode, country, projectType], map: "idx_subproj_doc_template_lookup")
   @@index([documentCategory, documentType], map: "idx_subproj_doc_template_category")
-  @@map("sub_project_document_templates")
+  @@map("sub_project_document_template")
 }
 
 model SubProjectStatus {
-  id    String @id @default(dbgenerated("gen_nano_id('sub_project_statuses')"))
+  id    String @id @default(dbgenerated("gen_nano_id('sub_project_status')"))
   name  String
   order Int?
 
   subProjects SubProject[]
 
-  @@map("sub_project_statuses")
+  @@map("sub_project_status")
 }
 
 model SubProjectTestSuite {
@@ -253,7 +253,7 @@ model SubProjectTestSuite {
   project    Project?   @relation("project_testsuites", fields: [projectId], references: [id])
 
   @@unique([subProjectId, testSuiteId])
-  @@map("sub_project_test_suites")
+  @@map("sub_project_test_suite")
 }
 
 // ---------------------------------------------------------------------------
@@ -261,7 +261,7 @@ model SubProjectTestSuite {
 // ---------------------------------------------------------------------------
 
 model StatusHistory {
-  id               String   @id @default(dbgenerated("gen_nano_id('status_histories')"))
+  id               String   @id @default(dbgenerated("gen_nano_id('status_history')"))
   businessObjectId String   @map("business_object_id")
   projectId        String?  @map("project_id")
   subProjectId     String?  @map("sub_project_id")
@@ -274,5 +274,5 @@ model StatusHistory {
   project        Project?       @relation("project_statushistory", fields: [projectId], references: [id])
   subProject     SubProject?    @relation("subproject_statushistory", fields: [subProjectId], references: [id])
 
-  @@map("status_histories")
+  @@map("status_history")
 }

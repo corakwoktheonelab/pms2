@@ -1,7 +1,7 @@
 -- ============================================================
 -- 081_seed_test_item.sql
 -- Generated from test.testItem.json
--- Imports test items resolved against seeded test standards.
+-- Imports test items resolved against seeded test standard.
 -- ============================================================
 
 BEGIN;
@@ -42,7 +42,7 @@ standard_by_sd AS (
     ts.id,
     NULLIF(trim(regexp_replace(COALESCE(ts.sd_code, ''), E'[\r\n]+', ' ', 'g')), '') AS sd_code,
     ts.standard_code,
-    COALESCE(ts.standard_version, '') AS standard_version FROM test_standards ts
+    COALESCE(ts.standard_version, '') AS standard_version FROM test_standard ts
   WHERE ts.sd_code IS NOT NULL
 ),
 standard_by_cv AS (
@@ -60,7 +60,7 @@ standard_by_cv AS (
           lower(regexp_replace(COALESCE(ts.standard_version, ''), E'\s+', '', 'g'))
         ORDER BY ts.updated_at DESC NULLS LAST, ts.created_at DESC NULLS LAST, ts.id DESC
       ) AS standard_rank
-    FROM test_standards ts
+    FROM test_standard ts
   ) ranked
   WHERE standard_rank = 1
 ),
@@ -111,7 +111,7 @@ SELECT
 FROM matched
 WHERE item_rank = 1;
 
-UPDATE test_items ti
+UPDATE test_item ti
 SET
   standard_code = seed.standard_code,
   standard_version = seed.standard_version,
@@ -126,7 +126,7 @@ WHERE ti.standard_id = seed.standard_id
   AND ti.clause = seed.clause
   AND ti.test_item_name = seed.test_item_name;
 
-INSERT INTO test_items (
+INSERT INTO test_item (
   id,
   standard_id,
   standard_code,
@@ -143,7 +143,7 @@ INSERT INTO test_items (
   updated_by
 )
 SELECT
-  gen_nano_id('test_items'),
+  gen_nano_id('test_item'),
   seed.standard_id,
   seed.standard_code,
   seed.standard_version,
@@ -160,7 +160,7 @@ SELECT
 FROM tmp_test_item_seed seed
 WHERE NOT EXISTS (
   SELECT 1
-  FROM test_items ti
+  FROM test_item ti
   WHERE ti.standard_id = seed.standard_id
     AND ti.clause = seed.clause
     AND ti.test_item_name = seed.test_item_name

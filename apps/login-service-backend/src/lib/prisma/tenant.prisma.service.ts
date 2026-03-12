@@ -2,10 +2,11 @@
  # pms-backend/lib/prisma/tenant.prisma.service.ts
  #
  # Tenant Prisma service backed by the shared Prisma package client.
- # Shared Prisma 7 clients are instantiated from env-backed DATABASE_URL.
+ # Prisma 7 clients are instantiated with an explicit PostgreSQL adapter.
  */
 
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
+import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@os/prisma-tools/generated/tenant';
 type CachedTenantClient = { client: PrismaClient };
 
@@ -17,10 +18,9 @@ export class TenantPrismaService implements OnModuleDestroy {
     const cached = this.cache.get(url);
     if (cached) return cached.client;
 
-    const previous = process.env.DATABASE_URL;
-    process.env.DATABASE_URL = url;
-    const client = new PrismaClient();
-    process.env.DATABASE_URL = previous;
+    const client = new PrismaClient({
+      adapter: new PrismaPg({ connectionString: url }),
+    });
 
     this.cache.set(url, { client });
     return client;

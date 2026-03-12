@@ -5,10 +5,10 @@
 -- ---------------------------------------------------
 -- TEST STANDARD
 -- ---------------------------------------------------
-DROP TABLE IF EXISTS test_standards;
+DROP TABLE IF EXISTS test_standard;
 
-CREATE TABLE test_standards (
-  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('test_standards'),
+CREATE TABLE test_standard (
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('test_standard'),
 
   service_code TEXT,
   standard_code TEXT NOT NULL,
@@ -55,19 +55,19 @@ CREATE TABLE test_standards (
 );
 
 CREATE UNIQUE INDEX uq_test_standard_code_version
-  ON test_standards(standard_code, standard_version);
-CREATE INDEX idx_test_standard_category ON test_standards(standard_category);
-CREATE INDEX idx_test_standard_field ON test_standards(standard_field);
-CREATE INDEX idx_test_standard_country_code ON test_standards(country_code);
-CREATE INDEX idx_test_standard_country_region ON test_standards(country_region);
+  ON test_standard(standard_code, standard_version);
+CREATE INDEX idx_test_standard_category ON test_standard(standard_category);
+CREATE INDEX idx_test_standard_field ON test_standard(standard_field);
+CREATE INDEX idx_test_standard_country_code ON test_standard(country_code);
+CREATE INDEX idx_test_standard_country_region ON test_standard(country_region);
 
 -- ---------------------------------------------------
 -- STANDARD ↔ TEST ENGINEER
 -- ---------------------------------------------------
-DROP TABLE IF EXISTS standard_test_engineers;
+DROP TABLE IF EXISTS standard_test_engineer;
 
-CREATE TABLE standard_test_engineers (
-  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('standard_test_engineers'),
+CREATE TABLE standard_test_engineer (
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('standard_test_engineer'),
   standard_id VARCHAR(100) NOT NULL,
   personal_id VARCHAR(100) NOT NULL,
 
@@ -78,10 +78,10 @@ CREATE TABLE standard_test_engineers (
 -- ---------------------------------------------------
 -- STANDARD ↔ PROJECT ENGINEER
 -- ---------------------------------------------------
-DROP TABLE IF EXISTS standard_project_engineers;
+DROP TABLE IF EXISTS standard_project_engineer;
 
-CREATE TABLE standard_project_engineers (
-  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('standard_project_engineers'),
+CREATE TABLE standard_project_engineer (
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('standard_project_engineer'),
   standard_id VARCHAR(100) NOT NULL,
   personal_id VARCHAR(100) NOT NULL,
 
@@ -92,10 +92,10 @@ CREATE TABLE standard_project_engineers (
 -- ---------------------------------------------------
 -- STANDARD ↔ REVIEWER
 -- ---------------------------------------------------
-DROP TABLE IF EXISTS standard_reviewers;
+DROP TABLE IF EXISTS standard_reviewer;
 
-CREATE TABLE standard_reviewers (
-  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('standard_reviewers'),
+CREATE TABLE standard_reviewer (
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('standard_reviewer'),
   standard_id VARCHAR(100) NOT NULL,
   personal_id VARCHAR(100) NOT NULL,
 
@@ -106,10 +106,10 @@ CREATE TABLE standard_reviewers (
 -- ---------------------------------------------------
 -- TEST ITEM
 -- ---------------------------------------------------
-DROP TABLE IF EXISTS test_items;
+DROP TABLE IF EXISTS test_item;
 
-CREATE TABLE test_items (
-  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('test_items'),
+CREATE TABLE test_item (
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('test_item'),
   standard_id VARCHAR(100) NOT NULL,
   standard_code TEXT,
   standard_version TEXT,
@@ -130,15 +130,15 @@ CREATE TABLE test_items (
   updated_by VARCHAR(100)
 );
 
-CREATE INDEX idx_test_item_standard ON test_items(standard_id);
+CREATE INDEX idx_test_item_standard ON test_item(standard_id);
 
 -- ---------------------------------------------------
 -- TEST SUITE
 -- ---------------------------------------------------
-DROP TABLE IF EXISTS test_suites;
+DROP TABLE IF EXISTS test_suite;
 
-CREATE TABLE test_suites (
-  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('test_suites'),
+CREATE TABLE test_suite (
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('test_suite'),
   project_id TEXT,
   sub_project_id VARCHAR(100),
   test_suite_code TEXT,
@@ -147,7 +147,7 @@ CREATE TABLE test_suites (
   standard_version TEXT,
   standard_year TEXT,
   document_key TEXT,
-  test_tasks JSONB,
+  test_task JSONB,
 
   isDeleted BOOLEAN DEFAULT FALSE,
   deleted_at TIMESTAMPTZ,
@@ -159,16 +159,16 @@ CREATE TABLE test_suites (
   updated_by VARCHAR(100)
 );
 
-CREATE INDEX idx_test_suite_project ON test_suites(project_id);
-CREATE INDEX idx_test_suite_sub_project ON test_suites(sub_project_id);
+CREATE INDEX idx_test_suite_project ON test_suite(project_id);
+CREATE INDEX idx_test_suite_sub_project ON test_suite(sub_project_id);
 
 -- ---------------------------------------------------
 -- TEST TASK
 -- ---------------------------------------------------
-DROP TABLE IF EXISTS test_tasks;
+DROP TABLE IF EXISTS test_task;
 
-CREATE TABLE test_tasks (
-  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('test_tasks'),
+CREATE TABLE test_task (
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('test_task'),
   test_suite_id VARCHAR(100),
   test_task_code TEXT,
   standard_id VARCHAR(100),
@@ -195,15 +195,15 @@ CREATE TABLE test_tasks (
   updated_by VARCHAR(100)
 );
 
-CREATE INDEX idx_test_task_suite ON test_tasks(test_suite_id);
+CREATE INDEX idx_test_task_suite ON test_task(test_suite_id);
 
 -- ---------------------------------------------------
 -- TEST REPORT
 -- ---------------------------------------------------
-DROP TABLE IF EXISTS test_reports;
+DROP TABLE IF EXISTS test_report;
 
-CREATE TABLE test_reports (
-  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('test_reports'),
+CREATE TABLE test_report (
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('test_report'),
   sub_project_id TEXT NOT NULL,
   category TEXT,
   status TEXT,
@@ -224,30 +224,30 @@ CREATE TABLE test_reports (
   updated_by VARCHAR(100)
 );
 
-CREATE INDEX idx_test_report_sub_project ON test_reports(sub_project_id);
+CREATE INDEX idx_test_report_sub_project ON test_report(sub_project_id);
 
 -- ---------------------------------------------------
 -- SUBPROJECT ↔ TEST SUITE (Bridge)
 -- ---------------------------------------------------
-DROP TABLE IF EXISTS sub_project_test_suites;
+DROP TABLE IF EXISTS sub_project_test_suite;
 
-CREATE TABLE sub_project_test_suites (
-  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('sub_project_test_suites'),
+CREATE TABLE sub_project_test_suite (
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('sub_project_test_suite'),
   sub_project_id TEXT NOT NULL,
   test_suite_id VARCHAR(100) NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   created_by VARCHAR(100)
 );
 
-CREATE INDEX idx_subproj_suite_subproj ON sub_project_test_suites(sub_project_id);
+CREATE INDEX idx_subproj_suite_subproj ON sub_project_test_suite(sub_project_id);
 
 -- ---------------------------------------------------
 -- TEST SUITE STATUS
 -- ---------------------------------------------------
-DROP TABLE IF EXISTS test_suite_statuses;
+DROP TABLE IF EXISTS test_suite_status;
 
-CREATE TABLE test_suite_statuses (
-  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('test_suite_statuses'),
+CREATE TABLE test_suite_status (
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('test_suite_status'),
   status_code TEXT NOT NULL,
   status_name TEXT NOT NULL,
   description TEXT,
@@ -265,15 +265,15 @@ CREATE TABLE test_suite_statuses (
   updated_by VARCHAR(100)
 );
 
-CREATE UNIQUE INDEX uq_test_suite_status_code ON test_suite_statuses(status_code);
+CREATE UNIQUE INDEX uq_test_suite_status_code ON test_suite_status(status_code);
 
 -- ---------------------------------------------------
 -- TEST TASK STATUS
 -- ---------------------------------------------------
-DROP TABLE IF EXISTS test_task_statuses;
+DROP TABLE IF EXISTS test_task_status;
 
-CREATE TABLE test_task_statuses (
-  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('test_task_statuses'),
+CREATE TABLE test_task_status (
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('test_task_status'),
   status_code TEXT NOT NULL,
   status_name TEXT NOT NULL,
   description TEXT,
@@ -291,4 +291,4 @@ CREATE TABLE test_task_statuses (
   updated_by VARCHAR(100)
 );
 
-CREATE UNIQUE INDEX uq_test_task_status_code ON test_task_statuses(status_code);
+CREATE UNIQUE INDEX uq_test_task_status_code ON test_task_status(status_code);

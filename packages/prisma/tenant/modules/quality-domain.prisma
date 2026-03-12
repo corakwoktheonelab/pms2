@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 
 model Standard {
-  id          String  @id @default(dbgenerated("gen_nano_id('standards')"))
+  id          String  @id @default(dbgenerated("gen_nano_id('standard')"))
   code        String
   title       String
   description String?
@@ -22,7 +22,7 @@ model Standard {
 
   requiredDocuments RequiredDocumentForStandard[]
 
-  @@map("standards")
+  @@map("standard")
 }
 
 model RequiredDocumentForStandard {
@@ -38,5 +38,5 @@ model RequiredDocumentForStandard {
   standard     Standard     @relation(fields: [standardId], references: [id])
   documentType DocumentType @relation(fields: [documentTypeId], references: [id])
 
-  @@map("required_documents_for_standards")
+  @@map("required_document_for_standard")
 }

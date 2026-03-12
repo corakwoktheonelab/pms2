@@ -12,9 +12,9 @@ CREATE EXTENSION IF NOT EXISTS citext;
 -- FINAL ID SEQUENCE TRACKER (CENTRAL + TENANT SHARED STANDARD)
 -- =====================================================================
 
-DROP TABLE IF EXISTS id_sequence_trackers;
+DROP TABLE IF EXISTS id_sequence_tracker;
 
-CREATE TABLE id_sequence_trackers (
+CREATE TABLE id_sequence_tracker (
   id SERIAL PRIMARY KEY,
   table_name TEXT NOT NULL,
   current_seq BIGINT NOT NULL DEFAULT 0,
@@ -25,8 +25,8 @@ CREATE TABLE id_sequence_trackers (
   UNIQUE (table_name)
 );
 
-CREATE INDEX idx_idseqtracker_table ON id_sequence_trackers(table_name);
+CREATE INDEX idx_idseqtracker_table ON id_sequence_tracker(table_name);
 
-INSERT INTO id_sequence_trackers (table_name, current_seq, updated_at)
+INSERT INTO id_sequence_tracker (table_name, current_seq, updated_at)
 VALUES ('tenant', 0, now())
 ON CONFLICT (table_name) DO NOTHING;

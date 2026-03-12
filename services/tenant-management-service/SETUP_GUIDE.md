@@ -26,7 +26,7 @@ Each tenant database includes:
 ```
 ✓ tenant_user          - Central user link
 ✓ personal             - Employee details
-✓ tenant_settings      - Company configuration
+✓ tenant_setting      - Company configuration
 ✓ department           - Organization structure
 ✓ personal_department  - User-to-dept mapping
 ✓ role                 - Role definitions

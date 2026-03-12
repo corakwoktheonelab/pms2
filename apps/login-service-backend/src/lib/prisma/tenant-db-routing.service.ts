@@ -189,8 +189,8 @@ export class TenantDbRoutingService implements OnModuleInit, OnModuleDestroy {
         tde.pool_min,
         tde.pool_max,
         tde.version
-      FROM tenant_db_endpoints tde
-      JOIN tenant_registries tr ON tr.company_code = tde.tenant_code
+      FROM tenant_db_endpoint tde
+      JOIN tenant_registry tr ON tr.company_code = tde.tenant_code
       WHERE tde.status = 'active'
         AND tde.is_deleted = FALSE
         AND tr.status = 'active'
@@ -216,8 +216,8 @@ export class TenantDbRoutingService implements OnModuleInit, OnModuleDestroy {
         tdc.tls_verify_server_cert,
         tdc.tls_server_name,
         tdc.tls_ca_cert_pem
-      FROM tenant_db_connections tdc
-      JOIN tenant_registries tr ON tr.id = tdc.tenant_id
+      FROM tenant_db_connection tdc
+      JOIN tenant_registry tr ON tr.id = tdc.tenant_id
       WHERE tdc.connection_name = 'primary'
         AND tdc.is_active = TRUE
         AND tdc.is_deleted = FALSE
@@ -249,8 +249,8 @@ export class TenantDbRoutingService implements OnModuleInit, OnModuleDestroy {
           tde.pool_min,
           tde.pool_max,
           tde.version
-        FROM tenant_db_endpoints tde
-        JOIN tenant_registries tr ON tr.company_code = tde.tenant_code
+        FROM tenant_db_endpoint tde
+        JOIN tenant_registry tr ON tr.company_code = tde.tenant_code
         WHERE tde.tenant_code = ${companyCode}
           AND tde.status = 'active'
           AND tde.is_deleted = FALSE
@@ -283,8 +283,8 @@ export class TenantDbRoutingService implements OnModuleInit, OnModuleDestroy {
           tdc.tls_verify_server_cert,
           tdc.tls_server_name,
           tdc.tls_ca_cert_pem
-        FROM tenant_db_connections tdc
-        JOIN tenant_registries tr ON tr.id = tdc.tenant_id
+        FROM tenant_db_connection tdc
+        JOIN tenant_registry tr ON tr.id = tdc.tenant_id
         WHERE tdc.company_code = ${companyCode}
           AND tdc.connection_name = 'primary'
           AND tdc.is_active = TRUE

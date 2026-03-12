@@ -341,10 +341,10 @@ CREATE INDEX IF NOT EXISTS idx_tenant_audit_logs_performed_time
 -- =====================================================================
 -- TENANT SETTINGS (hard delete)
 -- =====================================================================
-DROP TABLE IF EXISTS tenant_settings;
+DROP TABLE IF EXISTS tenant_setting;
 
-CREATE TABLE tenant_settings (
-  id                        VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('tenant_settings'),
+CREATE TABLE tenant_setting (
+  id                        VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('tenant_setting'),
   company_code              TEXT NOT NULL,
   max_account_no            INTEGER DEFAULT 50,
   default_timezone          TEXT NOT NULL DEFAULT 'Asia/Taipei',
@@ -359,8 +359,8 @@ CREATE TABLE tenant_settings (
   created_by                VARCHAR(100)
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS idx_tenant_settings_company
-  ON tenant_settings(company_code);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_tenant_setting_company
+  ON tenant_setting(company_code);
 
 
 -- =====================================================================
@@ -1197,7 +1197,7 @@ CREATE TABLE project_request_form (
   template BOOLEAN DEFAULT FALSE,
   is_gma BOOLEAN DEFAULT FALSE,
 
-  -- PRF documents (Option C structure)
+  -- PRF document (Option C structure)
   prf_documents JSONB DEFAULT '[]'::jsonb,
 
   -- Audit
@@ -1945,7 +1945,7 @@ CREATE TABLE test_suite (
   standard_year TEXT,
 
   document_key TEXT,
-  test_tasks JSONB,
+  test_task JSONB,
 
   -- Soft-delete
   isDeleted Boolean DEFAULT FALSE,
@@ -2589,7 +2589,7 @@ CREATE TABLE system_identity (
 INSERT INTO system_identity (id, db_role)
 VALUES ('TENANT_ECTEST_DB_v1', 'tenant');
 
-INSERT INTO tenant_settings (
+INSERT INTO tenant_setting (
   id,
   company_code,
   max_account_no,
@@ -2602,7 +2602,7 @@ INSERT INTO tenant_settings (
   created_by
 )
 SELECT
-  gen_nano_id('tenant_settings'),
+  gen_nano_id('tenant_setting'),
   'ECTEST',
   200,                                -- sync with tenant_license.max_users
   'Asia/Taipei',
@@ -2613,7 +2613,7 @@ SELECT
   now(),
   'system'
 WHERE NOT EXISTS (
-  SELECT 1 FROM tenant_settings WHERE company_code = 'ECTEST'
+  SELECT 1 FROM tenant_setting WHERE company_code = 'ECTEST'
 );
 
 -- ============================================================
@@ -2647,7 +2647,7 @@ SELECT gen_nano_id('permission'), 'CORE_USER_MANAGE', 'Manage users', 'core', 's
 WHERE NOT EXISTS (SELECT 1 FROM permission WHERE permission_code = 'CORE_USER_MANAGE');
 
 INSERT INTO permission (id, permission_code, permission_name, category, created_by)
-SELECT gen_nano_id('permission'), 'LIMS_SAMPLE', 'Manage samples', 'sample', 'system'
+SELECT gen_nano_id('permission'), 'LIMS_SAMPLE', 'Manage sample', 'sample', 'system'
 WHERE NOT EXISTS (SELECT 1 FROM permission WHERE permission_code = 'LIMS_SAMPLE');
 
 INSERT INTO permission (id, permission_code, permission_name, category, created_by)
@@ -2659,7 +2659,7 @@ SELECT gen_nano_id('permission'), 'LIMS_EQUIPMENT', 'Manage equipment', 'equipme
 WHERE NOT EXISTS (SELECT 1 FROM permission WHERE permission_code = 'LIMS_EQUIPMENT');
 
 INSERT INTO permission (id, permission_code, permission_name, category, created_by)
-SELECT gen_nano_id('permission'), 'ADMIN_ROLES', 'Manage roles', 'admin', 'system'
+SELECT gen_nano_id('permission'), 'ADMIN_ROLES', 'Manage role', 'admin', 'system'
 WHERE NOT EXISTS (SELECT 1 FROM permission WHERE permission_code = 'ADMIN_ROLES');
 
 

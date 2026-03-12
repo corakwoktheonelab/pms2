@@ -28,7 +28,7 @@ model DocumentType {
   requiredDocuments RequiredDocumentForStandard[]
   documents         Document[]
 
-  @@map("document_types")
+  @@map("document_type")
 }
 
 // ---------------------------------------------------------------------------
@@ -48,7 +48,7 @@ model UploadedDocument {
 
   businessObject BusinessObject? @relation("uploadeddoc_businessobject", fields: [businessObjectId], references: [id])
 
-  @@map("uploaded_documents")
+  @@map("uploaded_document")
 }
 
 // ---------------------------------------------------------------------------
@@ -56,7 +56,7 @@ model UploadedDocument {
 // ---------------------------------------------------------------------------
 
 model Document {
-  id               String  @id @default(dbgenerated("gen_nano_id('documents')"))
+  id               String  @id @default(dbgenerated("gen_nano_id('document')"))
   subProjectId     String? @map("sub_project_id")
   documentTypeId   String? @map("document_type_id")
   businessObjectId String? @map("business_object_id")
@@ -79,5 +79,5 @@ model Document {
   documentType   DocumentType?   @relation(fields: [documentTypeId], references: [id])
   businessObject BusinessObject? @relation("document_businessobject", fields: [businessObjectId], references: [id])
 
-  @@map("documents")
+  @@map("document")
 }

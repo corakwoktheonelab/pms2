@@ -1,13 +1,18 @@
+import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@os/prisma-tools/generated/central';
 
 
 
 
 
-const previousDatabaseUrl = process.env.DATABASE_URL;
-process.env.DATABASE_URL = process.env.CENTRAL_DATABASE_URL || process.env.DATABASE_URL;
-const prisma = new PrismaClient();
-process.env.DATABASE_URL = previousDatabaseUrl;
+const databaseUrl = process.env.CENTRAL_DATABASE_URL || process.env.DATABASE_URL;
+if (!databaseUrl) {
+  throw new Error('CENTRAL_DATABASE_URL (or DATABASE_URL) is not set');
+}
+
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: databaseUrl }),
+});
 
 async function main() {
   console.log('🌱 Seeding central_admin user...');
@@ -15,7 +20,7 @@ async function main() {
   try {
     // Check if central_admin already exists
     const existing = await prisma.$queryRaw<any[]>`
-      SELECT * FROM logins 
+      SELECT * FROM login
       WHERE email = 'admin@theonelab.com' 
       AND company_code = 'CENTRAL'
     `;
@@ -27,7 +32,7 @@ async function main() {
 
     // Insert central_admin user
     await prisma.$executeRaw`
-      INSERT INTO "logins" (
+      INSERT INTO "login" (
         "id", 
         "company_code", 
         "account_type", 
@@ -44,7 +49,7 @@ async function main() {
         "created_at"
       )
       VALUES (
-        gen_nano_id('logins'),
+        gen_nano_id('login'),
         'CENTRAL',
         'central_admin',
         'admin@theonelab.com',

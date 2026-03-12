@@ -5139,7 +5139,7 @@ WITH service_rows AS (
 }]$service_catalog$::jsonb) AS src(payload)
   WHERE NULLIF(BTRIM(payload->>'ServiceItemCode'), '') IS NOT NULL
 )
-INSERT INTO service_and_country_catalogs (
+INSERT INTO service_and_country_catalog (
   id,
   source_oid,
   service_code,
@@ -5169,7 +5169,7 @@ INSERT INTO service_and_country_catalogs (
   updated_at
 )
 SELECT
-  gen_nano_id('service_and_country_catalogs'),
+  gen_nano_id('service_and_country_catalog'),
   source_oid,
   service_code,
   service_item_code,
@@ -12266,7 +12266,7 @@ WITH document_rows AS (
   "ProjectType": "New",
   "DocumentFeature": "Country Specific",
   "CertField": "WIRELESS",
-  "RemarkToClient": "Confidential documents:\n1. External Photos\n2. Test Setup Photos\n3. User’s Manual\n4. Internal Photos\nDate of confidential (total :180 days)",
+  "RemarkToClient": "Confidential document:\n1. External Photos\n2. Test Setup Photos\n3. User’s Manual\n4. Internal Photos\nDate of confidential (total :180 days)",
   "createdAt": {
     "$date": "2024-06-27T08:21:37.336Z"
   },
@@ -36403,7 +36403,7 @@ WITH document_rows AS (
     NULLIF(BTRIM(payload->>'Country'), '')
   ) IS NOT NULL
 )
-INSERT INTO sub_project_document_templates (
+INSERT INTO sub_project_document_template (
   id,
   source_oid,
   service_code,
@@ -36425,7 +36425,7 @@ INSERT INTO sub_project_document_templates (
   updated_at
 )
 SELECT
-  gen_nano_id('sub_project_document_templates'),
+  gen_nano_id('sub_project_document_template'),
   source_oid,
   service_code,
   group_name,

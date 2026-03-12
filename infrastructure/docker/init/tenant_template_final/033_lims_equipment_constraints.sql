@@ -4,14 +4,14 @@
 ALTER TABLE equipment
   ADD CONSTRAINT fk_equipment_manager
   FOREIGN KEY (manager_personal_id)
-  REFERENCES persons(id)
+  REFERENCES personal(id)
   ON UPDATE CASCADE
   ON DELETE SET NULL;
 
 -- ============================================================
 -- EQUIPMENT_CALIBRATION (history)
 -- ============================================================
-ALTER TABLE equipment_calibrations
+ALTER TABLE equipment_calibration
   ADD CONSTRAINT fk_calibration_equipment
     FOREIGN KEY (equipment_id)
     REFERENCES equipment(id)
@@ -21,7 +21,7 @@ ALTER TABLE equipment_calibrations
 -- ============================================================
 -- EQUIPMENT_MAINTENANCE
 -- ============================================================
-ALTER TABLE equipment_maintenances
+ALTER TABLE equipment_maintenance
   ADD CONSTRAINT fk_maintenance_equipment
     FOREIGN KEY (equipment_id)
     REFERENCES equipment(id)

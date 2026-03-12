@@ -101,17 +101,82 @@ function centralAdminOnly(req, res, next) {
   }
 }
 
-function buildTargetsFallback(hostname) {
+function readEnvText(name, fallback = '') {
+  const value = process.env[name];
+  if (value == null) return fallback;
+  const normalized = String(value).trim();
+  return normalized || fallback;
+}
+
+function readEnvPort(name, fallback) {
+  const value = Number(process.env[name]);
+  return Number.isFinite(value) && value > 0 ? value : fallback;
+}
+
+function buildDevelopmentDockerTargets() {
+  const runtime = {
+    loginFrontendUrl: readEnvText('MONITOR_LOGIN_FRONTEND_URL', 'http://login-service-frontend:3100/auth/login'),
+    osFrontendUrl: readEnvText('MONITOR_OS_FRONTEND_URL', 'http://os-frontend-app/'),
+    tenantMgmtFrontendUrl: readEnvText('MONITOR_TENANT_MGMT_FRONTEND_URL', 'http://tenant-management-frontend:41001/'),
+    systemMonitorFrontendUrl: readEnvText('MONITOR_SYSTEM_MONITOR_FRONTEND_URL', 'http://system-monitor-frontend:41003/'),
+    loginBackendHost: readEnvText('MONITOR_LOGIN_BACKEND_HOST', 'login-service-backend'),
+    loginBackendPort: readEnvPort('MONITOR_LOGIN_BACKEND_PORT', 5002),
+    tenantMgmtBackendUrl: readEnvText('MONITOR_TENANT_MGMT_BACKEND_URL', 'http://tenant-management-backend:31001/health'),
+    systemMonitorBackendUrl: readEnvText('MONITOR_SYSTEM_MONITOR_BACKEND_URL', 'http://system-monitor-backend:31003/health'),
+    redisHost: readEnvText('MONITOR_REDIS_HOST', 'redis'),
+    redisPort: readEnvPort('MONITOR_REDIS_PORT', 6379),
+    centralDbHost: readEnvText('MONITOR_CENTRAL_DB_HOST', 'central_db'),
+    centralDbPort: readEnvPort('MONITOR_CENTRAL_DB_PORT', 5432),
+    tenant00001DbHost: readEnvText('MONITOR_TENANT_00001_DB_HOST', 'tenant_00001_db'),
+    tenant00001DbPort: readEnvPort('MONITOR_TENANT_00001_DB_PORT', 5432),
+    tenant00002DbHost: readEnvText('MONITOR_TENANT_00002_DB_HOST', 'tenant_00002_db'),
+    tenant00002DbPort: readEnvPort('MONITOR_TENANT_00002_DB_PORT', 5432),
+    tenant00003DbHost: readEnvText('MONITOR_TENANT_00003_DB_HOST', 'tenant_00003_db'),
+    tenant00003DbPort: readEnvPort('MONITOR_TENANT_00003_DB_PORT', 5432),
+  };
+
   return {
     nodes: [
-      { id: 'l0-sso-fe', layer: 'L0', group: 'Frontend', label: 'SSO Login FE', type: 'http', endpoint: `http://${hostname}:49999/auth/login` },
-      { id: 'l0-os-fe', layer: 'L0', group: 'Frontend', label: 'OS FE', type: 'http', endpoint: `http://${hostname}:40000/` },
-      { id: 'l0-monitor-fe', layer: 'L0', group: 'Frontend', label: 'System Monitor FE', type: 'http', endpoint: `http://${hostname}:41003/` },
-      { id: 'l1-sso-be', layer: 'L1', group: 'Service BE', label: 'SSO BE', type: 'http', endpoint: `http://${hostname}:39999/api-docs` },
-      { id: 'l1-monitor-be', layer: 'L1', group: 'Service BE', label: 'System Monitor BE', type: 'http', endpoint: `http://${hostname}:31003/health` },
-      { id: 'l2-central-be', layer: 'L2', group: 'Data BE', label: 'Central L1 BE', type: 'http', endpoint: `http://${hostname}:20001/api-docs` },
-      { id: 'l2-tenant-be', layer: 'L2', group: 'Data BE', label: 'Tenant L1 BE', type: 'http', endpoint: `http://${hostname}:21001/health` },
-      { id: 'l2-service-be', layer: 'L2', group: 'Data BE', label: 'Tenant Mgmt L2 BE', type: 'http', endpoint: `http://${hostname}:31002/health` },
+      { id: 'l0-sso-fe', layer: 'L0', group: 'Frontend', label: 'SSO Login FE', type: 'http', endpoint: runtime.loginFrontendUrl },
+      { id: 'l0-os-fe', layer: 'L0', group: 'Frontend', label: 'OS FE', type: 'http', endpoint: runtime.osFrontendUrl },
+      { id: 'l0-tenant-mgmt-fe', layer: 'L0', group: 'Frontend', label: 'Tenant Mgmt FE', type: 'http', endpoint: runtime.tenantMgmtFrontendUrl },
+      { id: 'l0-monitor-fe', layer: 'L0', group: 'Frontend', label: 'System Monitor FE', type: 'http', endpoint: runtime.systemMonitorFrontendUrl },
+      { id: 'l1-sso-be', layer: 'L1', group: 'Service BE', label: 'SSO BE', type: 'tcp', host: runtime.loginBackendHost, port: runtime.loginBackendPort },
+      { id: 'l1-tenant-mgmt-be', layer: 'L1', group: 'Service BE', label: 'Tenant Mgmt BE', type: 'http', endpoint: runtime.tenantMgmtBackendUrl },
+      { id: 'l1-monitor-be', layer: 'L1', group: 'Service BE', label: 'System Monitor BE', type: 'http', endpoint: runtime.systemMonitorBackendUrl },
+      { id: 'l2-redis', layer: 'L2', group: 'Infrastructure', label: 'Redis', type: 'tcp', host: runtime.redisHost, port: runtime.redisPort },
+      { id: 'l3-central-db', layer: 'L3', group: 'Database', label: 'Central DB', type: 'tcp', host: runtime.centralDbHost, port: runtime.centralDbPort },
+      { id: 'l3-tenant-00001-db', layer: 'L3', group: 'Database', label: 'Tenant 00001 DB', type: 'tcp', host: runtime.tenant00001DbHost, port: runtime.tenant00001DbPort },
+      { id: 'l3-tenant-00002-db', layer: 'L3', group: 'Database', label: 'Tenant 00002 DB', type: 'tcp', host: runtime.tenant00002DbHost, port: runtime.tenant00002DbPort },
+      { id: 'l3-tenant-00003-db', layer: 'L3', group: 'Database', label: 'Tenant 00003 DB', type: 'tcp', host: runtime.tenant00003DbHost, port: runtime.tenant00003DbPort },
+    ],
+    edges: [
+      ['l0-sso-fe', 'l1-sso-be'],
+      ['l0-os-fe', 'l1-sso-be'],
+      ['l0-tenant-mgmt-fe', 'l1-tenant-mgmt-be'],
+      ['l0-monitor-fe', 'l1-monitor-be'],
+      ['l1-sso-be', 'l2-redis'],
+      ['l1-sso-be', 'l3-central-db'],
+      ['l1-tenant-mgmt-be', 'l3-central-db'],
+      ['l1-tenant-mgmt-be', 'l3-tenant-00001-db'],
+      ['l1-tenant-mgmt-be', 'l3-tenant-00002-db'],
+      ['l1-tenant-mgmt-be', 'l3-tenant-00003-db'],
+      ['l1-monitor-be', 'l3-central-db'],
+    ],
+  };
+}
+
+function buildUatTargets() {
+  return {
+    nodes: [
+      { id: 'l0-sso-fe', layer: 'L0', group: 'Frontend', label: 'SSO Login FE', type: 'http', endpoint: 'http://10.14.1.22:49999/auth/login' },
+      { id: 'l0-os-fe', layer: 'L0', group: 'Frontend', label: 'OS FE', type: 'http', endpoint: 'http://10.14.1.22:40000/' },
+      { id: 'l0-monitor-fe', layer: 'L0', group: 'Frontend', label: 'System Monitor FE', type: 'http', endpoint: 'http://10.14.1.22:41003/' },
+      { id: 'l1-sso-be', layer: 'L1', group: 'Service BE', label: 'SSO BE', type: 'http', endpoint: 'http://10.14.1.21:39999/api-docs' },
+      { id: 'l1-monitor-be', layer: 'L1', group: 'Service BE', label: 'System Monitor BE', type: 'http', endpoint: 'http://10.14.1.21:31003/health' },
+      { id: 'l2-central-be', layer: 'L2', group: 'Data BE', label: 'Central L1 BE', type: 'http', endpoint: 'http://10.14.1.20:20001/api-docs' },
+      { id: 'l2-tenant-be', layer: 'L2', group: 'Data BE', label: 'Tenant L1 BE', type: 'http', endpoint: 'http://10.14.1.20:21001/health' },
+      { id: 'l2-service-be', layer: 'L2', group: 'Service BE', label: 'Tenant Mgmt L2 BE', type: 'http', endpoint: 'http://10.14.1.21:31002/health' },
       { id: 'l3-central-db', layer: 'L3', group: 'Database', label: 'Central DB', type: 'tcp', host: '10.14.1.17', port: 10000 },
       { id: 'l3-tenant-a-db', layer: 'L3', group: 'Database', label: 'Tenant A DB', type: 'tcp', host: '10.14.1.18', port: 10001 },
       { id: 'l3-tenant-b-db', layer: 'L3', group: 'Database', label: 'Tenant B DB', type: 'tcp', host: '10.14.1.19', port: 10002 },
@@ -131,6 +196,16 @@ function buildTargetsFallback(hostname) {
       ['l2-tenant-be', 'l3-tenant-c-db'],
     ],
   };
+}
+
+function buildTargetsFallback(hostname, profile) {
+  return normalizeProfile(profile) === 'uat'
+    ? buildUatTargets()
+    : buildDevelopmentDockerTargets();
+}
+
+function usesRuntimeDevelopmentRouting(profileCode) {
+  return normalizeProfile(profileCode) === 'development';
 }
 
 async function withCentralDb(fn) {
@@ -233,18 +308,6 @@ async function ensureMonitorRoutingTables() {
     await client.query(`
       insert into monitor_service_target_profile (profile_code, node_id, layer, group_name, label, check_type, endpoint_url, host, port, sort_order, updated_by)
       values
-        ('development', 'l0-sso-fe', 'L0', 'Frontend', 'SSO Login FE', 'http', 'http://{hostname}:49999/auth/login', null, null, 10, 'seed'),
-        ('development', 'l0-os-fe', 'L0', 'Frontend', 'OS FE', 'http', 'http://{hostname}:40000/', null, null, 20, 'seed'),
-        ('development', 'l0-monitor-fe', 'L0', 'Frontend', 'System Monitor FE', 'http', 'http://{hostname}:41003/', null, null, 30, 'seed'),
-        ('development', 'l1-sso-be', 'L1', 'Service BE', 'SSO BE', 'http', 'http://{hostname}:39999/api-docs', null, null, 40, 'seed'),
-        ('development', 'l1-monitor-be', 'L1', 'Service BE', 'System Monitor BE', 'http', 'http://{hostname}:31003/health', null, null, 50, 'seed'),
-        ('development', 'l2-central-be', 'L2', 'Data BE', 'Central L1 BE', 'http', 'http://{hostname}:20001/api-docs', null, null, 60, 'seed'),
-        ('development', 'l2-tenant-be', 'L2', 'Data BE', 'Tenant L1 BE', 'http', 'http://{hostname}:21001/health', null, null, 70, 'seed'),
-        ('development', 'l2-service-be', 'L2', 'Service BE', 'Tenant Mgmt L2 BE', 'http', 'http://{hostname}:31001/health', null, null, 80, 'seed'),
-        ('development', 'l3-central-db', 'L3', 'Database', 'Central DB', 'tcp', null, '{hostname}', 5433, 90, 'seed'),
-        ('development', 'l3-tenant-a-db', 'L3', 'Database', 'Tenant A DB', 'tcp', null, '{hostname}', 5434, 100, 'seed'),
-        ('development', 'l3-tenant-b-db', 'L3', 'Database', 'Tenant B DB', 'tcp', null, '{hostname}', 5435, 110, 'seed'),
-        ('development', 'l3-tenant-c-db', 'L3', 'Database', 'Tenant C DB', 'tcp', null, '{hostname}', 5436, 120, 'seed'),
         ('uat', 'l0-sso-fe', 'L0', 'Frontend', 'SSO Login FE', 'http', 'http://10.14.1.22:49999/auth/login', null, null, 10, 'seed'),
         ('uat', 'l0-os-fe', 'L0', 'Frontend', 'OS FE', 'http', 'http://10.14.1.22:40000/', null, null, 20, 'seed'),
         ('uat', 'l0-monitor-fe', 'L0', 'Frontend', 'System Monitor FE', 'http', 'http://10.14.1.22:41003/', null, null, 30, 'seed'),
@@ -263,17 +326,6 @@ async function ensureMonitorRoutingTables() {
     await client.query(`
       insert into monitor_service_edge_profile (profile_code, edge_id, source_node_id, target_node_id, sort_order, updated_by)
       values
-        ('development', 'e-l0-sso-l1-sso', 'l0-sso-fe', 'l1-sso-be', 10, 'seed'),
-        ('development', 'e-l0-os-l1-sso', 'l0-os-fe', 'l1-sso-be', 20, 'seed'),
-        ('development', 'e-l0-monitor-l1-monitor', 'l0-monitor-fe', 'l1-monitor-be', 30, 'seed'),
-        ('development', 'e-l1-sso-l2-central', 'l1-sso-be', 'l2-central-be', 40, 'seed'),
-        ('development', 'e-l1-monitor-l2-central', 'l1-monitor-be', 'l2-central-be', 50, 'seed'),
-        ('development', 'e-l1-monitor-l2-tenant', 'l1-monitor-be', 'l2-tenant-be', 60, 'seed'),
-        ('development', 'e-l1-monitor-l2-service', 'l1-monitor-be', 'l2-service-be', 70, 'seed'),
-        ('development', 'e-l2-central-l3-central', 'l2-central-be', 'l3-central-db', 80, 'seed'),
-        ('development', 'e-l2-tenant-l3-a', 'l2-tenant-be', 'l3-tenant-a-db', 90, 'seed'),
-        ('development', 'e-l2-tenant-l3-b', 'l2-tenant-be', 'l3-tenant-b-db', 100, 'seed'),
-        ('development', 'e-l2-tenant-l3-c', 'l2-tenant-be', 'l3-tenant-c-db', 110, 'seed'),
         ('uat', 'e-l0-sso-l1-sso', 'l0-sso-fe', 'l1-sso-be', 10, 'seed'),
         ('uat', 'e-l0-os-l1-sso', 'l0-os-fe', 'l1-sso-be', 20, 'seed'),
         ('uat', 'e-l0-monitor-l1-monitor', 'l0-monitor-fe', 'l1-monitor-be', 30, 'seed'),
@@ -700,6 +752,17 @@ async function upsertRoutingProfile({ profile, nodes, edges, updatedBy = 'api', 
   });
 }
 
+async function syncDevelopmentRoutingProfile() {
+  const { nodes, edges } = buildDevelopmentDockerTargets();
+  return upsertRoutingProfile({
+    profile: 'development',
+    nodes,
+    edges,
+    updatedBy: 'seed',
+    prune: true,
+  });
+}
+
 async function deleteRoutingNode({ profile, nodeId }) {
   return withCentralDb(async (client) => {
     const inUse = await client.query(
@@ -849,8 +912,15 @@ app.get('/health', (req, res) => {
 app.get('/api/monitor/routing', centralAdminOnly, async (req, res) => {
   const profile = normalizeProfile(req.query.profile);
   try {
-    const routing = await loadRoutingFromCentralDb(profile, req.query.hostname ? String(req.query.hostname) : '');
-    return res.json({ profile, nodes: routing.nodes, edges: routing.edges.map(([source, target]) => ({ source, target })) });
+    const routing = usesRuntimeDevelopmentRouting(profile)
+      ? buildDevelopmentDockerTargets()
+      : await loadRoutingFromCentralDb(profile, req.query.hostname ? String(req.query.hostname) : '');
+    return res.json({
+      profile,
+      source: usesRuntimeDevelopmentRouting(profile) ? 'runtime_env' : 'central_db',
+      nodes: routing.nodes,
+      edges: routing.edges.map(([source, target]) => ({ source, target })),
+    });
   } catch (error) {
     return res.status(500).json({ message: error.message || 'Failed to load routing', profile });
   }
@@ -928,11 +998,18 @@ app.get('/api/monitor/topology', centralAdminOnly, async (req, res) => {
   const hostname = String(req.query.hostname || req.headers['x-forwarded-host'] || req.hostname || '10.14.1.22').split(':')[0];
   const profile = normalizeProfile(req.query.profile);
   let routing;
-  try {
-    routing = await loadRoutingFromCentralDb(profile, hostname);
-  } catch (error) {
-    console.warn('[system-monitor] load routing from central db failed, use fallback:', error.message || error);
-    routing = buildTargetsFallback(hostname);
+  let source = 'central_db';
+  if (usesRuntimeDevelopmentRouting(profile)) {
+    routing = buildDevelopmentDockerTargets();
+    source = 'runtime_env';
+  } else {
+    try {
+      routing = await loadRoutingFromCentralDb(profile, hostname);
+    } catch (error) {
+      console.warn('[system-monitor] load routing from central db failed, use fallback:', error.message || error);
+      routing = buildTargetsFallback(hostname, profile);
+      source = 'fallback';
+    }
   }
 
   const checks = await Promise.all(
@@ -952,6 +1029,7 @@ app.get('/api/monitor/topology', centralAdminOnly, async (req, res) => {
   return res.json({
     checkedAt: new Date().toISOString(),
     profile,
+    source,
     summary: {
       total: checks.length,
       healthy: checks.length - unhealthyCount,
@@ -1094,6 +1172,12 @@ app.listen(PORT, () => {
   console.log(`[system-monitor-backend] listening on ${PORT}`);
   addActivity('system', 'System monitor backend started', { port: PORT });
   ensureMonitorRoutingTables()
-    .then(() => addActivity('system', 'Central monitor routing tables ready'))
+    .then(async () => {
+      if (MONITOR_PROFILE === 'development') {
+        await syncDevelopmentRoutingProfile();
+        addActivity('system', 'Development routing synced to local Docker topology');
+      }
+      addActivity('system', 'Central monitor routing tables ready');
+    })
     .catch((error) => addActivity('error', 'Failed to init central monitor routing tables', { error: error.message || String(error) }));
 });

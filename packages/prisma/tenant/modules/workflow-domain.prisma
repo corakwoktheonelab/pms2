@@ -6,7 +6,7 @@
 // ---------------------------------------------------------------------------
 
 model WorkflowDef {
-  id           String  @id @default(dbgenerated("gen_nano_id('workflow_definitions')"))
+  id           String  @id @default(dbgenerated("gen_nano_id('workflow_def')"))
   workflowName String  @map("workflow_name")
   description  String?
 
@@ -25,7 +25,7 @@ model WorkflowDef {
   steps     WorkflowStepDef[]  @relation("workflowdef_stepdefs")
   instances WorkflowInstance[] @relation("workflowdef_instances")
 
-  @@map("workflow_definitions")
+  @@map("workflow_def")
 }
 
 // ---------------------------------------------------------------------------
@@ -33,7 +33,7 @@ model WorkflowDef {
 // ---------------------------------------------------------------------------
 
 model WorkflowStepDef {
-  id String @id @default(dbgenerated("gen_nano_id('workflow_step_definitions')"))
+  id String @id @default(dbgenerated("gen_nano_id('workflow_step_def')"))
 
   workflowDefId String               @map("workflow_def_id")
   stepName      String               @map("step_name")
@@ -56,7 +56,7 @@ model WorkflowStepDef {
   tasks            WorkflowTask[]     @relation("workflowstepdef_tasks")
   currentInstances WorkflowInstance[] @relation("workflowinstance_currentstep")
 
-  @@map("workflow_step_definitions")
+  @@map("workflow_step_def")
 }
 
 // ---------------------------------------------------------------------------
@@ -64,7 +64,7 @@ model WorkflowStepDef {
 // ---------------------------------------------------------------------------
 
 model WorkflowInstance {
-  id String @id @default(dbgenerated("gen_nano_id('workflow_instances')"))
+  id String @id @default(dbgenerated("gen_nano_id('workflow_instance')"))
 
   workflowDefId      String  @map("workflow_def_id")
   businessObjectId   String? @map("business_object_id")
@@ -97,7 +97,7 @@ model WorkflowInstance {
 
   tasks WorkflowTask[] @relation("workflowinstance_tasks")
 
-  @@map("workflow_instances")
+  @@map("workflow_instance")
 }
 
 // ---------------------------------------------------------------------------
@@ -105,7 +105,7 @@ model WorkflowInstance {
 // ---------------------------------------------------------------------------
 
 model WorkflowTask {
-  id String @id @default(dbgenerated("gen_nano_id('workflow_tasks')"))
+  id String @id @default(dbgenerated("gen_nano_id('workflow_task')"))
 
   workflowInstanceId String  @map("workflow_instance_id")
   workflowStepDefId  String  @map("workflow_step_def_id")
@@ -128,11 +128,11 @@ model WorkflowTask {
 
   stepDef WorkflowStepDef @relation("workflowstepdef_tasks", fields: [workflowStepDefId], references: [id])
 
-  @@map("workflow_tasks")
+  @@map("workflow_task")
 }
 
 model workflow_task_def {
-  id String @id @default(dbgenerated("gen_nano_id('workflow_task_definitions')")) @db.VarChar(100)
+  id String @id @default(dbgenerated("gen_nano_id('workflow_task_def')")) @db.VarChar(100)
 
   workflow_step_def_id String @db.VarChar(100)
   task_name            String

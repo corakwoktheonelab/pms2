@@ -48,7 +48,7 @@ export class AuthService {
 
     const normalized = await this.prisma.$queryRaw<Array<{ id: string }>>`
       SELECT id
-      FROM logins
+      FROM login
       WHERE lower(btrim(company_code)) = lower(${companyCode})
         AND lower(btrim(email)) = lower(${email})
       ORDER BY created_at DESC
@@ -91,7 +91,7 @@ export class AuthService {
       try {
         return await this.prisma.centralLoginHistory.create({
           data: {
-            id: await this.nextPostgresId('central_login_histories'),
+            id: await this.nextPostgresId('central_login_history'),
             loginId: data.loginId ?? null,
             centralUserId: data.centralUserId ?? null,
             attemptedCompanyCode: data.attemptedCompanyCode ?? null,
@@ -135,7 +135,7 @@ export class AuthService {
     try {
       legacyResult = await this.prisma.$queryRaw<{ valid: boolean }[]>`
         SELECT password_hash = crypt(${plainPassword}, password_hash) AS valid
-        FROM logins WHERE id = ${loginId}
+        FROM login WHERE id = ${loginId}
       `;
     } catch {
       return false;

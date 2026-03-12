@@ -449,10 +449,10 @@ CREATE INDEX IF NOT EXISTS idx_audit_logs_performed_time
 -- =====================================================================
 -- TENANT SETTINGS (hard delete)
 -- =====================================================================
-DROP TABLE IF EXISTS tenant_settings;
+DROP TABLE IF EXISTS tenant_setting;
 
-CREATE TABLE tenant_settings (
-  id                        VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('tenant_settings'),
+CREATE TABLE tenant_setting (
+  id                        VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('tenant_setting'),
   company_code              TEXT NOT NULL,
   max_account_no            INTEGER DEFAULT 50,
   default_timezone          TEXT NOT NULL DEFAULT 'Asia/Taipei',
@@ -465,8 +465,8 @@ CREATE TABLE tenant_settings (
   created_by                VARCHAR(100)
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS idx_tenant_settings_company
-  ON tenant_settings(company_code);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_tenant_setting_company
+  ON tenant_setting(company_code);
 
 
 -- =====================================================================
@@ -1083,8 +1083,8 @@ CREATE TABLE leave_request (
 -- ###########################################################
 -- BASE TABLE FOREIGN KEYS (from 010_base_schema)
 -- ###########################################################
-ALTER TABLE tenant_settings
-  ADD CONSTRAINT fk_tenant_settings_created_by 
+ALTER TABLE tenant_setting
+  ADD CONSTRAINT fk_tenant_setting_created_by 
     FOREIGN KEY (created_by)
     REFERENCES auth_account(id) 
     ON DELETE SET NULL;
@@ -1627,7 +1627,7 @@ CREATE TABLE project_request_form (
   template BOOLEAN DEFAULT FALSE,
   is_gma BOOLEAN DEFAULT FALSE,
 
-  -- PRF documents (Option C structure)
+  -- PRF document (Option C structure)
   prf_documents JSONB DEFAULT '[]'::jsonb,
 
   -- Audit
@@ -2453,7 +2453,7 @@ CREATE TABLE test_suite (
   standard_year TEXT,
 
   document_key TEXT,
-  test_tasks JSONB,
+  test_task JSONB,
 
   -- Soft-delete
   isDeleted Boolean DEFAULT FALSE,

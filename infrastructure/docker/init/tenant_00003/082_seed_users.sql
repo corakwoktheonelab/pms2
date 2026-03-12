@@ -8,23 +8,23 @@ BEGIN;
 -- --------------------------------------------------
 -- TENANT USERS
 -- --------------------------------------------------
-INSERT INTO tenant_users (id, central_user_id, central_user_email, role, status)
+INSERT INTO tenant_user (id, central_user_id, central_user_email, role, status)
 SELECT
-  gen_nano_id('tenant_users'),
+  gen_nano_id('tenant_user'),
   NULLIF('central_user_20260306_00001', ''),
   'corakwok.ectest@gmail.com',
   'ADMIN',
   'ACTIVE'
 WHERE NOT EXISTS (
   SELECT 1
-  FROM tenant_users
+  FROM tenant_user
   WHERE LOWER(central_user_email) = LOWER('corakwok.ectest@gmail.com')
 );
 
 -- --------------------------------------------------
 -- PERSONAL
 -- --------------------------------------------------
-INSERT INTO persons (
+INSERT INTO personal (
   id,
   first_name,
   last_name,
@@ -33,28 +33,28 @@ INSERT INTO persons (
   created_by
 )
 SELECT
-  gen_nano_id('persons'),
+  gen_nano_id('personal'),
   'Norton',
   'Yuen',
   'Norton Yuen',
   tu.id,
   'system'
-FROM tenant_users tu
+FROM tenant_user tu
 WHERE tu.central_user_email = 'corakwok.ectest@gmail.com'
   AND NOT EXISTS (
-    SELECT 1 FROM persons WHERE display_name = 'Norton Yuen'
+    SELECT 1 FROM personal WHERE display_name = 'Norton Yuen'
   );
 
 -- --------------------------------------------------
 -- SYSTEM IDENTITY / TENANT SETTINGS
 -- --------------------------------------------------
-INSERT INTO system_identities (id, db_role)
-SELECT gen_nano_id('system_identities'), 'tenant'
+INSERT INTO system_identity (id, db_role)
+SELECT gen_nano_id('system_identity'), 'tenant'
 WHERE NOT EXISTS (
-  SELECT 1 FROM system_identities WHERE db_role = 'tenant'
+  SELECT 1 FROM system_identity WHERE db_role = 'tenant'
 );
 
-INSERT INTO tenant_settings (
+INSERT INTO tenant_setting (
   id,
   company_code,
   max_account_no,
@@ -67,7 +67,7 @@ INSERT INTO tenant_settings (
   created_by
 )
 SELECT
-  gen_nano_id('tenant_settings'),
+  gen_nano_id('tenant_setting'),
   'NHY',
   200,
   'Asia/Taipei',
@@ -78,32 +78,32 @@ SELECT
   now(),
   'system'
 WHERE NOT EXISTS (
-  SELECT 1 FROM tenant_settings WHERE company_code = 'NHY'
+  SELECT 1 FROM tenant_setting WHERE company_code = 'NHY'
 );
 
 -- --------------------------------------------------
 -- DEPARTMENTS
 -- --------------------------------------------------
-INSERT INTO departments (id, department_name, status, created_by)
-SELECT gen_nano_id('departments'), 'Administration', 'active'::department_status_enum, 'system'
+INSERT INTO department (id, department_name, status, created_by)
+SELECT gen_nano_id('department'), 'Administration', 'active'::department_status_enum, 'system'
 WHERE NOT EXISTS (
-  SELECT 1 FROM departments WHERE department_name = 'Administration'
+  SELECT 1 FROM department WHERE department_name = 'Administration'
 );
 
-INSERT INTO departments (id, department_name, status, created_by)
-SELECT gen_nano_id('departments'), 'Laboratory', 'active'::department_status_enum, 'system'
+INSERT INTO department (id, department_name, status, created_by)
+SELECT gen_nano_id('department'), 'Laboratory', 'active'::department_status_enum, 'system'
 WHERE NOT EXISTS (
-  SELECT 1 FROM departments WHERE department_name = 'Laboratory'
+  SELECT 1 FROM department WHERE department_name = 'Laboratory'
 );
 
-INSERT INTO person_departments (personal_id, department_id, created_by)
+INSERT INTO personal_department (personal_id, department_id, created_by)
 SELECT p.id, d.id, 'system'
-FROM persons p
-JOIN departments d ON d.department_name = 'Administration'
+FROM personal p
+JOIN department d ON d.department_name = 'Administration'
 WHERE p.display_name = 'Norton Yuen'
   AND NOT EXISTS (
     SELECT 1
-    FROM person_departments pd
+    FROM personal_department pd
     WHERE pd.personal_id = p.id
       AND pd.department_id = d.id
   );
@@ -111,9 +111,9 @@ WHERE p.display_name = 'Norton Yuen'
 -- --------------------------------------------------
 -- PERMISSIONS
 -- --------------------------------------------------
-INSERT INTO permissions (id, permission_code, permission_name, category, created_by)
+INSERT INTO permission (id, permission_code, permission_name, category, created_by)
 SELECT
-  gen_nano_id('permissions'),
+  gen_nano_id('permission'),
   v.permission_code,
   v.permission_name,
   v.category::permission_category_enum,
@@ -122,20 +122,20 @@ FROM (
   VALUES
     ('CORE_LOGIN', 'Login system', 'core'),
     ('CORE_USER_MANAGE', 'Manage users', 'core'),
-    ('LIMS_SAMPLE', 'Manage samples', 'samples'),
-    ('LIMS_REPORT', 'Issue reports', 'documents'),
+    ('LIMS_SAMPLE', 'Manage sample', 'sample'),
+    ('LIMS_REPORT', 'Issue reports', 'document'),
     ('LIMS_EQUIPMENT', 'Manage equipment', 'equipment'),
-    ('ADMIN_ROLES', 'Manage roles', 'admin')
+    ('ADMIN_ROLES', 'Manage role', 'admin')
 ) AS v(permission_code, permission_name, category)
 WHERE NOT EXISTS (
-  SELECT 1 FROM permissions p WHERE p.permission_code = v.permission_code
+  SELECT 1 FROM permission p WHERE p.permission_code = v.permission_code
 );
 
 -- --------------------------------------------------
 -- ROLES
 -- --------------------------------------------------
-INSERT INTO roles (id, role_name, role_type, created_by)
-SELECT gen_nano_id('roles'), v.role_name, 'system'::role_type_enum, 'system'
+INSERT INTO role (id, role_name, role_type, created_by)
+SELECT gen_nano_id('role'), v.role_name, 'system'::role_type_enum, 'system'
 FROM (
   VALUES
     ('Tenant Admin'),
@@ -145,14 +145,14 @@ FROM (
     ('Reviewer')
 ) AS v(role_name)
 WHERE NOT EXISTS (
-  SELECT 1 FROM roles r WHERE r.role_name = v.role_name
+  SELECT 1 FROM role r WHERE r.role_name = v.role_name
 );
 
 -- --------------------------------------------------
 -- ROLE ↔ PERMISSION
 -- --------------------------------------------------
-INSERT INTO role_permissions (id, role_id, permission_id, created_by)
-SELECT gen_nano_id('role_permissions'), r.id, p.id, 'system'
+INSERT INTO role_permission (id, role_id, permission_id, created_by)
+SELECT gen_nano_id('role_permission'), r.id, p.id, 'system'
 FROM (
   VALUES
     ('Tenant Admin', 'CORE_LOGIN'),
@@ -164,11 +164,11 @@ FROM (
     ('Engineer', 'LIMS_SAMPLE'),
     ('Engineer', 'LIMS_EQUIPMENT')
 ) AS m(role_name, permission_code)
-JOIN roles r ON r.role_name = m.role_name
-JOIN permissions p ON p.permission_code = m.permission_code
+JOIN role r ON r.role_name = m.role_name
+JOIN permission p ON p.permission_code = m.permission_code
 WHERE NOT EXISTS (
   SELECT 1
-  FROM role_permissions rp
+  FROM role_permission rp
   WHERE rp.role_id = r.id
     AND rp.permission_id = p.id
 );
@@ -176,17 +176,17 @@ WHERE NOT EXISTS (
 -- --------------------------------------------------
 -- USER ↔ ROLE
 -- --------------------------------------------------
-INSERT INTO user_roles (id, personal_id, role_id, created_by)
-SELECT gen_nano_id('user_roles'), p.id, r.id, 'system'
+INSERT INTO user_role (id, personal_id, role_id, created_by)
+SELECT gen_nano_id('user_role'), p.id, r.id, 'system'
 FROM (
   VALUES
     ('Norton Yuen', 'Tenant Admin')
 ) AS m(display_name, role_name)
-JOIN persons p ON p.display_name = m.display_name
-JOIN roles r ON r.role_name = m.role_name
+JOIN personal p ON p.display_name = m.display_name
+JOIN role r ON r.role_name = m.role_name
 WHERE NOT EXISTS (
   SELECT 1
-  FROM user_roles ur
+  FROM user_role ur
   WHERE ur.personal_id = p.id
     AND ur.role_id = r.id
 );
@@ -194,7 +194,7 @@ WHERE NOT EXISTS (
 -- --------------------------------------------------
 -- SHIFT / LEAVE TYPES
 -- --------------------------------------------------
-INSERT INTO shifts (
+INSERT INTO shift (
   id,
   shift_code,
   name,
@@ -205,7 +205,7 @@ INSERT INTO shifts (
   created_by
 )
 SELECT
-  gen_nano_id('shifts'),
+  gen_nano_id('shift'),
   'DAY',
   'Day Shift',
   '08:00:00'::TIME,
@@ -214,12 +214,12 @@ SELECT
   TRUE,
   'system'
 WHERE NOT EXISTS (
-  SELECT 1 FROM shifts WHERE shift_code = 'DAY'
+  SELECT 1 FROM shift WHERE shift_code = 'DAY'
 );
 
-INSERT INTO leave_types (id, leave_type_name, status, created_by)
+INSERT INTO leave_type (id, leave_type_name, status, created_by)
 SELECT
-  gen_nano_id('leave_types'),
+  gen_nano_id('leave_type'),
   v.leave_type_name,
   'active'::leave_type_status_enum,
   'system'
@@ -239,7 +239,7 @@ FROM (
     ('Others')
 ) AS v(leave_type_name)
 WHERE NOT EXISTS (
-  SELECT 1 FROM leave_types lt WHERE lt.leave_type_name = v.leave_type_name
+  SELECT 1 FROM leave_type lt WHERE lt.leave_type_name = v.leave_type_name
 );
 
 COMMIT;

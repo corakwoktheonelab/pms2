@@ -1,5 +1,5 @@
 model TenantUser {
-  id String @id @default(dbgenerated("gen_nano_id('tenant_users')"))
+  id String @id @default(dbgenerated("gen_nano_id('tenant_user')"))
 
   // Enhanced fields for tenant-user-creation spec
   personalId   String? @unique @map("personal_id")
@@ -23,7 +23,7 @@ model TenantUser {
   personalViaTenantUser      Personal?          @relation("personal_tenant_user")
   workflowInstancesInitiated WorkflowInstance[] @relation("workflowinstance_initiator")
 
-  @@map("tenant_users")
+  @@map("tenant_user")
 }
 
 model TenantAuditLogs {
@@ -58,7 +58,7 @@ model TenantAuditLogs {
 }
 
 model TenantSettings {
-  id String @id @default(dbgenerated("gen_nano_id('tenant_settings')"))
+  id String @id @default(dbgenerated("gen_nano_id('tenant_setting')"))
 
   companyCode  String @unique
   maxAccountNo Int
@@ -75,7 +75,7 @@ model TenantSettings {
   createdAt DateTime @default(now())
   createdBy String?
 
-  @@map("tenant_settings")
+  @@map("tenant_setting")
 }
 
 // ---------------------------------------------------------------------------
@@ -86,7 +86,7 @@ model TenantSettings {
 // ---------------------------------------------------------------------------
 
 model Personal {
-  id String @id @default(dbgenerated("gen_nano_id('persons')"))
+  id String @id @default(dbgenerated("gen_nano_id('personal')"))
 
   // Enhanced fields for tenant-user-creation spec
   fullName     String @map("full_name")
@@ -122,7 +122,7 @@ model Personal {
   personalShifts  PersonalShift[] @relation("personal_personalshift")
   leaveRequests   LeaveRequest[]  @relation("personal_leaverequest")
 
-  @@map("persons")
+  @@map("personal")
 }
 
 // ---------------------------------------------------------------------------
@@ -133,7 +133,7 @@ model Personal {
 // ---------------------------------------------------------------------------
 
 model Department {
-  id             String           @id @default(dbgenerated("gen_nano_id('departments')"))
+  id             String           @id @default(dbgenerated("gen_nano_id('department')"))
   departmentName String           @map("department_name")
   parentId       String?          @map("parent_id")
   status         DepartmentStatus @default(active)
@@ -155,7 +155,7 @@ model Department {
 
   members PersonalDepartment[]
 
-  @@map("departments")
+  @@map("department")
 }
 
 // ---------------------------------------------------------------------------
@@ -174,7 +174,7 @@ model PersonalDepartment {
   personal   Personal   @relation(fields: [personalId], references: [id])
   department Department @relation(fields: [departmentId], references: [id])
 
-  @@map("person_departments")
+  @@map("personal_department")
 }
 
 // PMS Core B: Permission / Role / RolePermission / UserRole
@@ -184,7 +184,7 @@ model PersonalDepartment {
 // PERMISSION
 // ---------------------------------------------------------------------------
 model Permission {
-  id             String             @id @default(dbgenerated("gen_nano_id('permissions')"))
+  id             String             @id @default(dbgenerated("gen_nano_id('permission')"))
   permissionCode String             @unique @map("permission_code")
   permissionName String             @map("permission_name")
   category       PermissionCategory @default(core)
@@ -204,7 +204,7 @@ model Permission {
 
   rolePermissions RolePermission[] @relation("permission_role_permission")
 
-  @@map("permissions")
+  @@map("permission")
 }
 
 // ---------------------------------------------------------------------------
@@ -212,7 +212,7 @@ model Permission {
 // ---------------------------------------------------------------------------
 
 model Role {
-  id       String     @id @default(dbgenerated("gen_nano_id('roles')"))
+  id       String     @id @default(dbgenerated("gen_nano_id('role')"))
   roleName String     @map("role_name")
   roleType RoleType   @default(custom) @map("role_type")
   status   RoleStatus @default(active)
@@ -232,14 +232,14 @@ model Role {
   rolePermissions RolePermission[] @relation("role_role_permission")
   userRoles       UserRole[]
 
-  @@map("roles")
+  @@map("role")
 }
 
 // ---------------------------------------------------------------------------
 // ROLE_PERMISSION (join table)
 // ---------------------------------------------------------------------------
 model RolePermission {
-  id String @id @default(dbgenerated("gen_nano_id('role_permissions')"))
+  id String @id @default(dbgenerated("gen_nano_id('role_permission')"))
 
   roleId       String @map("role_id")
   permissionId String @map("permission_id")
@@ -253,7 +253,7 @@ model RolePermission {
   permission Permission @relation("permission_role_permission", fields: [permissionId], references: [id])
 
   @@unique([roleId, permissionId])
-  @@map("role_permissions")
+  @@map("role_permission")
 }
 
 // ---------------------------------------------------------------------------
@@ -262,7 +262,7 @@ model RolePermission {
 // ---------------------------------------------------------------------------
 
 model UserRole {
-  id String @id @default(dbgenerated("gen_nano_id('user_roles')"))
+  id String @id @default(dbgenerated("gen_nano_id('user_role')"))
 
   personalId String @map("personal_id")
   roleId     String @map("role_id")
@@ -281,7 +281,7 @@ model UserRole {
   role     Role     @relation(fields: [roleId], references: [id])
 
   @@unique([personalId, roleId])
-  @@map("user_roles")
+  @@map("user_role")
 }
 
 // ---------------------------------------------------------------------------
@@ -290,7 +290,7 @@ model UserRole {
 // ---------------------------------------------------------------------------
 
 model UserPermission {
-  id String @id @default(dbgenerated("gen_nano_id('user_permissions')"))
+  id String @id @default(dbgenerated("gen_nano_id('user_permission')"))
 
   personalId     String   @map("personal_id")
   permissionName String   @map("permission_name")
@@ -305,7 +305,7 @@ model UserPermission {
   personal Personal @relation("personal_permissions", fields: [personalId], references: [id])
 
   @@unique([personalId, permissionName])
-  @@map("user_permissions")
+  @@map("user_permission")
 }
 
 // ---------------------------------------------------------------------------
@@ -313,7 +313,7 @@ model UserPermission {
 // ---------------------------------------------------------------------------
 
 model Delegation {
-  id String @id @default(dbgenerated("gen_nano_id('delegations')"))
+  id String @id @default(dbgenerated("gen_nano_id('delegation')"))
 
   delegatorId String           @map("delegator_id")
   delegateeId String           @map("delegatee_id")
@@ -337,5 +337,5 @@ model Delegation {
   delegator Personal @relation("delegation_from", fields: [delegatorId], references: [id])
   delegatee Personal @relation("delegation_to", fields: [delegateeId], references: [id])
 
-  @@map("delegations")
+  @@map("delegation")
 }

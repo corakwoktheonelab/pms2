@@ -55,7 +55,7 @@ This is a dedicated microservice for managing tenant users and company-specific 
 - **user_role**: User-to-role mapping
 - **permission**: Fine-grained permissions
 - **role_permission**: Role-to-permission mapping
-- **tenant_settings**: Company-specific configurations
+- **tenant_setting**: Company-specific configurations
 - **tenant_audit_logs**: Audit trail
 
 ## API Endpoints

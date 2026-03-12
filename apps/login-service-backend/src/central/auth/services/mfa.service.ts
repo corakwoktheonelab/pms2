@@ -194,6 +194,8 @@ export class MfaService {
         .map((v) => parseHttpUrl(v))
         .filter((v): v is string => Boolean(v));
       if (origins.length === 0) return null;
+      const preferredLocal49999 = origins.find((origin) => /localhost:49999$/i.test(origin));
+      if (preferredLocal49999) return preferredLocal49999;
       const preferredLocal3100 = origins.find((origin) => /localhost:3100$/i.test(origin));
       if (preferredLocal3100) return preferredLocal3100;
       return origins[0] ?? null;
@@ -211,7 +213,7 @@ export class MfaService {
     ];
     const resolved =
       candidates.map((value) => parseHttpUrl(value)).find((value): value is string => Boolean(value)) ??
-      'http://localhost:3100';
+      'http://localhost:49999';
     return resolved.replace(/\/+$/, '');
   }
 

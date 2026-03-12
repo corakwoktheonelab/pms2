@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Client } from 'pg';
+import { existsSync } from 'fs';
 import { readFile, readdir } from 'fs/promises';
 import { join } from 'path';
 import { randomBytes, createHash } from 'crypto';
@@ -64,7 +65,7 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
   } | null> {
     const rows = await this.prisma.$queryRaw<Array<{ row: any }>>`
       SELECT to_jsonb(t) AS row
-      FROM tenant_registries t
+      FROM tenant_registry t
       WHERE t.id = ${tenantId}
       LIMIT 1
     `;
@@ -140,7 +141,7 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
   } | null> {
     const rows = await this.prisma.$queryRaw<Array<{ row: any }>>`
       SELECT to_jsonb(t) AS row
-      FROM tenant_db_provisions t
+      FROM tenant_db_provision t
       WHERE t.tenant_id = ${tenantId}
         AND COALESCE((to_jsonb(t)->>'is_deleted')::boolean, false) = false
       ORDER BY COALESCE(
@@ -166,7 +167,7 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
   }): Promise<Record<string, any> | null> {
     const rows = await this.prisma.$queryRaw<Array<{ payload: any }>>`
       SELECT t.payload
-      FROM tenant_user_approval_requests t
+      FROM tenant_user_approval_request t
       WHERE (
         COALESCE(to_jsonb(t)->>'tenant_id', to_jsonb(t)->>'tenantId', '') = ${input.tenantId}
         OR (
@@ -256,7 +257,17 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
   }
 
   private getTenantTemplateDirectory(): string {
-    return join(process.cwd(), '..', 'docker', 'init', 'tenant_template_final');
+    const candidates = [
+      process.env.TENANT_TEMPLATE_INIT_SQL_DIR,
+      join(process.cwd(), '..', '..', 'infrastructure', 'docker', 'init', 'tenant_template_final'),
+      join(process.cwd(), 'infrastructure', 'docker', 'init', 'tenant_template_final'),
+      join(process.cwd(), '..', 'docker', 'init', 'tenant_template_final'),
+    ].filter((candidate): candidate is string => Boolean(candidate && String(candidate).trim()));
+
+    return (
+      candidates.find((candidate) => existsSync(candidate)) ??
+      join(process.cwd(), '..', '..', 'infrastructure', 'docker', 'init', 'tenant_template_final')
+    );
   }
 
   private async getTenantTemplateSqlFiles(templateDirectory = this.getTenantTemplateDirectory()): Promise<string[]> {
@@ -301,8 +312,15 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
   }
 
   private renderTenantTemplateSql(sql: string, tenantConfig: TenantDatabaseConfig): string {
+    const runtimeUsername = String(
+      tenantConfig.connectionDetails?.username ?? '',
+    ).trim();
+    const runtimePassword = String(tenantConfig.connectionDetails?.password ?? '').trim();
+
     return sql
       .replace(/\{\{COMPANY_CODE\}\}/g, tenantConfig.companyCode)
+      .replace(/\{\{TENANT_DB_APP_USER\}\}/g, runtimeUsername)
+      .replace(/\{\{TENANT_DB_APP_PASSWORD\}\}/g, runtimePassword)
       .replace(/\{\{TENANT_ADMIN_EMAIL\}\}/g, this.getTenantTemplateAdminEmail(tenantConfig))
       .replace(
         /\{\{TENANT_ADMIN_CENTRAL_USER_ID\}\}/g,

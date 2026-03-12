@@ -42,7 +42,7 @@ BEGIN
     IF column_exists(r.table_name, 'deleted_at')
        AND r.table_name NOT IN (
          'tenant_audit_logs',
-         'id_sequence_trackers',
+         'id_sequence_tracker',
          'workflow_action_log',
          'tenant_schema_migration'
        )

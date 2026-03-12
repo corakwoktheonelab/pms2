@@ -29,7 +29,7 @@ model Equipment {
 }
 
 model EquipmentCalibration {
-  id               String   @id @default(dbgenerated("gen_nano_id('equipment_calibrations')"))
+  id               String   @id @default(dbgenerated("gen_nano_id('equipment_calibration')"))
   equipmentId      String   @map("equipment_id")
   businessObjectId String?  @map("business_object_id")
   calibrationDate  DateTime @map("calibration_date")
@@ -51,11 +51,11 @@ model EquipmentCalibration {
   equipment      Equipment       @relation(fields: [equipmentId], references: [id])
   businessObject BusinessObject? @relation("equipmentcal_businessobject", fields: [businessObjectId], references: [id])
 
-  @@map("equipment_calibrations")
+  @@map("equipment_calibration")
 }
 
 model EquipmentMaintenance {
-  id               String   @id @default(dbgenerated("gen_nano_id('equipment_maintenances')"))
+  id               String   @id @default(dbgenerated("gen_nano_id('equipment_maintenance')"))
   equipmentId      String   @map("equipment_id")
   businessObjectId String?  @map("business_object_id")
   maintenanceDate  DateTime @map("maintenance_date")
@@ -77,5 +77,5 @@ model EquipmentMaintenance {
   equipment      Equipment       @relation(fields: [equipmentId], references: [id])
   businessObject BusinessObject? @relation("equipmentmaint_businessobject", fields: [businessObjectId], references: [id])
 
-  @@map("equipment_maintenances")
+  @@map("equipment_maintenance")
 }

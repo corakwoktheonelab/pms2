@@ -55,31 +55,31 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS trg_central_user_audit_log ON central_users;
+DROP TRIGGER IF EXISTS trg_central_user_audit_log ON central_user;
 CREATE TRIGGER trg_central_user_audit_log
 AFTER INSERT OR UPDATE OR DELETE
-ON central_users
+ON central_user
 FOR EACH ROW
 EXECUTE FUNCTION central_trg_insert_audit_log();
 
-DROP TRIGGER IF EXISTS trg_tenant_db_provision_audit_log ON tenant_db_provisions;
+DROP TRIGGER IF EXISTS trg_tenant_db_provision_audit_log ON tenant_db_provision;
 CREATE TRIGGER trg_tenant_db_provision_audit_log
 AFTER INSERT OR UPDATE OR DELETE
-ON tenant_db_provisions
+ON tenant_db_provision
 FOR EACH ROW
 EXECUTE FUNCTION central_trg_insert_audit_log();
 
-DROP TRIGGER IF EXISTS trg_tenant_license_audit_log ON tenant_licenses;
+DROP TRIGGER IF EXISTS trg_tenant_license_audit_log ON tenant_license;
 CREATE TRIGGER trg_tenant_license_audit_log
 AFTER INSERT OR UPDATE OR DELETE
-ON tenant_licenses
+ON tenant_license
 FOR EACH ROW
 EXECUTE FUNCTION central_trg_insert_audit_log();
 
-DROP TRIGGER IF EXISTS trg_tenant_user_approval_request_audit_log ON tenant_user_approval_requests;
+DROP TRIGGER IF EXISTS trg_tenant_user_approval_request_audit_log ON tenant_user_approval_request;
 CREATE TRIGGER trg_tenant_user_approval_request_audit_log
 AFTER INSERT OR UPDATE OR DELETE
-ON tenant_user_approval_requests
+ON tenant_user_approval_request
 FOR EACH ROW
 EXECUTE FUNCTION central_trg_insert_audit_log();
 

@@ -6,15 +6,18 @@
  */
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { resolve } from 'path';
 import { CentralModule } from './central/central.module';
 import { TenantModule } from './tenant/tenant.module';
 import { ReportsModule } from './shared/reports/reports.module';
+
+const repoRootEnvPath = resolve(process.cwd(), '../../.env');
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: ['.env.local', '.env'], 
+      envFilePath: [repoRootEnvPath],
     }),
     CentralModule,
     TenantModule,

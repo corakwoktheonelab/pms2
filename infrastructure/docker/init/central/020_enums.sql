@@ -9,7 +9,7 @@ BEGIN
   END IF;
 
   IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'account_type_enum') THEN
-    CREATE TYPE account_type_enum AS ENUM ('central_admin','tenant_admin','tenant_users');
+    CREATE TYPE account_type_enum AS ENUM ('central_admin','tenant_admin','tenant_user');
   END IF;
 
   IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'mfa_method_enum') THEN
@@ -17,7 +17,7 @@ BEGIN
   END IF;
 
   IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'central_user_role_enum') THEN
-    CREATE TYPE central_user_role_enum AS ENUM ('superadmin','central_admin','tenant_admin','tenant_users');
+    CREATE TYPE central_user_role_enum AS ENUM ('superadmin','central_admin','tenant_admin','tenant_user');
   END IF;
 
   IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'tenant_license_status_enum') THEN
@@ -63,7 +63,7 @@ BEGIN
 -- =========================================================
   IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'db_architecture_enum') THEN
     CREATE TYPE db_architecture_enum AS ENUM (
-    'standards',
+    'standard',
     'external'
   );
   END IF;

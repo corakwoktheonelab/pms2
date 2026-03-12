@@ -3,6 +3,12 @@ import { usersAPI, tenantAPI, setCompanyCode } from '@/lib/api';
 import { User, CreateUserPayload, TenantSettings, Department, Role } from '@/types';
 
 type Tab = 'users' | 'departments' | 'roles' | 'settings';
+type JwtPayload = {
+  companyCode?: string;
+  accountType?: string;
+};
+
+const SAMPLE_TENANTS = ['ECTEST', 'ONE', 'NHY'] as const;
 
 /* ── helpers ── */
 function statusTone(status: string): string {
@@ -20,6 +26,35 @@ function roleBadgeTone(role: string): string {
     case 'manager': return 'warn';
     default:        return 'info';
   }
+}
+
+function parseJwtPayload(token: string | null): JwtPayload | null {
+  if (!token) return null;
+  const parts = token.split('.');
+  if (parts.length < 2) return null;
+
+  try {
+    const segment = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const pad = segment.length % 4 === 0 ? '' : '='.repeat(4 - (segment.length % 4));
+    return JSON.parse(atob(segment + pad));
+  } catch {
+    return null;
+  }
+}
+
+function isCentralAdminPayload(payload: JwtPayload | null): boolean {
+  return (
+    String(payload?.companyCode || '').toUpperCase() === 'ADMIN' &&
+    String(payload?.accountType || '').toLowerCase() === 'central_admin'
+  );
+}
+
+function normalizeTenantCompanyCode(raw: string | null | undefined): string {
+  const normalized = String(raw || '').trim().toUpperCase();
+  if (!normalized || normalized === 'ADMIN') {
+    return '';
+  }
+  return normalized;
 }
 
 /* ── SVG icons (inline, no deps) ── */
@@ -48,7 +83,7 @@ const Icon = {
 
 /* ── Main Page ── */
 export default function Home() {
-  const [companyCode, setCompanyCodeState] = useState<string>('ONE');
+  const [companyCode, setCompanyCodeState] = useState<string>('ECTEST');
   const [users, setUsers] = useState<User[]>([]);
   const [settings, setSettings] = useState<TenantSettings | null>(null);
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -57,6 +92,7 @@ export default function Home() {
   const [showForm, setShowForm] = useState(false);
   const [embedded, setEmbedded] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>('users');
+  const [errorMessage, setErrorMessage] = useState('');
 
   const [formData, setFormData] = useState<CreateUserPayload>({
     centralUserId: '',
@@ -72,27 +108,45 @@ export default function Home() {
     const isEmbedded = window.self !== window.top;
     setEmbedded(isEmbedded);
 
+    const token = localStorage.getItem('access_token') || localStorage.getItem('authToken');
+    const payload = parseJwtPayload(token);
+    if (isCentralAdminPayload(payload)) {
+      window.location.replace('/central-admin');
+      return;
+    }
+
     const params = new URLSearchParams(window.location.search);
     const qCode = params.get('companyCode');
     console.log('[Tenant Management] URL companyCode:', qCode);
-    
-    if (qCode) {
+
+    const normalizedQueryCode = normalizeTenantCompanyCode(qCode);
+    if (normalizedQueryCode) {
       console.log('[Tenant Management] Setting company code from URL:', qCode);
-      setCompanyCodeState(qCode.toUpperCase());
+      setCompanyCodeState(normalizedQueryCode);
     } else {
       // Try to get from localStorage (set by init-auth.js)
       const lsCode = localStorage.getItem('company_code');
       console.log('[Tenant Management] localStorage company_code:', lsCode);
-      if (lsCode) {
-        setCompanyCodeState(lsCode.toUpperCase());
+      const normalizedLocalCode = normalizeTenantCompanyCode(lsCode);
+      if (normalizedLocalCode) {
+        setCompanyCodeState(normalizedLocalCode);
       }
     }
 
     const handleMessage = (event: MessageEvent) => {
       if (!event.data || event.data.type !== 'theone:service') return;
       if (event.data.action === 'auth' && event.data.payload?.companyCode) {
-        console.log('[Tenant Management] Received companyCode via postMessage:', event.data.payload.companyCode);
-        setCompanyCodeState(event.data.payload.companyCode.toUpperCase());
+        const payload = event.data.payload as JwtPayload;
+        if (isCentralAdminPayload(payload)) {
+          window.location.replace('/central-admin');
+          return;
+        }
+
+        const normalizedMessageCode = normalizeTenantCompanyCode(payload.companyCode);
+        if (normalizedMessageCode) {
+          console.log('[Tenant Management] Received companyCode via postMessage:', payload.companyCode);
+          setCompanyCodeState(normalizedMessageCode);
+        }
       }
     };
     window.addEventListener('message', handleMessage);

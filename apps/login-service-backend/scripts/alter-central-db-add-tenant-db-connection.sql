@@ -25,12 +25,12 @@ BEGIN
 END
 $$;
 
-CREATE TABLE IF NOT EXISTS tenant_db_connections (
+CREATE TABLE IF NOT EXISTS tenant_db_connection (
   id VARCHAR(100) PRIMARY KEY
-    DEFAULT gen_nano_id('tenant_db_connections'),
+    DEFAULT gen_nano_id('tenant_db_connection'),
 
   tenant_id VARCHAR(100) NOT NULL
-    REFERENCES tenant_registries(id) ON DELETE CASCADE,
+    REFERENCES tenant_registry(id) ON DELETE CASCADE,
   company_code TEXT NOT NULL,
 
   connection_name TEXT NOT NULL DEFAULT 'primary',
@@ -62,17 +62,17 @@ CREATE TABLE IF NOT EXISTS tenant_db_connections (
   deleted_at TIMESTAMPTZ
 );
 
-ALTER TABLE tenant_db_connections
+ALTER TABLE tenant_db_connection
   ADD COLUMN IF NOT EXISTS version BIGINT NOT NULL DEFAULT 1;
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_tenant_db_connection_company_conn_deleted
-  ON tenant_db_connections (company_code, connection_name, is_deleted);
+  ON tenant_db_connection (company_code, connection_name, is_deleted);
 
 CREATE INDEX IF NOT EXISTS idx_tenant_db_connection_tenant_id
-  ON tenant_db_connections (tenant_id);
+  ON tenant_db_connection (tenant_id);
 
 CREATE INDEX IF NOT EXISTS idx_tenant_db_connection_company_active
-  ON tenant_db_connections (company_code, is_active, is_deleted);
+  ON tenant_db_connection (company_code, is_active, is_deleted);
 
 DO $$
 BEGIN
@@ -82,7 +82,7 @@ BEGIN
     WHERE tgname = 'trg_tenant_db_connection_audit'
   ) THEN
     CREATE TRIGGER trg_tenant_db_connection_audit
-      BEFORE INSERT OR UPDATE ON tenant_db_connections
+      BEFORE INSERT OR UPDATE ON tenant_db_connection
       FOR EACH ROW
       EXECUTE FUNCTION trg_set_audit_user();
   END IF;
@@ -93,7 +93,7 @@ BEGIN
     WHERE tgname = 'trg_tenant_db_connection_deleted'
   ) THEN
     CREATE TRIGGER trg_tenant_db_connection_deleted
-      BEFORE UPDATE ON tenant_db_connections
+      BEFORE UPDATE ON tenant_db_connection
       FOR EACH ROW
       WHEN (OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL)
       EXECUTE FUNCTION trg_set_deleted_flags();
@@ -101,7 +101,7 @@ BEGIN
 END
 $$;
 
-INSERT INTO tenant_db_connections (
+INSERT INTO tenant_db_connection (
   id,
   tenant_id,
   company_code,
@@ -125,7 +125,7 @@ INSERT INTO tenant_db_connections (
   updated_at
 )
 SELECT
-  gen_nano_id('tenant_db_connections'),
+  gen_nano_id('tenant_db_connection'),
   tr.id,
   tr.company_code,
   'primary',
@@ -152,14 +152,14 @@ SELECT
   COALESCE(tr.created_at, now()),
   tr.updated_by,
   COALESCE(tr.updated_at, now())
-FROM tenant_registries tr
+FROM tenant_registry tr
 WHERE tr.db_host IS NOT NULL
   AND tr.db_user IS NOT NULL
   AND tr.db_password IS NOT NULL
   AND tr.is_deleted = FALSE
   AND NOT EXISTS (
     SELECT 1
-    FROM tenant_db_connections tdc
+    FROM tenant_db_connection tdc
     WHERE tdc.company_code = tr.company_code
       AND tdc.connection_name = 'primary'
       AND tdc.is_deleted = FALSE

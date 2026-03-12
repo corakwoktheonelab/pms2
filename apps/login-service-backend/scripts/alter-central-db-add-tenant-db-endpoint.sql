@@ -21,9 +21,9 @@ BEGIN
 END
 $$;
 
-CREATE TABLE IF NOT EXISTS tenant_db_endpoints (
+CREATE TABLE IF NOT EXISTS tenant_db_endpoint (
   tenant_code VARCHAR(32) PRIMARY KEY
-    REFERENCES tenant_registries(company_code) ON DELETE CASCADE,
+    REFERENCES tenant_registry(company_code) ON DELETE CASCADE,
 
   db_host TEXT NOT NULL,
   db_port INTEGER NOT NULL DEFAULT 5432,
@@ -64,14 +64,14 @@ CREATE TABLE IF NOT EXISTS tenant_db_endpoints (
 );
 
 CREATE INDEX IF NOT EXISTS idx_tenant_db_endpoint_status
-  ON tenant_db_endpoints (status, is_deleted);
+  ON tenant_db_endpoint (status, is_deleted);
 
 CREATE INDEX IF NOT EXISTS idx_tenant_db_endpoint_updated_at
-  ON tenant_db_endpoints (updated_at DESC);
+  ON tenant_db_endpoint (updated_at DESC);
 
-CREATE TABLE IF NOT EXISTS tenant_db_change_logs (
+CREATE TABLE IF NOT EXISTS tenant_db_change_log (
   id VARCHAR(100) PRIMARY KEY
-    DEFAULT gen_nano_id('tenant_db_change_logs'),
+    DEFAULT gen_nano_id('tenant_db_change_log'),
   tenant_code VARCHAR(32) NOT NULL,
   version BIGINT NOT NULL,
   action TEXT NOT NULL,
@@ -82,7 +82,7 @@ CREATE TABLE IF NOT EXISTS tenant_db_change_logs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_tenant_db_change_log_tenant_changed_at
-  ON tenant_db_change_logs (tenant_code, changed_at DESC);
+  ON tenant_db_change_log (tenant_code, changed_at DESC);
 
 CREATE OR REPLACE FUNCTION fn_tenant_db_endpoint_touch()
 RETURNS TRIGGER AS $$
@@ -111,7 +111,7 @@ CREATE OR REPLACE FUNCTION fn_tenant_db_endpoint_write_change_log()
 RETURNS TRIGGER AS $$
 BEGIN
   IF TG_OP = 'INSERT' THEN
-    INSERT INTO tenant_db_change_logs (
+    INSERT INTO tenant_db_change_log (
       tenant_code,
       version,
       action,
@@ -129,7 +129,7 @@ BEGIN
 
     RETURN NEW;
   ELSIF TG_OP = 'UPDATE' THEN
-    INSERT INTO tenant_db_change_logs (
+    INSERT INTO tenant_db_change_log (
       tenant_code,
       version,
       action,
@@ -147,7 +147,7 @@ BEGIN
 
     RETURN NEW;
   ELSE
-    INSERT INTO tenant_db_change_logs (
+    INSERT INTO tenant_db_change_log (
       tenant_code,
       version,
       action,
@@ -176,7 +176,7 @@ BEGIN
     WHERE tgname = 'trg_tenant_db_endpoint_touch'
   ) THEN
     CREATE TRIGGER trg_tenant_db_endpoint_touch
-      BEFORE INSERT OR UPDATE ON tenant_db_endpoints
+      BEFORE INSERT OR UPDATE ON tenant_db_endpoint
       FOR EACH ROW
       EXECUTE FUNCTION fn_tenant_db_endpoint_touch();
   END IF;
@@ -187,14 +187,14 @@ BEGIN
     WHERE tgname = 'trg_tenant_db_endpoint_audit'
   ) THEN
     CREATE TRIGGER trg_tenant_db_endpoint_audit
-      AFTER INSERT OR UPDATE OR DELETE ON tenant_db_endpoints
+      AFTER INSERT OR UPDATE OR DELETE ON tenant_db_endpoint
       FOR EACH ROW
       EXECUTE FUNCTION fn_tenant_db_endpoint_write_change_log();
   END IF;
 END
 $$;
 
-INSERT INTO tenant_db_endpoints (
+INSERT INTO tenant_db_endpoint (
   tenant_code,
   db_host,
   db_port,
@@ -246,16 +246,16 @@ SELECT
   COALESCE(tdc.updated_by, 'system'),
   tdc.deleted_at,
   tdc.is_deleted
-FROM tenant_db_connections tdc
+FROM tenant_db_connection tdc
 WHERE tdc.connection_name = 'primary'
   AND tdc.is_deleted = FALSE
   AND NOT EXISTS (
     SELECT 1
-    FROM tenant_db_endpoints tde
+    FROM tenant_db_endpoint tde
     WHERE tde.tenant_code = tdc.company_code
   );
 
-INSERT INTO tenant_db_endpoints (
+INSERT INTO tenant_db_endpoint (
   tenant_code,
   db_host,
   db_port,
@@ -307,13 +307,13 @@ SELECT
   COALESCE(tr.updated_at, now()),
   COALESCE(tr.updated_by, 'system'),
   tr.is_deleted
-FROM tenant_registries tr
+FROM tenant_registry tr
 WHERE tr.db_host IS NOT NULL
   AND tr.db_user IS NOT NULL
   AND tr.db_password IS NOT NULL
   AND tr.is_deleted = FALSE
   AND NOT EXISTS (
     SELECT 1
-    FROM tenant_db_endpoints tde
+    FROM tenant_db_endpoint tde
     WHERE tde.tenant_code = tr.company_code
   );

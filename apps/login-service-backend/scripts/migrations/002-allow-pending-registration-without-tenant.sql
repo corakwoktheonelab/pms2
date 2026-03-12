@@ -13,13 +13,13 @@ BEGIN
 END $$;
 
 -- Drop strict FK constraints that force immediate tenant_registry creation
-ALTER TABLE tenant_user_approval_requests DROP CONSTRAINT IF EXISTS tenant_user_approval_request_tenantId_fkey;
-ALTER TABLE tenant_user_approval_requests DROP CONSTRAINT IF EXISTS fk_tenant_user_approval_request_tenant_id;
-ALTER TABLE tenant_user_approval_requests DROP CONSTRAINT IF EXISTS tenant_user_approval_request_requestedBy_fkey;
-ALTER TABLE tenant_user_approval_requests DROP CONSTRAINT IF EXISTS fk_tenant_user_approval_request_requested_by;
+ALTER TABLE tenant_user_approval_request DROP CONSTRAINT IF EXISTS tenant_user_approval_request_tenantId_fkey;
+ALTER TABLE tenant_user_approval_request DROP CONSTRAINT IF EXISTS fk_tenant_user_approval_request_tenant_id;
+ALTER TABLE tenant_user_approval_request DROP CONSTRAINT IF EXISTS tenant_user_approval_request_requestedBy_fkey;
+ALTER TABLE tenant_user_approval_request DROP CONSTRAINT IF EXISTS fk_tenant_user_approval_request_requested_by;
 
-ALTER TABLE tenant_licenses DROP CONSTRAINT IF EXISTS tenant_license_tenant_id_fkey;
-ALTER TABLE tenant_licenses DROP CONSTRAINT IF EXISTS fk_tenant_license_tenant_id;
+ALTER TABLE tenant_license DROP CONSTRAINT IF EXISTS tenant_license_tenant_id_fkey;
+ALTER TABLE tenant_license DROP CONSTRAINT IF EXISTS fk_tenant_license_tenant_id;
 
 DO $$
 BEGIN
@@ -27,18 +27,18 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM information_schema.columns
     WHERE table_schema = 'public'
-      AND table_name = 'tenant_user_approval_requests'
+      AND table_name = 'tenant_user_approval_request'
       AND column_name = 'tenant_id'
   ) THEN
-    ALTER TABLE tenant_user_approval_requests ALTER COLUMN tenant_id DROP NOT NULL;
+    ALTER TABLE tenant_user_approval_request ALTER COLUMN tenant_id DROP NOT NULL;
     RAISE NOTICE '✓ tenant_user_approval_request.tenant_id is now nullable';
   ELSIF EXISTS (
     SELECT 1 FROM information_schema.columns
     WHERE table_schema = 'public'
-      AND table_name = 'tenant_user_approval_requests'
+      AND table_name = 'tenant_user_approval_request'
       AND column_name = 'tenantId'
   ) THEN
-    EXECUTE 'ALTER TABLE tenant_user_approval_requests ALTER COLUMN "tenantId" DROP NOT NULL';
+    EXECUTE 'ALTER TABLE tenant_user_approval_request ALTER COLUMN "tenantId" DROP NOT NULL';
     RAISE NOTICE '✓ tenant_user_approval_request."tenantId" is now nullable';
   END IF;
 
@@ -46,18 +46,18 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM information_schema.columns
     WHERE table_schema = 'public'
-      AND table_name = 'tenant_user_approval_requests'
+      AND table_name = 'tenant_user_approval_request'
       AND column_name = 'requested_by'
   ) THEN
-    ALTER TABLE tenant_user_approval_requests ALTER COLUMN requested_by DROP NOT NULL;
+    ALTER TABLE tenant_user_approval_request ALTER COLUMN requested_by DROP NOT NULL;
     RAISE NOTICE '✓ tenant_user_approval_request.requested_by is now nullable';
   ELSIF EXISTS (
     SELECT 1 FROM information_schema.columns
     WHERE table_schema = 'public'
-      AND table_name = 'tenant_user_approval_requests'
+      AND table_name = 'tenant_user_approval_request'
       AND column_name = 'requestedBy'
   ) THEN
-    EXECUTE 'ALTER TABLE tenant_user_approval_requests ALTER COLUMN "requestedBy" DROP NOT NULL';
+    EXECUTE 'ALTER TABLE tenant_user_approval_request ALTER COLUMN "requestedBy" DROP NOT NULL';
     RAISE NOTICE '✓ tenant_user_approval_request."requestedBy" is now nullable';
   END IF;
 
@@ -65,18 +65,18 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM information_schema.columns
     WHERE table_schema = 'public'
-      AND table_name = 'tenant_licenses'
+      AND table_name = 'tenant_license'
       AND column_name = 'tenant_id'
   ) THEN
-    ALTER TABLE tenant_licenses ALTER COLUMN tenant_id DROP NOT NULL;
+    ALTER TABLE tenant_license ALTER COLUMN tenant_id DROP NOT NULL;
     RAISE NOTICE '✓ tenant_license.tenant_id is now nullable';
   ELSIF EXISTS (
     SELECT 1 FROM information_schema.columns
     WHERE table_schema = 'public'
-      AND table_name = 'tenant_licenses'
+      AND table_name = 'tenant_license'
       AND column_name = 'tenantId'
   ) THEN
-    EXECUTE 'ALTER TABLE tenant_licenses ALTER COLUMN "tenantId" DROP NOT NULL';
+    EXECUTE 'ALTER TABLE tenant_license ALTER COLUMN "tenantId" DROP NOT NULL';
     RAISE NOTICE '✓ tenant_license."tenantId" is now nullable';
   END IF;
 END $$;

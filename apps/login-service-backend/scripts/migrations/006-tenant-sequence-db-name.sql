@@ -4,7 +4,7 @@
 
 BEGIN;
 
-ALTER TABLE tenant_registries
+ALTER TABLE tenant_registry
   ADD COLUMN IF NOT EXISTS tenant_seq BIGINT;
 
 DO $$
@@ -13,9 +13,9 @@ BEGIN
     SELECT 1
     FROM pg_constraint
     WHERE conname = 'tenant_registry_tenant_seq_key'
-      AND conrelid = 'tenant_registries'::regclass
+      AND conrelid = 'tenant_registry'::regclass
   ) THEN
-    ALTER TABLE tenant_registries
+    ALTER TABLE tenant_registry
       ADD CONSTRAINT tenant_registry_tenant_seq_key UNIQUE (tenant_seq);
   END IF;
 END $$;
@@ -26,23 +26,23 @@ BEGIN
     SELECT 1
     FROM information_schema.columns
     WHERE table_schema = 'public'
-      AND table_name = 'id_sequence_trackers'
+      AND table_name = 'id_sequence_tracker'
       AND column_name = 'company_code'
   ) THEN
-    INSERT INTO id_sequence_trackers (table_name, company_code, current_seq, updated_at)
+    INSERT INTO id_sequence_tracker (table_name, company_code, current_seq, updated_at)
     SELECT 'tenant', NULL, 0, NOW()
     WHERE NOT EXISTS (
       SELECT 1
-      FROM id_sequence_trackers
+      FROM id_sequence_tracker
       WHERE table_name = 'tenant'
         AND company_code IS NULL
     );
   ELSE
-    INSERT INTO id_sequence_trackers (table_name, current_seq, updated_at)
+    INSERT INTO id_sequence_tracker (table_name, current_seq, updated_at)
     SELECT 'tenant', 0, NOW()
     WHERE NOT EXISTS (
       SELECT 1
-      FROM id_sequence_trackers
+      FROM id_sequence_tracker
       WHERE table_name = 'tenant'
     );
   END IF;
@@ -50,7 +50,7 @@ END $$;
 
 WITH base AS (
   SELECT COALESCE(MAX(tenant_seq), 0) AS max_seq
-  FROM tenant_registries
+  FROM tenant_registry
 ),
 missing AS (
   SELECT
@@ -61,10 +61,10 @@ missing AS (
         company_code ASC,
         id ASC
     ) AS row_num
-  FROM tenant_registries
+  FROM tenant_registry
   WHERE tenant_seq IS NULL
 )
-UPDATE tenant_registries tr
+UPDATE tenant_registry tr
 SET tenant_seq = base.max_seq + missing.row_num
 FROM missing
 CROSS JOIN base
@@ -81,7 +81,7 @@ BEGIN
     SELECT 1
     FROM information_schema.columns
     WHERE table_schema = 'public'
-      AND table_name = 'tenant_registries'
+      AND table_name = 'tenant_registry'
       AND column_name = 'database_hosting_type'
   ) INTO has_database_hosting_type;
 
@@ -89,7 +89,7 @@ BEGIN
     SELECT 1
     FROM information_schema.columns
     WHERE table_schema = 'public'
-      AND table_name = 'tenant_registries'
+      AND table_name = 'tenant_registry'
       AND column_name = 'database_connection_details'
   ) INTO has_database_connection_details;
 
@@ -123,7 +123,7 @@ BEGIN
 
   EXECUTE format(
     $sql$
-      UPDATE tenant_registries
+      UPDATE tenant_registry
       SET
         db_name = 'tenant_' || LPAD(tenant_seq::text, 5, '0'),
         updated_at = NOW()
@@ -143,22 +143,22 @@ DECLARE
 BEGIN
   SELECT COALESCE(MAX(tenant_seq), 0)
   INTO max_seq
-  FROM tenant_registries;
+  FROM tenant_registry;
 
   IF EXISTS (
     SELECT 1
     FROM information_schema.columns
     WHERE table_schema = 'public'
-      AND table_name = 'id_sequence_trackers'
+      AND table_name = 'id_sequence_tracker'
       AND column_name = 'company_code'
   ) THEN
-    UPDATE id_sequence_trackers
+    UPDATE id_sequence_tracker
     SET current_seq = GREATEST(current_seq, max_seq),
         updated_at = NOW()
     WHERE table_name = 'tenant'
       AND company_code IS NULL;
   ELSE
-    UPDATE id_sequence_trackers
+    UPDATE id_sequence_tracker
     SET current_seq = GREATEST(current_seq, max_seq),
         updated_at = NOW()
     WHERE table_name = 'tenant';
@@ -168,5 +168,5 @@ END $$;
 COMMIT;
 
 -- Verification:
--- SELECT company_code, tenant_seq, db_name FROM tenant_registries ORDER BY tenant_seq;
--- SELECT table_name, current_seq FROM id_sequence_trackers WHERE table_name = 'tenant';
+-- SELECT company_code, tenant_seq, db_name FROM tenant_registry ORDER BY tenant_seq;
+-- SELECT table_name, current_seq FROM id_sequence_tracker WHERE table_name = 'tenant';

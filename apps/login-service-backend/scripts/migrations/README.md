@@ -14,10 +14,13 @@ Active migrations:
 - `005-central-user-unique-company-email.sql`
 - `006-tenant-sequence-db-name.sql`
 - `007-central-audit-log-triggers.sql`
-- `008_rename_central_tables_to_plural.sql`
-- `009_rename_tenant_tables_to_plural.sql`
+- `008_rename_central_tables_to_plural.sql` (obsolete no-op kept for numbering continuity)
+- `009_rename_tenant_tables_to_plural.sql` (obsolete no-op kept for numbering continuity)
 - `010-central-login-history-attempted-fields.sql`
 - `011-central-admin-company-code-admin.sql`
+- `012-rollback-central-table-names-to-singular.sql`
+- `013-rollback-tenant-table-names-to-singular.sql`
+- `014-central-user-schema-alignment.sql`
 
 Archived migrations:
 

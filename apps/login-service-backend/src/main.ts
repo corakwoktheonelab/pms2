@@ -7,7 +7,12 @@ function resolveCorsOrigins(): string[] {
     .map((origin) => origin.trim())
     .filter(Boolean);
 
-  const defaults = ['http://localhost:3100', 'http://localhost:3000', 'http://localhost:3001'];
+  const defaults = [
+    'http://localhost:49999',
+    'http://localhost:3100',
+    'http://localhost:3000',
+    'http://localhost:3001',
+  ];
   return Array.from(new Set([...configured, ...defaults]));
 }
 

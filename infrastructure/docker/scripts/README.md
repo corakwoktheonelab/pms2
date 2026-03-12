@@ -1,6 +1,7 @@
 # Docker Log Helpers
 
 These wrappers tail the latest Docker Compose logs for the services defined in [docker-compose.yml](/Users/corakwok/src/OS/docker/docker-compose.yml).
+They resolve the Compose environment from [OS/.env](/Users/corakwok/src/OS/.env).
 
 Examples:
 

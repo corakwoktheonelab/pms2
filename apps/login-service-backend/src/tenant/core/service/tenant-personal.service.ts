@@ -51,7 +51,7 @@ export class TenantPersonalService {
           db_host,
           db_name,
           db_user
-        FROM tenant_registries
+        FROM tenant_registry
         WHERE UPPER(company_code) = UPPER(${companyCode})
         LIMIT 1
       `,

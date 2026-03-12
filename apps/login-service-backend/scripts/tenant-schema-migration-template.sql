@@ -16,7 +16,7 @@ CREATE EXTENSION IF NOT EXISTS citext;
 -- ID SEQUENCE TRACKER (SHARED STANDARD)
 -- =====================================================================
 
-CREATE TABLE IF NOT EXISTS id_sequence_trackers (
+CREATE TABLE IF NOT EXISTS id_sequence_tracker (
   id SERIAL PRIMARY KEY,
   table_name TEXT NOT NULL,
   company_code TEXT,
@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS id_sequence_trackers (
   UNIQUE (table_name, company_code)
 );
 
-CREATE INDEX IF NOT EXISTS idx_idseqtracker_table ON id_sequence_trackers(table_name);
+CREATE INDEX IF NOT EXISTS idx_idseqtracker_table ON id_sequence_tracker(table_name);
 
 -- =====================================================================
 -- ID GENERATION FUNCTION
@@ -46,13 +46,13 @@ DECLARE
 BEGIN
   SELECT current_seq, date_trunc('day', updated_at)::date
   INTO seq_val, last_reset_date
-  FROM id_sequence_trackers
+  FROM id_sequence_tracker
   WHERE table_name = tbl
     AND (company_code IS NOT DISTINCT FROM company_code_param);
 
   IF NOT FOUND THEN
     seq_val := 1;
-    INSERT INTO id_sequence_trackers (table_name, company_code, current_seq, updated_at)
+    INSERT INTO id_sequence_tracker (table_name, company_code, current_seq, updated_at)
     VALUES (tbl, company_code_param, seq_val, now());
   ELSE
     IF last_reset_date < CURRENT_DATE THEN
@@ -61,7 +61,7 @@ BEGIN
       seq_val := seq_val + 1;
     END IF;
 
-    UPDATE id_sequence_trackers
+    UPDATE id_sequence_tracker
        SET current_seq = seq_val, updated_at = now()
      WHERE table_name = tbl
        AND (company_code IS NOT DISTINCT FROM company_code_param);
@@ -102,8 +102,8 @@ $$;
 -- =====================================================================
 
 -- Personal table (real identity information)
-CREATE TABLE IF NOT EXISTS persons (
-  id VARCHAR(50) PRIMARY KEY DEFAULT gen_nano_id('persons'),
+CREATE TABLE IF NOT EXISTS personal (
+  id VARCHAR(50) PRIMARY KEY DEFAULT gen_nano_id('personal'),
   
   -- Enhanced fields for tenant-user-creation spec
   full_name VARCHAR(50) NOT NULL,
@@ -129,8 +129,8 @@ CREATE TABLE IF NOT EXISTS persons (
 );
 
 -- Tenant User table (system account wrapper)
-CREATE TABLE IF NOT EXISTS tenant_users (
-  id VARCHAR(50) PRIMARY KEY DEFAULT gen_nano_id('tenant_users'),
+CREATE TABLE IF NOT EXISTS tenant_user (
+  id VARCHAR(50) PRIMARY KEY DEFAULT gen_nano_id('tenant_user'),
   
   -- Enhanced fields for tenant-user-creation spec
   personal_id VARCHAR(50) UNIQUE,
@@ -150,12 +150,12 @@ CREATE TABLE IF NOT EXISTS tenant_users (
   updated_at TIMESTAMPTZ,
   
   -- Foreign key constraints
-  FOREIGN KEY (personal_id) REFERENCES persons(id) ON DELETE SET NULL
+  FOREIGN KEY (personal_id) REFERENCES personal(id) ON DELETE SET NULL
 );
 
 -- Role table
-CREATE TABLE IF NOT EXISTS roles (
-  id VARCHAR(50) PRIMARY KEY DEFAULT gen_nano_id('roles'),
+CREATE TABLE IF NOT EXISTS role (
+  id VARCHAR(50) PRIMARY KEY DEFAULT gen_nano_id('role'),
   role_name VARCHAR(100) NOT NULL,
   role_type role_type_enum NOT NULL DEFAULT 'custom',
   status role_status_enum NOT NULL DEFAULT 'active',
@@ -171,8 +171,8 @@ CREATE TABLE IF NOT EXISTS roles (
 );
 
 -- User Role table (role assignments)
-CREATE TABLE IF NOT EXISTS user_roles (
-  id VARCHAR(50) PRIMARY KEY DEFAULT gen_nano_id('user_roles'),
+CREATE TABLE IF NOT EXISTS user_role (
+  id VARCHAR(50) PRIMARY KEY DEFAULT gen_nano_id('user_role'),
   personal_id VARCHAR(50) NOT NULL,
   role_id VARCHAR(50) NOT NULL,
   
@@ -188,13 +188,13 @@ CREATE TABLE IF NOT EXISTS user_roles (
   
   -- Constraints
   UNIQUE(personal_id, role_id),
-  FOREIGN KEY (personal_id) REFERENCES persons(id) ON DELETE CASCADE,
-  FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE CASCADE
+  FOREIGN KEY (personal_id) REFERENCES personal(id) ON DELETE CASCADE,
+  FOREIGN KEY (role_id) REFERENCES role(id) ON DELETE CASCADE
 );
 
--- User Permission table (individual permissions)
-CREATE TABLE IF NOT EXISTS user_permissions (
-  id VARCHAR(50) PRIMARY KEY DEFAULT gen_nano_id('user_permissions'),
+-- User Permission table (individual permission)
+CREATE TABLE IF NOT EXISTS user_permission (
+  id VARCHAR(50) PRIMARY KEY DEFAULT gen_nano_id('user_permission'),
   personal_id VARCHAR(50) NOT NULL,
   permission_name VARCHAR(50) NOT NULL,
   granted_by VARCHAR(50) NOT NULL,
@@ -207,7 +207,7 @@ CREATE TABLE IF NOT EXISTS user_permissions (
   
   -- Constraints
   UNIQUE(personal_id, permission_name),
-  FOREIGN KEY (personal_id) REFERENCES persons(id) ON DELETE CASCADE
+  FOREIGN KEY (personal_id) REFERENCES personal(id) ON DELETE CASCADE
 );
 
 -- Tenant Audit Logs table
@@ -240,23 +240,23 @@ CREATE TABLE IF NOT EXISTS tenant_audit_logs (
 -- INDEXES FOR PERFORMANCE
 -- =====================================================================
 
-CREATE INDEX IF NOT EXISTS idx_personal_contact_email ON persons(contact_email);
-CREATE INDEX IF NOT EXISTS idx_personal_phone_number ON persons(phone_number);
-CREATE INDEX IF NOT EXISTS idx_personal_full_name ON persons(full_name);
-CREATE INDEX IF NOT EXISTS idx_personal_status ON persons(status);
+CREATE INDEX IF NOT EXISTS idx_personal_contact_email ON personal(contact_email);
+CREATE INDEX IF NOT EXISTS idx_personal_phone_number ON personal(phone_number);
+CREATE INDEX IF NOT EXISTS idx_personal_full_name ON personal(full_name);
+CREATE INDEX IF NOT EXISTS idx_personal_status ON personal(status);
 
-CREATE INDEX IF NOT EXISTS idx_tenant_user_personal_id ON tenant_users(personal_id);
-CREATE INDEX IF NOT EXISTS idx_tenant_user_username ON tenant_users(username);
-CREATE INDEX IF NOT EXISTS idx_tenant_user_active ON tenant_users(is_active);
+CREATE INDEX IF NOT EXISTS idx_tenant_user_personal_id ON tenant_user(personal_id);
+CREATE INDEX IF NOT EXISTS idx_tenant_user_username ON tenant_user(username);
+CREATE INDEX IF NOT EXISTS idx_tenant_user_active ON tenant_user(is_active);
 
-CREATE INDEX IF NOT EXISTS idx_user_role_personal_id ON user_roles(personal_id);
-CREATE INDEX IF NOT EXISTS idx_user_role_role_id ON user_roles(role_id);
-CREATE INDEX IF NOT EXISTS idx_user_role_assigned_by ON user_roles(assigned_by);
-CREATE INDEX IF NOT EXISTS idx_user_role_active ON user_roles(is_active);
+CREATE INDEX IF NOT EXISTS idx_user_role_personal_id ON user_role(personal_id);
+CREATE INDEX IF NOT EXISTS idx_user_role_role_id ON user_role(role_id);
+CREATE INDEX IF NOT EXISTS idx_user_role_assigned_by ON user_role(assigned_by);
+CREATE INDEX IF NOT EXISTS idx_user_role_active ON user_role(is_active);
 
-CREATE INDEX IF NOT EXISTS idx_user_permission_personal_id ON user_permissions(personal_id);
-CREATE INDEX IF NOT EXISTS idx_user_permission_name ON user_permissions(permission_name);
-CREATE INDEX IF NOT EXISTS idx_user_permission_active ON user_permissions(is_active);
+CREATE INDEX IF NOT EXISTS idx_user_permission_personal_id ON user_permission(personal_id);
+CREATE INDEX IF NOT EXISTS idx_user_permission_name ON user_permission(permission_name);
+CREATE INDEX IF NOT EXISTS idx_user_permission_active ON user_permission(is_active);
 
 CREATE INDEX IF NOT EXISTS idx_tenant_audit_user_id ON tenant_audit_logs(user_id);
 CREATE INDEX IF NOT EXISTS idx_tenant_audit_timestamp ON tenant_audit_logs(timestamp);
@@ -334,33 +334,33 @@ $$;
 -- =====================================================================
 
 -- Apply audit triggers to key tables
-DROP TRIGGER IF EXISTS trg_personal_audit ON persons;
+DROP TRIGGER IF EXISTS trg_personal_audit ON personal;
 CREATE TRIGGER trg_personal_audit
-  AFTER INSERT OR UPDATE OR DELETE ON persons
+  AFTER INSERT OR UPDATE OR DELETE ON personal
   FOR EACH ROW EXECUTE FUNCTION tenant_trg_insert_audit_log();
 
-DROP TRIGGER IF EXISTS trg_tenant_user_audit ON tenant_users;
+DROP TRIGGER IF EXISTS trg_tenant_user_audit ON tenant_user;
 CREATE TRIGGER trg_tenant_user_audit
-  AFTER INSERT OR UPDATE OR DELETE ON tenant_users
+  AFTER INSERT OR UPDATE OR DELETE ON tenant_user
   FOR EACH ROW EXECUTE FUNCTION tenant_trg_insert_audit_log();
 
-DROP TRIGGER IF EXISTS trg_user_role_audit ON user_roles;
+DROP TRIGGER IF EXISTS trg_user_role_audit ON user_role;
 CREATE TRIGGER trg_user_role_audit
-  AFTER INSERT OR UPDATE OR DELETE ON user_roles
+  AFTER INSERT OR UPDATE OR DELETE ON user_role
   FOR EACH ROW EXECUTE FUNCTION tenant_trg_insert_audit_log();
 
-DROP TRIGGER IF EXISTS trg_user_permission_audit ON user_permissions;
+DROP TRIGGER IF EXISTS trg_user_permission_audit ON user_permission;
 CREATE TRIGGER trg_user_permission_audit
-  AFTER INSERT OR UPDATE OR DELETE ON user_permissions
+  AFTER INSERT OR UPDATE OR DELETE ON user_permission
   FOR EACH ROW EXECUTE FUNCTION tenant_trg_insert_audit_log();
 
 -- =====================================================================
 -- SEED DATA
 -- =====================================================================
 
--- Insert default roles
-INSERT INTO roles (role_name, role_type, status, created_by, created_at) VALUES
-('tenant_users', 'system', 'active', 'system', now()),
+-- Insert default role
+INSERT INTO role (role_name, role_type, status, created_by, created_at) VALUES
+('tenant_user', 'system', 'active', 'system', now()),
 ('tenant_admin', 'system', 'active', 'system', now()),
 ('viewer', 'custom', 'active', 'system', now()),
 ('editor', 'custom', 'active', 'system', now())
@@ -375,5 +375,5 @@ BEGIN
   RAISE NOTICE '✅ Tenant schema migration template applied successfully for company: {{COMPANY_CODE}}';
   RAISE NOTICE '📋 Created tables: personal, tenant_user, role, user_role, user_permission, tenant_audit_logs';
   RAISE NOTICE '📋 Created indexes and triggers for audit logging';
-  RAISE NOTICE '📋 Seeded default roles: tenant_user, tenant_admin, viewer, editor';
+  RAISE NOTICE '📋 Seeded default role: tenant_user, tenant_admin, viewer, editor';
 END $$;

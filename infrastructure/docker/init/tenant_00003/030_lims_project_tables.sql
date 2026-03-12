@@ -5,10 +5,10 @@
 -- ###########################################################
 -- PROJECT REQUEST FORM (PRF)
 -- ###########################################################
-DROP TABLE IF EXISTS project_request_forms;
+DROP TABLE IF EXISTS project_request_form;
 
-CREATE TABLE project_request_forms (
-  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('project_request_forms'),
+CREATE TABLE project_request_form (
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('project_request_form'),
   prf_code TEXT,
 
   client_company_name TEXT,
@@ -62,15 +62,15 @@ CREATE TABLE project_request_forms (
   UNIQUE(prf_code)
 );
 
-CREATE INDEX idx_prf_code ON project_request_forms(prf_code);
+CREATE INDEX idx_prf_code ON project_request_form(prf_code);
 
 -- ###########################################################
 -- PROJECT
 -- ###########################################################
-DROP TABLE IF EXISTS projects;
+DROP TABLE IF EXISTS project;
 
-CREATE TABLE projects (
-  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('projects'),
+CREATE TABLE project (
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('project'),
   project_code TEXT,
   project_title TEXT,
   client_name TEXT,
@@ -108,15 +108,15 @@ CREATE TABLE projects (
   UNIQUE(project_code)
 );
 
-CREATE INDEX idx_project_code ON projects(project_code);
+CREATE INDEX idx_project_code ON project(project_code);
 
 -- ###########################################################
 -- PRF STATUS
 -- ###########################################################
-DROP TABLE IF EXISTS prf_statuses;
+DROP TABLE IF EXISTS prf_status;
 
-CREATE TABLE prf_statuses (
-  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('prf_statuses'),
+CREATE TABLE prf_status (
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('prf_status'),
   status_code TEXT NOT NULL,
   status_name TEXT NOT NULL,
   description TEXT,
@@ -131,15 +131,15 @@ CREATE TABLE prf_statuses (
   updated_at TIMESTAMPTZ
 );
 
-CREATE UNIQUE INDEX uq_prf_status_code ON prf_statuses(status_code);
+CREATE UNIQUE INDEX uq_prf_status_code ON prf_status(status_code);
 
 -- ###########################################################
 -- PROJECT STATUS
 -- ###########################################################
-DROP TABLE IF EXISTS project_statuses;
+DROP TABLE IF EXISTS project_status;
 
-CREATE TABLE project_statuses (
-  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('project_statuses'),
+CREATE TABLE project_status (
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('project_status'),
   status_code TEXT NOT NULL,
   status_name TEXT NOT NULL,
   description TEXT,
@@ -154,15 +154,15 @@ CREATE TABLE project_statuses (
   updated_at TIMESTAMPTZ
 );
 
-CREATE UNIQUE INDEX uq_project_status_code ON project_statuses(status_code);
+CREATE UNIQUE INDEX uq_project_status_code ON project_status(status_code);
 
 -- ###########################################################
 -- SUB-PROJECT STATUS
 -- ###########################################################
-DROP TABLE IF EXISTS sub_project_statuses;
+DROP TABLE IF EXISTS sub_project_status;
 
-CREATE TABLE sub_project_statuses (
-  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('sub_project_statuses'),
+CREATE TABLE sub_project_status (
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('sub_project_status'),
   status_code TEXT NOT NULL,
   status_name TEXT NOT NULL,
   description TEXT,
@@ -177,15 +177,15 @@ CREATE TABLE sub_project_statuses (
   updated_at TIMESTAMPTZ
 );
 
-CREATE UNIQUE INDEX uq_sub_project_status_code ON sub_project_statuses(status_code);
+CREATE UNIQUE INDEX uq_sub_project_status_code ON sub_project_status(status_code);
 
 -- ###########################################################
 -- PROJECT STATUS HISTORY
 -- ###########################################################
-DROP TABLE IF EXISTS status_histories;
+DROP TABLE IF EXISTS status_history;
 
-CREATE TABLE status_histories (
-  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('status_histories'),
+CREATE TABLE status_history (
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('status_history'),
   project_id VARCHAR(100) NOT NULL,
   old_status_id VARCHAR(100),
   new_status_id VARCHAR(100),
@@ -199,15 +199,15 @@ CREATE TABLE status_histories (
   deleted_at TIMESTAMPTZ
 );
 
-CREATE INDEX idx_status_history_project ON status_histories(project_id);
+CREATE INDEX idx_status_history_project ON status_history(project_id);
 
 -- ###########################################################
 -- SUB-PROJECT
 -- ###########################################################
-DROP TABLE IF EXISTS sub_projects;
+DROP TABLE IF EXISTS sub_project;
 
-CREATE TABLE sub_projects (
-  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('sub_projects'),
+CREATE TABLE sub_project (
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('sub_project'),
   sub_project_code TEXT NOT NULL,
   project_id VARCHAR(100) NOT NULL,
   service_catalog_id VARCHAR(100),
@@ -255,16 +255,16 @@ CREATE TABLE sub_projects (
   UNIQUE(sub_project_code)
 );
 
-CREATE INDEX idx_sub_project_project ON sub_projects(project_id);
-CREATE INDEX idx_sub_project_service_catalog ON sub_projects(service_catalog_id);
+CREATE INDEX idx_sub_project_project ON sub_project(project_id);
+CREATE INDEX idx_sub_project_service_catalog ON sub_project(service_catalog_id);
 
 -- ###########################################################
 -- SERVICE AND COUNTRY CATALOG
 -- ###########################################################
-DROP TABLE IF EXISTS service_and_country_catalogs;
+DROP TABLE IF EXISTS service_and_country_catalog;
 
-CREATE TABLE service_and_country_catalogs (
-  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('service_and_country_catalogs'),
+CREATE TABLE service_and_country_catalog (
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('service_and_country_catalog'),
   source_oid TEXT NOT NULL,
   service_code TEXT,
   service_item_code TEXT,
@@ -301,19 +301,19 @@ CREATE TABLE service_and_country_catalogs (
 );
 
 CREATE INDEX idx_service_country_service_code
-  ON service_and_country_catalogs(service_code);
+  ON service_and_country_catalog(service_code);
 CREATE INDEX idx_service_country_service_item_code
-  ON service_and_country_catalogs(service_item_code);
+  ON service_and_country_catalog(service_item_code);
 CREATE INDEX idx_service_country_country
-  ON service_and_country_catalogs(country);
+  ON service_and_country_catalog(country);
 
 -- ###########################################################
 -- SUB-PROJECT DOCUMENT TEMPLATE
 -- ###########################################################
-DROP TABLE IF EXISTS sub_project_document_templates;
+DROP TABLE IF EXISTS sub_project_document_template;
 
-CREATE TABLE sub_project_document_templates (
-  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('sub_project_document_templates'),
+CREATE TABLE sub_project_document_template (
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('sub_project_document_template'),
   source_oid TEXT NOT NULL,
   service_code TEXT,
   group_name TEXT,
@@ -342,17 +342,17 @@ CREATE TABLE sub_project_document_templates (
 );
 
 CREATE INDEX idx_subproj_doc_template_lookup
-  ON sub_project_document_templates(service_code, country, project_type);
+  ON sub_project_document_template(service_code, country, project_type);
 CREATE INDEX idx_subproj_doc_template_category
-  ON sub_project_document_templates(document_category, document_type);
+  ON sub_project_document_template(document_category, document_type);
 
 -- ###########################################################
 -- DOCUMENT (Metadata only)
 -- ###########################################################
-DROP TABLE IF EXISTS documents;
+DROP TABLE IF EXISTS document;
 
-CREATE TABLE documents (
-  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('documents'),
+CREATE TABLE document (
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('document'),
   document_code TEXT,
   document_name TEXT,
   business_object_id VARCHAR(100),
@@ -371,10 +371,10 @@ CREATE TABLE documents (
 -- ###########################################################
 -- SUB-PROJECT DOCUMENT REQUIREMENT
 -- ###########################################################
-DROP TABLE IF EXISTS sub_project_document_requirements;
+DROP TABLE IF EXISTS sub_project_document_requirement;
 
-CREATE TABLE sub_project_document_requirements (
-  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('sub_project_document_requirements'),
+CREATE TABLE sub_project_document_requirement (
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('sub_project_document_requirement'),
   sub_project_id VARCHAR(100) NOT NULL,
   template_id VARCHAR(100),
   service_code TEXT,
@@ -397,15 +397,15 @@ CREATE TABLE sub_project_document_requirements (
   updated_at TIMESTAMPTZ
 );
 
-CREATE INDEX idx_subproj_docreq_template ON sub_project_document_requirements(template_id);
+CREATE INDEX idx_subproj_docreq_template ON sub_project_document_requirement(template_id);
 
 -- ###########################################################
 -- SAMPLE
 -- ###########################################################
-DROP TABLE IF EXISTS samples;
+DROP TABLE IF EXISTS sample;
 
-CREATE TABLE samples (
-  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('samples'),
+CREATE TABLE sample (
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('sample'),
   sample_code TEXT NOT NULL,
   sample_type TEXT,
   sample_status sample_status_enum DEFAULT 'draft',
@@ -429,16 +429,16 @@ CREATE TABLE samples (
   UNIQUE(sample_code)
 );
 
-CREATE INDEX idx_sample_code ON samples(sample_code);
-CREATE INDEX idx_sample_project ON samples(project_id);
+CREATE INDEX idx_sample_code ON sample(sample_code);
+CREATE INDEX idx_sample_project ON sample(project_id);
 
 -- ###########################################################
 -- SAMPLE EVENT
 -- ###########################################################
-DROP TABLE IF EXISTS sample_events;
+DROP TABLE IF EXISTS sample_event;
 
-CREATE TABLE sample_events (
-  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('sample_events'),
+CREATE TABLE sample_event (
+  id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('sample_event'),
   sample_id VARCHAR(100) NOT NULL,
   event_type TEXT NOT NULL,
   event_detail JSONB,
@@ -448,4 +448,4 @@ CREATE TABLE sample_events (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_sample_event_sample ON sample_events(sample_id);
+CREATE INDEX idx_sample_event_sample ON sample_event(sample_id);

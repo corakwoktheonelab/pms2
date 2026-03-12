@@ -1,3 +1,8 @@
+const path = require('path');
+const { loadEnvConfig } = require('@next/env');
+
+loadEnvConfig(path.resolve(process.cwd(), '../../..'));
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,

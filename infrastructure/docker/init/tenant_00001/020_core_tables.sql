@@ -5,10 +5,10 @@
 -----------------------------------------------------
 -- TENANT USER
 -----------------------------------------------------
-DROP TABLE IF EXISTS tenant_users;
+DROP TABLE IF EXISTS tenant_user;
 
-CREATE TABLE tenant_users (
-  id                  VARCHAR(50) PRIMARY KEY DEFAULT gen_nano_id('tenant_users'),
+CREATE TABLE tenant_user (
+  id                  VARCHAR(50) PRIMARY KEY DEFAULT gen_nano_id('tenant_user'),
   central_user_id     VARCHAR(50) UNIQUE,
   central_user_email  CITEXT,
   role                VARCHAR(50) NOT NULL,
@@ -21,10 +21,10 @@ CREATE TABLE tenant_users (
 -----------------------------------------------------
 -- PERSONAL
 -----------------------------------------------------
-DROP TABLE IF EXISTS persons;
+DROP TABLE IF EXISTS personal;
 
-CREATE TABLE persons (
-  id                VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('persons'),
+CREATE TABLE personal (
+  id                VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('personal'),
   first_name        TEXT NOT NULL,
   last_name         TEXT,
   display_name      TEXT,
@@ -42,10 +42,10 @@ CREATE TABLE persons (
 -----------------------------------------------------
 -- DEPARTMENT
 -----------------------------------------------------
-DROP TABLE IF EXISTS departments;
+DROP TABLE IF EXISTS department;
 
-CREATE TABLE departments (
-  id                VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('departments'),
+CREATE TABLE department (
+  id                VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('department'),
   department_name   TEXT NOT NULL,
   parent_id         VARCHAR(100),
   status            department_status_enum NOT NULL DEFAULT 'active',
@@ -62,9 +62,9 @@ CREATE TABLE departments (
 -----------------------------------------------------
 -- PERSONAL ↔ DEPARTMENT (hard delete)
 -----------------------------------------------------
-DROP TABLE IF EXISTS person_departments;
+DROP TABLE IF EXISTS personal_department;
 
-CREATE TABLE person_departments (
+CREATE TABLE personal_department (
   personal_id       VARCHAR(100) NOT NULL,
   department_id     VARCHAR(100) NOT NULL,
 
@@ -77,10 +77,10 @@ CREATE TABLE person_departments (
 -----------------------------------------------------
 -- ROLE
 -----------------------------------------------------
-DROP TABLE IF EXISTS roles;
+DROP TABLE IF EXISTS role;
 
-CREATE TABLE roles (
-  id                VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('roles'),
+CREATE TABLE role (
+  id                VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('role'),
   role_name         TEXT NOT NULL,
   role_type         role_type_enum NOT NULL DEFAULT 'custom',
   status            role_status_enum NOT NULL DEFAULT 'active',
@@ -97,10 +97,10 @@ CREATE TABLE roles (
 -----------------------------------------------------
 -- PERMISSION
 -----------------------------------------------------
-DROP TABLE IF EXISTS permissions;
+DROP TABLE IF EXISTS permission;
 
-CREATE TABLE permissions (
-  id                VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('permissions'),
+CREATE TABLE permission (
+  id                VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('permission'),
   permission_code   TEXT UNIQUE NOT NULL,
   permission_name   TEXT NOT NULL,
   category          permission_category_enum NOT NULL DEFAULT 'core',
@@ -118,10 +118,10 @@ CREATE TABLE permissions (
 -----------------------------------------------------
 -- ROLE ↔ PERMISSION (hard delete)
 -----------------------------------------------------
-DROP TABLE IF EXISTS role_permissions;
+DROP TABLE IF EXISTS role_permission;
 
-CREATE TABLE role_permissions (
-  id                VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('role_permissions'),
+CREATE TABLE role_permission (
+  id                VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('role_permission'),
   role_id           VARCHAR(100) NOT NULL,
   permission_id     VARCHAR(100) NOT NULL,
 
@@ -134,10 +134,10 @@ CREATE TABLE role_permissions (
 -----------------------------------------------------
 -- USER ↔ ROLE (hard delete)
 -----------------------------------------------------
-DROP TABLE IF EXISTS user_roles;
+DROP TABLE IF EXISTS user_role;
 
-CREATE TABLE user_roles (
-  id                VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('user_roles'),
+CREATE TABLE user_role (
+  id                VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('user_role'),
   personal_id       VARCHAR(100) NOT NULL,
   role_id           VARCHAR(100) NOT NULL,
 
@@ -150,10 +150,10 @@ CREATE TABLE user_roles (
 -----------------------------------------------------
 -- USER ↔ PERMISSION
 -----------------------------------------------------
-DROP TABLE IF EXISTS user_permissions;
+DROP TABLE IF EXISTS user_permission;
 
-CREATE TABLE user_permissions (
-  id                VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('user_permissions'),
+CREATE TABLE user_permission (
+  id                VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('user_permission'),
   personal_id       VARCHAR(100) NOT NULL,
   permission_name   VARCHAR(100) NOT NULL,
   granted_by        VARCHAR(100) NOT NULL DEFAULT 'system',
@@ -166,17 +166,17 @@ CREATE TABLE user_permissions (
   UNIQUE(personal_id, permission_name)
 );
 
-CREATE INDEX idx_user_permission_personal_id ON user_permissions(personal_id);
-CREATE INDEX idx_user_permission_name ON user_permissions(permission_name);
-CREATE INDEX idx_user_permission_active ON user_permissions(is_active);
+CREATE INDEX idx_user_permission_personal_id ON user_permission(personal_id);
+CREATE INDEX idx_user_permission_name ON user_permission(permission_name);
+CREATE INDEX idx_user_permission_active ON user_permission(is_active);
 
 -----------------------------------------------------
 -- WORKFLOW DEF
 -----------------------------------------------------
-DROP TABLE IF EXISTS workflow_definitions;
+DROP TABLE IF EXISTS workflow_def;
 
-CREATE TABLE workflow_definitions (
-  id                VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('workflow_definitions'),
+CREATE TABLE workflow_def (
+  id                VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('workflow_def'),
   workflow_name     TEXT NOT NULL,
   description TEXT,
 
@@ -192,10 +192,10 @@ CREATE TABLE workflow_definitions (
 -----------------------------------------------------
 -- WORKFLOW STEP DEF
 -----------------------------------------------------
-DROP TABLE IF EXISTS workflow_step_definitions;
+DROP TABLE IF EXISTS workflow_step_def;
 
-CREATE TABLE workflow_step_definitions (
-  id                VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('workflow_step_definitions'),
+CREATE TABLE workflow_step_def (
+  id                VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('workflow_step_def'),
   workflow_def_id   VARCHAR(100) NOT NULL,
   step_name         TEXT NOT NULL,
   approval_mode     workflow_approval_mode_enum DEFAULT 'single',
@@ -210,10 +210,10 @@ CREATE TABLE workflow_step_definitions (
   is_deleted        BOOLEAN DEFAULT FALSE
 );
 
-DROP TABLE IF EXISTS workflow_instances;
+DROP TABLE IF EXISTS workflow_instance;
 
-CREATE TABLE workflow_instances (
-  id                    VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('workflow_instances'),
+CREATE TABLE workflow_instance (
+  id                    VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('workflow_instance'),
   workflow_def_id       VARCHAR(100) NOT NULL,
   business_object_id    VARCHAR(100),
   owner_personal_id     VARCHAR(100),
@@ -234,10 +234,10 @@ CREATE TABLE workflow_instances (
   deleted_by            VARCHAR(100)
 );
 
-DROP TABLE IF EXISTS workflow_step_instances;
+DROP TABLE IF EXISTS workflow_step_instance;
 
-CREATE TABLE workflow_step_instances (
-  id                    VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('workflow_step_instances'),
+CREATE TABLE workflow_step_instance (
+  id                    VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('workflow_step_instance'),
   workflow_instance_id  VARCHAR(100) NOT NULL,
   workflow_step_def_id  VARCHAR(100) NOT NULL,
   status                workflow_step_status_enum NOT NULL DEFAULT 'pending',
@@ -256,10 +256,10 @@ CREATE TABLE workflow_step_instances (
 -----------------------------------------------------
 -- WORKFLOW TASK
 -----------------------------------------------------
-DROP TABLE IF EXISTS workflow_tasks;
+DROP TABLE IF EXISTS workflow_task;
 
-CREATE TABLE workflow_tasks (
-  id                         VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('workflow_tasks'),
+CREATE TABLE workflow_task (
+  id                         VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('workflow_task'),
   workflow_step_instance_id  VARCHAR(100) NOT NULL,
   workflow_task_def_id       VARCHAR(100),
   task_name                  TEXT,
@@ -284,10 +284,10 @@ CREATE TABLE workflow_tasks (
 -----------------------------------------------------
 -- WORKFLOW TASK DEFINITION (CONFIGURABLE TASKS)
 -----------------------------------------------------
-DROP TABLE IF EXISTS workflow_task_definitions;
+DROP TABLE IF EXISTS workflow_task_def;
 
-CREATE TABLE workflow_task_definitions (
-  id                   VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('workflow_task_definitions'),
+CREATE TABLE workflow_task_def (
+  id                   VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('workflow_task_def'),
   workflow_step_def_id VARCHAR(100) NOT NULL,
   task_name            TEXT NOT NULL,
   assignee_role        TEXT,
@@ -306,10 +306,10 @@ CREATE TABLE workflow_task_definitions (
 -----------------------------------------------------
 -- DELEGATION
 -----------------------------------------------------
-DROP TABLE IF EXISTS delegations;
+DROP TABLE IF EXISTS delegation;
 
-CREATE TABLE delegations (
-  id                VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('delegations'),
+CREATE TABLE delegation (
+  id                VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('delegation'),
   delegator_id      VARCHAR(100) NOT NULL,
   delegatee_id      VARCHAR(100) NOT NULL,
   status            delegation_status_enum DEFAULT 'active',
@@ -328,10 +328,10 @@ CREATE TABLE delegations (
 -----------------------------------------------------
 -- SHIFT
 -----------------------------------------------------
-DROP TABLE IF EXISTS shifts;
+DROP TABLE IF EXISTS shift;
 
-CREATE TABLE shifts (
-  id              VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('shifts'),
+CREATE TABLE shift (
+  id              VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('shift'),
   shift_code      TEXT UNIQUE NOT NULL,
   name            TEXT NOT NULL,
   start_time      TIME NOT NULL,
@@ -351,10 +351,10 @@ CREATE TABLE shifts (
 -----------------------------------------------------
 -- PERSONAL SHIFT (hard delete)
 -----------------------------------------------------
-DROP TABLE IF EXISTS person_shifts;
+DROP TABLE IF EXISTS personal_shift;
 
-CREATE TABLE person_shifts (
-  id              VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('person_shifts'),
+CREATE TABLE personal_shift (
+  id              VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('personal_shift'),
   personal_id     VARCHAR(100) NOT NULL,
   shift_id        VARCHAR(100) NOT NULL,
   effective_from DATE NOT NULL,
@@ -383,10 +383,10 @@ CREATE TABLE calendar_exceptions (
 -----------------------------------------------------
 -- LEAVE TYPE
 -----------------------------------------------------
-DROP TABLE IF EXISTS leave_types;
+DROP TABLE IF EXISTS leave_type;
 
-CREATE TABLE leave_types (
-  id                VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('leave_types'),
+CREATE TABLE leave_type (
+  id                VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('leave_type'),
   leave_type_name   TEXT NOT NULL,
   status            leave_type_status_enum DEFAULT 'active',
 
@@ -402,10 +402,10 @@ CREATE TABLE leave_types (
 -----------------------------------------------------
 -- LEAVE REQUEST
 -----------------------------------------------------
-DROP TABLE IF EXISTS leave_requests;
+DROP TABLE IF EXISTS leave_request;
 
-CREATE TABLE leave_requests (
-  id                VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('leave_requests'),
+CREATE TABLE leave_request (
+  id                VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('leave_request'),
   personal_id       VARCHAR(100) NOT NULL,
   leave_type_id     VARCHAR(100) NOT NULL,
   status            leave_request_status_enum DEFAULT 'pending',

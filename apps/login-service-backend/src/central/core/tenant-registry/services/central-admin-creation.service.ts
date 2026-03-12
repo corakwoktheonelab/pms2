@@ -12,6 +12,7 @@ import * as bcrypt from 'bcrypt';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { join } from 'path';
+import { existsSync } from 'fs';
 import { Client } from 'pg';
 
 const execFileAsync = promisify(execFile);
@@ -127,6 +128,26 @@ constructor(
     return `tenant_${String(tenantSeq).padStart(5, '0')}`;
   }
 
+  private formatTenantDatabaseRuntimeUserFromName(dbName: string | null | undefined): string | null {
+    const normalizedDbName = String(dbName ?? '').trim().toLowerCase();
+    const match = normalizedDbName.match(/^tenant_(\d{5,})$/);
+    return match ? `u_tenant_${match[1]}` : null;
+  }
+
+  private resolveTenantTemplateDirectory(): string {
+    const candidates = [
+      process.env.TENANT_TEMPLATE_INIT_SQL_DIR,
+      join(process.cwd(), '..', '..', 'infrastructure', 'docker', 'init', 'tenant_template_final'),
+      join(process.cwd(), 'infrastructure', 'docker', 'init', 'tenant_template_final'),
+      join(process.cwd(), '..', 'docker', 'init', 'tenant_template_final'),
+    ].filter((candidate): candidate is string => Boolean(candidate && String(candidate).trim()));
+
+    return (
+      candidates.find((candidate) => existsSync(candidate)) ??
+      join(process.cwd(), '..', '..', 'infrastructure', 'docker', 'init', 'tenant_template_final')
+    );
+  }
+
   private extractTenantSequenceReservation(payload: any): { tenantSeq: number; dbName: string } | null {
     const candidateDbName = String(
       payload?.databaseConnectionDetails?.databaseName ??
@@ -212,15 +233,15 @@ constructor(
   }
 
   private async ensureTenantSequenceTrackerSeed(): Promise<void> {
-    const hasCompanyCodeColumn = await this.hasColumn('id_sequence_trackers', 'company_code');
+    const hasCompanyCodeColumn = await this.hasColumn('id_sequence_tracker', 'company_code');
 
     if (hasCompanyCodeColumn) {
       await this.prisma.$executeRawUnsafe(`
-        INSERT INTO id_sequence_trackers (table_name, company_code, current_seq, updated_at)
+        INSERT INTO id_sequence_tracker (table_name, company_code, current_seq, updated_at)
         SELECT 'tenant', NULL, 0, NOW()
         WHERE NOT EXISTS (
           SELECT 1
-          FROM id_sequence_trackers
+          FROM id_sequence_tracker
           WHERE table_name = 'tenant'
             AND company_code IS NULL
         )
@@ -229,11 +250,11 @@ constructor(
     }
 
     await this.prisma.$executeRawUnsafe(`
-      INSERT INTO id_sequence_trackers (table_name, current_seq, updated_at)
+      INSERT INTO id_sequence_tracker (table_name, current_seq, updated_at)
       SELECT 'tenant', 0, NOW()
       WHERE NOT EXISTS (
         SELECT 1
-        FROM id_sequence_trackers
+        FROM id_sequence_tracker
         WHERE table_name = 'tenant'
       )
     `);
@@ -241,12 +262,12 @@ constructor(
 
   private async peekNextTenantSequence(): Promise<{ tenantSeq: number; dbName: string }> {
     await this.ensureTenantSequenceTrackerSeed();
-    const hasCompanyCodeColumn = await this.hasColumn('id_sequence_trackers', 'company_code');
+    const hasCompanyCodeColumn = await this.hasColumn('id_sequence_tracker', 'company_code');
 
     const rows = await this.prisma.$queryRawUnsafe<Array<{ next_seq: unknown }>>(
       `
         SELECT current_seq + 1 AS next_seq
-        FROM id_sequence_trackers
+        FROM id_sequence_tracker
         WHERE table_name = 'tenant'
           ${hasCompanyCodeColumn ? 'AND company_code IS NULL' : ''}
         LIMIT 1
@@ -262,11 +283,11 @@ constructor(
 
   private async reserveNextTenantSequence(): Promise<{ tenantSeq: number; dbName: string }> {
     await this.ensureTenantSequenceTrackerSeed();
-    const hasCompanyCodeColumn = await this.hasColumn('id_sequence_trackers', 'company_code');
+    const hasCompanyCodeColumn = await this.hasColumn('id_sequence_tracker', 'company_code');
 
     const rows = await this.prisma.$queryRawUnsafe<Array<{ current_seq: unknown }>>(
       `
-        UPDATE id_sequence_trackers
+        UPDATE id_sequence_tracker
         SET current_seq = current_seq + 1,
             updated_at = NOW()
         WHERE table_name = 'tenant'
@@ -535,40 +556,51 @@ constructor(
   private async resolveExistingTenantIdByCompanyCode(companyCode: string): Promise<string | null> {
     const rows = await this.prisma.$queryRaw<Array<{ id: string }>>`
       SELECT id
-      FROM tenant_registries
+      FROM tenant_registry
       WHERE UPPER(company_code) = UPPER(${companyCode})
       LIMIT 1
     `;
     return rows?.[0]?.id ?? null;
   }
 
-  private async findCentralUserIdByEmail(email?: string | null, companyCode?: string | null): Promise<string | null> {
-    const normalizedEmail = String(email ?? '').trim().toLowerCase();
+  private async findActiveCentralUserIdByEmail(input: {
+    email?: string | null;
+    companyCode?: string | null;
+  }): Promise<string | null> {
+    const normalizedEmail = String(input.email ?? '').trim().toLowerCase();
     if (!normalizedEmail) return null;
 
-    const normalizedCompanyCode = String(companyCode ?? '').trim().toUpperCase();
-    if (normalizedCompanyCode) {
-      const byCompany = await this.prisma.centralUser.findFirst({
-        where: {
-          email: normalizedEmail,
-          companyCode: normalizedCompanyCode,
-          isDeleted: false,
-        },
-        select: { id: true },
-        orderBy: { createdAt: 'desc' },
-      });
-      if (byCompany?.id) return byCompany.id;
+    const hasCompanyCode = await this.hasColumn('central_user', 'company_code');
+    const normalizedCompanyCode = String(input.companyCode ?? '').trim().toUpperCase();
+
+    if (hasCompanyCode && normalizedCompanyCode) {
+      const byCompany = await this.prisma.$queryRaw<Array<{ id: string }>>`
+        SELECT id
+        FROM central_user
+        WHERE LOWER(email) = ${normalizedEmail}
+          AND UPPER(company_code) = ${normalizedCompanyCode}
+          AND COALESCE(is_deleted, FALSE) = FALSE
+        ORDER BY created_at DESC
+        LIMIT 1
+      `;
+      if (byCompany?.[0]?.id) {
+        return byCompany[0].id;
+      }
     }
 
-    const byEmail = await this.prisma.centralUser.findFirst({
-      where: {
-        email: normalizedEmail,
-        isDeleted: false,
-      },
-      select: { id: true },
-      orderBy: { createdAt: 'desc' },
-    });
-    return byEmail?.id ?? null;
+    const byEmail = await this.prisma.$queryRaw<Array<{ id: string }>>`
+      SELECT id
+      FROM central_user
+      WHERE LOWER(email) = ${normalizedEmail}
+        AND COALESCE(is_deleted, FALSE) = FALSE
+      ORDER BY created_at DESC
+      LIMIT 1
+    `;
+    return byEmail?.[0]?.id ?? null;
+  }
+
+  private async findCentralUserIdByEmail(email?: string | null, companyCode?: string | null): Promise<string | null> {
+    return this.findActiveCentralUserIdByEmail({ email, companyCode });
   }
 
   private async resolveRequestedByUserId(createdBy?: string | null): Promise<string | null> {
@@ -591,7 +623,7 @@ constructor(
     }
     const rows = await this.prisma.$queryRaw<Array<{ id: string }>>`
       SELECT id
-      FROM central_users
+      FROM central_user
       LIMIT 1
     `;
     return rows?.[0]?.id ?? null;
@@ -639,7 +671,7 @@ constructor(
     const rows = await this.prisma.$queryRaw<Array<{ exists: boolean }>>`
       SELECT EXISTS (
         SELECT 1
-        FROM central_users
+        FROM central_user
         WHERE username = ${username}
       ) AS "exists"
     `;
@@ -707,7 +739,7 @@ constructor(
     if (providedTenantId && !providedCompanyCode) {
       const rows = await this.prisma.$queryRaw<Array<{ companyCode: string | null }>>`
         SELECT company_code AS "companyCode"
-        FROM tenant_registries
+        FROM tenant_registry
         WHERE id = ${providedTenantId}
         LIMIT 1
       `;
@@ -818,21 +850,21 @@ constructor(
       hasUpdatedBy,
       hasUpdatedAt,
     ] = await Promise.all([
-      this.hasColumn('central_users', 'username'),
-      this.hasColumn('central_users', 'login_id'),
-      this.hasColumn('central_users', 'company_code'),
-      this.hasColumn('central_users', 'email'),
-      this.hasColumn('central_users', 'display_name'),
-      this.hasColumn('central_users', 'full_name'),
-      this.hasColumn('central_users', 'phone_number'),
-      this.hasColumn('central_users', 'role'),
-      this.hasColumn('central_users', 'status'),
-      this.hasColumn('central_users', 'tenant_id'),
-      this.hasColumn('central_users', 'notes'),
-      this.hasColumn('central_users', 'created_by'),
-      this.hasColumn('central_users', 'created_at'),
-      this.hasColumn('central_users', 'updated_by'),
-      this.hasColumn('central_users', 'updated_at'),
+      this.hasColumn('central_user', 'username'),
+      this.hasColumn('central_user', 'login_id'),
+      this.hasColumn('central_user', 'company_code'),
+      this.hasColumn('central_user', 'email'),
+      this.hasColumn('central_user', 'display_name'),
+      this.hasColumn('central_user', 'full_name'),
+      this.hasColumn('central_user', 'phone_number'),
+      this.hasColumn('central_user', 'role'),
+      this.hasColumn('central_user', 'status'),
+      this.hasColumn('central_user', 'tenant_id'),
+      this.hasColumn('central_user', 'notes'),
+      this.hasColumn('central_user', 'created_by'),
+      this.hasColumn('central_user', 'created_at'),
+      this.hasColumn('central_user', 'updated_by'),
+      this.hasColumn('central_user', 'updated_at'),
     ]);
 
     if (!hasEmail) {
@@ -842,8 +874,8 @@ constructor(
       throw new BadRequestException('central_user company_code is required');
     }
 
-    const roleUdt = hasRole ? await this.getColumnUdtName('central_users', 'role') : null;
-    const statusUdt = hasStatus ? await this.getColumnUdtName('central_users', 'status') : null;
+    const roleUdt = hasRole ? await this.getColumnUdtName('central_user', 'role') : null;
+    const statusUdt = hasStatus ? await this.getColumnUdtName('central_user', 'status') : null;
     const roleCast =
       roleUdt && !['text', 'varchar', 'bpchar'].includes(roleUdt) ? roleUdt : undefined;
     const statusCast =
@@ -858,14 +890,14 @@ constructor(
     const existingRows = hasCompanyCode
       ? await this.prisma.$queryRaw<Array<{ id: string }>>`
           SELECT id
-          FROM central_users
+          FROM central_user
           WHERE LOWER(email) = LOWER(${email})
             AND UPPER(company_code) = UPPER(${companyCode})
           LIMIT 1
         `
       : await this.prisma.$queryRaw<Array<{ id: string }>>`
           SELECT id
-          FROM central_users
+          FROM central_user
           WHERE LOWER(email) = LOWER(${email})
           LIMIT 1
         `;
@@ -905,7 +937,7 @@ constructor(
 
       bindings.push(existingId);
       const sql = `
-        UPDATE central_users
+        UPDATE central_user
         SET ${setFragments.join(', ')}
         WHERE id = $${bindings.length}
         RETURNING id
@@ -944,7 +976,7 @@ constructor(
     }
 
     const sql = `
-      INSERT INTO central_users (
+      INSERT INTO central_user (
         ${columns.join(', ')}
       )
       VALUES (
@@ -1100,7 +1132,7 @@ constructor(
     dbHost: string | null;
     executedBy?: string | null;
   }): Promise<void> {
-    const hasAuditTrigger = await this.hasTrigger('tenant_db_provisions', 'trg_tenant_db_provision_audit_log');
+    const hasAuditTrigger = await this.hasTrigger('tenant_db_provision', 'trg_tenant_db_provision_audit_log');
     const existing = await this.prisma.tenantDbProvision.findUnique({
       where: { tenantId: input.tenantId },
       select: { id: true },
@@ -1133,7 +1165,7 @@ constructor(
           action: 'update',
           entityType: 'tenant_db_provision',
           entityId: existing.id,
-          tableName: 'tenant_db_provisions',
+          tableName: 'tenant_db_provision',
           recordId: existing.id,
           summary: `Updated tenant DB provision record for ${input.companyCode}`,
           details: {
@@ -1172,7 +1204,7 @@ constructor(
         action: 'insert',
         entityType: 'tenant_db_provision',
         entityId: created.id,
-        tableName: 'tenant_db_provisions',
+        tableName: 'tenant_db_provision',
         recordId: created.id,
         summary: `Created tenant DB provision record for ${input.companyCode}`,
         details: {
@@ -1291,15 +1323,15 @@ constructor(
 
     await client.connect();
     try {
-      const tenantUserColumns = await getColumns('tenant_users');
-      const personalColumns = await getColumns('persons');
+      const tenantUserColumns = await getColumns('tenant_user');
+      const personalColumns = await getColumns('personal');
       if (tenantUserColumns.size === 0) {
         throw new Error(`tenant_user table is missing in ${input.dbName}`);
       }
 
-      const tenantUserRoleType = await getColumnType('tenant_users', 'role');
-      const tenantUserStatusType = await getColumnType('tenant_users', 'status');
-      const personalStatusType = await getColumnType('persons', 'status');
+      const tenantUserRoleType = await getColumnType('tenant_user', 'role');
+      const tenantUserStatusType = await getColumnType('tenant_user', 'status');
+      const personalStatusType = await getColumnType('personal', 'status');
 
       const tenantRole = await resolveEnumValue(
         tenantUserRoleType?.udtName ?? null,
@@ -1320,14 +1352,14 @@ constructor(
       let tenantUserId: string | null = null;
       if (tenantUserColumns.has('central_user_id')) {
         const rows = await client.query<{ id: string }>(
-          'SELECT id FROM tenant_users WHERE central_user_id = $1 LIMIT 1',
+          'SELECT id FROM tenant_user WHERE central_user_id = $1 LIMIT 1',
           [input.centralUserId],
         );
         tenantUserId = rows.rows[0]?.id ?? null;
       }
       if (!tenantUserId && tenantUserColumns.has('central_user_email')) {
         const rows = await client.query<{ id: string }>(
-          'SELECT id FROM tenant_users WHERE LOWER(central_user_email) = LOWER($1) LIMIT 1',
+          'SELECT id FROM tenant_user WHERE LOWER(central_user_email) = LOWER($1) LIMIT 1',
           [input.email],
         );
         tenantUserId = rows.rows[0]?.id ?? null;
@@ -1353,7 +1385,7 @@ constructor(
 
         values.push(tenantUserId);
         await client.query(
-          `UPDATE tenant_users SET ${setFragments.join(', ')} WHERE id = $${values.length}`,
+          `UPDATE tenant_user SET ${setFragments.join(', ')} WHERE id = $${values.length}`,
           values,
         );
       } else {
@@ -1394,7 +1426,7 @@ constructor(
 
         const rows = await client.query<{ id: string }>(
           `
-            INSERT INTO tenant_users (${columns.map((column) => this.quoteIdentifier(column)).join(', ')})
+            INSERT INTO tenant_user (${columns.map((column) => this.quoteIdentifier(column)).join(', ')})
             VALUES (${placeholders.join(', ')})
             RETURNING id
           `,
@@ -1411,14 +1443,14 @@ constructor(
       if (personalColumns.size > 0) {
         if (personalColumns.has('tenant_user_id')) {
           const rows = await client.query<{ id: string }>(
-            'SELECT id FROM persons WHERE tenant_user_id = $1 LIMIT 1',
+            'SELECT id FROM personal WHERE tenant_user_id = $1 LIMIT 1',
             [tenantUserId],
           );
           personalId = rows.rows[0]?.id ?? null;
         }
         if (!personalId && personalColumns.has('contact_email')) {
           const rows = await client.query<{ id: string }>(
-            'SELECT id FROM persons WHERE LOWER(contact_email) = LOWER($1) LIMIT 1',
+            'SELECT id FROM personal WHERE LOWER(contact_email) = LOWER($1) LIMIT 1',
             [input.email],
           );
           personalId = rows.rows[0]?.id ?? null;
@@ -1445,7 +1477,7 @@ constructor(
 
           values.push(personalId);
           await client.query(
-            `UPDATE persons SET ${setFragments.join(', ')} WHERE id = $${values.length}`,
+            `UPDATE personal SET ${setFragments.join(', ')} WHERE id = $${values.length}`,
             values,
           );
         } else {
@@ -1489,7 +1521,7 @@ constructor(
 
           const rows = await client.query<{ id: string }>(
             `
-              INSERT INTO persons (${columns.map((column) => this.quoteIdentifier(column)).join(', ')})
+              INSERT INTO personal (${columns.map((column) => this.quoteIdentifier(column)).join(', ')})
               VALUES (${placeholders.join(', ')})
               RETURNING id
             `,
@@ -1501,20 +1533,20 @@ constructor(
         if (personalId && tenantUserColumns.has('personal_id')) {
           await client.query(
             `
-              UPDATE tenant_users
+              UPDATE tenant_user
               SET personal_id = $1,
                   updated_by = CASE WHEN EXISTS (
                     SELECT 1
                     FROM information_schema.columns
                     WHERE table_schema = 'public'
-                      AND table_name = 'tenant_users'
+                      AND table_name = 'tenant_user'
                       AND column_name = 'updated_by'
                   ) THEN $2 ELSE updated_by END
               WHERE id = $3
             `,
             [personalId, input.centralUserId, tenantUserId],
           ).catch(async () => {
-            await client.query('UPDATE tenant_users SET personal_id = $1 WHERE id = $2', [personalId, tenantUserId]);
+            await client.query('UPDATE tenant_user SET personal_id = $1 WHERE id = $2', [personalId, tenantUserId]);
           });
         }
       }
@@ -1598,77 +1630,77 @@ constructor(
     ];
 
     const optionalColumnValues: Array<{ column: string; value: any; cast?: string }> = [];
-    if (await this.hasColumn('tenant_registries', 'contact_email')) {
+    if (await this.hasColumn('tenant_registry', 'contact_email')) {
       optionalColumnValues.push({ column: 'contact_email', value: input.payload?.contactEmail ?? null });
     }
-    if (input.tenantSeq && (await this.hasColumn('tenant_registries', 'tenant_seq'))) {
+    if (input.tenantSeq && (await this.hasColumn('tenant_registry', 'tenant_seq'))) {
       optionalColumnValues.push({ column: 'tenant_seq', value: input.tenantSeq });
     }
-    if (await this.hasColumn('tenant_registries', 'contact_position')) {
+    if (await this.hasColumn('tenant_registry', 'contact_position')) {
       optionalColumnValues.push({ column: 'contact_position', value: input.payload?.contactPosition ?? null });
     }
-    if (await this.hasColumn('tenant_registries', 'website')) {
+    if (await this.hasColumn('tenant_registry', 'website')) {
       optionalColumnValues.push({ column: 'website', value: input.payload?.website ?? null });
-    } else if (await this.hasColumn('tenant_registries', 'company_website')) {
+    } else if (await this.hasColumn('tenant_registry', 'company_website')) {
       optionalColumnValues.push({ column: 'company_website', value: input.payload?.website ?? null });
     }
-    if (await this.hasColumn('tenant_registries', 'company_legal_name')) {
+    if (await this.hasColumn('tenant_registry', 'company_legal_name')) {
       optionalColumnValues.push({ column: 'company_legal_name', value: input.payload?.companyNameEn ?? 'Company' });
     }
-    if (await this.hasColumn('tenant_registries', 'primary_domain')) {
+    if (await this.hasColumn('tenant_registry', 'primary_domain')) {
       optionalColumnValues.push({ column: 'primary_domain', value: input.payload?.primaryDomainName ?? input.companyCode.toLowerCase() });
     }
-    if (await this.hasColumn('tenant_registries', 'contact_phone_number')) {
+    if (await this.hasColumn('tenant_registry', 'contact_phone_number')) {
       optionalColumnValues.push({ column: 'contact_phone_number', value: input.payload?.telephoneNumber ?? '+10000000000' });
     }
-    if (await this.hasColumn('tenant_registries', 'plan')) {
+    if (await this.hasColumn('tenant_registry', 'plan')) {
       optionalColumnValues.push({ column: 'plan', value: normalizedPlan, cast: 'tenant_plan_enum' });
     }
-    if (await this.hasColumn('tenant_registries', 'max_accounts')) {
+    if (await this.hasColumn('tenant_registry', 'max_accounts')) {
       optionalColumnValues.push({ column: 'max_accounts', value: normalizedAccounts });
     }
-    if (await this.hasColumn('tenant_registries', 'subscription_years')) {
+    if (await this.hasColumn('tenant_registry', 'subscription_years')) {
       optionalColumnValues.push({ column: 'subscription_years', value: subscriptionYears });
     }
-    if (await this.hasColumn('tenant_registries', 'storage_quota_gb')) {
+    if (await this.hasColumn('tenant_registry', 'storage_quota_gb')) {
       optionalColumnValues.push({ column: 'storage_quota_gb', value: 100 });
     }
-    if (await this.hasColumn('tenant_registries', 'enabled_modules')) {
+    if (await this.hasColumn('tenant_registry', 'enabled_modules')) {
       optionalColumnValues.push({ column: 'enabled_modules', value: JSON.stringify(enabledModules), cast: 'jsonb' });
     }
-    if (await this.hasColumn('tenant_registries', 'features')) {
+    if (await this.hasColumn('tenant_registry', 'features')) {
       optionalColumnValues.push({ column: 'features', value: JSON.stringify(enabledModules), cast: 'jsonb' });
     }
-    if (await this.hasColumn('tenant_registries', 'db_architecture')) {
+    if (await this.hasColumn('tenant_registry', 'db_architecture')) {
       optionalColumnValues.push({ column: 'db_architecture', value: 'standard', cast: 'db_architecture_enum' });
     }
-    if (await this.hasColumn('tenant_registries', 'db_ownership')) {
+    if (await this.hasColumn('tenant_registry', 'db_ownership')) {
       optionalColumnValues.push({ column: 'db_ownership', value: legacyDbOwnership, cast: 'db_ownership_enum' });
     }
-    if (await this.hasColumn('tenant_registries', 'pg_version')) {
+    if (await this.hasColumn('tenant_registry', 'pg_version')) {
       optionalColumnValues.push({
         column: 'pg_version',
         value: input.payload?.databaseConnectionDetails?.pgVersion ?? null,
       });
     }
-    if (await this.hasColumn('tenant_registries', 'provisioned_at')) {
+    if (await this.hasColumn('tenant_registry', 'provisioned_at')) {
       optionalColumnValues.push({ column: 'provisioned_at', value: new Date() });
     }
-    if (await this.hasColumn('tenant_registries', 'core_services')) {
+    if (await this.hasColumn('tenant_registry', 'core_services')) {
       optionalColumnValues.push({
         column: 'core_services',
         value: JSON.stringify(input.payload?.coreServices ?? {}),
         cast: 'jsonb',
       });
     }
-    if (await this.hasColumn('tenant_registries', 'additional_services')) {
+    if (await this.hasColumn('tenant_registry', 'additional_services')) {
       optionalColumnValues.push({
         column: 'additional_services',
         value: JSON.stringify(input.payload?.additionalServices ?? {}),
         cast: 'jsonb',
       });
     }
-    if (await this.hasColumn('tenant_registries', 'database_connection_details')) {
+    if (await this.hasColumn('tenant_registry', 'database_connection_details')) {
       optionalColumnValues.push({
         column: 'database_connection_details',
         value: input.payload?.databaseConnectionDetails
@@ -1677,16 +1709,16 @@ constructor(
         cast: 'jsonb',
       });
     }
-    if (await this.hasColumn('tenant_registries', 'db_host')) {
+    if (await this.hasColumn('tenant_registry', 'db_host')) {
       optionalColumnValues.push({ column: 'db_host', value: input.dbInfo.host });
     }
-    if (await this.hasColumn('tenant_registries', 'db_user')) {
+    if (await this.hasColumn('tenant_registry', 'db_user')) {
       optionalColumnValues.push({ column: 'db_user', value: input.dbInfo.user });
     }
-    if (await this.hasColumn('tenant_registries', 'db_password')) {
+    if (await this.hasColumn('tenant_registry', 'db_password')) {
       optionalColumnValues.push({ column: 'db_password', value: input.dbInfo.password });
     }
-    if (safeCreatedBy && (await this.hasColumn('tenant_registries', 'created_by'))) {
+    if (safeCreatedBy && (await this.hasColumn('tenant_registry', 'created_by'))) {
       optionalColumnValues.push({ column: 'created_by', value: safeCreatedBy });
     }
 
@@ -1711,7 +1743,7 @@ constructor(
 
     const placeholders = columns.map((column, index) => placeholderFor(index, castsByColumn.get(column)));
     const sql = `
-      INSERT INTO tenant_registries (
+      INSERT INTO tenant_registry (
         ${columns.join(', ')}
       )
       VALUES (
@@ -1803,7 +1835,7 @@ constructor(
       normalized.createdBy,
     ];
 
-    if (normalized.tenantSeq && (await this.hasColumn('tenant_registries', 'tenant_seq'))) {
+    if (normalized.tenantSeq && (await this.hasColumn('tenant_registry', 'tenant_seq'))) {
       columns.splice(1, 0, 'tenant_seq');
       values.splice(1, 0, normalized.tenantSeq);
     }
@@ -1819,7 +1851,7 @@ constructor(
 
     const rows = await this.prisma.$queryRawUnsafe<Array<{ id: string }>>(
       `
-        INSERT INTO tenant_registries (
+        INSERT INTO tenant_registry (
           ${columns.join(', ')}
         )
         VALUES (
@@ -1863,14 +1895,14 @@ constructor(
   }
 
   private async createRegistrationRequest(normalized: any, tenantId: string | null) {
-    const tableName = 'tenant_user_approval_requests';
+    const tableName = 'tenant_user_approval_request';
     const tenantIdColumn = await this.resolveColumnName(tableName, ['tenant_id', 'tenantId']);
     const tenantUserIdColumn = await this.resolveColumnName(tableName, ['tenant_user_id', 'tenantUserId']);
     const requestedByColumn = await this.resolveColumnName(tableName, ['requested_by', 'requestedBy']);
 
     if (!tenantIdColumn || !tenantUserIdColumn || !requestedByColumn) {
       throw new InternalServerErrorException(
-        'Unsupported tenant_user_approval_requests schema: missing required columns for registration request',
+        'Unsupported tenant_user_approval_request schema: missing required columns for registration request',
       );
     }
 
@@ -1912,7 +1944,7 @@ constructor(
       requestedByColumn === 'requested_by'
     ) {
       rows = await this.prisma.$queryRaw<Array<{ id: string }>>`
-        INSERT INTO tenant_user_approval_requests (
+        INSERT INTO tenant_user_approval_request (
           tenant_id,
           company_code,
           tenant_user_id,
@@ -1936,7 +1968,7 @@ constructor(
       requestedByColumn === 'requestedBy'
     ) {
       rows = await this.prisma.$queryRaw<Array<{ id: string }>>`
-        INSERT INTO tenant_user_approval_requests (
+        INSERT INTO tenant_user_approval_request (
           "tenantId",
           company_code,
           "tenantUserId",
@@ -2011,7 +2043,7 @@ constructor(
       SELECT
         t.id,
         t.payload
-      FROM tenant_user_approval_requests t
+      FROM tenant_user_approval_request t
       WHERE
         UPPER(COALESCE(to_jsonb(t)->>'company_code', to_jsonb(t)->>'companyCode', '')) = UPPER(${companyCode})
         AND LOWER(COALESCE(to_jsonb(t)->>'status', 'pending')) = 'pending'
@@ -2041,7 +2073,7 @@ constructor(
     payload: Record<string, any>,
   ): Promise<{ id: string }> {
     const rows = await this.prisma.$queryRaw<Array<{ id: string }>>`
-      UPDATE tenant_user_approval_requests
+      UPDATE tenant_user_approval_request
       SET payload = ${JSON.stringify(payload)}::jsonb
       WHERE id = ${requestId}
       RETURNING id
@@ -2056,13 +2088,13 @@ constructor(
   }
 
   private async softDeleteDuplicateTenantLicenses(tenantId: string, keepLicenseId: string): Promise<void> {
-    const tenantIdColumn = await this.resolveColumnName('tenant_licenses', ['tenant_id', 'tenantId']);
+    const tenantIdColumn = await this.resolveColumnName('tenant_license', ['tenant_id', 'tenantId']);
     if (!tenantIdColumn) return;
 
     const tenantColumnSql = tenantIdColumn === 'tenant_id' ? 'tenant_id' : `"tenantId"`;
     const affected = await this.prisma.$executeRawUnsafe(
       `
-        UPDATE tenant_licenses
+        UPDATE tenant_license
         SET
           status = 'revoked'::tenant_license_status_enum,
           is_deleted = true,
@@ -2096,15 +2128,15 @@ constructor(
       core: normalized.coreServices,
       additional: normalized.additionalServices,
     };
-    const tenantIdColumn = await this.resolveColumnName('tenant_licenses', ['tenant_id', 'tenantId']);
+    const tenantIdColumn = await this.resolveColumnName('tenant_license', ['tenant_id', 'tenantId']);
     if (!tenantIdColumn) {
       throw new InternalServerErrorException('Unsupported tenant_license schema: tenant id column not found');
     }
     const tenantColumnSql = tenantIdColumn === 'tenant_id' ? 'tenant_id' : `"tenantId"`;
 
     const hasEnhancedLicenseSchema =
-      (await this.hasColumn('tenant_licenses', 'license_type')) &&
-      (await this.hasColumn('tenant_licenses', 'quota_limit'));
+      (await this.hasColumn('tenant_license', 'license_type')) &&
+      (await this.hasColumn('tenant_license', 'quota_limit'));
 
     const licenseType = this.mapLicenseType(normalized.registrationPlan);
 
@@ -2113,13 +2145,13 @@ constructor(
         `
           WITH target AS (
             SELECT id
-            FROM tenant_licenses
+            FROM tenant_license
             WHERE ${tenantColumnSql} = $1
               AND COALESCE(is_deleted, false) = false
             ORDER BY COALESCE(updated_at, created_at, issued_at) DESC NULLS LAST
             LIMIT 1
           )
-          UPDATE tenant_licenses l
+          UPDATE tenant_license l
           SET
             license_type = $2,
             quota_limit = $3,
@@ -2148,7 +2180,7 @@ constructor(
       if (!rows?.length) {
         rows = await this.prisma.$queryRawUnsafe<Array<{ id: string; quotaUsed: number }>>(
           `
-            INSERT INTO tenant_licenses (
+            INSERT INTO tenant_license (
               ${tenantColumnSql},
               license_type,
               quota_limit,
@@ -2209,13 +2241,13 @@ constructor(
       `
         WITH target AS (
           SELECT id
-          FROM tenant_licenses
+          FROM tenant_license
           WHERE ${tenantColumnSql} = $1
             AND COALESCE(is_deleted, false) = false
           ORDER BY COALESCE(updated_at, created_at, issued_at) DESC NULLS LAST
           LIMIT 1
         )
-        UPDATE tenant_licenses l
+        UPDATE tenant_license l
         SET
           max_users = $2,
           modules = $3::jsonb,
@@ -2242,7 +2274,7 @@ constructor(
     if (!rows?.length) {
       rows = await this.prisma.$queryRawUnsafe<Array<{ id: string }>>(
         `
-          INSERT INTO tenant_licenses (
+          INSERT INTO tenant_license (
             ${tenantColumnSql},
             max_users,
             modules,
@@ -2301,7 +2333,7 @@ constructor(
 
     const rows = await this.prisma.$queryRaw<Array<{ row: any }>>`
       SELECT to_jsonb(t) AS row
-      FROM tenant_registries t
+      FROM tenant_registry t
       WHERE
         (${safeStatus}::text IS NULL OR LOWER(COALESCE(to_jsonb(t)->>'status', '')) = ${safeStatus})
         AND (
@@ -2400,7 +2432,7 @@ constructor(
 
     const rows = await this.prisma.$queryRaw<Array<{ row: any }>>`
       SELECT to_jsonb(t) AS row
-      FROM tenant_user_approval_requests t
+      FROM tenant_user_approval_request t
       WHERE
         (${safeStatus}::text IS NULL OR t.status::text = ${safeStatus})
         AND (${safeCompanyCode}::text IS NULL OR UPPER(t.company_code) = ${safeCompanyCode})
@@ -2471,7 +2503,7 @@ constructor(
   async getApprovalRequestById(requestId: string) {
     const rows = await this.prisma.$queryRaw<Array<{ row: any }>>`
       SELECT to_jsonb(t) AS row
-      FROM tenant_user_approval_requests t
+      FROM tenant_user_approval_request t
       WHERE t.id = ${requestId}
       LIMIT 1
     `;
@@ -2491,14 +2523,14 @@ constructor(
   async listTenantLicenses(limit?: number) {
     const parsedLimit = Number.parseInt(String(limit ?? 50), 10);
     const safeLimit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 200) : 50;
-    const tenantIdColumn = await this.resolveColumnName('tenant_licenses', ['tenant_id', 'tenantId']);
+    const tenantIdColumn = await this.resolveColumnName('tenant_license', ['tenant_id', 'tenantId']);
 
     const rows =
       tenantIdColumn === 'tenantId'
         ? await this.prisma.$queryRaw<Array<{ row: any; companyCode: string | null }>>`
             SELECT to_jsonb(l) AS row, tr.company_code AS "companyCode"
-            FROM tenant_licenses l
-            LEFT JOIN tenant_registries tr ON tr.id = l."tenantId"
+            FROM tenant_license l
+            LEFT JOIN tenant_registry tr ON tr.id = l."tenantId"
             WHERE l."tenantId" IS NOT NULL
               AND (
                 (to_jsonb(l)->>'is_deleted' IS NULL OR (to_jsonb(l)->>'is_deleted')::boolean = false)
@@ -2512,8 +2544,8 @@ constructor(
           `
         : await this.prisma.$queryRaw<Array<{ row: any; companyCode: string | null }>>`
             SELECT to_jsonb(l) AS row, tr.company_code AS "companyCode"
-            FROM tenant_licenses l
-            LEFT JOIN tenant_registries tr ON tr.id = l.tenant_id
+            FROM tenant_license l
+            LEFT JOIN tenant_registry tr ON tr.id = l.tenant_id
             WHERE l.tenant_id IS NOT NULL
               AND (
                 (to_jsonb(l)->>'is_deleted' IS NULL OR (to_jsonb(l)->>'is_deleted')::boolean = false)
@@ -2578,7 +2610,7 @@ constructor(
     payload: Record<string, any>;
     batchId?: string | null;
   }): Promise<string> {
-    const tableName = 'tenant_user_approval_requests';
+    const tableName = 'tenant_user_approval_request';
     const tenantIdColumn = await this.resolveColumnName(tableName, ['tenant_id', 'tenantId']);
     const tenantUserIdColumn = await this.resolveColumnName(tableName, ['tenant_user_id', 'tenantUserId']);
     const requestedByColumn = await this.resolveColumnName(tableName, ['requested_by', 'requestedBy']);
@@ -2587,7 +2619,7 @@ constructor(
 
     if (!tenantIdColumn || !tenantUserIdColumn || !requestedByColumn || !companyCodeColumn) {
       throw new InternalServerErrorException(
-        'Unsupported tenant_user_approval_requests schema for tenant user approval insert',
+        'Unsupported tenant_user_approval_request schema for tenant user approval insert',
       );
     }
 
@@ -2598,13 +2630,13 @@ constructor(
       !['company_code', 'companyCode'].includes(companyCodeColumn)
     ) {
       throw new InternalServerErrorException(
-        'Unsupported tenant_user_approval_requests column naming variant for insert',
+        'Unsupported tenant_user_approval_request column naming variant for insert',
       );
     }
 
     if (batchIdColumn && !['batch_id', 'batchId'].includes(batchIdColumn)) {
       throw new InternalServerErrorException(
-        'Unsupported tenant_user_approval_requests batch_id column naming variant for insert',
+        'Unsupported tenant_user_approval_request batch_id column naming variant for insert',
       );
     }
 
@@ -2631,7 +2663,7 @@ constructor(
 
     const valuePlaceholders = values.map((_, index) => (index === 4 ? `$${index + 1}::jsonb` : `$${index + 1}`));
     const sql = `
-      INSERT INTO tenant_user_approval_requests (
+      INSERT INTO tenant_user_approval_request (
         ${columns.join(', ')},
         status
       )
@@ -2840,7 +2872,7 @@ constructor(
 
     const rows = await this.prisma.$queryRaw<Array<{ row: any }>>`
       SELECT to_jsonb(t) AS row
-      FROM tenant_user_approval_requests t
+      FROM tenant_user_approval_request t
       WHERE
         (${safeStatus}::text IS NULL OR t.status::text = ${safeStatus})
         AND (${safeCompanyCode}::text IS NULL OR UPPER(COALESCE(to_jsonb(t)->>'company_code', to_jsonb(t)->>'companyCode', '')) = ${safeCompanyCode})
@@ -2900,7 +2932,7 @@ constructor(
 
     const rows = await this.prisma.$queryRaw<Array<{ row: any }>>`
       SELECT to_jsonb(t) AS row
-      FROM tenant_user_approval_requests t
+      FROM tenant_user_approval_request t
       WHERE t.id = ${requestId}
       LIMIT 1
     `;
@@ -3193,6 +3225,71 @@ constructor(
     return reason.includes('database name is already in use') || reason.includes('already in use');
   }
 
+  private async findActiveTenantClaimByDbName(
+    dbName: string,
+  ): Promise<{ id: string; companyCode: string } | null> {
+    const normalizedDbName = String(dbName ?? '').trim();
+    if (!normalizedDbName) {
+      return null;
+    }
+
+    const tenant = await this.prisma.tenantRegistry.findFirst({
+      where: {
+        dbName: normalizedDbName,
+        isDeleted: false,
+      },
+      select: {
+        id: true,
+        companyCode: true,
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    if (!tenant) {
+      return null;
+    }
+
+    return {
+      id: tenant.id,
+      companyCode: tenant.companyCode,
+    };
+  }
+
+  // Local Docker keeps a small pool of pre-seeded provider databases.
+  // If the reserved database name matches that pool and no other tenant has
+  // claimed it in central metadata, allow the registration flow to reuse it.
+  private async canReuseReservedServiceProviderDatabase(input: {
+    companyCode: string;
+    databaseName: string | null;
+    validationResult: {
+      success: boolean;
+      message?: string;
+      errorDetails?: string;
+      checks?: {
+        hostAccessible?: boolean;
+        portAvailable?: boolean;
+        databaseNameAvailable?: boolean;
+      };
+    };
+  }): Promise<boolean> {
+    if (!this.isDatabaseNameAlreadyInUse(input.validationResult)) {
+      return false;
+    }
+
+    const normalizedCompanyCode = String(input.companyCode ?? '').trim().toUpperCase();
+    const normalizedDbName = String(input.databaseName ?? '').trim();
+    if (!normalizedCompanyCode || !/^tenant_\d{5}$/.test(normalizedDbName)) {
+      return false;
+    }
+
+    const existingClaim = await this.findActiveTenantClaimByDbName(normalizedDbName);
+    if (!existingClaim) {
+      return true;
+    }
+
+    return String(existingClaim.companyCode ?? '').trim().toUpperCase() === normalizedCompanyCode;
+  }
+
   async validateDatabaseSetup(input: any) {
     const companyCode = String(input?.companyCode ?? 'TENANT').trim().toUpperCase() || 'TENANT';
     const databaseHostingType = this.normalizeDatabaseHostingType(input);
@@ -3232,13 +3329,13 @@ constructor(
       port: this.normalizePort(details?.port ?? 5432),
       databaseName: reservation.dbName,
     });
-    const persistedTenant = await this.findExistingTenantSequenceReservation({ companyCode });
+    const canReuseExistingDatabase = await this.canReuseReservedServiceProviderDatabase({
+      companyCode,
+      databaseName: reservation.dbName,
+      validationResult: result,
+    });
 
-    if (
-      this.isDatabaseNameAlreadyInUse(result) &&
-      persistedTenant &&
-      persistedTenant.dbName === reservation.dbName
-    ) {
+    if (canReuseExistingDatabase) {
       return {
         success: true,
         message: `Database target ${String(details?.host ?? '').trim()}:${this.normalizePort(details?.port ?? 5432)}/${reservation.dbName} already exists for tenant ${companyCode} and will be reused.`,
@@ -3261,13 +3358,13 @@ constructor(
   }
 
   private async attachTenantIdToApprovalRequest(requestId: string, tenantId: string): Promise<void> {
-    const tenantIdColumn = await this.resolveColumnName('tenant_user_approval_requests', ['tenant_id', 'tenantId']);
+    const tenantIdColumn = await this.resolveColumnName('tenant_user_approval_request', ['tenant_id', 'tenantId']);
     if (!tenantIdColumn) return;
 
     const tenantColumnSql = tenantIdColumn === 'tenant_id' ? 'tenant_id' : `"tenantId"`;
     await this.prisma.$executeRawUnsafe(
       `
-        UPDATE tenant_user_approval_requests
+        UPDATE tenant_user_approval_request
         SET ${tenantColumnSql} = $1
         WHERE id = $2
           AND (${tenantColumnSql} IS NULL OR ${tenantColumnSql} = '')
@@ -3294,31 +3391,31 @@ constructor(
       setFragments.push(fragment.replace(/\?/g, `$${values.length}`));
     };
 
-    if (input.tenantSeq && (await this.hasColumn('tenant_registries', 'tenant_seq'))) {
+    if (input.tenantSeq && (await this.hasColumn('tenant_registry', 'tenant_seq'))) {
       add('tenant_seq = ?', input.tenantSeq);
     }
-    if (await this.hasColumn('tenant_registries', 'db_name')) {
+    if (await this.hasColumn('tenant_registry', 'db_name')) {
       add('db_name = ?', input.dbName);
     }
-    if (await this.hasColumn('tenant_registries', 'db_host')) {
+    if (await this.hasColumn('tenant_registry', 'db_host')) {
       add('db_host = ?', input.dbHost);
     }
-    if (await this.hasColumn('tenant_registries', 'db_user')) {
+    if (await this.hasColumn('tenant_registry', 'db_user')) {
       add('db_user = ?', input.dbUser);
     }
-    if (await this.hasColumn('tenant_registries', 'db_password')) {
+    if (await this.hasColumn('tenant_registry', 'db_password')) {
       add('db_password = ?', input.dbPassword);
     }
-    if (await this.hasColumn('tenant_registries', 'database_connection_details')) {
+    if (await this.hasColumn('tenant_registry', 'database_connection_details')) {
       add('database_connection_details = ?::jsonb', JSON.stringify(input.databaseConnectionDetails));
     }
-    if (await this.hasColumn('tenant_registries', 'connection_verified_at')) {
+    if (await this.hasColumn('tenant_registry', 'connection_verified_at')) {
       add('connection_verified_at = ?', new Date());
     }
-    if (await this.hasColumn('tenant_registries', 'updated_by')) {
+    if (await this.hasColumn('tenant_registry', 'updated_by')) {
       add('updated_by = ?', input.updatedBy);
     }
-    if (await this.hasColumn('tenant_registries', 'updated_at')) {
+    if (await this.hasColumn('tenant_registry', 'updated_at')) {
       add('updated_at = ?', new Date());
     }
 
@@ -3329,7 +3426,7 @@ constructor(
     values.push(input.tenantId);
     await this.prisma.$executeRawUnsafe(
       `
-        UPDATE tenant_registries
+        UPDATE tenant_registry
         SET ${setFragments.join(', ')}
         WHERE id = $${values.length}
       `,
@@ -3354,8 +3451,18 @@ constructor(
     password: string;
     connectionString: string;
   }> {
-    const adminUser = String(process.env.TENANT_DB_USER ?? process.env.PGUSER ?? 'postgres').trim();
-    const adminPassword = String(process.env.TENANT_DB_PASSWORD ?? process.env.PGPASSWORD ?? 'postgres').trim();
+    const adminUser = String(
+      process.env.TENANT_DB_OWNER_USER ??
+        process.env.TENANT_DB_USER ??
+        process.env.PGUSER ??
+        'postgres',
+    ).trim();
+    const adminPassword = String(
+      process.env.TENANT_DB_OWNER_PASSWORD ??
+        process.env.TENANT_DB_PASSWORD ??
+        process.env.PGPASSWORD ??
+        'postgres',
+    ).trim();
     const adminDb = String(process.env.TENANT_DB_ADMIN_DB ?? 'postgres').trim() || 'postgres';
 
     if (!adminUser || !adminPassword) {
@@ -3363,8 +3470,9 @@ constructor(
     }
 
     const scriptPath = join(process.cwd(), 'scripts', 'add-tenant.sh');
-    const initSqlPath = join(process.cwd(), '..', 'docker', 'init', 'tenant_template_final');
+    const initSqlPath = this.resolveTenantTemplateDirectory();
     const adminConnectionString = `postgresql://${encodeURIComponent(adminUser)}:${encodeURIComponent(adminPassword)}@${input.host}:${input.port}/${adminDb}`;
+    const tenantDbUser = this.formatTenantDatabaseRuntimeUserFromName(input.dbName);
     const seedContext = this.buildTenantAdminSeedContext({
       contactEmail: String(input.contactEmail ?? '').trim().toLowerCase(),
       contactPersonName: String(input.contactPersonName ?? '').trim() || `${input.companyCode} Admin`,
@@ -3381,6 +3489,7 @@ constructor(
           adminConnectionString,
           '--tenant-db-name',
           input.dbName,
+          ...(tenantDbUser ? ['--tenant-db-app-user', tenantDbUser] : []),
           '--admin-db',
           adminDb,
           '--init-sql',
@@ -3414,8 +3523,9 @@ constructor(
       const dbName = parsed.tenant_db_name ?? input.dbName;
       const host = parsed.tenant_db_host ?? input.host;
       const port = this.normalizePort(parsed.tenant_db_port ?? input.port);
-      const user = parsed.tenant_db_user;
-      const connectionString = parsed.tenant_connection_string;
+      const user = parsed.tenant_db_app_user ?? parsed.tenant_db_user ?? tenantDbUser;
+      const connectionString =
+        parsed.tenant_app_connection_string ?? parsed.tenant_connection_string;
 
       if (!dbName || !host || !user || !connectionString) {
         throw new Error(`Unexpected add-tenant.sh output: ${stdout}`);
@@ -3475,13 +3585,6 @@ constructor(
       databaseHostingType === 'service-provider'
         ? await this.resolveTenantSequenceReservation(input.payload, {
             consume: true,
-            tenantId: input.tenantId,
-            companyCode: input.companyCode,
-          })
-        : null;
-    const existingTenantReservation =
-      databaseHostingType === 'service-provider'
-        ? await this.findExistingTenantSequenceReservation({
             tenantId: input.tenantId,
             companyCode: input.companyCode,
           })
@@ -3561,10 +3664,11 @@ constructor(
       port: this.normalizePort(parsedConnection.port ?? 5432),
       databaseName: tenantReservation?.dbName ?? parsedConnection.dbName,
     });
-    const canReuseExistingDatabase =
-      this.isDatabaseNameAlreadyInUse(providerValidation) &&
-      existingTenantReservation &&
-      existingTenantReservation.dbName === (tenantReservation?.dbName ?? parsedConnection.dbName);
+    const canReuseExistingDatabase = await this.canReuseReservedServiceProviderDatabase({
+      companyCode: input.companyCode,
+      databaseName: tenantReservation?.dbName ?? parsedConnection.dbName,
+      validationResult: providerValidation,
+    });
     if (!providerValidation.success && !canReuseExistingDatabase) {
       throw new BadRequestException(providerValidation.errorDetails ?? providerValidation.message);
     }
@@ -3678,7 +3782,7 @@ constructor(
         : null;
     const normalizedPayload = this.applyTenantSequenceReservation(payload, tenantReservation);
     const dbFromConnection = this.parseDbConnectionDetails({ ...normalizedPayload, companyCode });
-    const hasEnhancedTenantRegistrySchema = await this.hasColumn('tenant_registries', 'company_legal_name_en');
+    const hasEnhancedTenantRegistrySchema = await this.hasColumn('tenant_registry', 'company_legal_name_en');
 
     if (hasEnhancedTenantRegistrySchema) {
       try {
@@ -3738,7 +3842,7 @@ constructor(
   private async ensureSchemaMigrationForTenant(tenantId: string, companyCode: string, reviewerId: string | null): Promise<void> {
     const existing = await this.prisma.$queryRaw<Array<{ id: string }>>`
       SELECT id
-      FROM tenant_schema_migrations
+      FROM tenant_schema_migration
       WHERE tenant_id = ${tenantId}
         AND status::text = 'applied'
       LIMIT 1
@@ -3746,7 +3850,7 @@ constructor(
     if (existing.length > 0) return;
 
     await this.prisma.$executeRaw`
-      INSERT INTO tenant_schema_migrations (
+      INSERT INTO tenant_schema_migration (
         tenant_id,
         company_code,
         migration_name,
@@ -3777,14 +3881,14 @@ constructor(
     reviewerId: string | null,
     comment: string | null,
   ): Promise<void> {
-    const reviewedByColumn = await this.resolveColumnName('tenant_user_approval_requests', ['reviewed_by', 'reviewedBy']);
-    const reviewedAtColumn = await this.resolveColumnName('tenant_user_approval_requests', ['reviewed_at', 'reviewedAt']);
-    const reviewCommentColumn = await this.resolveColumnName('tenant_user_approval_requests', ['review_comment', 'reviewComment']);
+    const reviewedByColumn = await this.resolveColumnName('tenant_user_approval_request', ['reviewed_by', 'reviewedBy']);
+    const reviewedAtColumn = await this.resolveColumnName('tenant_user_approval_request', ['reviewed_at', 'reviewedAt']);
+    const reviewCommentColumn = await this.resolveColumnName('tenant_user_approval_request', ['review_comment', 'reviewComment']);
 
     if (reviewedByColumn === 'reviewedBy' && reviewedAtColumn === 'reviewedAt' && reviewCommentColumn === 'reviewComment') {
       if (status === 'approved') {
         await this.prisma.$executeRaw`
-          UPDATE tenant_user_approval_requests
+          UPDATE tenant_user_approval_request
           SET
             status = 'approved'::tenant_user_approval_status_enum,
             "reviewedBy" = ${reviewerId},
@@ -3794,7 +3898,7 @@ constructor(
         `;
       } else {
         await this.prisma.$executeRaw`
-          UPDATE tenant_user_approval_requests
+          UPDATE tenant_user_approval_request
           SET
             status = 'rejected'::tenant_user_approval_status_enum,
             "reviewedBy" = ${reviewerId},
@@ -3808,7 +3912,7 @@ constructor(
 
     if (status === 'approved') {
       await this.prisma.$executeRaw`
-        UPDATE tenant_user_approval_requests
+        UPDATE tenant_user_approval_request
         SET
           status = 'approved'::tenant_user_approval_status_enum,
           reviewed_by = ${reviewerId},
@@ -3818,7 +3922,7 @@ constructor(
       `;
     } else {
       await this.prisma.$executeRaw`
-        UPDATE tenant_user_approval_requests
+        UPDATE tenant_user_approval_request
         SET
           status = 'rejected'::tenant_user_approval_status_enum,
           reviewed_by = ${reviewerId},
@@ -3839,7 +3943,7 @@ constructor(
   ) {
     const rows = await this.prisma.$queryRaw<Array<{ row: any }>>`
       SELECT to_jsonb(t) AS row
-      FROM tenant_user_approval_requests t
+      FROM tenant_user_approval_request t
       WHERE t.id = ${requestId}
       LIMIT 1
     `;
@@ -4307,7 +4411,7 @@ constructor(
 
     // STEP 1: Create TenantRegistry in central DB
     let tenantReg: any;
-    const hasEnhancedTenantRegistrySchema = await this.hasColumn('tenant_registries', 'company_legal_name_en');
+    const hasEnhancedTenantRegistrySchema = await this.hasColumn('tenant_registry', 'company_legal_name_en');
     if (hasEnhancedTenantRegistrySchema) {
       tenantReg = await this.prisma.tenantRegistry.create({
         data: {
@@ -4442,7 +4546,7 @@ constructor(
         entityType: 'central_user',
         entityId: userId,
         workflowType: 'self_approval',
-        tableName: 'central_users',
+        tableName: 'central_user',
         recordId: userId,
         summary: `${action} central_user ${userId}`,
         details: {
@@ -4558,16 +4662,12 @@ constructor(
    */
   private async checkDuplicateEmail(email: string, companyCode = 'CENTRAL'): Promise<void> {
     // Check central_user table
-    const existingUser = await this.prisma.centralUser.findFirst({
-      where: {
-        email,
-        companyCode,
-        isDeleted: false,
-      },
-      select: { id: true },
+    const existingUserId = await this.findActiveCentralUserIdByEmail({
+      email,
+      companyCode,
     });
 
-    if (existingUser) {
+    if (existingUserId) {
       throw new ConflictException('A user with this email already exists');
     }
 

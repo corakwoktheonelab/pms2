@@ -15,29 +15,29 @@ END $$;
 -- -------------------------------------------------------------
 DO $$
 BEGIN
- ALTER TABLE central_users
+ ALTER TABLE central_user
   ALTER COLUMN login_id TYPE VARCHAR(100);
 
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.table_constraints
     WHERE constraint_name = 'fk_central_user_login'
   ) THEN
-    ALTER TABLE central_users
+    ALTER TABLE central_user
       ADD CONSTRAINT fk_central_user_login
         FOREIGN KEY (login_id)
-        REFERENCES logins(id)
+        REFERENCES login(id)
         ON DELETE SET NULL,
         ADD CONSTRAINT fk_central_user_created_by
         FOREIGN KEY (created_by)
-        REFERENCES central_users(id)
+        REFERENCES central_user(id)
         ON DELETE SET NULL,
         ADD CONSTRAINT fk_central_user_updated_by
         FOREIGN KEY (updated_by)
-        REFERENCES central_users(id)
+        REFERENCES central_user(id)
         ON DELETE SET NULL,
         ADD CONSTRAINT fk_central_user_deleted_by
         FOREIGN KEY (deleted_by)
-        REFERENCES central_users(id)
+        REFERENCES central_user(id)
         ON DELETE SET NULL;
     RAISE NOTICE '✓ Added FK central_user → login';
   ELSE
@@ -62,18 +62,18 @@ BEGIN
     WHERE indexname = 'idx_tenant_registry_company_code_active'
   ) THEN
       CREATE UNIQUE INDEX idx_tenant_registry_company_code_active
-        ON tenant_registries (company_code)
+        ON tenant_registry (company_code)
         WHERE deleted_at IS NULL;
 
-      ALTER TABLE tenant_registries
+      ALTER TABLE tenant_registry
         ADD CONSTRAINT fk_tenant_registry_created_by
-          FOREIGN KEY (created_by) REFERENCES central_users(id) ON DELETE SET NULL,
+          FOREIGN KEY (created_by) REFERENCES central_user(id) ON DELETE SET NULL,
 
         ADD CONSTRAINT fk_tenant_registry_updated_by
-          FOREIGN KEY (updated_by) REFERENCES central_users(id) ON DELETE SET NULL,
+          FOREIGN KEY (updated_by) REFERENCES central_user(id) ON DELETE SET NULL,
 
         ADD CONSTRAINT fk_tenant_registry_deleted_by
-          FOREIGN KEY (deleted_by) REFERENCES central_users(id) ON DELETE SET NULL;
+          FOREIGN KEY (deleted_by) REFERENCES central_user(id) ON DELETE SET NULL;
 
       RAISE NOTICE '✓ Added UNIQUE index on tenant_registry.company_code';
     ELSE
@@ -84,35 +84,35 @@ BEGIN
       SELECT 1 FROM information_schema.table_constraints
       WHERE constraint_name = 'fk_tenant_user_approval_request_created_by'
     ) THEN
-      ALTER TABLE tenant_user_approval_requests
+      ALTER TABLE tenant_user_approval_request
       ADD  CONSTRAINT fk_approval_tenant
       FOREIGN KEY (tenant_id)
-      REFERENCES tenant_registries(id)
+      REFERENCES tenant_registry(id)
       ON DELETE RESTRICT,
 
       ADD CONSTRAINT fk_approval_requested_by
       FOREIGN KEY (requested_by)
-      REFERENCES central_users(id)
+      REFERENCES central_user(id)
       ON DELETE RESTRICT,
 
       ADD CONSTRAINT fk_approval_reviewed_by
       FOREIGN KEY (reviewed_by)
-      REFERENCES central_users(id)
+      REFERENCES central_user(id)
       ON DELETE SET NULL,
 
       ADD CONSTRAINT fk_approval_created_by
       FOREIGN KEY (created_by)
-      REFERENCES central_users(id)
+      REFERENCES central_user(id)
       ON DELETE SET NULL,
 
       ADD CONSTRAINT fk_approval_updated_by
       FOREIGN KEY (updated_by)
-      REFERENCES central_users(id)
+      REFERENCES central_user(id)
       ON DELETE SET NULL,
 
       ADD CONSTRAINT fk_approval_deleted_by
       FOREIGN KEY (deleted_by)
-      REFERENCES central_users(id)
+      REFERENCES central_user(id)
       ON DELETE SET NULL;
 
       RAISE NOTICE '✓ Added FKs for tenant_user_approval_request (→ tenant_registry, central_user)';
@@ -131,13 +131,13 @@ BEGIN
     SELECT 1 FROM information_schema.table_constraints
     WHERE constraint_name = 'fk_tenant_license_created_by'
   ) THEN
-    ALTER TABLE tenant_licenses
+    ALTER TABLE tenant_license
       ADD CONSTRAINT fk_tenant_license_created_by
-        FOREIGN KEY (created_by) REFERENCES central_users(id) ON DELETE SET NULL,
+        FOREIGN KEY (created_by) REFERENCES central_user(id) ON DELETE SET NULL,
       ADD CONSTRAINT fk_tenant_license_updated_by
-        FOREIGN KEY (updated_by) REFERENCES central_users(id) ON DELETE SET NULL,
+        FOREIGN KEY (updated_by) REFERENCES central_user(id) ON DELETE SET NULL,
       ADD CONSTRAINT fk_tenant_license_deleted_by
-        FOREIGN KEY (deleted_by) REFERENCES central_users(id) ON DELETE SET NULL;
+        FOREIGN KEY (deleted_by) REFERENCES central_user(id) ON DELETE SET NULL;
     RAISE NOTICE '✓ Added FKs for tenant_license audit (→ central_user)';
   ELSE
     RAISE NOTICE '↺ tenant_license audit FKs already exist, skipping.';
@@ -147,9 +147,9 @@ BEGIN
     SELECT 1 FROM information_schema.table_constraints
     WHERE constraint_name = 'fk_tenant_license_tenant_id'
   ) THEN
-    ALTER TABLE tenant_licenses
+    ALTER TABLE tenant_license
       ADD CONSTRAINT fk_tenant_license_tenant_id
-        FOREIGN KEY (tenant_id) REFERENCES tenant_registries(id) ON DELETE CASCADE;
+        FOREIGN KEY (tenant_id) REFERENCES tenant_registry(id) ON DELETE CASCADE;
     RAISE NOTICE '✓ Added FK tenant_license → tenant_registry';
   ELSE
     RAISE NOTICE '↺ tenant_license.tenant_id FK already exists, skipping.';
@@ -169,7 +169,7 @@ BEGIN
     ALTER TABLE central_audit_logs
       ADD CONSTRAINT fk_central_audit_logs_tenant_id
         FOREIGN KEY (tenant_id)
-        REFERENCES tenant_registries(id)
+        REFERENCES tenant_registry(id)
         ON DELETE SET NULL;
 
     RAISE NOTICE '✓ Added FK for central_audit_logs.tenant_id';
@@ -187,15 +187,15 @@ BEGIN
     SELECT 1 FROM information_schema.table_constraints
     WHERE constraint_name = 'fk_tenant_schema_migration_created_by'
   ) THEN
-    ALTER TABLE tenant_schema_migrations
+    ALTER TABLE tenant_schema_migration
       ADD CONSTRAINT fk_tenant_schema_migration_tenant_id
-        FOREIGN KEY (tenant_id) REFERENCES tenant_registries(id) ON DELETE CASCADE,
+        FOREIGN KEY (tenant_id) REFERENCES tenant_registry(id) ON DELETE CASCADE,
       ADD CONSTRAINT fk_tenant_schema_migration_created_by
-        FOREIGN KEY (created_by) REFERENCES central_users(id) ON DELETE SET NULL,
+        FOREIGN KEY (created_by) REFERENCES central_user(id) ON DELETE SET NULL,
       ADD CONSTRAINT fk_tenant_schema_migration_updated_by
-        FOREIGN KEY (updated_by) REFERENCES central_users(id) ON DELETE SET NULL,
+        FOREIGN KEY (updated_by) REFERENCES central_user(id) ON DELETE SET NULL,
       ADD CONSTRAINT fk_tenant_schema_migration_deleted_by
-        FOREIGN KEY (deleted_by) REFERENCES central_users(id) ON DELETE SET NULL;
+        FOREIGN KEY (deleted_by) REFERENCES central_user(id) ON DELETE SET NULL;
     RAISE NOTICE '✓ Added audit FKs for tenant_schema_migration (→ central_user)';
   ELSE
     RAISE NOTICE '↺ tenant_schema_migration FKs already exist, skipping.';
@@ -205,10 +205,10 @@ BEGIN
     SELECT 1 FROM information_schema.table_constraints
     WHERE constraint_name = 'fk_tenant_db_provision_tenant'
   ) THEN
-    ALTER TABLE tenant_db_provisions
+    ALTER TABLE tenant_db_provision
       ADD CONSTRAINT fk_tenant_db_provision_tenant
         FOREIGN KEY (tenant_id)
-        REFERENCES tenant_registries(id)
+        REFERENCES tenant_registry(id)
         ON DELETE RESTRICT,
 
       ADD CONSTRAINT uq_tenant_db_provision_tenant
@@ -228,13 +228,13 @@ DECLARE
   tbl TEXT;
 BEGIN
   FOREACH tbl IN ARRAY ARRAY[
-    'central_users',
-    'tenant_registries',
-    'tenant_db_connections',
-    'tenant_licenses',
-    'tenant_schema_migrations',
-    'tenant_db_provisions',
-    'tenant_user_approval_requests'
+    'central_user',
+    'tenant_registry',
+    'tenant_db_connection',
+    'tenant_license',
+    'tenant_schema_migration',
+    'tenant_db_provision',
+    'tenant_user_approval_request'
   ]
   LOOP
     IF NOT EXISTS (
@@ -295,7 +295,7 @@ CREATE OR REPLACE FUNCTION fn_tenant_db_endpoint_write_change_log()
 RETURNS TRIGGER AS $$
 BEGIN
   IF TG_OP = 'INSERT' THEN
-    INSERT INTO tenant_db_change_logs (
+    INSERT INTO tenant_db_change_log (
       tenant_code,
       version,
       action,
@@ -313,7 +313,7 @@ BEGIN
 
     RETURN NEW;
   ELSIF TG_OP = 'UPDATE' THEN
-    INSERT INTO tenant_db_change_logs (
+    INSERT INTO tenant_db_change_log (
       tenant_code,
       version,
       action,
@@ -331,7 +331,7 @@ BEGIN
 
     RETURN NEW;
   ELSE
-    INSERT INTO tenant_db_change_logs (
+    INSERT INTO tenant_db_change_log (
       tenant_code,
       version,
       action,
@@ -360,7 +360,7 @@ BEGIN
     WHERE tgname = 'trg_tenant_db_endpoint_touch'
   ) THEN
     CREATE TRIGGER trg_tenant_db_endpoint_touch
-      BEFORE INSERT OR UPDATE ON tenant_db_endpoints
+      BEFORE INSERT OR UPDATE ON tenant_db_endpoint
       FOR EACH ROW
       EXECUTE FUNCTION fn_tenant_db_endpoint_touch();
   END IF;
@@ -371,7 +371,7 @@ BEGIN
     WHERE tgname = 'trg_tenant_db_endpoint_audit'
   ) THEN
     CREATE TRIGGER trg_tenant_db_endpoint_audit
-      AFTER INSERT OR UPDATE OR DELETE ON tenant_db_endpoints
+      AFTER INSERT OR UPDATE OR DELETE ON tenant_db_endpoint
       FOR EACH ROW
       EXECUTE FUNCTION fn_tenant_db_endpoint_write_change_log();
   END IF;
@@ -389,14 +389,14 @@ BEGIN
     FROM pg_trigger
     WHERE tgname = 'trg_tenant_registry_audit_log'
   ) THEN
-    DROP TRIGGER trg_tenant_registry_audit_log ON tenant_registries;
+    DROP TRIGGER trg_tenant_registry_audit_log ON tenant_registry;
     RAISE NOTICE '↺ Dropped existing trigger trg_tenant_registry_audit_log';
   END IF;
 END $$;
 
 CREATE TRIGGER trg_tenant_registry_audit_log
 AFTER UPDATE
-ON tenant_registries
+ON tenant_registry
 FOR EACH ROW
 EXECUTE FUNCTION fn_write_central_audit_log();
 
@@ -405,31 +405,31 @@ BEGIN
   RAISE NOTICE '✓ Trigger trg_tenant_registry_audit_log created';
 END $$;
 
-DROP TRIGGER IF EXISTS trg_central_user_audit_log ON central_users;
+DROP TRIGGER IF EXISTS trg_central_user_audit_log ON central_user;
 CREATE TRIGGER trg_central_user_audit_log
 AFTER INSERT OR UPDATE OR DELETE
-ON central_users
+ON central_user
 FOR EACH ROW
 EXECUTE FUNCTION central_trg_insert_audit_log();
 
-DROP TRIGGER IF EXISTS trg_tenant_db_provision_audit_log ON tenant_db_provisions;
+DROP TRIGGER IF EXISTS trg_tenant_db_provision_audit_log ON tenant_db_provision;
 CREATE TRIGGER trg_tenant_db_provision_audit_log
 AFTER INSERT OR UPDATE OR DELETE
-ON tenant_db_provisions
+ON tenant_db_provision
 FOR EACH ROW
 EXECUTE FUNCTION central_trg_insert_audit_log();
 
-DROP TRIGGER IF EXISTS trg_tenant_license_audit_log ON tenant_licenses;
+DROP TRIGGER IF EXISTS trg_tenant_license_audit_log ON tenant_license;
 CREATE TRIGGER trg_tenant_license_audit_log
 AFTER INSERT OR UPDATE OR DELETE
-ON tenant_licenses
+ON tenant_license
 FOR EACH ROW
 EXECUTE FUNCTION central_trg_insert_audit_log();
 
-DROP TRIGGER IF EXISTS trg_tenant_user_approval_request_audit_log ON tenant_user_approval_requests;
+DROP TRIGGER IF EXISTS trg_tenant_user_approval_request_audit_log ON tenant_user_approval_request;
 CREATE TRIGGER trg_tenant_user_approval_request_audit_log
 AFTER INSERT OR UPDATE OR DELETE
-ON tenant_user_approval_requests
+ON tenant_user_approval_request
 FOR EACH ROW
 EXECUTE FUNCTION central_trg_insert_audit_log();
 
@@ -444,7 +444,7 @@ EXECUTE FUNCTION central_trg_insert_audit_log();
 
 
 ALTER TABLE central_audit_logs ADD COLUMN IF NOT EXISTS is_deleted Boolean NOT NULL DEFAULT FALSE;
-ALTER TABLE tenant_schema_migrations ADD COLUMN IF NOT EXISTS is_deleted Boolean NOT NULL DEFAULT FALSE;
+ALTER TABLE tenant_schema_migration ADD COLUMN IF NOT EXISTS is_deleted Boolean NOT NULL DEFAULT FALSE;
 
 
 -- ---------------------------------------------------
@@ -456,14 +456,14 @@ BEGIN
     SELECT 1 FROM information_schema.table_constraints
     WHERE constraint_name = 'fk_central_login_history_login'
   ) THEN
-    ALTER TABLE central_login_histories
+    ALTER TABLE central_login_history
       ADD CONSTRAINT fk_central_login_history_login
         FOREIGN KEY (login_id)
-        REFERENCES logins(id)
+        REFERENCES login(id)
         ON DELETE SET NULL,
         ADD CONSTRAINT fk_central_login_history_created_by
         FOREIGN KEY (created_by)
-        REFERENCES central_users(id)
+        REFERENCES central_user(id)
         ON DELETE SET NULL;
     RAISE NOTICE '✓ Added FK central_login_history → login';
   ELSE

@@ -4,7 +4,7 @@ WORKDIR /workspace
 
 RUN apk add --no-cache openssl && corepack enable
 
-COPY infrastructure/docker/.env ./infrastructure/docker/.env
+COPY .env ./.env
 COPY packages/prisma/package.json ./packages/prisma/package.json
 COPY services/tenant-management-service/backend/package*.json ./services/tenant-management-service/backend/
 

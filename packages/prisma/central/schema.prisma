@@ -180,7 +180,7 @@ enum TenantDbEndpointStatus {
 }
 
 model Login {
-  id          String      @id @default(dbgenerated("gen_nano_id('logins')"))
+  id          String      @id @default(dbgenerated("gen_nano_id('login')"))
   companyCode String      @map("company_code")
   accountType AccountType @map("account_type")
 
@@ -203,11 +203,11 @@ model Login {
   loginHistory CentralLoginHistory[]
 
   @@unique([companyCode, email], map: "login_company_code_email_key")
-  @@map("logins")
+  @@map("login")
 }
 
 model MfaToken {
-  id String @id @default(dbgenerated("gen_nano_id('mfa_tokens')"))
+  id String @id @default(dbgenerated("gen_nano_id('mfa_token')"))
 
   loginId String @map("_id")
 
@@ -223,7 +223,7 @@ model MfaToken {
   @@index([loginId])
   @@index([token])
   @@index([used])
-  @@map("mfa_tokens")
+  @@map("mfa_token")
 }
 
 // ---------------------------------------------------------------------------
@@ -246,7 +246,7 @@ model AuditLog {
 
 // Example central models (match your existing tables):
 model CentralUser {
-  id          String  @id @default(dbgenerated("gen_nano_id('central_users')"))
+  id          String  @id @default(dbgenerated("gen_nano_id('central_user')"))
   username    String  @unique
   companyCode String  @map("company_code")
   email       String
@@ -282,11 +282,11 @@ model CentralUser {
 
   @@unique([companyCode, email], map: "central_user_company_code_email_key")
   @@index([companyCode, email], map: "idx_central_user_company_email")
-  @@map("central_users")
+  @@map("central_user")
 }
 
 model CentralLoginHistory {
-  id                   String  @id @default(dbgenerated("gen_nano_id('central_login_histories')"))
+  id                   String  @id @default(dbgenerated("gen_nano_id('central_login_history')"))
   loginId              String? @map("login_id")
   login                Login?  @relation(fields: [loginId], references: [id], onDelete: SetNull)
   centralUserId        String? @map("central_user_id")
@@ -309,11 +309,11 @@ model CentralLoginHistory {
   @@index([loginAt])
   @@index([attemptedCompanyCode])
   @@index([attemptedAccount])
-  @@map("central_login_histories")
+  @@map("central_login_history")
 }
 
 model TenantUserApprovalRequest {
-  id String @id @default(dbgenerated("gen_nano_id('tenant_user_approval_requests','central')"))
+  id String @id @default(dbgenerated("gen_nano_id('tenant_user_approval_request','central')"))
 
   tenantId    String
   companyCode String @map("company_code")
@@ -348,14 +348,14 @@ model TenantUserApprovalRequest {
   @@index([tenantId])
   @@index([companyCode])
   @@index([batchId])
-  @@map("tenant_user_approval_requests")
+  @@map("tenant_user_approval_request")
 }
 
 model TenantRegistry {
   // -------------------------------------------------------------------
   // Identity
   // -------------------------------------------------------------------
-  id          String @id @default(dbgenerated("gen_nano_id('tenant_registries')"))
+  id          String @id @default(dbgenerated("gen_nano_id('tenant_registry')"))
   companyCode String @unique @map("company_code")
 
   // Enhanced company information fields for tenant-user-creation spec
@@ -448,11 +448,11 @@ model TenantRegistry {
   dbConnections    TenantDbConnection[]        @relation("tenantregistry_db_connections")
   dbEndpoint       TenantDbEndpoint?           @relation("tenantregistry_db_endpoint")
 
-  @@map("tenant_registries")
+  @@map("tenant_registry")
 }
 
 model TenantLicense {
-  id       String @id @default(dbgenerated("gen_nano_id('tenant_licenses')"))
+  id       String @id @default(dbgenerated("gen_nano_id('tenant_license')"))
   tenantId String @map("tenant_id")
 
   registry TenantRegistry @relation("tenantregistry_licenses", fields: [tenantId], references: [id], onDelete: Cascade)
@@ -476,11 +476,11 @@ model TenantLicense {
   deletedAt DateTime? @map("deleted_at") @db.Timestamptz
   isDeleted Boolean   @default(false) @map("is_deleted")
 
-  @@map("tenant_licenses")
+  @@map("tenant_license")
 }
 
 model TenantSchemaMigration {
-  id            String         @id @default(dbgenerated("gen_nano_id('tenant_schema_migrations')")) @db.VarChar(100)
+  id            String         @id @default(dbgenerated("gen_nano_id('tenant_schema_migration')")) @db.VarChar(100)
   registry      TenantRegistry @relation("tenantregistry_migrations", fields: [tenantId], references: [id], onDelete: Cascade)
   tenantId      String         @map("tenant_id")
   companyCode   String         @map("company_code")
@@ -503,11 +503,11 @@ model TenantSchemaMigration {
   deletedAt DateTime? @map("deleted_at") @db.Timestamptz
   isDeleted Boolean   @default(false) @map("is_deleted")
 
-  @@map("tenant_schema_migrations")
+  @@map("tenant_schema_migration")
 }
 
 model TenantDbProvision {
-  id String @id @default(dbgenerated("gen_nano_id('tenant_db_provisions')"))
+  id String @id @default(dbgenerated("gen_nano_id('tenant_db_provision')"))
 
   tenantId    String @map("tenant_id")
   companyCode String @map("company_code")
@@ -539,11 +539,11 @@ model TenantDbProvision {
   @@unique([tenantId])
   @@index([companyCode])
   @@index([status])
-  @@map("tenant_db_provisions")
+  @@map("tenant_db_provision")
 }
 
 model TenantDbConnection {
-  id String @id @default(dbgenerated("gen_nano_id('tenant_db_connections')"))
+  id String @id @default(dbgenerated("gen_nano_id('tenant_db_connection')"))
 
   tenantId    String @map("tenant_id")
   companyCode String @map("company_code")
@@ -579,7 +579,7 @@ model TenantDbConnection {
   @@unique([companyCode, connectionName, isDeleted], map: "uq_tenant_db_connection_company_conn_deleted")
   @@index([tenantId], map: "idx_tenant_db_connection_tenant_id")
   @@index([companyCode, isActive, isDeleted], map: "idx_tenant_db_connection_company_active")
-  @@map("tenant_db_connections")
+  @@map("tenant_db_connection")
 }
 
 model TenantDbEndpoint {
@@ -615,11 +615,11 @@ model TenantDbEndpoint {
 
   @@index([status, isDeleted], map: "idx_tenant_db_endpoint_status")
   @@index([updatedAt(sort: Desc)], map: "idx_tenant_db_endpoint_updated_at")
-  @@map("tenant_db_endpoints")
+  @@map("tenant_db_endpoint")
 }
 
 model TenantDbChangeLog {
-  id String @id @default(dbgenerated("gen_nano_id('tenant_db_change_logs')"))
+  id String @id @default(dbgenerated("gen_nano_id('tenant_db_change_log')"))
 
   tenantCode String   @map("tenant_code") @db.VarChar(32)
   version    BigInt
@@ -630,7 +630,7 @@ model TenantDbChangeLog {
   afterData  Json?    @map("after_data") @db.JsonB
 
   @@index([tenantCode, changedAt(sort: Desc)], map: "idx_tenant_db_change_log_tenant_changed_at")
-  @@map("tenant_db_change_logs")
+  @@map("tenant_db_change_log")
 }
 
 model CentralAuditLog {

@@ -73,7 +73,7 @@ export class TenantDbEndpointService {
             version,
             updated_at,
             updated_by
-          FROM tenant_db_endpoints
+          FROM tenant_db_endpoint
           WHERE is_deleted = FALSE
             AND status = ${status}
           ORDER BY tenant_code ASC
@@ -98,7 +98,7 @@ export class TenantDbEndpointService {
             version,
             updated_at,
             updated_by
-          FROM tenant_db_endpoints
+          FROM tenant_db_endpoint
           WHERE is_deleted = FALSE
           ORDER BY tenant_code ASC
         `;
@@ -138,7 +138,7 @@ export class TenantDbEndpointService {
     }
 
     await this.prisma.$executeRaw`
-      UPDATE tenant_db_endpoints
+      UPDATE tenant_db_endpoint
       SET
         db_host = ${merged.db_host},
         db_port = ${merged.db_port},
@@ -166,7 +166,7 @@ export class TenantDbEndpointService {
     const normalized = this.normalizeTenantCode(tenantCode);
 
     const changed = await this.prisma.$executeRaw`
-      UPDATE tenant_db_endpoints
+      UPDATE tenant_db_endpoint
       SET
         status = ${status}::tenant_db_endpoint_status_enum,
         updated_by = ${this.resolveActor(actor)}
@@ -230,7 +230,7 @@ export class TenantDbEndpointService {
       const durationMs = Date.now() - startedAt;
 
       await this.prisma.$executeRaw`
-        UPDATE tenant_db_endpoints
+        UPDATE tenant_db_endpoint
         SET
           updated_by = ${this.resolveActor(actor)}
         WHERE tenant_code = ${normalized}
@@ -277,7 +277,7 @@ export class TenantDbEndpointService {
 
     const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
 
-    const totalSql = `SELECT COUNT(*)::int AS total FROM tenant_db_change_logs ${where}`;
+    const totalSql = `SELECT COUNT(*)::int AS total FROM tenant_db_change_log ${where}`;
     const listSql = `
       SELECT
         id,
@@ -288,7 +288,7 @@ export class TenantDbEndpointService {
         changed_at,
         before_data,
         after_data
-      FROM tenant_db_change_logs
+      FROM tenant_db_change_log
       ${where}
       ORDER BY changed_at DESC
       LIMIT $${args.length + 1}
@@ -339,7 +339,7 @@ export class TenantDbEndpointService {
         version,
         updated_at,
         updated_by
-      FROM tenant_db_endpoints
+      FROM tenant_db_endpoint
       WHERE tenant_code = ${normalized}
         AND is_deleted = FALSE
       LIMIT 1

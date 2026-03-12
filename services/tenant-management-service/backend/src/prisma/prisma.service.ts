@@ -9,7 +9,7 @@ type TenantDbConfig = {
   version: number;
   connectionKey: string;
   url: string;
-  source: 'tenant_db_endpoints' | 'tenant_db_connections' | 'legacy_env';
+  source: 'tenant_db_endpoint' | 'tenant_db_connection' | 'legacy_env';
 };
 
 type CachedTenantClient = {
@@ -158,7 +158,7 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
         cu.email,
         cu.full_name,
         cu.phone_number
-      FROM central_users cu
+      FROM central_user cu
       WHERE cu.id = ${centralUserId}
         AND cu.is_deleted = FALSE
       LIMIT 1
@@ -243,8 +243,8 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
           tde.connect_timeout_ms,
           tde.pool_max,
           tde.version
-        FROM tenant_db_endpoints tde
-        JOIN tenant_registries tr ON tr.company_code = tde.tenant_code
+        FROM tenant_db_endpoint tde
+        JOIN tenant_registry tr ON tr.company_code = tde.tenant_code
         WHERE tde.status = 'active'
           AND tde.is_deleted = FALSE
           AND tr.status = 'active'
@@ -277,8 +277,8 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
           tdc.db_password,
           tdc.db_schema,
           tdc.ssl_mode
-        FROM tenant_db_connections tdc
-        JOIN tenant_registries tr ON tr.id = tdc.tenant_id
+        FROM tenant_db_connection tdc
+        JOIN tenant_registry tr ON tr.id = tdc.tenant_id
         WHERE tdc.connection_name = 'primary'
           AND tdc.is_active = TRUE
           AND tdc.is_deleted = FALSE
@@ -333,8 +333,8 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
           tde.connect_timeout_ms,
           tde.pool_max,
           tde.version
-        FROM tenant_db_endpoints tde
-        JOIN tenant_registries tr ON tr.company_code = tde.tenant_code
+        FROM tenant_db_endpoint tde
+        JOIN tenant_registry tr ON tr.company_code = tde.tenant_code
         WHERE tde.tenant_code = ${companyCode}
           AND tde.status = 'active'
           AND tde.is_deleted = FALSE
@@ -374,7 +374,7 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
           tdc.db_password,
           tdc.db_schema,
           tdc.ssl_mode
-        FROM tenant_db_connections tdc
+        FROM tenant_db_connection tdc
         WHERE tdc.company_code = ${companyCode}
           AND tdc.connection_name = 'primary'
           AND tdc.is_active = TRUE
@@ -421,7 +421,7 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
       version,
       connectionKey: `${companyCode}|v${version}|${row.db_host}:${this.parsePositiveInt(row.db_port, 5432)}/${row.db_name}|${row.db_user}|${sslMode}`,
       url,
-      source: 'tenant_db_endpoints',
+      source: 'tenant_db_endpoint',
     };
   }
 
@@ -449,7 +449,7 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
       version: 1,
       connectionKey: `${companyCode}|v1|${row.db_host}:${dbPort}/${row.db_name}|${row.db_user}|${dbSchema}|${sslMode}`,
       url,
-      source: 'tenant_db_connections',
+      source: 'tenant_db_connection',
     };
   }
 

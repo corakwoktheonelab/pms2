@@ -1,10 +1,15 @@
+import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@os/prisma-tools/generated/central';
 import * as bcrypt from 'bcrypt';
 
-const previousDatabaseUrl = process.env.DATABASE_URL;
-process.env.DATABASE_URL = process.env.CENTRAL_DATABASE_URL || process.env.DATABASE_URL;
-const prisma = new PrismaClient();
-process.env.DATABASE_URL = previousDatabaseUrl;
+const databaseUrl = process.env.CENTRAL_DATABASE_URL || process.env.DATABASE_URL;
+if (!databaseUrl) {
+  throw new Error('CENTRAL_DATABASE_URL (or DATABASE_URL) is not set');
+}
+
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: databaseUrl }),
+});
 
 async function main() {
   console.log('🌱 Seeding test data...');

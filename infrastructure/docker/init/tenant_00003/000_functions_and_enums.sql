@@ -55,7 +55,7 @@ BEGIN
   END IF;
 
   IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname='permission_category_enum') THEN
-    CREATE TYPE permission_category_enum AS ENUM ('core','projects','samples','documents','equipment','admin');
+    CREATE TYPE permission_category_enum AS ENUM ('core','project','sample','document','equipment','admin');
   END IF;
 
   IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname='permission_status_enum') THEN
@@ -204,9 +204,9 @@ END $$;
 -- FINAL ID SEQUENCE TRACKER (CENTRAL + TENANT SHARED STANDARD)
 -- =====================================================================
 
-DROP TABLE IF EXISTS id_sequence_trackers;
+DROP TABLE IF EXISTS id_sequence_tracker;
 
-CREATE TABLE id_sequence_trackers (
+CREATE TABLE id_sequence_tracker (
   id SERIAL PRIMARY KEY,
   table_name TEXT NOT NULL,
   current_seq BIGINT NOT NULL DEFAULT 0,
@@ -216,7 +216,7 @@ CREATE TABLE id_sequence_trackers (
   UNIQUE (table_name)
 );
 
-CREATE INDEX idx_idseqtracker_table ON id_sequence_trackers(table_name);
+CREATE INDEX idx_idseqtracker_table ON id_sequence_tracker(table_name);
 
 -- =====================================================================
 -- gen_nano_id (FINAL VERSION)
@@ -233,12 +233,12 @@ DECLARE
 BEGIN
   SELECT current_seq, date_trunc('day', updated_at)::date
   INTO seq_val, last_reset
-  FROM id_sequence_trackers
+  FROM id_sequence_tracker
   WHERE table_name = tbl;
 
   IF NOT FOUND THEN
     seq_val := 1;
-    INSERT INTO id_sequence_trackers (table_name, current_seq)
+    INSERT INTO id_sequence_tracker (table_name, current_seq)
     VALUES (tbl, seq_val);
   ELSE
     IF last_reset < CURRENT_DATE THEN
@@ -247,7 +247,7 @@ BEGIN
       seq_val := seq_val + 1;
     END IF;
 
-    UPDATE id_sequence_trackers
+    UPDATE id_sequence_tracker
       SET current_seq = seq_val, updated_at = now()
       WHERE table_name = tbl;
   END IF;

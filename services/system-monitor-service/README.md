@@ -20,6 +20,7 @@ docker compose up -d --build
   - `monitor_service_edge_profile`
   - `monitor_vm_storage_target_profile`
 - `MONITOR_PROFILE` selects which platform targets to use (e.g. `development`, `uat`).
+- Local `development` now uses the runtime Docker env topology instead of stale central DB rows, auto-syncs that topology on startup, and checks services via the Docker network names.
 - VM storage chart settings:
   - `VM_STORAGE_CRITICAL_FREE_PERCENT` (default `10`)
   - `VM_STORAGE_LOCAL_PATH` (default `/`)

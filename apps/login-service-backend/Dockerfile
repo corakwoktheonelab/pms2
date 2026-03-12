@@ -2,9 +2,10 @@ FROM node:20-alpine
 
 WORKDIR /workspace
 
-RUN apk add --no-cache openssl && corepack enable
+RUN apk add --no-cache bash openssl && corepack enable
 
-COPY infrastructure/docker/.env ./infrastructure/docker/.env
+COPY .env ./.env
+COPY infrastructure/docker/init/tenant_template_final ./infrastructure/docker/init/tenant_template_final
 COPY packages/prisma ./packages/prisma
 COPY apps/login-service-backend/package*.json ./apps/login-service-backend/
 

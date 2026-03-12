@@ -17,9 +17,9 @@ VALUES (
 ) ON CONFLICT ("company_code") DO NOTHING;
 
 -- Insert central admin login (password is 'admin123')
-INSERT INTO "logins" ("id", "company_code", "account_type", "email", "password_hash", "status", "mfa_skip", "mfa_skip_reason", "mfa_method", "last_login_at", "failed_attempts", "locked_at", "created_by", "created_at")
+INSERT INTO "login" ("id", "company_code", "account_type", "email", "password_hash", "status", "mfa_skip", "mfa_skip_reason", "mfa_method", "last_login_at", "failed_attempts", "locked_at", "created_by", "created_at")
 VALUES (
-    gen_nano_id('logins'),
+    gen_nano_id('login'),
     'CENTRAL',
     'central_admin',
     'admin@theonelab.com',
@@ -36,11 +36,11 @@ VALUES (
 ) ON CONFLICT ("email", "company_code") DO NOTHING;
 
 -- Insert test login (password is 'password' hashed with bcrypt)
-INSERT INTO "logins" ("id", "company_code", "account_type", "email", "password_hash", "status", "mfa_skip", "mfa_skip_reason", "mfa_method", "last_login_at", "failed_attempts", "locked_at", "created_by", "created_at")
+INSERT INTO "login" ("id", "company_code", "account_type", "email", "password_hash", "status", "mfa_skip", "mfa_skip_reason", "mfa_method", "last_login_at", "failed_attempts", "locked_at", "created_by", "created_at")
 VALUES (
-    gen_nano_id('logins'),
+    gen_nano_id('login'),
     'ECTEST',
-    'tenant_users',
+    'tenant_user',
     'corakwok.theonelab@gmail.com',
     '$2b$12$LQv3c1yqBWVHxkd0LQ4YCOdHrADTU.vodkN0jdi/kkgcqiipOwdin', -- password: 'password'
     'active',

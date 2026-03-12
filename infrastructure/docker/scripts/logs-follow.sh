@@ -4,6 +4,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 DOCKER_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 COMPOSE_FILE="$DOCKER_DIR/docker-compose.yml"
+ENV_FILE="$(cd -- "$DOCKER_DIR/../.." && pwd)/.env"
 TAIL_LINES="${TAIL_LINES:-200}"
 FOLLOW="true"
 SERVICES=()
@@ -78,15 +79,20 @@ if [[ ! -f "$COMPOSE_FILE" ]]; then
   exit 1
 fi
 
+if [[ ! -f "$ENV_FILE" ]]; then
+  echo "Root env file not found: $ENV_FILE" >&2
+  exit 1
+fi
+
 cd "$DOCKER_DIR"
 
 if ((${#SERVICES[@]} == 0)); then
   while IFS= read -r service; do
     [[ -n "$service" ]] && SERVICES+=("$service")
-  done < <(docker compose -f "$COMPOSE_FILE" config --services)
+  done < <(docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" config --services)
 fi
 
-CMD=(docker compose -f "$COMPOSE_FILE" logs "--tail=$TAIL_LINES")
+CMD=(docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" logs "--tail=$TAIL_LINES")
 if [[ "$FOLLOW" == "true" ]]; then
   CMD+=(-f)
 fi

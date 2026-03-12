@@ -6,8 +6,8 @@
 
 CREATE VIEW active_tenant_license AS
 SELECT tl.*
-FROM tenant_licenses tl
-JOIN tenant_registries tr ON tr.id = tl.tenant_id
+FROM tenant_license tl
+JOIN tenant_registry tr ON tr.id = tl.tenant_id
 WHERE tl.status = 'active'
   AND tl.expires_at > now()
   AND tr.status = 'active';
@@ -73,18 +73,18 @@ SELECT
   -- -------------------------------------------------------------------
   clh.created_at            AS record_created_at
 
-FROM central_login_histories clh
-LEFT JOIN logins l
+FROM central_login_history clh
+LEFT JOIN login l
        ON l.id = clh.login_id
 
-LEFT JOIN central_users cu
+LEFT JOIN central_user cu
        ON cu.id = clh.central_user_id
       AND cu.is_deleted = FALSE
 
 -- latest MFA token created before or shortly after login
 LEFT JOIN LATERAL (
   SELECT *
-  FROM mfa_tokens mt
+  FROM mfa_token mt
   WHERE mt._id = clh.login_id
     AND mt.created_at BETWEEN clh.login_at - INTERVAL '2 minutes'
                           AND clh.login_at + INTERVAL '5 minutes'
