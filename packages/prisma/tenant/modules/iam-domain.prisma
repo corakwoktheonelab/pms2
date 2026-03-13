@@ -9,9 +9,9 @@ model TenantUser {
   firstLogin   Boolean @default(true) @map("first_login")
 
   // Legacy fields for backward compatibility
-  centralUserId String?         @unique @map("central_user_id")
+  centralUserId String?   @unique @map("central_user_id")
   role          RoleType?
-  status        PersonalStatus?
+  status        String?   @db.VarChar(20)
 
   createdBy String    @map("created_by")
   createdAt DateTime  @default(now()) @map("created_at")
@@ -116,6 +116,7 @@ model Personal {
   personalDepartments     PersonalDepartment[]
   userRoles               UserRole[]
   userPermissions         UserPermission[]     @relation("personal_permissions")
+  userRequests            TenantUserRequest[]
 
   delegationsFrom Delegation[]    @relation("delegation_from")
   delegationsTo   Delegation[]    @relation("delegation_to")
@@ -123,6 +124,39 @@ model Personal {
   leaveRequests   LeaveRequest[]  @relation("personal_leaverequest")
 
   @@map("personal")
+}
+
+model TenantUserRequest {
+  id              String                  @id @db.VarChar(100)
+  tenantCode      String                  @map("tenant_code") @db.VarChar(50)
+  email           String                  @db.VarChar(255)
+  fullName        String                  @map("full_name") @db.VarChar(255)
+  phoneNumber     String?                 @map("phone_number") @db.VarChar(50)
+  personalId      String?                 @map("personal_id") @db.VarChar(100)
+  departmentId    String?                 @map("department_id") @db.VarChar(100)
+  roleIds         Json?                   @map("role_ids") @db.JsonB
+  permissionCodes Json?                   @map("permission_codes") @db.JsonB
+  status          TenantUserRequestStatus @default(pending)
+  requestSource   RequestSource           @default(manual) @map("request_source")
+  submittedBy     String?                 @map("submitted_by") @db.VarChar(100)
+  reviewedBy      String?                 @map("reviewed_by") @db.VarChar(100)
+  reviewedAt      DateTime?               @map("reviewed_at") @db.Timestamptz(6)
+  rejectionReason String?                 @map("rejection_reason")
+
+  createdAt       DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt       DateTime?               @map("deleted_at") @db.Timestamptz(6)
+  createdBy       String?                 @map("created_by") @db.VarChar(100)
+  updatedBy       String?                 @map("updated_by") @db.VarChar(100)
+  deletedBy       String?                 @map("deleted_by") @db.VarChar(100)
+  isDeleted       Boolean                 @default(false) @map("is_deleted")
+
+  personal        Personal?               @relation(fields: [personalId], references: [id])
+
+  @@index([tenantCode], map: "idx_user_request_tenant")
+  @@index([status], map: "idx_user_request_status")
+  @@index([requestSource], map: "idx_user_request_source")
+  @@map("tenant_user_request")
 }
 
 // ---------------------------------------------------------------------------

@@ -1,15 +1,29 @@
-import { Controller, Get, Post, Put, Delete, Param, Body, Headers, BadRequestException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Headers,
+  Param,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
 import { UsersService } from './users.service';
-import { CreateUserDto, UpdateUserDto } from './dto/user.dto';
+import {
+  ActivateUserDto,
+  CreateUserBatchDto,
+  CreateUserDto,
+  ChangeUserStatusDto,
+  SelfApproveUserRequestDto,
+  UpdateUserDto,
+} from './dto/user.dto';
 
 @Controller('api/users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
-  /**
-   * Get all users for a company
-   * Authorization header must contain the company code
-   */
   @Get()
   async getAllUsers(@Headers('x-company-code') companyCode: string) {
     if (!companyCode) {
@@ -18,9 +32,41 @@ export class UsersController {
     return this.usersService.getAllUsers(companyCode);
   }
 
-  /**
-   * Get a specific user by ID
-   */
+  @Get('requests')
+  async listUserRequests(
+    @Headers('x-company-code') companyCode: string,
+    @Query('status') status?: string,
+  ) {
+    if (!companyCode) {
+      throw new BadRequestException('x-company-code header is required');
+    }
+    return this.usersService.listUserRequests(companyCode, status);
+  }
+
+  @Post('requests')
+  async createUserRequests(
+    @Body() createUserBatchDto: CreateUserBatchDto,
+    @Headers('x-company-code') companyCode: string,
+  ) {
+    if (!companyCode) {
+      throw new BadRequestException('x-company-code header is required');
+    }
+    return this.usersService.createUserRequests(createUserBatchDto, companyCode);
+  }
+
+  @Post('requests/:id/self-approve')
+  async selfApproveUserRequest(
+    @Param('id') requestId: string,
+    @Body() body: SelfApproveUserRequestDto,
+    @Headers('x-company-code') companyCode: string,
+    @Headers() headers: Record<string, string | undefined>,
+  ) {
+    if (!companyCode) {
+      throw new BadRequestException('x-company-code header is required');
+    }
+    return this.usersService.selfApproveUserRequest(requestId, body, companyCode, headers);
+  }
+
   @Get(':id')
   async getUser(@Param('id') id: string, @Headers('x-company-code') companyCode: string) {
     if (!companyCode) {
@@ -29,9 +75,6 @@ export class UsersController {
     return this.usersService.getUser(id, companyCode);
   }
 
-  /**
-   * Create a new user for a company
-   */
   @Post()
   async createUser(@Body() createUserDto: CreateUserDto, @Headers('x-company-code') companyCode: string) {
     if (!companyCode) {
@@ -40,9 +83,43 @@ export class UsersController {
     return this.usersService.createUser(createUserDto, companyCode);
   }
 
-  /**
-   * Update a user
-   */
+  @Post(':id/activate')
+  async activateUser(
+    @Param('id') id: string,
+    @Body() body: ActivateUserDto,
+    @Headers('x-company-code') companyCode: string,
+    @Headers() headers: Record<string, string | undefined>,
+  ) {
+    if (!companyCode) {
+      throw new BadRequestException('x-company-code header is required');
+    }
+    return this.usersService.activateUser(id, body, companyCode, headers);
+  }
+
+  @Post(':id/deactivate')
+  async deactivateUser(
+    @Param('id') id: string,
+    @Body() body: ChangeUserStatusDto,
+    @Headers('x-company-code') companyCode: string,
+  ) {
+    if (!companyCode) {
+      throw new BadRequestException('x-company-code header is required');
+    }
+    return this.usersService.deactivateUser(id, body, companyCode);
+  }
+
+  @Post(':id/suspend')
+  async suspendUser(
+    @Param('id') id: string,
+    @Body() body: ChangeUserStatusDto,
+    @Headers('x-company-code') companyCode: string,
+  ) {
+    if (!companyCode) {
+      throw new BadRequestException('x-company-code header is required');
+    }
+    return this.usersService.suspendUser(id, body, companyCode);
+  }
+
   @Put(':id')
   async updateUser(
     @Param('id') id: string,
@@ -55,9 +132,6 @@ export class UsersController {
     return this.usersService.updateUser(id, updateUserDto, companyCode);
   }
 
-  /**
-   * Delete a user
-   */
   @Delete(':id')
   async deleteUser(@Param('id') id: string, @Headers('x-company-code') companyCode: string) {
     if (!companyCode) {

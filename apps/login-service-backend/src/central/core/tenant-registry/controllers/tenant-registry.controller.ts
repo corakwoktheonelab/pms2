@@ -125,6 +125,27 @@ export class TenantRegistryController {
     return this.service.reviewTenantUserApprovalRequest(requestId, body);
   }
 
+  @Post('tenant-users/provision')
+  async provisionTenantUser(
+    @Body()
+    body: {
+      tenantId?: string;
+      companyCode?: string;
+      requestedBy?: string;
+      requestedByEmail?: string;
+      fullName?: string;
+      contactEmail?: string;
+      phoneNumber?: string;
+      roleAssignment?: string;
+      permissions?: string[];
+      notes?: string;
+      passwordOption?: 'auto' | 'manual';
+      manualPassword?: string;
+    },
+  ) {
+    return this.service.provisionTenantUserLogin(body);
+  }
+
   @Post('approval-requests/:requestId/self-approve')
   async selfApprove(
     @Param('requestId') requestId: string,

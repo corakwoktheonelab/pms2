@@ -177,6 +177,39 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
+  async getTenantRegistryByCompanyCode(companyCode: string): Promise<{
+    id: string;
+    companyCode: string;
+    numberOfAuthorizedAccounts: number;
+    status: string;
+  } | null> {
+    if (!this.centralClient) {
+      return null;
+    }
+
+    const normalizedCode = this.normalizeCompanyCode(companyCode);
+    const tenant = await this.centralClient.tenantRegistry.findUnique({
+      where: { companyCode: normalizedCode },
+      select: {
+        id: true,
+        companyCode: true,
+        numberOfAuthorizedAccounts: true,
+        status: true,
+      },
+    });
+
+    if (!tenant) {
+      return null;
+    }
+
+    return {
+      id: tenant.id,
+      companyCode: tenant.companyCode,
+      numberOfAuthorizedAccounts: tenant.numberOfAuthorizedAccounts,
+      status: String(tenant.status),
+    };
+  }
+
   private async resolveTenantDbConfig(companyCode: string): Promise<TenantDbConfig> {
     const cached = this.tenantDbConfigCache.get(companyCode);
     if (cached) {

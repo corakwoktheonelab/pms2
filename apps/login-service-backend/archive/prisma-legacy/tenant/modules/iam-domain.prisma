@@ -26,6 +26,53 @@ model TenantUser {
   @@map("tenant_users")
 }
 
+model TenantUserRequest {
+
+  id String @id @default(dbgenerated("gen_nano_id('tenant_user_request')"))
+
+  tenantCode String @map("tenant_code")
+
+  email String
+
+  personalId String @map("personal_id")
+
+  departmentId String? @map("department_id")
+
+  roleIds Json? @map("role_ids")
+
+  status TenantUserRequestStatus @default(pending)
+
+  requestSource RequestSource @default(manual) @map("request_source")
+
+  submittedBy String? @map("submitted_by")
+
+  reviewedBy String? @map("reviewed_by")
+
+  reviewedAt DateTime? @map("reviewed_at")
+
+  rejectionReason String? @map("rejection_reason")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  deletedAt DateTime? @map("deleted_at")
+
+  createdBy String? @map("created_by")
+
+  updatedBy String? @map("updated_by")
+
+  deletedBy String? @map("deleted_by")
+
+  isDeleted Boolean @default(false) @map("is_deleted")
+
+  personal Personal @relation(fields: [personalId], references: [id])
+
+  @@index([status])
+
+  @@map("tenant_user_request")
+}
+
 model TenantAuditLogs {
   id String @id @default(dbgenerated("gen_nano_id('tenant_audit_logs')"))
 
