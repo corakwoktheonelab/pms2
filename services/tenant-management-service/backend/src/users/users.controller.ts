@@ -9,6 +9,8 @@ import {
   Post,
   Put,
   Query,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
 import { UsersService } from './users.service';
 import {
@@ -19,8 +21,17 @@ import {
   SelfApproveUserRequestDto,
   UpdateUserDto,
 } from './dto/user.dto';
+import { TenantAdminGuard } from '../auth/tenant-admin.guard';
+
+type AuthenticatedRequest = {
+  user?: {
+    sub?: string;
+    email?: string;
+  };
+};
 
 @Controller('api/users')
+@UseGuards(TenantAdminGuard)
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
@@ -47,11 +58,19 @@ export class UsersController {
   async createUserRequests(
     @Body() createUserBatchDto: CreateUserBatchDto,
     @Headers('x-company-code') companyCode: string,
+    @Req() req: AuthenticatedRequest,
   ) {
     if (!companyCode) {
       throw new BadRequestException('x-company-code header is required');
     }
-    return this.usersService.createUserRequests(createUserBatchDto, companyCode);
+    return this.usersService.createUserRequests(
+      {
+        ...createUserBatchDto,
+        requestedBy: req.user?.sub,
+        requestedByEmail: req.user?.email,
+      },
+      companyCode,
+    );
   }
 
   @Post('requests/:id/self-approve')
@@ -60,11 +79,21 @@ export class UsersController {
     @Body() body: SelfApproveUserRequestDto,
     @Headers('x-company-code') companyCode: string,
     @Headers() headers: Record<string, string | undefined>,
+    @Req() req: AuthenticatedRequest,
   ) {
     if (!companyCode) {
       throw new BadRequestException('x-company-code header is required');
     }
-    return this.usersService.selfApproveUserRequest(requestId, body, companyCode, headers);
+    return this.usersService.selfApproveUserRequest(
+      requestId,
+      {
+        ...body,
+        reviewedBy: req.user?.sub,
+        reviewedByEmail: req.user?.email,
+      },
+      companyCode,
+      headers,
+    );
   }
 
   @Get(':id')
@@ -76,11 +105,22 @@ export class UsersController {
   }
 
   @Post()
-  async createUser(@Body() createUserDto: CreateUserDto, @Headers('x-company-code') companyCode: string) {
+  async createUser(
+    @Body() createUserDto: CreateUserDto,
+    @Headers('x-company-code') companyCode: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
     if (!companyCode) {
       throw new BadRequestException('x-company-code header is required');
     }
-    return this.usersService.createUser(createUserDto, companyCode);
+    return this.usersService.createUser(
+      {
+        ...createUserDto,
+        requestedBy: req.user?.sub,
+        requestedByEmail: req.user?.email,
+      },
+      companyCode,
+    );
   }
 
   @Post(':id/activate')
@@ -89,11 +129,21 @@ export class UsersController {
     @Body() body: ActivateUserDto,
     @Headers('x-company-code') companyCode: string,
     @Headers() headers: Record<string, string | undefined>,
+    @Req() req: AuthenticatedRequest,
   ) {
     if (!companyCode) {
       throw new BadRequestException('x-company-code header is required');
     }
-    return this.usersService.activateUser(id, body, companyCode, headers);
+    return this.usersService.activateUser(
+      id,
+      {
+        ...body,
+        reviewedBy: req.user?.sub,
+        reviewedByEmail: req.user?.email,
+      },
+      companyCode,
+      headers,
+    );
   }
 
   @Post(':id/deactivate')
@@ -101,11 +151,20 @@ export class UsersController {
     @Param('id') id: string,
     @Body() body: ChangeUserStatusDto,
     @Headers('x-company-code') companyCode: string,
+    @Req() req: AuthenticatedRequest,
   ) {
     if (!companyCode) {
       throw new BadRequestException('x-company-code header is required');
     }
-    return this.usersService.deactivateUser(id, body, companyCode);
+    return this.usersService.deactivateUser(
+      id,
+      {
+        ...body,
+        reviewedBy: req.user?.sub,
+        reviewedByEmail: req.user?.email,
+      },
+      companyCode,
+    );
   }
 
   @Post(':id/suspend')
@@ -113,11 +172,20 @@ export class UsersController {
     @Param('id') id: string,
     @Body() body: ChangeUserStatusDto,
     @Headers('x-company-code') companyCode: string,
+    @Req() req: AuthenticatedRequest,
   ) {
     if (!companyCode) {
       throw new BadRequestException('x-company-code header is required');
     }
-    return this.usersService.suspendUser(id, body, companyCode);
+    return this.usersService.suspendUser(
+      id,
+      {
+        ...body,
+        reviewedBy: req.user?.sub,
+        reviewedByEmail: req.user?.email,
+      },
+      companyCode,
+    );
   }
 
   @Put(':id')
