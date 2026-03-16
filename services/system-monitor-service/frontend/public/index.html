@@ -123,26 +123,50 @@
 
     function renderDiagram(payload) {
       const svg = document.getElementById('topologySvg');
-      const layers = ['L0', 'L1', 'L2', 'L3'];
-      const layerX = { L0: 40, L1: 380, L2: 720, L3: 1060 };
       const groups = {};
+      const nodeWidth = 280;
+      const nodeHeight = 72;
+      const rowGap = 95;
+      const leftPad = 40;
+      const rightPad = 40;
+      const topPad = 50;
+      const layerGap = 60;
 
       payload.nodes.forEach((n) => {
         if (!groups[n.layer]) groups[n.layer] = [];
         groups[n.layer].push(n);
       });
 
+      const layers = Array.from(new Set(payload.nodes.map((n) => n.layer))).sort((a, b) => {
+        const aNum = Number(String(a || '').replace(/^\D+/, ''));
+        const bNum = Number(String(b || '').replace(/^\D+/, ''));
+        if (Number.isFinite(aNum) && Number.isFinite(bNum) && aNum !== bNum) return aNum - bNum;
+        return String(a || '').localeCompare(String(b || ''), undefined, { numeric: true });
+      });
+
+      const layerX = {};
+      layers.forEach((layer, idx) => {
+        layerX[layer] = leftPad + idx * (nodeWidth + layerGap);
+      });
+
+      const maxNodes = Math.max(1, ...layers.map((layer) => (groups[layer] || []).length));
+      const width = leftPad + rightPad + (layers.length * nodeWidth) + (Math.max(0, layers.length - 1) * layerGap);
+      const height = Math.max(220, topPad + (maxNodes * rowGap) + 40);
+      svg.setAttribute('width', String(width));
+      svg.setAttribute('height', String(height));
+      svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+
       const pos = {};
       let html = '';
 
       layers.forEach((layer) => {
         html += `<text x="${layerX[layer]}" y="30" font-size="18" font-weight="700" fill="#4a617a">${layer}</text>`;
-        const list = groups[layer] || [];
+        const list = (groups[layer] || []).slice().sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
         list.forEach((n, idx) => {
           const x = layerX[layer];
-          const y = 50 + idx * 95;
+          const y = topPad + idx * rowGap;
           pos[n.id] = { x, y };
-          html += `<rect x="${x}" y="${y}" rx="10" ry="10" width="280" height="72" fill="#fff" stroke="${nodeColor(n.status)}" stroke-width="2"></rect>`;
+          html += `<rect x="${x}" y="${y}" rx="10" ry="10" width="${nodeWidth}" height="${nodeHeight}" fill="#fff" stroke="${nodeColor(n.status)}" stroke-width="2"></rect>`;
           html += `<circle cx="${x + 14}" cy="${y + 18}" r="6" fill="${nodeColor(n.status)}"></circle>`;
           html += `<text x="${x + 28}" y="${y + 22}" font-size="13" fill="#17324d">${n.label}</text>`;
           html += `<text x="${x + 10}" y="${y + 44}" font-size="11" fill="#5e748a">${n.endpoint || `${n.host}:${n.port}`}</text>`;
@@ -154,7 +178,7 @@
         const a = pos[e.source];
         const b = pos[e.target];
         if (!a || !b) return;
-        const x1 = a.x + 280;
+        const x1 = a.x + nodeWidth;
         const y1 = a.y + 36;
         const x2 = b.x;
         const y2 = b.y + 36;

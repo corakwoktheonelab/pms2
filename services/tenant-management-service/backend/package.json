@@ -4,11 +4,19 @@
   "description": "Tenant User Management Microservice",
   "main": "dist/main.js",
   "scripts": {
-    "build": "pnpm --dir ../../../packages/prisma prisma:format:tenant && pnpm --dir ../../../packages/prisma prisma:generate:tenant && nest build",
+    "prebuild": "npm run prisma:prepare:tenant",
+    "prestart": "npm run prisma:prepare:tenant",
+    "prestart:dev": "npm run prisma:prepare:tenant",
+    "prestart:debug": "npm run prisma:prepare:tenant",
+    "prestart:prod": "npm run prisma:prepare:tenant",
+    "build": "pnpm --dir ../../../packages/prisma prisma:format:tenant && nest build",
     "start": "node dist/main",
-    "start:dev": "pnpm --dir ../../../packages/prisma prisma:format:tenant && pnpm --dir ../../../packages/prisma prisma:generate:tenant && nest start --watch",
+    "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
-    "start:prod": "node dist/main"
+    "start:prod": "node dist/main",
+    "prisma:prepare:tenant": "npm run prisma:validate:tenant && npm run prisma:generate:tenant",
+    "prisma:validate:tenant": "pnpm --dir ../../../packages/prisma prisma:validate:tenant",
+    "prisma:generate:tenant": "pnpm --dir ../../../packages/prisma prisma:generate:tenant"
   },
   "dependencies": {
     "@os/prisma-tools": "file:../../../packages/prisma",

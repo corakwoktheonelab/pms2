@@ -5,6 +5,15 @@ export type OsFrontendRedirectInput = {
   loginFrontendPort?: string | null;
 };
 
+function getPort(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    return parsed.port || (parsed.protocol === "https:" ? "443" : "80");
+  } catch {
+    return null;
+  }
+}
+
 function getOrigin(url: string): string | null {
   try {
     return new URL(url).origin;
@@ -59,6 +68,12 @@ export function redirectToOsFrontend(input: OsFrontendRedirectInput): boolean {
   const loginFrontendPort = (input.loginFrontendPort || currentPort || "").trim();
   if (loginFrontendPort) {
     target.searchParams.set("loginFrontendPort", loginFrontendPort);
+  }
+
+  const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL?.trim();
+  const loginBackendPort = backendUrl ? getPort(backendUrl) : null;
+  if (loginBackendPort) {
+    target.searchParams.set("loginBackendPort", loginBackendPort);
   }
 
   window.location.assign(target.toString());

@@ -55,6 +55,7 @@ function backendOrigins(): string[] {
   const envOrigins = [
     process.env.BACKEND_URL,
     process.env.INTERNAL_BACKEND_URL,
+    process.env.BACKEND_PUBLIC_URL,
     process.env.NEXT_PUBLIC_BACKEND_URL,
   ]
     .filter((value): value is string => Boolean(value && value.trim()))
@@ -62,7 +63,10 @@ function backendOrigins(): string[] {
     .map(safeOrigin)
     .filter((value): value is string => Boolean(value));
 
-  const fallbackPort = process.env.BACKEND_PORT?.trim() || DEFAULT_BACKEND_PORT;
+  const fallbackPort =
+    process.env.BACKEND_PORT?.trim() ||
+    process.env.PORT?.trim() ||
+    DEFAULT_BACKEND_PORT;
   const fallbackOrigins = [
     `http://localhost:${fallbackPort}`,
     `http://127.0.0.1:${fallbackPort}`,

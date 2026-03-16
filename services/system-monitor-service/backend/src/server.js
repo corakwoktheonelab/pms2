@@ -114,11 +114,12 @@ function readEnvPort(name, fallback) {
 }
 
 function buildDevelopmentDockerTargets() {
+  const systemMonitorFrontendPort = readEnvPort('SYSTEM_MONITOR_FRONTEND_PORT', 41003);
   const runtime = {
     loginFrontendUrl: readEnvText('MONITOR_LOGIN_FRONTEND_URL', 'http://login-service-frontend:3100/auth/login'),
     osFrontendUrl: readEnvText('MONITOR_OS_FRONTEND_URL', 'http://os-frontend-app/'),
     tenantMgmtFrontendUrl: readEnvText('MONITOR_TENANT_MGMT_FRONTEND_URL', 'http://tenant-management-frontend:41001/'),
-    systemMonitorFrontendUrl: readEnvText('MONITOR_SYSTEM_MONITOR_FRONTEND_URL', 'http://system-monitor-frontend:41003/'),
+    systemMonitorFrontendUrl: readEnvText('MONITOR_SYSTEM_MONITOR_FRONTEND_URL', `http://system-monitor-frontend:${systemMonitorFrontendPort}/`),
     loginBackendHost: readEnvText('MONITOR_LOGIN_BACKEND_HOST', 'login-service-backend'),
     loginBackendPort: readEnvPort('MONITOR_LOGIN_BACKEND_PORT', 5002),
     tenantMgmtBackendUrl: readEnvText('MONITOR_TENANT_MGMT_BACKEND_URL', 'http://tenant-management-backend:31001/health'),
@@ -137,18 +138,18 @@ function buildDevelopmentDockerTargets() {
 
   return {
     nodes: [
-      { id: 'l0-sso-fe', layer: 'L0', group: 'Frontend', label: 'SSO Login FE', type: 'http', endpoint: runtime.loginFrontendUrl },
-      { id: 'l0-os-fe', layer: 'L0', group: 'Frontend', label: 'OS FE', type: 'http', endpoint: runtime.osFrontendUrl },
-      { id: 'l0-tenant-mgmt-fe', layer: 'L0', group: 'Frontend', label: 'Tenant Mgmt FE', type: 'http', endpoint: runtime.tenantMgmtFrontendUrl },
-      { id: 'l0-monitor-fe', layer: 'L0', group: 'Frontend', label: 'System Monitor FE', type: 'http', endpoint: runtime.systemMonitorFrontendUrl },
-      { id: 'l1-sso-be', layer: 'L1', group: 'Service BE', label: 'SSO BE', type: 'tcp', host: runtime.loginBackendHost, port: runtime.loginBackendPort },
-      { id: 'l1-tenant-mgmt-be', layer: 'L1', group: 'Service BE', label: 'Tenant Mgmt BE', type: 'http', endpoint: runtime.tenantMgmtBackendUrl },
-      { id: 'l1-monitor-be', layer: 'L1', group: 'Service BE', label: 'System Monitor BE', type: 'http', endpoint: runtime.systemMonitorBackendUrl },
-      { id: 'l2-redis', layer: 'L2', group: 'Infrastructure', label: 'Redis', type: 'tcp', host: runtime.redisHost, port: runtime.redisPort },
-      { id: 'l3-central-db', layer: 'L3', group: 'Database', label: 'Central DB', type: 'tcp', host: runtime.centralDbHost, port: runtime.centralDbPort },
-      { id: 'l3-tenant-00001-db', layer: 'L3', group: 'Database', label: 'Tenant 00001 DB', type: 'tcp', host: runtime.tenant00001DbHost, port: runtime.tenant00001DbPort },
-      { id: 'l3-tenant-00002-db', layer: 'L3', group: 'Database', label: 'Tenant 00002 DB', type: 'tcp', host: runtime.tenant00002DbHost, port: runtime.tenant00002DbPort },
-      { id: 'l3-tenant-00003-db', layer: 'L3', group: 'Database', label: 'Tenant 00003 DB', type: 'tcp', host: runtime.tenant00003DbHost, port: runtime.tenant00003DbPort },
+      { id: 'l0-sso-fe', layer: 'L0', group: 'Frontend', label: 'SSO Login FE', type: 'http', endpoint: runtime.loginFrontendUrl, sortOrder: 10 },
+      { id: 'l0-os-fe', layer: 'L0', group: 'Frontend', label: 'OS FE', type: 'http', endpoint: runtime.osFrontendUrl, sortOrder: 20 },
+      { id: 'l0-tenant-mgmt-fe', layer: 'L0', group: 'Frontend', label: 'Tenant Mgmt FE', type: 'http', endpoint: runtime.tenantMgmtFrontendUrl, sortOrder: 30 },
+      { id: 'l0-monitor-fe', layer: 'L0', group: 'Frontend', label: 'System Monitor FE', type: 'http', endpoint: runtime.systemMonitorFrontendUrl, sortOrder: 40 },
+      { id: 'l1-sso-be', layer: 'L1', group: 'Service BE', label: 'SSO BE', type: 'tcp', host: runtime.loginBackendHost, port: runtime.loginBackendPort, sortOrder: 50 },
+      { id: 'l1-tenant-mgmt-be', layer: 'L1', group: 'Service BE', label: 'Tenant Mgmt BE', type: 'http', endpoint: runtime.tenantMgmtBackendUrl, sortOrder: 60 },
+      { id: 'l1-monitor-be', layer: 'L1', group: 'Service BE', label: 'System Monitor BE', type: 'http', endpoint: runtime.systemMonitorBackendUrl, sortOrder: 70 },
+      { id: 'l2-redis', layer: 'L2', group: 'Infrastructure', label: 'Redis', type: 'tcp', host: runtime.redisHost, port: runtime.redisPort, sortOrder: 80 },
+      { id: 'l3-central-db', layer: 'L3', group: 'Database', label: 'Central DB', type: 'tcp', host: runtime.centralDbHost, port: runtime.centralDbPort, sortOrder: 90 },
+      { id: 'l3-tenant-00001-db', layer: 'L4', group: 'Database', label: 'Tenant 00001 DB', type: 'tcp', host: runtime.tenant00001DbHost, port: runtime.tenant00001DbPort, sortOrder: 100 },
+      { id: 'l3-tenant-00002-db', layer: 'L4', group: 'Database', label: 'Tenant 00002 DB', type: 'tcp', host: runtime.tenant00002DbHost, port: runtime.tenant00002DbPort, sortOrder: 110 },
+      { id: 'l3-tenant-00003-db', layer: 'L4', group: 'Database', label: 'Tenant 00003 DB', type: 'tcp', host: runtime.tenant00003DbHost, port: runtime.tenant00003DbPort, sortOrder: 120 },
     ],
     edges: [
       ['l0-sso-fe', 'l1-sso-be'],
@@ -169,22 +170,24 @@ function buildDevelopmentDockerTargets() {
 function buildUatTargets() {
   return {
     nodes: [
-      { id: 'l0-sso-fe', layer: 'L0', group: 'Frontend', label: 'SSO Login FE', type: 'http', endpoint: 'http://10.14.1.22:49999/auth/login' },
-      { id: 'l0-os-fe', layer: 'L0', group: 'Frontend', label: 'OS FE', type: 'http', endpoint: 'http://10.14.1.22:40000/' },
-      { id: 'l0-monitor-fe', layer: 'L0', group: 'Frontend', label: 'System Monitor FE', type: 'http', endpoint: 'http://10.14.1.22:41003/' },
-      { id: 'l1-sso-be', layer: 'L1', group: 'Service BE', label: 'SSO BE', type: 'http', endpoint: 'http://10.14.1.21:39999/api-docs' },
-      { id: 'l1-monitor-be', layer: 'L1', group: 'Service BE', label: 'System Monitor BE', type: 'http', endpoint: 'http://10.14.1.21:31003/health' },
-      { id: 'l2-central-be', layer: 'L2', group: 'Data BE', label: 'Central L1 BE', type: 'http', endpoint: 'http://10.14.1.20:20001/api-docs' },
-      { id: 'l2-tenant-be', layer: 'L2', group: 'Data BE', label: 'Tenant L1 BE', type: 'http', endpoint: 'http://10.14.1.20:21001/health' },
-      { id: 'l2-service-be', layer: 'L2', group: 'Service BE', label: 'Tenant Mgmt L2 BE', type: 'http', endpoint: 'http://10.14.1.21:31002/health' },
-      { id: 'l3-central-db', layer: 'L3', group: 'Database', label: 'Central DB', type: 'tcp', host: '10.14.1.17', port: 10000 },
-      { id: 'l3-tenant-a-db', layer: 'L3', group: 'Database', label: 'Tenant A DB', type: 'tcp', host: '10.14.1.18', port: 10001 },
-      { id: 'l3-tenant-b-db', layer: 'L3', group: 'Database', label: 'Tenant B DB', type: 'tcp', host: '10.14.1.19', port: 10002 },
-      { id: 'l3-tenant-c-db', layer: 'L3', group: 'Database', label: 'Tenant C DB', type: 'tcp', host: '10.14.1.25', port: 10003 },
+      { id: 'l0-sso-fe', layer: 'L0', group: 'Frontend', label: 'SSO Login FE', type: 'http', endpoint: 'http://10.14.1.22:49999/auth/login', sortOrder: 10 },
+      { id: 'l0-os-fe', layer: 'L0', group: 'Frontend', label: 'OS FE', type: 'http', endpoint: 'http://10.14.1.22:40000/', sortOrder: 20 },
+      { id: 'l0-tenant-mgmt-fe', layer: 'L0', group: 'Frontend', label: 'Tenant Mgmt FE', type: 'http', endpoint: 'http://10.14.1.22:41002/', sortOrder: 30 },
+      { id: 'l0-monitor-fe', layer: 'L0', group: 'Frontend', label: 'System Monitor FE', type: 'http', endpoint: 'http://10.14.1.22:41003/', sortOrder: 40 },
+      { id: 'l1-sso-be', layer: 'L1', group: 'Service BE', label: 'SSO BE', type: 'http', endpoint: 'http://10.14.1.21:39999/api-docs', sortOrder: 50 },
+      { id: 'l1-monitor-be', layer: 'L1', group: 'Service BE', label: 'System Monitor BE', type: 'http', endpoint: 'http://10.14.1.21:31003/health', sortOrder: 60 },
+      { id: 'l2-central-be', layer: 'L2', group: 'Data BE', label: 'Central L1 BE', type: 'http', endpoint: 'http://10.14.1.20:20001/api-docs', sortOrder: 70 },
+      { id: 'l2-tenant-be', layer: 'L2', group: 'Data BE', label: 'Tenant L1 BE', type: 'http', endpoint: 'http://10.14.1.20:21001/health', sortOrder: 80 },
+      { id: 'l2-service-be', layer: 'L2', group: 'Service BE', label: 'Tenant Mgmt L2 BE', type: 'http', endpoint: 'http://10.14.1.21:31002/health', sortOrder: 90 },
+      { id: 'l3-central-db', layer: 'L3', group: 'Database', label: 'Central DB', type: 'tcp', host: '10.14.1.17', port: 10000, sortOrder: 100 },
+      { id: 'l3-tenant-a-db', layer: 'L4', group: 'Database', label: 'Tenant A DB', type: 'tcp', host: '10.14.1.18', port: 10001, sortOrder: 110 },
+      { id: 'l3-tenant-b-db', layer: 'L4', group: 'Database', label: 'Tenant B DB', type: 'tcp', host: '10.14.1.19', port: 10002, sortOrder: 120 },
+      { id: 'l3-tenant-c-db', layer: 'L4', group: 'Database', label: 'Tenant C DB', type: 'tcp', host: '10.14.1.25', port: 10003, sortOrder: 130 },
     ],
     edges: [
       ['l0-sso-fe', 'l1-sso-be'],
       ['l0-os-fe', 'l1-sso-be'],
+      ['l0-tenant-mgmt-fe', 'l2-service-be'],
       ['l0-monitor-fe', 'l1-monitor-be'],
       ['l1-sso-be', 'l2-central-be'],
       ['l1-monitor-be', 'l2-central-be'],
@@ -310,16 +313,17 @@ async function ensureMonitorRoutingTables() {
       values
         ('uat', 'l0-sso-fe', 'L0', 'Frontend', 'SSO Login FE', 'http', 'http://10.14.1.22:49999/auth/login', null, null, 10, 'seed'),
         ('uat', 'l0-os-fe', 'L0', 'Frontend', 'OS FE', 'http', 'http://10.14.1.22:40000/', null, null, 20, 'seed'),
-        ('uat', 'l0-monitor-fe', 'L0', 'Frontend', 'System Monitor FE', 'http', 'http://10.14.1.22:41003/', null, null, 30, 'seed'),
-        ('uat', 'l1-sso-be', 'L1', 'Service BE', 'SSO BE', 'http', 'http://10.14.1.21:39999/api-docs', null, null, 40, 'seed'),
-        ('uat', 'l1-monitor-be', 'L1', 'Service BE', 'System Monitor BE', 'http', 'http://10.14.1.21:31003/health', null, null, 50, 'seed'),
-        ('uat', 'l2-central-be', 'L2', 'Data BE', 'Central L1 BE', 'http', 'http://10.14.1.20:20001/api-docs', null, null, 60, 'seed'),
-        ('uat', 'l2-tenant-be', 'L2', 'Data BE', 'Tenant L1 BE', 'http', 'http://10.14.1.20:21001/health', null, null, 70, 'seed'),
-        ('uat', 'l2-service-be', 'L2', 'Service BE', 'Tenant Mgmt L2 BE', 'http', 'http://10.14.1.21:31002/health', null, null, 80, 'seed'),
-        ('uat', 'l3-central-db', 'L3', 'Database', 'Central DB', 'tcp', null, '10.14.1.17', 10000, 90, 'seed'),
-        ('uat', 'l3-tenant-a-db', 'L3', 'Database', 'Tenant A DB', 'tcp', null, '10.14.1.18', 10001, 100, 'seed'),
-        ('uat', 'l3-tenant-b-db', 'L3', 'Database', 'Tenant B DB', 'tcp', null, '10.14.1.19', 10002, 110, 'seed'),
-        ('uat', 'l3-tenant-c-db', 'L3', 'Database', 'Tenant C DB', 'tcp', null, '10.14.1.25', 10003, 120, 'seed')
+        ('uat', 'l0-tenant-mgmt-fe', 'L0', 'Frontend', 'Tenant Mgmt FE', 'http', 'http://10.14.1.22:41002/', null, null, 30, 'seed'),
+        ('uat', 'l0-monitor-fe', 'L0', 'Frontend', 'System Monitor FE', 'http', 'http://10.14.1.22:41003/', null, null, 40, 'seed'),
+        ('uat', 'l1-sso-be', 'L1', 'Service BE', 'SSO BE', 'http', 'http://10.14.1.21:39999/api-docs', null, null, 50, 'seed'),
+        ('uat', 'l1-monitor-be', 'L1', 'Service BE', 'System Monitor BE', 'http', 'http://10.14.1.21:31003/health', null, null, 60, 'seed'),
+        ('uat', 'l2-central-be', 'L2', 'Data BE', 'Central L1 BE', 'http', 'http://10.14.1.20:20001/api-docs', null, null, 70, 'seed'),
+        ('uat', 'l2-tenant-be', 'L2', 'Data BE', 'Tenant L1 BE', 'http', 'http://10.14.1.20:21001/health', null, null, 80, 'seed'),
+        ('uat', 'l2-service-be', 'L2', 'Service BE', 'Tenant Mgmt L2 BE', 'http', 'http://10.14.1.21:31002/health', null, null, 90, 'seed'),
+        ('uat', 'l3-central-db', 'L3', 'Database', 'Central DB', 'tcp', null, '10.14.1.17', 10000, 100, 'seed'),
+        ('uat', 'l3-tenant-a-db', 'L4', 'Database', 'Tenant A DB', 'tcp', null, '10.14.1.18', 10001, 110, 'seed'),
+        ('uat', 'l3-tenant-b-db', 'L4', 'Database', 'Tenant B DB', 'tcp', null, '10.14.1.19', 10002, 120, 'seed'),
+        ('uat', 'l3-tenant-c-db', 'L4', 'Database', 'Tenant C DB', 'tcp', null, '10.14.1.25', 10003, 130, 'seed')
       on conflict (profile_code, node_id) do nothing;
     `);
 
@@ -328,15 +332,16 @@ async function ensureMonitorRoutingTables() {
       values
         ('uat', 'e-l0-sso-l1-sso', 'l0-sso-fe', 'l1-sso-be', 10, 'seed'),
         ('uat', 'e-l0-os-l1-sso', 'l0-os-fe', 'l1-sso-be', 20, 'seed'),
-        ('uat', 'e-l0-monitor-l1-monitor', 'l0-monitor-fe', 'l1-monitor-be', 30, 'seed'),
-        ('uat', 'e-l1-sso-l2-central', 'l1-sso-be', 'l2-central-be', 40, 'seed'),
-        ('uat', 'e-l1-monitor-l2-central', 'l1-monitor-be', 'l2-central-be', 50, 'seed'),
-        ('uat', 'e-l1-monitor-l2-tenant', 'l1-monitor-be', 'l2-tenant-be', 60, 'seed'),
-        ('uat', 'e-l1-monitor-l2-service', 'l1-monitor-be', 'l2-service-be', 70, 'seed'),
-        ('uat', 'e-l2-central-l3-central', 'l2-central-be', 'l3-central-db', 80, 'seed'),
-        ('uat', 'e-l2-tenant-l3-a', 'l2-tenant-be', 'l3-tenant-a-db', 90, 'seed'),
-        ('uat', 'e-l2-tenant-l3-b', 'l2-tenant-be', 'l3-tenant-b-db', 100, 'seed'),
-        ('uat', 'e-l2-tenant-l3-c', 'l2-tenant-be', 'l3-tenant-c-db', 110, 'seed')
+        ('uat', 'e-l0-tenant-mgmt-l2-service', 'l0-tenant-mgmt-fe', 'l2-service-be', 30, 'seed'),
+        ('uat', 'e-l0-monitor-l1-monitor', 'l0-monitor-fe', 'l1-monitor-be', 40, 'seed'),
+        ('uat', 'e-l1-sso-l2-central', 'l1-sso-be', 'l2-central-be', 50, 'seed'),
+        ('uat', 'e-l1-monitor-l2-central', 'l1-monitor-be', 'l2-central-be', 60, 'seed'),
+        ('uat', 'e-l1-monitor-l2-tenant', 'l1-monitor-be', 'l2-tenant-be', 70, 'seed'),
+        ('uat', 'e-l1-monitor-l2-service', 'l1-monitor-be', 'l2-service-be', 80, 'seed'),
+        ('uat', 'e-l2-central-l3-central', 'l2-central-be', 'l3-central-db', 90, 'seed'),
+        ('uat', 'e-l2-tenant-l3-a', 'l2-tenant-be', 'l3-tenant-a-db', 100, 'seed'),
+        ('uat', 'e-l2-tenant-l3-b', 'l2-tenant-be', 'l3-tenant-b-db', 110, 'seed'),
+        ('uat', 'e-l2-tenant-l3-c', 'l2-tenant-be', 'l3-tenant-c-db', 120, 'seed')
       on conflict (profile_code, edge_id) do nothing;
     `);
 

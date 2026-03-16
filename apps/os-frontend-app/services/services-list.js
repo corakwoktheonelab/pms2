@@ -9,11 +9,21 @@
     return (window.__getServicePort__ && window.__getServicePort__(name)) || null;
   };
 
+  var U = function(name, path) {
+    var port = P(name);
+    return port ? "http://{hostname}:" + port + path : "";
+  };
+
   // Use runtime login-frontend port captured during login redirect when available.
   var LP = function() {
     var saved = null;
     try { saved = localStorage.getItem("theone_login_frontend_port_v1"); } catch(e) {}
-    return P("login-frontend") || saved || "49999";
+    return P("login-frontend") || saved || null;
+  };
+
+  var LU = function(path) {
+    var port = LP();
+    return port ? "http://{hostname}:" + port + path : "";
   };
 
   window.ServiceList = [
@@ -39,7 +49,7 @@
   nameZh: "登入紀錄",
   nameEn: "Login History",
   badge: "History",
-  entry: "http://{hostname}:" + LP() + "/services/login-history/index.html",
+  entry: LU("/services/login-history/index.html"),
   iconUrl: "services/dailyReport/icon.png",
   kind: "micro",
   requiresCentralAdmin: true
@@ -52,7 +62,7 @@
   nameZh: "租戶註冊表單",
   nameEn: "Tenant Registration Form",
   badge: "Register",
-  entry: "http://{hostname}:" + LP() + "/services/tenant-registration-form",
+  entry: LU("/services/tenant-registration-form"),
   iconUrl: "services/services/icon.png",
   kind: "micro",
   requiresCentralAdmin: true
@@ -65,7 +75,7 @@
   nameZh: "租戶清單",
   nameEn: "Tenant Registry",
   badge: "Registry",
-  entry: "http://{hostname}:" + LP() + "/services/tenant-registry",
+  entry: LU("/services/tenant-registry"),
   iconUrl: "services/clients/icon.png",
   kind: "micro",
   requiresCentralAdmin: true
@@ -78,7 +88,7 @@
   nameZh: "租戶使用者審批",
   nameEn: "Tenant User Approvals",
   badge: "Approvals",
-  entry: "http://{hostname}:" + LP() + "/services/tenant-user-approvals",
+  entry: LU("/services/tenant-user-approvals"),
   iconUrl: "services/users/icon.png",
   kind: "micro",
   requiresCentralAdmin: true
@@ -91,7 +101,7 @@
   nameZh: "租戶授權",
   nameEn: "Tenant Licenses",
   badge: "Licenses",
-  entry: "http://{hostname}:" + LP() + "/services/tenant-licenses",
+  entry: LU("/services/tenant-licenses"),
   iconUrl: "services/settings/icon.png",
   kind: "micro",
   requiresCentralAdmin: true
@@ -101,7 +111,7 @@
   nameZh: "租戶個人資料",
   nameEn: "Tenant Personal",
   badge: "Tenant DB",
-  entry: "http://{hostname}:" + LP() + "/services/tenant-personal",
+  entry: LU("/services/tenant-personal"),
   iconUrl: "services/users/icon.png",
   kind: "micro",
   allowedAccountTypes: ["tenant_admin", "tenant_user"]
@@ -117,7 +127,7 @@
     nameEn: "Services",
     badge: "Services",
 
-    entry: "http://{hostname}:" + P('tenant-mgmt-frontend') + "/",
+    entry: U("tenant-mgmt-frontend", "/"),
     iconUrl: "services/services/icon.png",
     kind: "micro"
   },
@@ -148,7 +158,7 @@
     nameEn: "Central Admin",
     badge: "System Admin",
 
-    entry: "http://{hostname}:" + P('tenant-mgmt-frontend') + "/central-admin",
+    entry: U("tenant-mgmt-frontend", "/central-admin"),
     iconUrl: "services/settings/icon.png",
     kind: "micro",
     requiresCentralAdmin: true
@@ -163,7 +173,7 @@
     nameEn: "System Monitor",
     badge: "Health Monitor",
 
-    entry: "http://{hostname}:" + P('system-monitor-frontend') + "/",
+    entry: U("system-monitor-frontend", "/"),
     iconUrl: "services/settings/icon.png",
     kind: "micro",
     requiresCentralAdmin: true

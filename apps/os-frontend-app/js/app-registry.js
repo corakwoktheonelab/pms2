@@ -85,7 +85,7 @@
 
     const list = Array.isArray(window.ServiceList) ? window.ServiceList : [];
     list.forEach(svc => {
-      if (!svc || !svc.id) return;
+      if (!svc || !svc.id || !s(svc.entry)) return;
       if (!canAccessService(svc)) return;
 
       const id = s(svc.id);
