@@ -88,6 +88,22 @@ enum LeaveRequestStatus {
   cancelled
 }
 
+enum RequestSource {
+  manual
+  excel_import
+  api
+  sync
+
+  @@map("request_source_enum")
+}
+
+enum TenantUserRequestStatus {
+  pending
+  approved
+  rejected
+
+  @@map("tenant_user_request_status_enum")
+}
 // ============================================================================
 // END OF ENUMS
 // ============================================================================

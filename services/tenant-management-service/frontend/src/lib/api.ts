@@ -55,6 +55,15 @@ export const usersAPI = {
   getAll: () => apiClient.get('/api/users'),
   getById: (id: string) => apiClient.get(`/api/users/${id}`),
   create: (data: any) => apiClient.post('/api/users', data),
+  createRequests: (data: any) => apiClient.post('/api/users/requests', data),
+  listRequests: (status?: string) =>
+    apiClient.get('/api/users/requests', {
+      params: status ? { status } : undefined,
+    }),
+  selfApproveRequest: (id: string, data: any) => apiClient.post(`/api/users/requests/${id}/self-approve`, data),
+  activate: (id: string, data: any) => apiClient.post(`/api/users/${id}/activate`, data),
+  deactivate: (id: string, data: any) => apiClient.post(`/api/users/${id}/deactivate`, data),
+  suspend: (id: string, data: any) => apiClient.post(`/api/users/${id}/suspend`, data),
   update: (id: string, data: any) => apiClient.put(`/api/users/${id}`, data),
   delete: (id: string) => apiClient.delete(`/api/users/${id}`),
 };

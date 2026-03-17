@@ -1,7 +1,9 @@
-import { Controller, Get, Headers, BadRequestException } from '@nestjs/common';
+import { Controller, Get, Headers, BadRequestException, UseGuards } from '@nestjs/common';
 import { TenantService } from './tenant.service';
+import { TenantAdminGuard } from '../auth/tenant-admin.guard';
 
 @Controller('api/tenant')
+@UseGuards(TenantAdminGuard)
 export class TenantController {
   constructor(private readonly tenantService: TenantService) {}
 

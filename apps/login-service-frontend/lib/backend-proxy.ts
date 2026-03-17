@@ -1,0 +1,164 @@
+const RETRYABLE_NETWORK_CODES = new Set([
+  "ECONNREFUSED",
+  "EHOSTUNREACH",
+  "ENETUNREACH",
+  "ECONNRESET",
+  "ETIMEDOUT",
+  "ENOTFOUND",
+]);
+
+const DEFAULT_BACKEND_PORT = "5002";
+
+export class BackendUnavailableError extends Error {
+  readonly attempts: string[];
+
+  constructor(message: string, attempts: string[], cause?: unknown) {
+    super(message);
+    this.name = "BackendUnavailableError";
+    this.attempts = attempts;
+    if (cause !== undefined) {
+      // Preserve original low-level network error for logs.
+      (this as Error & { cause?: unknown }).cause = cause;
+    }
+  }
+}
+
+function safeOrigin(rawUrl: string): string | null {
+  try {
+    const url = new URL(rawUrl);
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
+function hostAlternates(origin: string): string[] {
+  try {
+    const url = new URL(origin);
+    const originals = [url.origin];
+
+    if (url.hostname === "localhost") {
+      url.hostname = "127.0.0.1";
+      originals.push(url.origin);
+    } else if (url.hostname === "127.0.0.1") {
+      url.hostname = "localhost";
+      originals.push(url.origin);
+    }
+
+    return originals;
+  } catch {
+    return [origin];
+  }
+}
+
+function backendOrigins(): string[] {
+  const envOrigins = [
+    process.env.BACKEND_URL,
+    process.env.INTERNAL_BACKEND_URL,
+    process.env.BACKEND_PUBLIC_URL,
+    process.env.NEXT_PUBLIC_BACKEND_URL,
+  ]
+    .filter((value): value is string => Boolean(value && value.trim()))
+    .map((value) => value.trim())
+    .map(safeOrigin)
+    .filter((value): value is string => Boolean(value));
+
+  const fallbackPort =
+    process.env.BACKEND_PORT?.trim() ||
+    process.env.PORT?.trim() ||
+    DEFAULT_BACKEND_PORT;
+  const fallbackOrigins = [
+    `http://localhost:${fallbackPort}`,
+    `http://127.0.0.1:${fallbackPort}`,
+  ];
+
+  const allOrigins = [...envOrigins, ...fallbackOrigins].flatMap(hostAlternates);
+  return [...new Set(allOrigins)];
+}
+
+function errorCode(error: unknown): string | null {
+  if (!error || typeof error !== "object") {
+    return null;
+  }
+
+  const err = error as { code?: unknown; cause?: unknown };
+  if (typeof err.code === "string") {
+    return err.code;
+  }
+
+  if (!err.cause || typeof err.cause !== "object") {
+    return null;
+  }
+
+  const cause = err.cause as { code?: unknown; errors?: unknown };
+  if (typeof cause.code === "string") {
+    return cause.code;
+  }
+
+  if (Array.isArray(cause.errors)) {
+    for (const nested of cause.errors) {
+      if (nested && typeof nested === "object" && typeof (nested as { code?: unknown }).code === "string") {
+        return (nested as { code: string }).code;
+      }
+    }
+  }
+
+  return null;
+}
+
+function isRetryableNetworkError(error: unknown): boolean {
+  const code = errorCode(error);
+  if (code && RETRYABLE_NETWORK_CODES.has(code)) {
+    return true;
+  }
+
+  if (error instanceof TypeError) {
+    const message = String(error.message || "").toLowerCase();
+    return message.includes("fetch failed") || message.includes("network");
+  }
+
+  return false;
+}
+
+export async function fetchBackend(pathname: string, init?: RequestInit): Promise<Response> {
+  const origins = backendOrigins();
+  const attemptedUrls: string[] = [];
+  let lastError: unknown = null;
+
+  for (const origin of origins) {
+    const targetUrl = new URL(pathname, `${origin}/`).toString();
+    attemptedUrls.push(targetUrl);
+
+    try {
+      return await fetch(targetUrl, {
+        ...init,
+        signal: init?.signal ?? AbortSignal.timeout(8000),
+      });
+    } catch (error) {
+      lastError = error;
+      if (isRetryableNetworkError(error)) {
+        continue;
+      }
+      throw error;
+    }
+  }
+
+  throw new BackendUnavailableError(
+    "Backend service unavailable. Start login-service-backend and verify BACKEND_URL.",
+    attemptedUrls,
+    lastError,
+  );
+}
+
+export async function parseJsonSafe(res: Response): Promise<any> {
+  const text = await res.text();
+  if (!text) {
+    return {};
+  }
+
+  try {
+    return JSON.parse(text);
+  } catch {
+    return { success: false, message: "Invalid JSON response from backend" };
+  }
+}

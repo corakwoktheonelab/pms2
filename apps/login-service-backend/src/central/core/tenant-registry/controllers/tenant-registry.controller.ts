@@ -1,5 +1,24 @@
-import { Controller, Post, Body, Logger, Get, Query, Param } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  ForbiddenException,
+  Get,
+  Logger,
+  Param,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import { Roles } from '../../../auth/decorators/roles.decorator';
+import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../../../auth/guards/roles.guard';
+import { JwtPayload } from '../../../auth/interfaces';
 import { CentralAdminCreationService } from '../services/central-admin-creation.service';
+
+type AuthenticatedRequest = {
+  user?: JwtPayload;
+};
 
 @Controller('api/services/tenant-registry')
 export class TenantRegistryController {
@@ -69,6 +88,8 @@ export class TenantRegistryController {
   }
 
   @Get('tenant-user-approvals')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('central_admin')
   async listTenantUserApprovals(
     @Query('status') status?: string,
     @Query('companyCode') companyCode?: string,
@@ -87,7 +108,10 @@ export class TenantRegistryController {
   }
 
   @Post('tenant-user-approvals')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('tenant_admin')
   async submitTenantUserApprovals(
+    @Req() req: AuthenticatedRequest,
     @Body()
     body: {
       tenantId?: string;
@@ -108,11 +132,31 @@ export class TenantRegistryController {
       }>;
     },
   ) {
-    return this.service.submitTenantUserCreationRequests(body);
+    const user = req.user;
+    const companyCodeFromJwt = String(user?.companyCode ?? '')
+      .trim()
+      .toUpperCase();
+    const companyCodeFromBody = String(body?.companyCode ?? '')
+      .trim()
+      .toUpperCase();
+
+    if (companyCodeFromBody && companyCodeFromBody !== companyCodeFromJwt) {
+      throw new ForbiddenException('companyCode does not match authenticated tenant');
+    }
+
+    return this.service.submitTenantUserCreationRequests({
+      ...body,
+      companyCode: companyCodeFromJwt || body?.companyCode,
+      requestedBy: user?.sub,
+      requestedByEmail: user?.email,
+    });
   }
 
   @Post('tenant-user-approvals/:requestId/decision')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('central_admin')
   async decideTenantUserApproval(
+    @Req() req: AuthenticatedRequest,
     @Param('requestId') requestId: string,
     @Body()
     body: {
@@ -122,7 +166,58 @@ export class TenantRegistryController {
       reviewComment?: string;
     },
   ) {
-    return this.service.reviewTenantUserApprovalRequest(requestId, body);
+    return this.service.reviewTenantUserApprovalRequest(requestId, {
+      ...body,
+      reviewedBy: req.user?.sub,
+      reviewedByEmail: req.user?.email,
+    });
+  }
+
+  @Post('tenant-users/provision')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('tenant_admin', 'central_admin')
+  async provisionTenantUser(
+    @Req() req: AuthenticatedRequest,
+    @Body()
+    body: {
+      tenantId?: string;
+      companyCode?: string;
+      requestedBy?: string;
+      requestedByEmail?: string;
+      fullName?: string;
+      contactEmail?: string;
+      phoneNumber?: string;
+      roleAssignment?: string;
+      permissions?: string[];
+      notes?: string;
+      passwordOption?: 'auto' | 'manual';
+      manualPassword?: string;
+    },
+  ) {
+    const user = req.user;
+    const actorRole = String(user?.accountType ?? '').toLowerCase();
+    const companyCodeFromJwt = String(user?.companyCode ?? '')
+      .trim()
+      .toUpperCase();
+    const companyCodeFromBody = String(body?.companyCode ?? '')
+      .trim()
+      .toUpperCase();
+
+    if (
+      actorRole === 'tenant_admin' &&
+      companyCodeFromBody &&
+      companyCodeFromBody !== companyCodeFromJwt
+    ) {
+      throw new ForbiddenException('companyCode does not match authenticated tenant');
+    }
+
+    return this.service.provisionTenantUserLogin({
+      ...body,
+      companyCode:
+        actorRole === 'tenant_admin' ? companyCodeFromJwt || body?.companyCode : body?.companyCode,
+      requestedBy: user?.sub,
+      requestedByEmail: user?.email,
+    });
   }
 
   @Post('approval-requests/:requestId/self-approve')

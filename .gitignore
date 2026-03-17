@@ -26,6 +26,7 @@ dist/
 .prisma/client
 generated/
 coverage/
+packages/prisma/tenant/.composed.schema.prisma
 
 .DS_Store
 

@@ -18,7 +18,7 @@ export class ControlPlaneService {
     this.baseUrl =
       process.env.CENTRAL_CONTROL_BASE_URL ||
       process.env.CENTRAL_ADMIN_BASE_URL ||
-      'http://login-service-backend:39999';
+      'http://login-service-backend:5002';
   }
 
   listEndpoints(headers: HeaderMap, status?: 'active' | 'draining' | 'disabled') {
@@ -68,6 +68,68 @@ export class ControlPlaneService {
     const suffix = params.toString() ? `?${params.toString()}` : '';
 
     return this.forward('GET', `/api/admin/tenant-db-change-logs${suffix}`, headers);
+  }
+
+  submitTenantUserApprovals(
+    headers: HeaderMap,
+    body: {
+      tenantId: string;
+      companyCode: string;
+      requestedBy?: string;
+      requestedByEmail?: string;
+      batchName?: string;
+      batchNotes?: string;
+      users: Array<{
+        fullName: string;
+        contactEmail: string;
+        phoneNumber?: string;
+        roleAssignment?: string;
+        permissions?: string[];
+        notes?: string;
+        passwordOption?: 'auto' | 'manual';
+        manualPassword?: string;
+      }>;
+    },
+  ) {
+    return this.forward('POST', '/api/services/tenant-registry/tenant-user-approvals', headers, body);
+  }
+
+  decideTenantUserApproval(
+    headers: HeaderMap,
+    requestId: string,
+    body: {
+      status: 'approved' | 'rejected';
+      reviewedBy?: string;
+      reviewedByEmail?: string;
+      reviewComment?: string;
+    },
+  ) {
+    return this.forward(
+      'POST',
+      `/api/services/tenant-registry/tenant-user-approvals/${encodeURIComponent(requestId)}/decision`,
+      headers,
+      body,
+    );
+  }
+
+  provisionTenantUser(
+    headers: HeaderMap,
+    body: {
+      tenantId: string;
+      companyCode: string;
+      requestedBy?: string;
+      requestedByEmail?: string;
+      fullName: string;
+      contactEmail: string;
+      phoneNumber?: string;
+      roleAssignment?: string;
+      permissions?: string[];
+      notes?: string;
+      passwordOption?: 'auto' | 'manual';
+      manualPassword?: string;
+    },
+  ) {
+    return this.forward('POST', '/api/services/tenant-registry/tenant-users/provision', headers, body);
   }
 
   private async forward(

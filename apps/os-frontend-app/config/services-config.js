@@ -1,53 +1,72 @@
-// ===========================================================
-// AUTO-GENERATED from services.json — do NOT edit by hand
-// Re-generate: cd /home/theone/apps && node generate-config.js
-// ===========================================================
+(function () {
+  var runtime = window.__RUNTIME_SERVICE_PORTS__ || {};
 
-window.__SERVICE_CONFIG__ = {
-  "services": {
-    "login-backend": {
-      "port": 39999
-    },
-    "login-frontend": {
-      "port": 49999
-    },
-    "os-frontend": {
-      "port": 40000
-    },
-    "tenant-mgmt-backend": {
-      "port": 31001
-    },
-    "l1-central-backend": {
-      "port": 20001
-    },
-    "l1-tenant-backend": {
-      "port": 21001
-    },
-    "tenant-mgmt-frontend": {
-      "port": 41002
-    },
-    "system-monitor-backend": {
-      "port": 31003
-    },
-    "system-monitor-frontend": {
-      "port": 41003
-    },
-    "admin-user-backend": {
-      "port": 31004
-    },
-    "admin-user-frontend": {
-      "port": 41004
-    },
-    "pgadmin": {
-      "port": 5050
+  function readLocalStorage(key) {
+    try {
+      return window.localStorage.getItem(key);
+    } catch (_) {
+      return null;
     }
   }
-};
 
-// Helper: get port by service name
-window.__getServicePort__ = function(name) {
-  var cfg = window.__SERVICE_CONFIG__;
-  if (cfg && cfg.services && cfg.services[name]) return cfg.services[name].port;
-  console.warn("[services-config] Unknown service: " + name);
-  return null;
-};
+  function parsePort(value) {
+    var text = String(value == null ? "" : value).trim();
+    if (!/^\d+$/.test(text)) return null;
+    var num = Number(text);
+    return Number.isFinite(num) && num > 0 ? num : null;
+  }
+
+  function servicePort(runtimeKey, fallback) {
+    return parsePort(runtime[runtimeKey]) || fallback || null;
+  }
+
+  var services = {
+    "login-backend": {
+      port: servicePort("LOGIN_BACKEND_PORT", parsePort(readLocalStorage("theone_login_backend_port_v1")))
+    },
+    "login-frontend": {
+      port: servicePort("LOGIN_FRONTEND_PORT", parsePort(readLocalStorage("theone_login_frontend_port_v1")))
+    },
+    "os-frontend": {
+      port: servicePort("OS_FRONTEND_PORT", parsePort(window.location.port))
+    },
+    "tenant-mgmt-backend": {
+      port: servicePort("TENANT_MGMT_BACKEND_PORT")
+    },
+    "l1-central-backend": {
+      port: servicePort("L1_CENTRAL_BACKEND_PORT")
+    },
+    "l1-tenant-backend": {
+      port: servicePort("L1_TENANT_BACKEND_PORT")
+    },
+    "tenant-mgmt-frontend": {
+      port: servicePort("TENANT_MGMT_FRONTEND_PORT")
+    },
+    "system-monitor-backend": {
+      port: servicePort("SYSTEM_MONITOR_BACKEND_PORT")
+    },
+    "system-monitor-frontend": {
+      port: servicePort("SYSTEM_MONITOR_FRONTEND_PORT")
+    },
+    "admin-user-backend": {
+      port: servicePort("ADMIN_USER_BACKEND_PORT")
+    },
+    "admin-user-frontend": {
+      port: servicePort("ADMIN_USER_FRONTEND_PORT")
+    },
+    "pgadmin": {
+      port: servicePort("PGADMIN_PORT")
+    }
+  };
+
+  window.__SERVICE_CONFIG__ = { services: services };
+
+  window.__getServicePort__ = function (name) {
+    var cfg = window.__SERVICE_CONFIG__;
+    if (cfg && cfg.services && cfg.services[name] && cfg.services[name].port) {
+      return cfg.services[name].port;
+    }
+    console.warn("[services-config] Unknown or unset service port: " + name);
+    return null;
+  };
+})();

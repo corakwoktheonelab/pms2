@@ -11,13 +11,14 @@ import { CentralModule } from './central/central.module';
 import { TenantModule } from './tenant/tenant.module';
 import { ReportsModule } from './shared/reports/reports.module';
 
+const repoRootLocalEnvPath = resolve(process.cwd(), '../../.env.local');
 const repoRootEnvPath = resolve(process.cwd(), '../../.env');
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: [repoRootEnvPath],
+      envFilePath: [repoRootLocalEnvPath, repoRootEnvPath],
     }),
     CentralModule,
     TenantModule,
