@@ -34,9 +34,42 @@
     .title { font-size: 18px; font-weight: 700; }
     .sub { color: var(--muted); font-size: 12px; }
     .btn { border: 1px solid var(--line); border-radius: 8px; background: var(--chip); padding: 6px 10px; cursor: pointer; color: var(--text); }
+    .tool-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .toggle-group { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--chip); }
+    .toggle-btn { border: 0; border-right: 1px solid var(--line); background: transparent; color: var(--muted); padding: 6px 10px; cursor: pointer; font-size: 12px; }
+    .toggle-btn:last-child { border-right: 0; }
+    .toggle-btn.active { background: var(--card); color: var(--text); font-weight: 700; }
     .chips { display: flex; gap: 8px; flex-wrap: wrap; }
     .chip { background: var(--chip); border: 1px solid var(--line); border-radius: 999px; padding: 4px 8px; font-size: 12px; }
+    .topology-layout { display: grid; gap: 12px; grid-template-columns: minmax(720px, 2fr) minmax(320px, 1fr); align-items: start; }
     .diagram { width: 100%; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: linear-gradient(135deg, rgba(18,130,162,.06), rgba(181,44,99,.04)); }
+    .legend { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+    .legend-line { width: 28px; height: 0; border-top: 2px solid var(--line); }
+    .legend-line.flow { border-top-color: #8aa0b6; }
+    .legend-line.auth { border-top-color: #7c3aed; border-top-style: dashed; }
+    .legend-line.session { border-top-color: #d97706; border-top-style: dashed; }
+    .diagram-hint { margin-bottom: 10px; color: var(--muted); font-size: 12px; }
+    .edge-detail { border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,0.6); padding: 12px; min-height: 360px; }
+    .edge-detail-empty { color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .edge-kicker { font-size: 11px; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 4px; }
+    .edge-title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+    .edge-summary { color: var(--muted); font-size: 13px; line-height: 1.5; margin-bottom: 12px; }
+    .edge-section { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
+    .edge-section-title { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+    .detail-grid { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .detail-item { border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: var(--chip); }
+    .detail-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .detail-value { font-size: 13px; color: var(--text); line-height: 1.4; }
+    .steps-list { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 13px; line-height: 1.5; }
+    .observability-list { display: grid; gap: 8px; }
+    .observability-item { border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: rgba(255,255,255,0.5); }
+    .observability-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .observability-value { font-size: 13px; color: var(--text); line-height: 1.4; }
+    .edge-hit { cursor: pointer; }
+    .edge-visible { transition: stroke-width 120ms ease, opacity 120ms ease; }
+    .edge-visible.edge-selected { stroke-width: 3.2px; opacity: 1; }
+    .edge-visible.edge-unselected { opacity: 0.92; }
     .tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
     .tbl th, .tbl td { border-bottom: 1px solid var(--line); padding: 6px; text-align: left; }
     .ok { color: var(--ok); font-weight: 700; }
@@ -52,6 +85,10 @@
     .vm-caption { margin-top: 4px; font-size: 11px; color: var(--muted); }
     .vm-size { text-align: right; font-size: 12px; }
     .vm-empty { font-size: 12px; color: var(--muted); }
+    @media (max-width: 1280px) {
+      .topology-layout { grid-template-columns: 1fr; }
+      .edge-detail { min-height: 0; }
+    }
   </style>
 </head>
 <body data-theme="light">
@@ -69,8 +106,26 @@
     </div>
 
     <div class="panel">
-      <div class="head"><div class="title" data-i18n="diagram">Topology Diagram</div></div>
-      <div class="diagram"><svg id="topologySvg" width="1400" height="760"></svg></div>
+      <div class="head">
+        <div class="title" data-i18n="diagram">Topology Diagram</div>
+        <div class="tool-row">
+          <div class="toggle-group" id="diagramViewToggle">
+            <button class="toggle-btn active" type="button" data-view="operational" data-i18n="viewOperational">Operational</button>
+            <button class="toggle-btn" type="button" data-view="security" data-i18n="viewSecurity">Security Overlay</button>
+            <button class="toggle-btn" type="button" data-view="combined" data-i18n="viewCombined">Combined</button>
+          </div>
+        </div>
+      </div>
+      <div class="legend">
+        <span class="legend-item"><span class="legend-line flow"></span><span data-i18n="legendFlow">Business / Data Flow</span></span>
+        <span class="legend-item"><span class="legend-line auth"></span><span data-i18n="legendAuth">Auth (JWT)</span></span>
+        <span class="legend-item"><span class="legend-line session"></span><span data-i18n="legendSession">Session (sid)</span></span>
+      </div>
+      <div class="diagram-hint" data-i18n="diagramHint">Operational view shows direct runtime flow. Security overlay adds auth and session dependencies.</div>
+      <div class="topology-layout">
+        <div class="diagram"><svg id="topologySvg" width="1400" height="760"></svg></div>
+        <div class="edge-detail" id="edgeDetailPanel"></div>
+      </div>
     </div>
 
     <div class="panel">
@@ -93,15 +148,18 @@
   <script src="/runtime-config.js"></script>
   <script>
     const I18N = {
-      "zh-Hant": { title: "系統健康監控", refresh: "重新檢查", diagram: "系統拓撲圖", vmStorage: "VM 磁碟空間", vmCritical: "剩餘空間低於門檻", vmUnknown: "無法取得", vmHealthy: "正常", vmNoData: "未有 VM 空間資料", loginLogs: "登入紀錄", activityLogs: "活動紀錄" },
-      "en": { title: "System Health Monitor", refresh: "Refresh", diagram: "Topology Diagram", vmStorage: "VM Storage", vmCritical: "Free space below threshold", vmUnknown: "Unavailable", vmHealthy: "Healthy", vmNoData: "No VM storage data", loginLogs: "Login Logs", activityLogs: "Activity Logs" },
-      "ja": { title: "システムヘルス監視", refresh: "再チェック", diagram: "トポロジ図", vmStorage: "VM ストレージ", vmCritical: "空き容量が閾値未満", vmUnknown: "取得不可", vmHealthy: "正常", vmNoData: "VM 容量データなし", loginLogs: "ログインログ", activityLogs: "アクティビティログ" },
-      "vi": { title: "Giám sát sức khỏe hệ thống", refresh: "Làm mới", diagram: "Sơ đồ topology", vmStorage: "Dung lượng VM", vmCritical: "Dung lượng trống dưới ngưỡng", vmUnknown: "Không lấy được", vmHealthy: "Bình thường", vmNoData: "Không có dữ liệu dung lượng VM", loginLogs: "Nhật ký đăng nhập", activityLogs: "Nhật ký hoạt động" },
-      "hi": { title: "सिस्टम हेल्थ मॉनिटर", refresh: "रिफ्रेश", diagram: "टोपोलॉजी डायग्राम", vmStorage: "VM स्टोरेज", vmCritical: "खाली स्थान सीमा से कम", vmUnknown: "उपलब्ध नहीं", vmHealthy: "सामान्य", vmNoData: "VM स्टोरेज डेटा नहीं मिला", loginLogs: "लॉगिन लॉग", activityLogs: "गतिविधि लॉग" }
+      "zh-Hant": { title: "系統健康監控", refresh: "重新檢查", diagram: "系統拓撲圖", viewOperational: "運維視圖", viewSecurity: "安全疊加", viewCombined: "綜合視圖", legendFlow: "業務 / 資料流", legendAuth: "驗證授權 (JWT)", legendSession: "工作階段 (sid)", diagramHint: "運維視圖顯示直接執行路徑，安全疊加則加入授權與工作階段依賴。", edgeDetail: "Edge Detail", edgeDetailHint: "點擊拓撲中的線，查看這條依賴的 flow、steps 與 observability。", detailEmpty: "目前沒有可檢視的 edge。請切換視圖或點擊拓撲中的線。", detailFlow: "Flow", detailSteps: "Steps", detailObservability: "Observability", detailType: "Type", detailSource: "Source", detailTarget: "Target", vmStorage: "VM 磁碟空間", vmCritical: "剩餘空間低於門檻", vmUnknown: "無法取得", vmHealthy: "正常", vmNoData: "未有 VM 空間資料", loginLogs: "登入紀錄", activityLogs: "活動紀錄" },
+      "en": { title: "System Health Monitor", refresh: "Refresh", diagram: "Topology Diagram", viewOperational: "Operational", viewSecurity: "Security Overlay", viewCombined: "Combined", legendFlow: "Business / Data Flow", legendAuth: "Auth (JWT)", legendSession: "Session (sid)", diagramHint: "Operational view shows direct runtime flow. Security overlay adds auth and session dependencies.", edgeDetail: "Edge Detail", edgeDetailHint: "Click an edge in the topology to inspect its flow, steps, and observability.", detailEmpty: "No visible edge is selected. Switch view or click a topology edge.", detailFlow: "Flow", detailSteps: "Steps", detailObservability: "Observability", detailType: "Type", detailSource: "Source", detailTarget: "Target", vmStorage: "VM Storage", vmCritical: "Free space below threshold", vmUnknown: "Unavailable", vmHealthy: "Healthy", vmNoData: "No VM storage data", loginLogs: "Login Logs", activityLogs: "Activity Logs" },
+      "ja": { title: "システムヘルス監視", refresh: "再チェック", diagram: "トポロジ図", viewOperational: "運用ビュー", viewSecurity: "セキュリティ重ね表示", viewCombined: "統合ビュー", legendFlow: "業務 / データフロー", legendAuth: "認証 (JWT)", legendSession: "セッション (sid)", diagramHint: "運用ビューは直接の実行経路を表示し、セキュリティ重ね表示は認証とセッション依存を追加します。", edgeDetail: "Edge Detail", edgeDetailHint: "トポロジ内の線をクリックすると、flow、steps、observability を確認できます。", detailEmpty: "表示可能な edge がありません。ビューを切り替えるか、トポロジの線をクリックしてください。", detailFlow: "Flow", detailSteps: "Steps", detailObservability: "Observability", detailType: "Type", detailSource: "Source", detailTarget: "Target", vmStorage: "VM ストレージ", vmCritical: "空き容量が閾値未満", vmUnknown: "取得不可", vmHealthy: "正常", vmNoData: "VM 容量データなし", loginLogs: "ログインログ", activityLogs: "アクティビティログ" },
+      "vi": { title: "Giám sát sức khỏe hệ thống", refresh: "Làm mới", diagram: "Sơ đồ topology", viewOperational: "Vận hành", viewSecurity: "Lớp bảo mật", viewCombined: "Kết hợp", legendFlow: "Luồng nghiệp vụ / dữ liệu", legendAuth: "Xác thực (JWT)", legendSession: "Phiên (sid)", diagramHint: "Chế độ vận hành hiển thị luồng chạy trực tiếp. Lớp bảo mật thêm phụ thuộc xác thực và phiên.", edgeDetail: "Edge Detail", edgeDetailHint: "Bấm vào một cạnh trên topology để xem flow, steps và observability.", detailEmpty: "Không có edge nào đang hiển thị. Hãy đổi chế độ xem hoặc bấm vào một cạnh.", detailFlow: "Flow", detailSteps: "Steps", detailObservability: "Observability", detailType: "Type", detailSource: "Source", detailTarget: "Target", vmStorage: "Dung lượng VM", vmCritical: "Dung lượng trống dưới ngưỡng", vmUnknown: "Không lấy được", vmHealthy: "Bình thường", vmNoData: "Không có dữ liệu dung lượng VM", loginLogs: "Nhật ký đăng nhập", activityLogs: "Nhật ký hoạt động" },
+      "hi": { title: "सिस्टम हेल्थ मॉनिटर", refresh: "रिफ्रेश", diagram: "टोपोलॉजी डायग्राम", viewOperational: "ऑपरेशनल", viewSecurity: "सिक्योरिटी ओवरले", viewCombined: "कम्बाइंड", legendFlow: "बिजनेस / डेटा फ्लो", legendAuth: "ऑथ (JWT)", legendSession: "सेशन (sid)", diagramHint: "ऑपरेशनल व्यू सीधे रनटाइम फ्लो दिखाता है। सिक्योरिटी ओवरले ऑथ और सेशन निर्भरताएं जोड़ता है।", edgeDetail: "Edge Detail", edgeDetailHint: "टोपोलॉजी में किसी edge पर क्लिक करके उसका flow, steps और observability देखें।", detailEmpty: "कोई visible edge चुना नहीं गया है। view बदलें या किसी edge पर क्लिक करें।", detailFlow: "Flow", detailSteps: "Steps", detailObservability: "Observability", detailType: "Type", detailSource: "Source", detailTarget: "Target", vmStorage: "VM स्टोरेज", vmCritical: "खाली स्थान सीमा से कम", vmUnknown: "उपलब्ध नहीं", vmHealthy: "सामान्य", vmNoData: "VM स्टोरेज डेटा नहीं मिला", loginLogs: "लॉगिन लॉग", activityLogs: "गतिविधि लॉग" }
     };
 
     let authToken = null;
     let currentLang = 'zh-Hant';
+    let currentDiagramView = 'operational';
+    let lastTopologyPayload = null;
+    let selectedEdgeId = null;
 
     function t(k) { return (I18N[currentLang] && I18N[currentLang][k]) || (I18N.en[k] || k); }
 
@@ -121,6 +179,143 @@
       return '#e74c3c';
     }
 
+    function edgeColor(edge) {
+      if (edge.kind === 'auth') return '#7c3aed';
+      if (edge.kind === 'session') return '#d97706';
+      return '#9cb0c3';
+    }
+
+    function getNodeTargetText(node) {
+      if (node.displayEndpoint) return node.displayEndpoint;
+      if (node.displayHost && node.displayPort) return `${node.displayHost}:${node.displayPort}`;
+      if (node.endpoint) return node.endpoint;
+      if (node.host && node.port) return `${node.host}:${node.port}`;
+      return '-';
+    }
+
+    function getNodeProbeText(node) {
+      if (node.endpoint) return node.endpoint;
+      if (node.host && node.port) return `${node.host}:${node.port}`;
+      return '-';
+    }
+
+    function getLayerCaption(layer, nodes) {
+      const groups = Array.from(new Set(nodes
+        .filter((node) => node.layer === layer)
+        .map((node) => String(node.group || '').trim())
+        .filter(Boolean)));
+      return groups.length > 0 ? `${layer}  ${groups.join(' / ')}` : layer;
+    }
+
+    function shouldRenderEdge(edge) {
+      if (currentDiagramView === 'security') return edge.kind === 'auth' || edge.kind === 'session';
+      if (currentDiagramView === 'combined') return true;
+      return edge.kind !== 'auth' && edge.kind !== 'session';
+    }
+
+    function updateDiagramToggle() {
+      document.querySelectorAll('#diagramViewToggle [data-view]').forEach((button) => {
+        button.classList.toggle('active', button.getAttribute('data-view') === currentDiagramView);
+      });
+    }
+
+    function buildFallbackEdgeDetail(edge, payload) {
+      const nodeMap = new Map((Array.isArray(payload?.nodes) ? payload.nodes : []).map((node) => [node.id, node]));
+      const source = nodeMap.get(edge.source);
+      const target = nodeMap.get(edge.target);
+      const sourceLabel = source?.label || edge.source;
+      const targetLabel = target?.label || edge.target;
+      const kindLabel = edge.kind === 'auth'
+        ? t('legendAuth')
+        : (edge.kind === 'session' ? t('legendSession') : t('legendFlow'));
+
+      return {
+        flow: {
+          kindLabel,
+          title: edge.label || `${sourceLabel} -> ${targetLabel}`,
+          summary: `${sourceLabel} depends on ${targetLabel} for the runtime path labelled "${edge.label || edge.kind}".`,
+          source: sourceLabel,
+          target: targetLabel,
+        },
+        steps: [
+          `${sourceLabel} initiates the request or connection toward ${targetLabel}.`,
+          `${targetLabel} handles the runtime dependency represented by this edge.`,
+          `The upstream flow continues only if the target remains healthy and responsive.`,
+        ],
+        observability: [
+          { label: 'Display target', value: target ? getNodeTargetText(target) : '-' },
+          { label: 'Probe target', value: target ? getNodeProbeText(target) : '-' },
+          { label: 'Target runtime', value: target ? `${target.message || '-'} / ${target.latencyMs ?? '-'}ms` : '-' },
+        ],
+      };
+    }
+
+    function renderEdgeDetailPanel(payload, visibleEdges) {
+      const panel = document.getElementById('edgeDetailPanel');
+      if (!panel) return;
+
+      if (!visibleEdges.length) {
+        selectedEdgeId = null;
+        panel.innerHTML = `
+          <div class="edge-kicker">${t('edgeDetail')}</div>
+          <div class="edge-detail-empty">${t('detailEmpty')}</div>
+        `;
+        return;
+      }
+
+      const activeEdge = visibleEdges.find((edge) => edge.id === selectedEdgeId) || visibleEdges[0];
+      selectedEdgeId = activeEdge.id;
+
+      const detail = activeEdge.detail || buildFallbackEdgeDetail(activeEdge, payload);
+      const flow = detail.flow || {};
+      const steps = Array.isArray(detail.steps) ? detail.steps : [];
+      const observability = Array.isArray(detail.observability) ? detail.observability : [];
+
+      panel.innerHTML = `
+        <div class="edge-kicker">${t('edgeDetail')}</div>
+        <div class="edge-title">${flow.title || activeEdge.label || activeEdge.id}</div>
+        <div class="edge-summary">${flow.summary || t('edgeDetailHint')}</div>
+        <div class="edge-section">
+          <div class="edge-section-title">${t('detailFlow')}</div>
+          <div class="detail-grid">
+            <div class="detail-item">
+              <div class="detail-label">${t('detailType')}</div>
+              <div class="detail-value">${flow.kindLabel || activeEdge.label || activeEdge.kind}</div>
+            </div>
+            <div class="detail-item">
+              <div class="detail-label">${t('detailSource')}</div>
+              <div class="detail-value">${flow.source || activeEdge.source}</div>
+            </div>
+            <div class="detail-item">
+              <div class="detail-label">${t('detailTarget')}</div>
+              <div class="detail-value">${flow.target || activeEdge.target}</div>
+            </div>
+            <div class="detail-item">
+              <div class="detail-label">Edge ID</div>
+              <div class="detail-value">${activeEdge.id}</div>
+            </div>
+          </div>
+        </div>
+        <div class="edge-section">
+          <div class="edge-section-title">${t('detailSteps')}</div>
+          <ol class="steps-list">
+            ${steps.map((step) => `<li>${step}</li>`).join('')}
+          </ol>
+        </div>
+        <div class="edge-section">
+          <div class="edge-section-title">${t('detailObservability')}</div>
+          <div class="observability-list">
+            ${observability.map((item) => `
+              <div class="observability-item">
+                <div class="observability-label">${item.label}</div>
+                <div class="observability-value">${item.value}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
     function renderDiagram(payload) {
       const svg = document.getElementById('topologySvg');
       const groups = {};
@@ -136,6 +331,13 @@
         if (!groups[n.layer]) groups[n.layer] = [];
         groups[n.layer].push(n);
       });
+
+      const visibleEdges = (Array.isArray(payload.edges) ? payload.edges : []).filter(shouldRenderEdge);
+      if (visibleEdges.length === 0) {
+        selectedEdgeId = null;
+      } else if (!visibleEdges.some((edge) => edge.id === selectedEdgeId)) {
+        selectedEdgeId = visibleEdges[0].id;
+      }
 
       const layers = Array.from(new Set(payload.nodes.map((n) => n.layer))).sort((a, b) => {
         const aNum = Number(String(a || '').replace(/^\D+/, ''));
@@ -160,39 +362,74 @@
       let html = '';
 
       layers.forEach((layer) => {
-        html += `<text x="${layerX[layer]}" y="30" font-size="18" font-weight="700" fill="#4a617a">${layer}</text>`;
+        html += `<text x="${layerX[layer]}" y="30" font-size="18" font-weight="700" fill="#4a617a">${getLayerCaption(layer, payload.nodes)}</text>`;
         const list = (groups[layer] || []).slice().sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
         list.forEach((n, idx) => {
           const x = layerX[layer];
           const y = topPad + idx * rowGap;
           pos[n.id] = { x, y };
+          const displayTarget = getNodeTargetText(n);
+          const probeTarget = getNodeProbeText(n);
+          const tooltip = displayTarget !== probeTarget ? `Display: ${displayTarget}\nProbe: ${probeTarget}` : displayTarget;
+          html += `<g>`;
+          html += `<title>${tooltip}</title>`;
           html += `<rect x="${x}" y="${y}" rx="10" ry="10" width="${nodeWidth}" height="${nodeHeight}" fill="#fff" stroke="${nodeColor(n.status)}" stroke-width="2"></rect>`;
           html += `<circle cx="${x + 14}" cy="${y + 18}" r="6" fill="${nodeColor(n.status)}"></circle>`;
           html += `<text x="${x + 28}" y="${y + 22}" font-size="13" fill="#17324d">${n.label}</text>`;
-          html += `<text x="${x + 10}" y="${y + 44}" font-size="11" fill="#5e748a">${n.endpoint || `${n.host}:${n.port}`}</text>`;
+          html += `<text x="${x + 10}" y="${y + 44}" font-size="11" fill="#5e748a">${displayTarget}</text>`;
           html += `<text x="${x + 10}" y="${y + 62}" font-size="11" fill="#5e748a">${n.message} / ${n.latencyMs}ms</text>`;
+          html += `</g>`;
         });
       });
 
-      payload.edges.forEach((e) => {
+      visibleEdges.forEach((e) => {
         const a = pos[e.source];
         const b = pos[e.target];
         if (!a || !b) return;
+        const stroke = edgeColor(e);
+        const strokeDash = e.lineStyle === 'dashed' ? ' stroke-dasharray="7 5"' : '';
         const x1 = a.x + nodeWidth;
         const y1 = a.y + 36;
         const x2 = b.x;
         const y2 = b.y + 36;
-        html += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#9cb0c3" stroke-width="1.5" marker-end="url(#arr)"></line>`;
+        const isSelected = selectedEdgeId === e.id;
+        const edgeClass = isSelected ? 'edge-visible edge-selected' : 'edge-visible edge-unselected';
+        if (a.x === b.x) {
+          const arcX = x1 + 34;
+          const path = `M ${x1} ${y1} C ${arcX} ${y1}, ${arcX} ${y2}, ${x2} ${y2}`;
+          html += `<g data-edge-id="${e.id}">`;
+          html += `<path class="edge-hit" d="${path}" fill="none" stroke="transparent" stroke-width="12"></path>`;
+          html += `<path class="${edgeClass}" d="${path}" fill="none" stroke="${stroke}" stroke-width="${isSelected ? '3.2' : '1.8'}"${strokeDash} marker-end="url(#arr-${e.kind || 'flow'})"></path>`;
+          if (e.label && e.kind !== 'flow') {
+            html += `<text x="${arcX + 6}" y="${(y1 + y2) / 2 - 6}" font-size="11" fill="${stroke}">${e.label}</text>`;
+          }
+          html += `</g>`;
+          return;
+        }
+        html += `<g data-edge-id="${e.id}">`;
+        html += `<line class="edge-hit" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="12"></line>`;
+        html += `<line class="${edgeClass}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${isSelected ? '3.2' : '1.8'}"${strokeDash} marker-end="url(#arr-${e.kind || 'flow'})"></line>`;
+        if (e.label && e.kind !== 'flow') {
+          html += `<text x="${(x1 + x2) / 2 - 22}" y="${(y1 + y2) / 2 - 8}" font-size="11" fill="${stroke}">${e.label}</text>`;
+        }
+        html += `</g>`;
       });
 
       svg.innerHTML = `
         <defs>
-          <marker id="arr" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+          <marker id="arr-flow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
             <path d="M0,0 L0,6 L9,3 z" fill="#9cb0c3" />
+          </marker>
+          <marker id="arr-auth" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,6 L9,3 z" fill="#7c3aed" />
+          </marker>
+          <marker id="arr-session" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,6 L9,3 z" fill="#d97706" />
           </marker>
         </defs>
         ${html}
       `;
+      renderEdgeDetailPanel(payload, visibleEdges);
     }
 
     function renderSummary(summary) {
@@ -313,6 +550,7 @@
           fetchJson(`${base}/api/monitor/activity-logs`),
         ]);
 
+        lastTopologyPayload = topology;
         renderSummary(topology.summary);
         renderDiagram(topology);
         renderVmStorage(vmStorage);
@@ -334,6 +572,7 @@
       if (data.type === 'theone:lang') {
         currentLang = data.lang || currentLang;
         applyI18n();
+        if (lastTopologyPayload) renderDiagram(lastTopologyPayload);
       }
       if (data.type === 'theone:theme') {
         document.body.setAttribute('data-theme', data.theme === 'theone-dark' ? 'dark' : 'light');
@@ -341,7 +580,25 @@
     });
 
     document.getElementById('refreshBtn').addEventListener('click', refreshAll);
+    document.getElementById('diagramViewToggle').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-view]');
+      if (!button) return;
+      currentDiagramView = button.getAttribute('data-view') || currentDiagramView;
+      updateDiagramToggle();
+      if (lastTopologyPayload) {
+        renderDiagram(lastTopologyPayload);
+      } else {
+        refreshAll();
+      }
+    });
+    document.getElementById('topologySvg').addEventListener('click', (event) => {
+      const edge = typeof event.target.closest === 'function' ? event.target.closest('[data-edge-id]') : null;
+      if (!edge) return;
+      selectedEdgeId = edge.getAttribute('data-edge-id') || selectedEdgeId;
+      if (lastTopologyPayload) renderDiagram(lastTopologyPayload);
+    });
     applyI18n();
+    updateDiagramToggle();
     setInterval(refreshAll, 20000);
     setTimeout(refreshAll, 500);
   </script>

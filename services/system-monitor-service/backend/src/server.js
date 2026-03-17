@@ -113,8 +113,164 @@ function readEnvPort(name, fallback) {
   return Number.isFinite(value) && value > 0 ? value : fallback;
 }
 
-function buildDevelopmentDockerTargets() {
+function buildHttpDisplayUrl(hostname, port, path = '/') {
+  const resolvedHost = String(hostname || 'localhost').trim() || 'localhost';
+  const resolvedPath = String(path || '/').trim() || '/';
+  const normalizedPath = resolvedPath.startsWith('/') ? resolvedPath : `/${resolvedPath}`;
+  if (!Number.isFinite(port) || port <= 0) return '';
+  return `http://${resolvedHost}:${port}${normalizedPath}`;
+}
+
+function buildTcpDisplayTarget(hostname, port) {
+  const resolvedHost = String(hostname || 'localhost').trim() || 'localhost';
+  if (!Number.isFinite(port) || port <= 0) return { displayHost: null, displayPort: null };
+  return { displayHost: resolvedHost, displayPort: port };
+}
+
+function buildEdgeId(source, target, kind = 'flow') {
+  return `e-${String(source || '').trim()}-${String(target || '').trim()}-${String(kind || 'flow').trim()}`;
+}
+
+function parsePositiveInt(value, fallback = null) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : fallback;
+}
+
+function slugifySegment(value, fallback = 'node') {
+  const normalized = String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return normalized || fallback;
+}
+
+function extractTenantSeq(value, dbName = '') {
+  const direct = parsePositiveInt(value, null);
+  if (direct) return direct;
+
+  const match = String(dbName || '').match(/tenant_(\d+)/i);
+  if (!match) return null;
+  return parsePositiveInt(match[1], null);
+}
+
+function formatTenantDbLabel({ tenantSeq, companyCode, dbName }) {
+  if (tenantSeq) return `Tenant ${String(tenantSeq).padStart(5, '0')} DB`;
+  if (companyCode) return `Tenant ${String(companyCode).trim().toUpperCase()} DB`;
+  if (dbName) return `${dbName} DB`;
+  return 'Tenant DB';
+}
+
+function buildTenantDbNodeId({ tenantSeq, companyCode, dbName }) {
+  if (tenantSeq) return `l4-tenant-${String(tenantSeq).padStart(5, '0')}-db`;
+  return `l4-${slugifySegment(dbName || companyCode || 'tenant-db')}`;
+}
+
+function buildLegacyDevelopmentTenantDbTargets(hostname, runtime, displayPorts) {
+  return {
+    nodes: [
+      { id: 'l4-tenant-00001-db', layer: 'L4', group: 'Database', label: 'Tenant 00001 DB', type: 'tcp', host: runtime.tenant00001DbHost, port: runtime.tenant00001DbPort, ...buildTcpDisplayTarget(hostname, displayPorts.tenant00001), sortOrder: 100 },
+      { id: 'l4-tenant-00002-db', layer: 'L4', group: 'Database', label: 'Tenant 00002 DB', type: 'tcp', host: runtime.tenant00002DbHost, port: runtime.tenant00002DbPort, ...buildTcpDisplayTarget(hostname, displayPorts.tenant00002), sortOrder: 110 },
+      { id: 'l4-tenant-00003-db', layer: 'L4', group: 'Database', label: 'Tenant 00003 DB', type: 'tcp', host: runtime.tenant00003DbHost, port: runtime.tenant00003DbPort, ...buildTcpDisplayTarget(hostname, displayPorts.tenant00003), sortOrder: 120 },
+    ],
+    edges: [
+      { id: 'e-l1-tenant-mgmt-l4-tenant-00001-db-flow', source: 'l1-tenant-mgmt-be', target: 'l4-tenant-00001-db', kind: 'flow', label: 'Tenant Data', lineStyle: 'solid', sortOrder: 80, isActive: true },
+      { id: 'e-l1-tenant-mgmt-l4-tenant-00002-db-flow', source: 'l1-tenant-mgmt-be', target: 'l4-tenant-00002-db', kind: 'flow', label: 'Tenant Data', lineStyle: 'solid', sortOrder: 90, isActive: true },
+      { id: 'e-l1-tenant-mgmt-l4-tenant-00003-db-flow', source: 'l1-tenant-mgmt-be', target: 'l4-tenant-00003-db', kind: 'flow', label: 'Tenant Data', lineStyle: 'solid', sortOrder: 100, isActive: true },
+    ],
+  };
+}
+
+function buildDynamicTenantDbTargets(rows, hostname, displayBasePort) {
+  const nodes = [];
+  const edges = [];
+
+  rows.forEach((row, index) => {
+    const tenantSeq = extractTenantSeq(row.tenant_seq, row.db_name);
+    const host = String(row.db_host || '').trim();
+    if (!host) return;
+    const nodeId = buildTenantDbNodeId({
+      tenantSeq,
+      companyCode: row.company_code,
+      dbName: row.db_name,
+    });
+    const displayPort = tenantSeq && Number.isFinite(displayBasePort) && displayBasePort > 0
+      ? displayBasePort + tenantSeq
+      : null;
+    const port = parsePositiveInt(row.db_port, 5432);
+
+    nodes.push({
+      id: nodeId,
+      layer: 'L4',
+      group: 'Database',
+      label: formatTenantDbLabel({
+        tenantSeq,
+        companyCode: row.company_code,
+        dbName: row.db_name,
+      }),
+      type: 'tcp',
+      host,
+      port,
+      ...buildTcpDisplayTarget(hostname, displayPort),
+      sortOrder: 100 + (index * 10),
+    });
+
+    edges.push({
+      id: buildEdgeId('l1-tenant-mgmt-be', nodeId, 'flow'),
+      source: 'l1-tenant-mgmt-be',
+      target: nodeId,
+      kind: 'flow',
+      label: 'Tenant Data',
+      lineStyle: 'solid',
+      sortOrder: 80 + (index * 10),
+      isActive: true,
+    });
+  });
+
+  return { nodes, edges };
+}
+
+async function loadDynamicDevelopmentTenantDbTargets(hostname, displayBasePort) {
+  try {
+    return await withCentralDb(async (client) => {
+      const result = await client.query(`
+        SELECT
+          tr.company_code,
+          tr.tenant_seq,
+          tde.db_host,
+          tde.db_port,
+          tde.db_name
+        FROM tenant_db_endpoint tde
+        JOIN tenant_registry tr ON tr.company_code = tde.tenant_code
+        WHERE tde.status = 'active'
+          AND tde.is_deleted = FALSE
+          AND tr.status = 'active'
+          AND tr.is_deleted = FALSE
+        ORDER BY COALESCE(tr.tenant_seq, 9223372036854775807), tr.company_code
+      `);
+
+      if (!result.rowCount) return null;
+      const targets = buildDynamicTenantDbTargets(result.rows, hostname, displayBasePort);
+      return targets.nodes.length > 0 ? targets : null;
+    });
+  } catch (error) {
+    console.warn('[system-monitor] load dynamic tenant db targets failed, use legacy tenant list:', error.message || error);
+    return null;
+  }
+}
+
+function buildDevelopmentDockerTargets(hostname = 'localhost', tenantDbTargets = null) {
+  const loginFrontendPort = readEnvPort('LOGIN_FRONTEND_PORT', 49999);
+  const loginBackendDisplayPort = readEnvPort('LOGIN_BACKEND_PORT', 39999);
+  const osFrontendPort = readEnvPort('OS_FRONTEND_PORT', 40000);
+  const tenantMgmtBackendDisplayPort = readEnvPort('TENANT_MGMT_BACKEND_PORT', 31001);
+  const tenantMgmtFrontendDisplayPort = readEnvPort('TENANT_MGMT_FRONTEND_PORT', 41002);
+  const systemMonitorBackendDisplayPort = readEnvPort('SYSTEM_MONITOR_BACKEND_PORT', 31003);
   const systemMonitorFrontendPort = readEnvPort('SYSTEM_MONITOR_FRONTEND_PORT', 41003);
+  const centralDbDisplayPort = readEnvPort('MONITOR_CENTRAL_DB_DISPLAY_PORT', readEnvPort('CENTRAL_DB_DISPLAY_PORT', 5443));
+  const tenant00001DbDisplayPort = readEnvPort('MONITOR_TENANT_00001_DB_DISPLAY_PORT', readEnvPort('TENANT_00001_DB_DISPLAY_PORT', 5444));
+  const tenant00002DbDisplayPort = readEnvPort('MONITOR_TENANT_00002_DB_DISPLAY_PORT', readEnvPort('TENANT_00002_DB_DISPLAY_PORT', 5445));
+  const tenant00003DbDisplayPort = readEnvPort('MONITOR_TENANT_00003_DB_DISPLAY_PORT', readEnvPort('TENANT_00003_DB_DISPLAY_PORT', 5446));
   const runtime = {
     loginFrontendUrl: readEnvText('MONITOR_LOGIN_FRONTEND_URL', 'http://login-service-frontend:3100/auth/login'),
     osFrontendUrl: readEnvText('MONITOR_OS_FRONTEND_URL', 'http://os-frontend-app/'),
@@ -135,34 +291,105 @@ function buildDevelopmentDockerTargets() {
     tenant00003DbHost: readEnvText('MONITOR_TENANT_00003_DB_HOST', 'tenant_00003_db'),
     tenant00003DbPort: readEnvPort('MONITOR_TENANT_00003_DB_PORT', 5432),
   };
+  const resolvedTenantDbTargets = tenantDbTargets ?? buildLegacyDevelopmentTenantDbTargets(hostname, runtime, {
+    tenant00001: tenant00001DbDisplayPort,
+    tenant00002: tenant00002DbDisplayPort,
+    tenant00003: tenant00003DbDisplayPort,
+  });
+  const monitorMetadataSortOrder = 80 + (resolvedTenantDbTargets.edges.length * 10) + 10;
+  const authSortStart = monitorMetadataSortOrder + 10;
 
   return {
     nodes: [
-      { id: 'l0-sso-fe', layer: 'L0', group: 'Frontend', label: 'SSO Login FE', type: 'http', endpoint: runtime.loginFrontendUrl, sortOrder: 10 },
-      { id: 'l0-os-fe', layer: 'L0', group: 'Frontend', label: 'OS FE', type: 'http', endpoint: runtime.osFrontendUrl, sortOrder: 20 },
-      { id: 'l0-tenant-mgmt-fe', layer: 'L0', group: 'Frontend', label: 'Tenant Mgmt FE', type: 'http', endpoint: runtime.tenantMgmtFrontendUrl, sortOrder: 30 },
-      { id: 'l0-monitor-fe', layer: 'L0', group: 'Frontend', label: 'System Monitor FE', type: 'http', endpoint: runtime.systemMonitorFrontendUrl, sortOrder: 40 },
-      { id: 'l1-sso-be', layer: 'L1', group: 'Service BE', label: 'SSO BE', type: 'tcp', host: runtime.loginBackendHost, port: runtime.loginBackendPort, sortOrder: 50 },
-      { id: 'l1-tenant-mgmt-be', layer: 'L1', group: 'Service BE', label: 'Tenant Mgmt BE', type: 'http', endpoint: runtime.tenantMgmtBackendUrl, sortOrder: 60 },
-      { id: 'l1-monitor-be', layer: 'L1', group: 'Service BE', label: 'System Monitor BE', type: 'http', endpoint: runtime.systemMonitorBackendUrl, sortOrder: 70 },
+      {
+        id: 'l0-sso-fe',
+        layer: 'L0',
+        group: 'Frontend',
+        label: 'SSO Login FE',
+        type: 'http',
+        endpoint: runtime.loginFrontendUrl,
+        displayEndpoint: buildHttpDisplayUrl(hostname, loginFrontendPort, '/auth/login'),
+        sortOrder: 10,
+      },
+      {
+        id: 'l0-os-fe',
+        layer: 'L0',
+        group: 'Frontend',
+        label: 'OS FE',
+        type: 'http',
+        endpoint: runtime.osFrontendUrl,
+        displayEndpoint: buildHttpDisplayUrl(hostname, osFrontendPort, '/'),
+        sortOrder: 20,
+      },
+      {
+        id: 'l0-tenant-mgmt-fe',
+        layer: 'L0',
+        group: 'Frontend',
+        label: 'Tenant Mgmt FE',
+        type: 'http',
+        endpoint: runtime.tenantMgmtFrontendUrl,
+        displayEndpoint: buildHttpDisplayUrl(hostname, tenantMgmtFrontendDisplayPort, '/'),
+        sortOrder: 30,
+      },
+      {
+        id: 'l0-monitor-fe',
+        layer: 'L0',
+        group: 'Frontend',
+        label: 'System Monitor FE',
+        type: 'http',
+        endpoint: runtime.systemMonitorFrontendUrl,
+        displayEndpoint: buildHttpDisplayUrl(hostname, systemMonitorFrontendPort, '/'),
+        sortOrder: 40,
+      },
+      {
+        id: 'l1-sso-be',
+        layer: 'L1',
+        group: 'Service BE',
+        label: 'SSO BE',
+        type: 'tcp',
+        host: runtime.loginBackendHost,
+        port: runtime.loginBackendPort,
+        ...buildTcpDisplayTarget(hostname, loginBackendDisplayPort),
+        sortOrder: 50,
+      },
+      {
+        id: 'l1-tenant-mgmt-be',
+        layer: 'L1',
+        group: 'Service BE',
+        label: 'Tenant Mgmt BE',
+        type: 'http',
+        endpoint: runtime.tenantMgmtBackendUrl,
+        displayEndpoint: buildHttpDisplayUrl(hostname, tenantMgmtBackendDisplayPort, '/health'),
+        sortOrder: 60,
+      },
+      {
+        id: 'l1-monitor-be',
+        layer: 'L1',
+        group: 'Service BE',
+        label: 'System Monitor BE',
+        type: 'http',
+        endpoint: runtime.systemMonitorBackendUrl,
+        displayEndpoint: buildHttpDisplayUrl(hostname, systemMonitorBackendDisplayPort, '/health'),
+        sortOrder: 70,
+      },
       { id: 'l2-redis', layer: 'L2', group: 'Infrastructure', label: 'Redis', type: 'tcp', host: runtime.redisHost, port: runtime.redisPort, sortOrder: 80 },
-      { id: 'l3-central-db', layer: 'L3', group: 'Database', label: 'Central DB', type: 'tcp', host: runtime.centralDbHost, port: runtime.centralDbPort, sortOrder: 90 },
-      { id: 'l3-tenant-00001-db', layer: 'L4', group: 'Database', label: 'Tenant 00001 DB', type: 'tcp', host: runtime.tenant00001DbHost, port: runtime.tenant00001DbPort, sortOrder: 100 },
-      { id: 'l3-tenant-00002-db', layer: 'L4', group: 'Database', label: 'Tenant 00002 DB', type: 'tcp', host: runtime.tenant00002DbHost, port: runtime.tenant00002DbPort, sortOrder: 110 },
-      { id: 'l3-tenant-00003-db', layer: 'L4', group: 'Database', label: 'Tenant 00003 DB', type: 'tcp', host: runtime.tenant00003DbHost, port: runtime.tenant00003DbPort, sortOrder: 120 },
+      { id: 'l3-central-db', layer: 'L3', group: 'Database', label: 'Central DB', type: 'tcp', host: runtime.centralDbHost, port: runtime.centralDbPort, ...buildTcpDisplayTarget(hostname, centralDbDisplayPort), sortOrder: 90 },
+      ...resolvedTenantDbTargets.nodes,
     ],
     edges: [
-      ['l0-sso-fe', 'l1-sso-be'],
-      ['l0-os-fe', 'l1-sso-be'],
-      ['l0-tenant-mgmt-fe', 'l1-tenant-mgmt-be'],
-      ['l0-monitor-fe', 'l1-monitor-be'],
-      ['l1-sso-be', 'l2-redis'],
-      ['l1-sso-be', 'l3-central-db'],
-      ['l1-tenant-mgmt-be', 'l3-central-db'],
-      ['l1-tenant-mgmt-be', 'l3-tenant-00001-db'],
-      ['l1-tenant-mgmt-be', 'l3-tenant-00002-db'],
-      ['l1-tenant-mgmt-be', 'l3-tenant-00003-db'],
-      ['l1-monitor-be', 'l3-central-db'],
+      { id: 'e-l0-sso-l1-sso', source: 'l0-sso-fe', target: 'l1-sso-be', kind: 'flow', label: 'Login / Validate', lineStyle: 'solid', sortOrder: 10, isActive: true },
+      { id: 'e-l0-os-l1-sso', source: 'l0-os-fe', target: 'l1-sso-be', kind: 'flow', label: 'Validate Session', lineStyle: 'solid', sortOrder: 20, isActive: true },
+      { id: 'e-l0-tenant-mgmt-l1-tenant-mgmt', source: 'l0-tenant-mgmt-fe', target: 'l1-tenant-mgmt-be', kind: 'flow', label: 'Business API', lineStyle: 'solid', sortOrder: 30, isActive: true },
+      { id: 'e-l0-monitor-l1-monitor', source: 'l0-monitor-fe', target: 'l1-monitor-be', kind: 'flow', label: 'Monitoring API', lineStyle: 'solid', sortOrder: 40, isActive: true },
+      { id: 'e-l1-sso-l2-redis', source: 'l1-sso-be', target: 'l2-redis', kind: 'flow', label: 'Session Store', lineStyle: 'solid', sortOrder: 50, isActive: true },
+      { id: 'e-l1-sso-l3-central', source: 'l1-sso-be', target: 'l3-central-db', kind: 'flow', label: 'Identity / MFA', lineStyle: 'solid', sortOrder: 60, isActive: true },
+      { id: 'e-l1-tenant-mgmt-l3-central', source: 'l1-tenant-mgmt-be', target: 'l3-central-db', kind: 'flow', label: 'Registry / Control Plane', lineStyle: 'solid', sortOrder: 70, isActive: true },
+      ...resolvedTenantDbTargets.edges,
+      { id: 'e-l1-monitor-l3-central', source: 'l1-monitor-be', target: 'l3-central-db', kind: 'flow', label: 'Topology / Registry Metadata', lineStyle: 'solid', sortOrder: monitorMetadataSortOrder, isActive: true },
+      { id: 'e-l1-tenant-mgmt-auth-l1-sso', source: 'l1-tenant-mgmt-be', target: 'l1-sso-be', kind: 'auth', label: 'Auth (JWT)', lineStyle: 'dashed', sortOrder: authSortStart, isActive: true },
+      { id: 'e-l1-tenant-mgmt-session-l2-redis', source: 'l1-tenant-mgmt-be', target: 'l2-redis', kind: 'session', label: 'Session (sid)', lineStyle: 'dashed', sortOrder: authSortStart + 10, isActive: true },
+      { id: 'e-l1-monitor-auth-l1-sso', source: 'l1-monitor-be', target: 'l1-sso-be', kind: 'auth', label: 'Auth (JWT)', lineStyle: 'dashed', sortOrder: authSortStart + 20, isActive: true },
+      { id: 'e-l1-monitor-session-l2-redis', source: 'l1-monitor-be', target: 'l2-redis', kind: 'session', label: 'Session (sid)', lineStyle: 'dashed', sortOrder: authSortStart + 30, isActive: true },
     ],
   };
 }
@@ -170,33 +397,33 @@ function buildDevelopmentDockerTargets() {
 function buildUatTargets() {
   return {
     nodes: [
-      { id: 'l0-sso-fe', layer: 'L0', group: 'Frontend', label: 'SSO Login FE', type: 'http', endpoint: 'http://10.14.1.22:49999/auth/login', sortOrder: 10 },
-      { id: 'l0-os-fe', layer: 'L0', group: 'Frontend', label: 'OS FE', type: 'http', endpoint: 'http://10.14.1.22:40000/', sortOrder: 20 },
-      { id: 'l0-tenant-mgmt-fe', layer: 'L0', group: 'Frontend', label: 'Tenant Mgmt FE', type: 'http', endpoint: 'http://10.14.1.22:41002/', sortOrder: 30 },
-      { id: 'l0-monitor-fe', layer: 'L0', group: 'Frontend', label: 'System Monitor FE', type: 'http', endpoint: 'http://10.14.1.22:41003/', sortOrder: 40 },
-      { id: 'l1-sso-be', layer: 'L1', group: 'Service BE', label: 'SSO BE', type: 'http', endpoint: 'http://10.14.1.21:39999/api-docs', sortOrder: 50 },
-      { id: 'l1-monitor-be', layer: 'L1', group: 'Service BE', label: 'System Monitor BE', type: 'http', endpoint: 'http://10.14.1.21:31003/health', sortOrder: 60 },
-      { id: 'l2-central-be', layer: 'L2', group: 'Data BE', label: 'Central L1 BE', type: 'http', endpoint: 'http://10.14.1.20:20001/api-docs', sortOrder: 70 },
-      { id: 'l2-tenant-be', layer: 'L2', group: 'Data BE', label: 'Tenant L1 BE', type: 'http', endpoint: 'http://10.14.1.20:21001/health', sortOrder: 80 },
-      { id: 'l2-service-be', layer: 'L2', group: 'Service BE', label: 'Tenant Mgmt L2 BE', type: 'http', endpoint: 'http://10.14.1.21:31002/health', sortOrder: 90 },
-      { id: 'l3-central-db', layer: 'L3', group: 'Database', label: 'Central DB', type: 'tcp', host: '10.14.1.17', port: 10000, sortOrder: 100 },
-      { id: 'l3-tenant-a-db', layer: 'L4', group: 'Database', label: 'Tenant A DB', type: 'tcp', host: '10.14.1.18', port: 10001, sortOrder: 110 },
-      { id: 'l3-tenant-b-db', layer: 'L4', group: 'Database', label: 'Tenant B DB', type: 'tcp', host: '10.14.1.19', port: 10002, sortOrder: 120 },
-      { id: 'l3-tenant-c-db', layer: 'L4', group: 'Database', label: 'Tenant C DB', type: 'tcp', host: '10.14.1.25', port: 10003, sortOrder: 130 },
+      { id: 'l0-sso-fe', layer: 'L0', group: 'Frontend', label: 'SSO Login FE', type: 'http', endpoint: 'http://10.14.1.22:49999/auth/login', displayEndpoint: 'http://10.14.1.22:49999/auth/login', sortOrder: 10 },
+      { id: 'l0-os-fe', layer: 'L0', group: 'Frontend', label: 'OS FE', type: 'http', endpoint: 'http://10.14.1.22:40000/', displayEndpoint: 'http://10.14.1.22:40000/', sortOrder: 20 },
+      { id: 'l0-tenant-mgmt-fe', layer: 'L0', group: 'Frontend', label: 'Tenant Mgmt FE', type: 'http', endpoint: 'http://10.14.1.22:41002/', displayEndpoint: 'http://10.14.1.22:41002/', sortOrder: 30 },
+      { id: 'l0-monitor-fe', layer: 'L0', group: 'Frontend', label: 'System Monitor FE', type: 'http', endpoint: 'http://10.14.1.22:41003/', displayEndpoint: 'http://10.14.1.22:41003/', sortOrder: 40 },
+      { id: 'l1-sso-be', layer: 'L1', group: 'Service BE', label: 'SSO BE', type: 'http', endpoint: 'http://10.14.1.21:39999/api-docs', displayEndpoint: 'http://10.14.1.21:39999/api-docs', sortOrder: 50 },
+      { id: 'l1-monitor-be', layer: 'L1', group: 'Service BE', label: 'System Monitor BE', type: 'http', endpoint: 'http://10.14.1.21:31003/health', displayEndpoint: 'http://10.14.1.21:31003/health', sortOrder: 60 },
+      { id: 'l2-central-be', layer: 'L2', group: 'Data BE', label: 'Central L1 BE', type: 'http', endpoint: 'http://10.14.1.20:20001/api-docs', displayEndpoint: 'http://10.14.1.20:20001/api-docs', sortOrder: 70 },
+      { id: 'l2-tenant-be', layer: 'L2', group: 'Data BE', label: 'Tenant L1 BE', type: 'http', endpoint: 'http://10.14.1.20:21001/health', displayEndpoint: 'http://10.14.1.20:21001/health', sortOrder: 80 },
+      { id: 'l2-service-be', layer: 'L2', group: 'Service BE', label: 'Tenant Mgmt L2 BE', type: 'http', endpoint: 'http://10.14.1.21:31002/health', displayEndpoint: 'http://10.14.1.21:31002/health', sortOrder: 90 },
+      { id: 'l3-central-db', layer: 'L3', group: 'Database', label: 'Central DB', type: 'tcp', host: '10.14.1.17', port: 10000, displayHost: '10.14.1.17', displayPort: 10000, sortOrder: 100 },
+      { id: 'l3-tenant-a-db', layer: 'L4', group: 'Database', label: 'Tenant A DB', type: 'tcp', host: '10.14.1.18', port: 10001, displayHost: '10.14.1.18', displayPort: 10001, sortOrder: 110 },
+      { id: 'l3-tenant-b-db', layer: 'L4', group: 'Database', label: 'Tenant B DB', type: 'tcp', host: '10.14.1.19', port: 10002, displayHost: '10.14.1.19', displayPort: 10002, sortOrder: 120 },
+      { id: 'l3-tenant-c-db', layer: 'L4', group: 'Database', label: 'Tenant C DB', type: 'tcp', host: '10.14.1.25', port: 10003, displayHost: '10.14.1.25', displayPort: 10003, sortOrder: 130 },
     ],
     edges: [
-      ['l0-sso-fe', 'l1-sso-be'],
-      ['l0-os-fe', 'l1-sso-be'],
-      ['l0-tenant-mgmt-fe', 'l2-service-be'],
-      ['l0-monitor-fe', 'l1-monitor-be'],
-      ['l1-sso-be', 'l2-central-be'],
-      ['l1-monitor-be', 'l2-central-be'],
-      ['l1-monitor-be', 'l2-tenant-be'],
-      ['l1-monitor-be', 'l2-service-be'],
-      ['l2-central-be', 'l3-central-db'],
-      ['l2-tenant-be', 'l3-tenant-a-db'],
-      ['l2-tenant-be', 'l3-tenant-b-db'],
-      ['l2-tenant-be', 'l3-tenant-c-db'],
+      { id: 'e-l0-sso-l1-sso', source: 'l0-sso-fe', target: 'l1-sso-be', kind: 'flow', label: 'Login / Validate', lineStyle: 'solid', sortOrder: 10, isActive: true },
+      { id: 'e-l0-os-l1-sso', source: 'l0-os-fe', target: 'l1-sso-be', kind: 'flow', label: 'Validate Session', lineStyle: 'solid', sortOrder: 20, isActive: true },
+      { id: 'e-l0-tenant-mgmt-l2-service', source: 'l0-tenant-mgmt-fe', target: 'l2-service-be', kind: 'flow', label: 'Business API', lineStyle: 'solid', sortOrder: 30, isActive: true },
+      { id: 'e-l0-monitor-l1-monitor', source: 'l0-monitor-fe', target: 'l1-monitor-be', kind: 'flow', label: 'Monitoring API', lineStyle: 'solid', sortOrder: 40, isActive: true },
+      { id: 'e-l1-sso-l2-central', source: 'l1-sso-be', target: 'l2-central-be', kind: 'flow', label: 'Identity', lineStyle: 'solid', sortOrder: 50, isActive: true },
+      { id: 'e-l1-monitor-l2-central', source: 'l1-monitor-be', target: 'l2-central-be', kind: 'flow', label: 'Control Data', lineStyle: 'solid', sortOrder: 60, isActive: true },
+      { id: 'e-l1-monitor-l2-tenant', source: 'l1-monitor-be', target: 'l2-tenant-be', kind: 'flow', label: 'Service Health', lineStyle: 'solid', sortOrder: 70, isActive: true },
+      { id: 'e-l1-monitor-l2-service', source: 'l1-monitor-be', target: 'l2-service-be', kind: 'flow', label: 'Service Health', lineStyle: 'solid', sortOrder: 80, isActive: true },
+      { id: 'e-l2-central-l3-central', source: 'l2-central-be', target: 'l3-central-db', kind: 'flow', label: 'Data', lineStyle: 'solid', sortOrder: 90, isActive: true },
+      { id: 'e-l2-tenant-l3-a', source: 'l2-tenant-be', target: 'l3-tenant-a-db', kind: 'flow', label: 'Tenant Data', lineStyle: 'solid', sortOrder: 100, isActive: true },
+      { id: 'e-l2-tenant-l3-b', source: 'l2-tenant-be', target: 'l3-tenant-b-db', kind: 'flow', label: 'Tenant Data', lineStyle: 'solid', sortOrder: 110, isActive: true },
+      { id: 'e-l2-tenant-l3-c', source: 'l2-tenant-be', target: 'l3-tenant-c-db', kind: 'flow', label: 'Tenant Data', lineStyle: 'solid', sortOrder: 120, isActive: true },
     ],
   };
 }
@@ -243,11 +470,21 @@ async function ensureMonitorRoutingTables() {
     `);
 
     await client.query(`
+      alter table monitor_service_target_profile
+        add column if not exists display_endpoint_url text,
+        add column if not exists display_host text,
+        add column if not exists display_port integer;
+    `);
+
+    await client.query(`
       create table if not exists monitor_service_edge_profile (
         profile_code text not null,
         edge_id text not null,
         source_node_id text not null,
         target_node_id text not null,
+        edge_kind text not null default 'flow',
+        label text,
+        line_style text not null default 'solid',
         is_active boolean not null default true,
         sort_order integer not null default 100,
         updated_at timestamptz not null default now(),
@@ -309,39 +546,39 @@ async function ensureMonitorRoutingTables() {
     `);
 
     await client.query(`
-      insert into monitor_service_target_profile (profile_code, node_id, layer, group_name, label, check_type, endpoint_url, host, port, sort_order, updated_by)
+      insert into monitor_service_target_profile (profile_code, node_id, layer, group_name, label, check_type, endpoint_url, display_endpoint_url, host, port, display_host, display_port, sort_order, updated_by)
       values
-        ('uat', 'l0-sso-fe', 'L0', 'Frontend', 'SSO Login FE', 'http', 'http://10.14.1.22:49999/auth/login', null, null, 10, 'seed'),
-        ('uat', 'l0-os-fe', 'L0', 'Frontend', 'OS FE', 'http', 'http://10.14.1.22:40000/', null, null, 20, 'seed'),
-        ('uat', 'l0-tenant-mgmt-fe', 'L0', 'Frontend', 'Tenant Mgmt FE', 'http', 'http://10.14.1.22:41002/', null, null, 30, 'seed'),
-        ('uat', 'l0-monitor-fe', 'L0', 'Frontend', 'System Monitor FE', 'http', 'http://10.14.1.22:41003/', null, null, 40, 'seed'),
-        ('uat', 'l1-sso-be', 'L1', 'Service BE', 'SSO BE', 'http', 'http://10.14.1.21:39999/api-docs', null, null, 50, 'seed'),
-        ('uat', 'l1-monitor-be', 'L1', 'Service BE', 'System Monitor BE', 'http', 'http://10.14.1.21:31003/health', null, null, 60, 'seed'),
-        ('uat', 'l2-central-be', 'L2', 'Data BE', 'Central L1 BE', 'http', 'http://10.14.1.20:20001/api-docs', null, null, 70, 'seed'),
-        ('uat', 'l2-tenant-be', 'L2', 'Data BE', 'Tenant L1 BE', 'http', 'http://10.14.1.20:21001/health', null, null, 80, 'seed'),
-        ('uat', 'l2-service-be', 'L2', 'Service BE', 'Tenant Mgmt L2 BE', 'http', 'http://10.14.1.21:31002/health', null, null, 90, 'seed'),
-        ('uat', 'l3-central-db', 'L3', 'Database', 'Central DB', 'tcp', null, '10.14.1.17', 10000, 100, 'seed'),
-        ('uat', 'l3-tenant-a-db', 'L4', 'Database', 'Tenant A DB', 'tcp', null, '10.14.1.18', 10001, 110, 'seed'),
-        ('uat', 'l3-tenant-b-db', 'L4', 'Database', 'Tenant B DB', 'tcp', null, '10.14.1.19', 10002, 120, 'seed'),
-        ('uat', 'l3-tenant-c-db', 'L4', 'Database', 'Tenant C DB', 'tcp', null, '10.14.1.25', 10003, 130, 'seed')
+        ('uat', 'l0-sso-fe', 'L0', 'Frontend', 'SSO Login FE', 'http', 'http://10.14.1.22:49999/auth/login', 'http://10.14.1.22:49999/auth/login', null, null, null, null, 10, 'seed'),
+        ('uat', 'l0-os-fe', 'L0', 'Frontend', 'OS FE', 'http', 'http://10.14.1.22:40000/', 'http://10.14.1.22:40000/', null, null, null, null, 20, 'seed'),
+        ('uat', 'l0-tenant-mgmt-fe', 'L0', 'Frontend', 'Tenant Mgmt FE', 'http', 'http://10.14.1.22:41002/', 'http://10.14.1.22:41002/', null, null, null, null, 30, 'seed'),
+        ('uat', 'l0-monitor-fe', 'L0', 'Frontend', 'System Monitor FE', 'http', 'http://10.14.1.22:41003/', 'http://10.14.1.22:41003/', null, null, null, null, 40, 'seed'),
+        ('uat', 'l1-sso-be', 'L1', 'Service BE', 'SSO BE', 'http', 'http://10.14.1.21:39999/api-docs', 'http://10.14.1.21:39999/api-docs', null, null, null, null, 50, 'seed'),
+        ('uat', 'l1-monitor-be', 'L1', 'Service BE', 'System Monitor BE', 'http', 'http://10.14.1.21:31003/health', 'http://10.14.1.21:31003/health', null, null, null, null, 60, 'seed'),
+        ('uat', 'l2-central-be', 'L2', 'Data BE', 'Central L1 BE', 'http', 'http://10.14.1.20:20001/api-docs', 'http://10.14.1.20:20001/api-docs', null, null, null, null, 70, 'seed'),
+        ('uat', 'l2-tenant-be', 'L2', 'Data BE', 'Tenant L1 BE', 'http', 'http://10.14.1.20:21001/health', 'http://10.14.1.20:21001/health', null, null, null, null, 80, 'seed'),
+        ('uat', 'l2-service-be', 'L2', 'Service BE', 'Tenant Mgmt L2 BE', 'http', 'http://10.14.1.21:31002/health', 'http://10.14.1.21:31002/health', null, null, null, null, 90, 'seed'),
+        ('uat', 'l3-central-db', 'L3', 'Database', 'Central DB', 'tcp', null, null, '10.14.1.17', 10000, '10.14.1.17', 10000, 100, 'seed'),
+        ('uat', 'l3-tenant-a-db', 'L4', 'Database', 'Tenant A DB', 'tcp', null, null, '10.14.1.18', 10001, '10.14.1.18', 10001, 110, 'seed'),
+        ('uat', 'l3-tenant-b-db', 'L4', 'Database', 'Tenant B DB', 'tcp', null, null, '10.14.1.19', 10002, '10.14.1.19', 10002, 120, 'seed'),
+        ('uat', 'l3-tenant-c-db', 'L4', 'Database', 'Tenant C DB', 'tcp', null, null, '10.14.1.25', 10003, '10.14.1.25', 10003, 130, 'seed')
       on conflict (profile_code, node_id) do nothing;
     `);
 
     await client.query(`
-      insert into monitor_service_edge_profile (profile_code, edge_id, source_node_id, target_node_id, sort_order, updated_by)
+      insert into monitor_service_edge_profile (profile_code, edge_id, source_node_id, target_node_id, edge_kind, label, line_style, sort_order, updated_by)
       values
-        ('uat', 'e-l0-sso-l1-sso', 'l0-sso-fe', 'l1-sso-be', 10, 'seed'),
-        ('uat', 'e-l0-os-l1-sso', 'l0-os-fe', 'l1-sso-be', 20, 'seed'),
-        ('uat', 'e-l0-tenant-mgmt-l2-service', 'l0-tenant-mgmt-fe', 'l2-service-be', 30, 'seed'),
-        ('uat', 'e-l0-monitor-l1-monitor', 'l0-monitor-fe', 'l1-monitor-be', 40, 'seed'),
-        ('uat', 'e-l1-sso-l2-central', 'l1-sso-be', 'l2-central-be', 50, 'seed'),
-        ('uat', 'e-l1-monitor-l2-central', 'l1-monitor-be', 'l2-central-be', 60, 'seed'),
-        ('uat', 'e-l1-monitor-l2-tenant', 'l1-monitor-be', 'l2-tenant-be', 70, 'seed'),
-        ('uat', 'e-l1-monitor-l2-service', 'l1-monitor-be', 'l2-service-be', 80, 'seed'),
-        ('uat', 'e-l2-central-l3-central', 'l2-central-be', 'l3-central-db', 90, 'seed'),
-        ('uat', 'e-l2-tenant-l3-a', 'l2-tenant-be', 'l3-tenant-a-db', 100, 'seed'),
-        ('uat', 'e-l2-tenant-l3-b', 'l2-tenant-be', 'l3-tenant-b-db', 110, 'seed'),
-        ('uat', 'e-l2-tenant-l3-c', 'l2-tenant-be', 'l3-tenant-c-db', 120, 'seed')
+        ('uat', 'e-l0-sso-l1-sso', 'l0-sso-fe', 'l1-sso-be', 'flow', 'Login / Validate', 'solid', 10, 'seed'),
+        ('uat', 'e-l0-os-l1-sso', 'l0-os-fe', 'l1-sso-be', 'flow', 'Validate Session', 'solid', 20, 'seed'),
+        ('uat', 'e-l0-tenant-mgmt-l2-service', 'l0-tenant-mgmt-fe', 'l2-service-be', 'flow', 'Business API', 'solid', 30, 'seed'),
+        ('uat', 'e-l0-monitor-l1-monitor', 'l0-monitor-fe', 'l1-monitor-be', 'flow', 'Monitoring API', 'solid', 40, 'seed'),
+        ('uat', 'e-l1-sso-l2-central', 'l1-sso-be', 'l2-central-be', 'flow', 'Identity', 'solid', 50, 'seed'),
+        ('uat', 'e-l1-monitor-l2-central', 'l1-monitor-be', 'l2-central-be', 'flow', 'Control Data', 'solid', 60, 'seed'),
+        ('uat', 'e-l1-monitor-l2-tenant', 'l1-monitor-be', 'l2-tenant-be', 'flow', 'Service Health', 'solid', 70, 'seed'),
+        ('uat', 'e-l1-monitor-l2-service', 'l1-monitor-be', 'l2-service-be', 'flow', 'Service Health', 'solid', 80, 'seed'),
+        ('uat', 'e-l2-central-l3-central', 'l2-central-be', 'l3-central-db', 'flow', 'Data', 'solid', 90, 'seed'),
+        ('uat', 'e-l2-tenant-l3-a', 'l2-tenant-be', 'l3-tenant-a-db', 'flow', 'Tenant Data', 'solid', 100, 'seed'),
+        ('uat', 'e-l2-tenant-l3-b', 'l2-tenant-be', 'l3-tenant-b-db', 'flow', 'Tenant Data', 'solid', 110, 'seed'),
+        ('uat', 'e-l2-tenant-l3-c', 'l2-tenant-be', 'l3-tenant-c-db', 'flow', 'Tenant Data', 'solid', 120, 'seed')
       on conflict (profile_code, edge_id) do nothing;
     `);
 
@@ -486,21 +723,393 @@ function normalizeNode(input) {
     label: String(input.label || '').trim(),
     type: String(input.type || '').trim().toLowerCase(),
     endpoint: input.endpoint == null ? null : String(input.endpoint),
+    displayEndpoint: input.displayEndpoint == null ? null : String(input.displayEndpoint),
     host: input.host == null ? null : String(input.host),
     port: input.port == null ? null : Number(input.port),
+    displayHost: input.displayHost == null ? null : String(input.displayHost),
+    displayPort: input.displayPort == null ? null : Number(input.displayPort),
     sortOrder: Number(input.sortOrder || input.sort_order || 100),
     isActive: input.isActive == null ? true : Boolean(input.isActive),
   };
 }
 
 function normalizeEdge(input) {
+  const source = Array.isArray(input) ? String(input[0] || '').trim() : String(input.source || '').trim();
+  const target = Array.isArray(input) ? String(input[1] || '').trim() : String(input.target || '').trim();
+  const kind = String((Array.isArray(input) ? 'flow' : (input.kind || input.edgeKind || 'flow')) || 'flow').trim().toLowerCase() || 'flow';
+  const lineStyle = String((Array.isArray(input) ? '' : (input.lineStyle || input.line_style || '')) || '').trim().toLowerCase()
+    || (kind === 'flow' ? 'solid' : 'dashed');
   return {
-    id: String(input.id || '').trim(),
-    source: String(input.source || '').trim(),
-    target: String(input.target || '').trim(),
+    id: String((Array.isArray(input) ? '' : input.id) || '').trim() || buildEdgeId(source, target, kind),
+    source,
+    target,
+    kind,
+    label: String((Array.isArray(input) ? '' : (input.label || '')) || '').trim(),
+    lineStyle,
     sortOrder: Number(input.sortOrder || input.sort_order || 100),
     isActive: input.isActive == null ? true : Boolean(input.isActive),
+    detail: Array.isArray(input) || input.detail == null || typeof input.detail !== 'object' ? null : input.detail,
   };
+}
+
+function readNodeMeta(node, camelKey, snakeKey = camelKey) {
+  if (!node || typeof node !== 'object') return null;
+  if (node[camelKey] != null) return node[camelKey];
+  if (snakeKey && node[snakeKey] != null) return node[snakeKey];
+  return null;
+}
+
+function getNodeLabel(node, fallback = 'Unknown node') {
+  const label = readNodeMeta(node, 'label');
+  return label == null ? fallback : String(label).trim() || fallback;
+}
+
+function getNodeDisplayTarget(node) {
+  const displayEndpoint = readNodeMeta(node, 'displayEndpoint', 'display_endpoint_url');
+  if (displayEndpoint) return String(displayEndpoint);
+  const displayHost = readNodeMeta(node, 'displayHost', 'display_host');
+  const displayPort = readNodeMeta(node, 'displayPort', 'display_port');
+  if (displayHost && displayPort) return `${displayHost}:${displayPort}`;
+  const endpoint = readNodeMeta(node, 'endpoint', 'endpoint_url');
+  if (endpoint) return String(endpoint);
+  const host = readNodeMeta(node, 'host');
+  const port = readNodeMeta(node, 'port');
+  if (host && port) return `${host}:${port}`;
+  return '-';
+}
+
+function getNodeProbeTarget(node) {
+  const endpoint = readNodeMeta(node, 'endpoint', 'endpoint_url');
+  if (endpoint) return String(endpoint);
+  const host = readNodeMeta(node, 'host');
+  const port = readNodeMeta(node, 'port');
+  if (host && port) return `${host}:${port}`;
+  return '-';
+}
+
+function getNodeStatusSummary(node) {
+  const status = readNodeMeta(node, 'status');
+  const message = readNodeMeta(node, 'message');
+  const latencyMs = Number(readNodeMeta(node, 'latencyMs', 'latency_ms'));
+  const parts = [];
+  if (status) parts.push(String(status));
+  if (message) parts.push(String(message));
+  if (Number.isFinite(latencyMs)) parts.push(`${latencyMs}ms`);
+  return parts.length > 0 ? parts.join(' / ') : 'N/A';
+}
+
+function getEdgeKindLabel(kind) {
+  if (kind === 'auth') return 'Auth (JWT)';
+  if (kind === 'session') return 'Session (sid)';
+  return 'Business / Data Flow';
+}
+
+function makeObservabilityItems({ sourceNode, targetNode, successSignal, failureSignal, sourceOfTruth }) {
+  const items = [];
+
+  const push = (label, value) => {
+    if (value == null) return;
+    const normalized = String(value).trim();
+    if (!normalized || normalized === '-') return;
+    items.push({ label, value: normalized });
+  };
+
+  push('Source runtime', getNodeStatusSummary(sourceNode));
+  push('Target runtime', getNodeStatusSummary(targetNode));
+  push('Display target', getNodeDisplayTarget(targetNode));
+  push('Probe target', getNodeProbeTarget(targetNode));
+  push('Success signal', successSignal);
+  push('Failure signal', failureSignal);
+  push('Source of truth', sourceOfTruth);
+  return items;
+}
+
+function makeEdgeDetail({ edge, sourceNode, targetNode, title, summary, steps, successSignal, failureSignal, sourceOfTruth }) {
+  return {
+    flow: {
+      kindLabel: getEdgeKindLabel(edge.kind),
+      title,
+      summary,
+      source: getNodeLabel(sourceNode, edge.source),
+      target: getNodeLabel(targetNode, edge.target),
+    },
+    steps: Array.isArray(steps) ? steps : [],
+    observability: makeObservabilityItems({
+      sourceNode,
+      targetNode,
+      successSignal,
+      failureSignal,
+      sourceOfTruth,
+    }),
+  };
+}
+
+function buildEdgeDetail(edge, sourceNode, targetNode) {
+  const sourceLabel = getNodeLabel(sourceNode, edge.source);
+  const targetLabel = getNodeLabel(targetNode, edge.target);
+
+  if (edge.kind === 'auth') {
+    return makeEdgeDetail({
+      edge,
+      sourceNode,
+      targetNode,
+      title: `${sourceLabel} authenticates via ${targetLabel}`,
+      summary: `${sourceLabel} delegates JWT validation to ${targetLabel} before protected operations continue.`,
+      steps: [
+        `${sourceLabel} extracts the bearer token or forwarded identity from the incoming request.`,
+        `${sourceLabel} invokes the shared auth validation path exposed by ${targetLabel}.`,
+        `${targetLabel} verifies signature, expiry, company code, and account role claims.`,
+        `${sourceLabel} continues only when the normalized identity context is accepted.`,
+      ],
+      successSignal: 'Protected API calls continue after JWT validation returns a trusted identity context.',
+      failureSignal: '401, 403, timeout, or signature validation failure blocks the protected request path.',
+      sourceOfTruth: 'SSO auth validation flow',
+    });
+  }
+
+  if (edge.kind === 'session') {
+    return makeEdgeDetail({
+      edge,
+      sourceNode,
+      targetNode,
+      title: `${sourceLabel} checks session state in ${targetLabel}`,
+      summary: `${sourceLabel} verifies that the sid is still active before session-bound access continues.`,
+      steps: [
+        `${sourceLabel} extracts sid from cookie or normalized auth context.`,
+        `${sourceLabel} queries ${targetLabel} for key existence, TTL, and revocation state.`,
+        `Session metadata is mapped back to the current caller identity and access window.`,
+        `${sourceLabel} rejects expired, missing, or revoked sessions before serving data.`,
+      ],
+      successSignal: 'Redis returns an active sid with healthy latency and the request remains authorized.',
+      failureSignal: 'Missing key, TTL expiry, timeout, or connection refusal terminates session-bound access.',
+      sourceOfTruth: 'Redis session keyspace',
+    });
+  }
+
+  if (edge.label === 'Login / Validate') {
+    return makeEdgeDetail({
+      edge,
+      sourceNode,
+      targetNode,
+      title: `${sourceLabel} submits the login flow to ${targetLabel}`,
+      summary: 'Interactive sign-in enters the SSO control plane, where credentials, MFA, and session issuance are handled.',
+      steps: [
+        `${sourceLabel} submits organization code, account, password, and any captcha or MFA inputs.`,
+        `${targetLabel} resolves company context and validates credentials against identity data.`,
+        `${targetLabel} issues JWT + sid and persists the session state for downstream validation.`,
+        `${sourceLabel} stores the auth result and redirects the user into the portal shell.`,
+      ],
+      successSignal: 'Login responds successfully and the user is redirected into the authenticated portal path.',
+      failureSignal: 'Credential rejection, MFA failure, timeout, or upstream error keeps the user at the sign-in step.',
+      sourceOfTruth: 'Central identity records and SSO login workflow',
+    });
+  }
+
+  if (edge.label === 'Validate Session') {
+    return makeEdgeDetail({
+      edge,
+      sourceNode,
+      targetNode,
+      title: `${sourceLabel} validates the existing session with ${targetLabel}`,
+      summary: 'The portal shell checks whether the current JWT and sid still represent a live authenticated user.',
+      steps: [
+        `${sourceLabel} loads with an existing cookie or token context.`,
+        `${targetLabel} validates JWT claims and linked session state before shell access is granted.`,
+        `User identity and allowed application context are returned to the shell.`,
+        `${sourceLabel} unlocks the portal surface or redirects the browser back to login.`,
+      ],
+      successSignal: 'Portal shell remains open and app launchers render under the current identity.',
+      failureSignal: 'Expired token, revoked sid, timeout, or service outage returns the user to login.',
+      sourceOfTruth: 'SSO validate flow and Redis-backed session state',
+    });
+  }
+
+  if (edge.label === 'Business API') {
+    return makeEdgeDetail({
+      edge,
+      sourceNode,
+      targetNode,
+      title: `${sourceLabel} invokes business APIs on ${targetLabel}`,
+      summary: 'Tenant management frontend traffic enters protected service routes where auth, routing, and tenant operations are orchestrated.',
+      steps: [
+        `${sourceLabel} calls protected tenant-management routes exposed by ${targetLabel}.`,
+        `${targetLabel} validates auth and session dependencies before business work continues.`,
+        `${targetLabel} reads central routing or tenant data needed for the requested action.`,
+        `Structured business results are returned for frontend rendering and operator action.`,
+      ],
+      successSignal: 'Frontend actions return expected data or mutation responses with healthy latency.',
+      failureSignal: 'Auth rejection, control-plane lookup failure, tenant DB error, or timeout breaks the business journey.',
+      sourceOfTruth: 'Tenant management API contract',
+    });
+  }
+
+  if (edge.label === 'Monitoring API') {
+    return makeEdgeDetail({
+      edge,
+      sourceNode,
+      targetNode,
+      title: `${sourceLabel} requests live telemetry from ${targetLabel}`,
+      summary: 'System Monitor FE retrieves topology, storage, and activity views from the monitoring backend.',
+      steps: [
+        `${sourceLabel} requests the current topology, VM storage, login logs, and activity feeds.`,
+        `${targetLabel} fans out health probes and reads control-plane metadata for the selected profile.`,
+        `${targetLabel} aggregates results into a normalized runtime payload.`,
+        `${sourceLabel} renders the live architecture map, storage state, and activity timeline.`,
+      ],
+      successSignal: 'Topology and monitor panels refresh with current health state and timestamps.',
+      failureSignal: 'Frontend shows stale data, request errors, or empty panels when the monitoring path fails.',
+      sourceOfTruth: 'System monitor API payload',
+    });
+  }
+
+  if (edge.label === 'Session Store') {
+    return makeEdgeDetail({
+      edge,
+      sourceNode,
+      targetNode,
+      title: `${sourceLabel} persists and reads session state in ${targetLabel}`,
+      summary: 'The SSO control plane uses Redis as the live session authority for login, validate, logout, and revoke flows.',
+      steps: [
+        `${sourceLabel} computes the session key from sid and user context.`,
+        `${targetLabel} stores TTL, login metadata, and revocation state for the active session.`,
+        `${sourceLabel} reads or mutates the session record during validate, logout, and global logout flows.`,
+        `The resulting session state governs whether the user remains authenticated.`,
+      ],
+      successSignal: 'Session keys are readable and writable with healthy latency for auth lifecycle actions.',
+      failureSignal: 'Connection refusal, timeout, or missing session record prevents stable login validation.',
+      sourceOfTruth: 'Redis session records',
+    });
+  }
+
+  if (edge.label === 'Identity / MFA' || edge.label === 'Identity') {
+    return makeEdgeDetail({
+      edge,
+      sourceNode,
+      targetNode,
+      title: `${sourceLabel} queries identity control data from ${targetLabel}`,
+      summary: 'Identity, MFA, and account policy checks rely on central control-plane data before an auth decision is returned.',
+      steps: [
+        `${sourceLabel} loads the user identity record and related policy metadata from ${targetLabel}.`,
+        `Password status, account type, MFA requirements, and tenant mapping are evaluated.`,
+        `${sourceLabel} decides whether to issue, challenge, or reject the login flow.`,
+        `Audit-relevant identity changes persist back into central control data.`,
+      ],
+      successSignal: 'Identity reads complete and auth decisions are returned without degraded latency.',
+      failureSignal: 'Missing identity rows, DB failure, or timeout prevents correct login and MFA handling.',
+      sourceOfTruth: 'Central identity and control-plane tables',
+    });
+  }
+
+  if (edge.label === 'Registry / Control Plane') {
+    return makeEdgeDetail({
+      edge,
+      sourceNode,
+      targetNode,
+      title: `${sourceLabel} resolves tenant routing from ${targetLabel}`,
+      summary: 'Tenant management relies on central registry metadata to find the correct active tenant endpoint before executing tenant-scoped work.',
+      steps: [
+        `${sourceLabel} reads tenant registry and endpoint metadata from ${targetLabel}.`,
+        `Active tenant routing is resolved for the requested company or tenant sequence.`,
+        `Control-plane changes are written back into central metadata when routes or state change.`,
+        `Resolved endpoints are then used for downstream tenant database operations.`,
+      ],
+      successSignal: 'Tenant routing resolves to an active endpoint and downstream tenant operations continue.',
+      failureSignal: 'Missing registry metadata, inactive routes, or DB timeout prevents tenant operations from being routed safely.',
+      sourceOfTruth: 'Central tenant registry and tenant_db_endpoint tables',
+    });
+  }
+
+  if (edge.label === 'Topology / Registry Metadata' || edge.label === 'Control Data') {
+    return makeEdgeDetail({
+      edge,
+      sourceNode,
+      targetNode,
+      title: `${sourceLabel} reads topology metadata from ${targetLabel}`,
+      summary: 'System Monitor uses central control-plane records to turn raw checks into an environment-aware architecture map.',
+      steps: [
+        `${sourceLabel} loads routing profiles, service metadata, and active tenant endpoint definitions.`,
+        `Topology source-of-truth is normalized into node and edge structures for the selected profile.`,
+        `Live probe results are joined with the routing metadata.`,
+        `The final payload drives topology, summaries, and operator-facing diagnostics.`,
+      ],
+      successSignal: 'Runtime probe results are enriched with routing metadata and rendered coherently in the UI.',
+      failureSignal: 'Topology falls back to env defaults or becomes incomplete when control-plane metadata is unavailable.',
+      sourceOfTruth: 'Monitor routing profile and central control data',
+    });
+  }
+
+  if (edge.label === 'Tenant Data' || edge.label === 'Data') {
+    return makeEdgeDetail({
+      edge,
+      sourceNode,
+      targetNode,
+      title: `${sourceLabel} executes tenant-scoped data flow against ${targetLabel}`,
+      summary: `${sourceLabel} uses the resolved active tenant endpoint to read or mutate business data inside ${targetLabel}.`,
+      steps: [
+        `${sourceLabel} resolves the active tenant endpoint for the requested company or tenant.`,
+        `A tenant-scoped DB connection is opened to ${targetLabel}.`,
+        `Business queries or mutations run against tenant tables within the selected database.`,
+        `The service maps database results back into the response contract for upstream consumers.`,
+      ],
+      successSignal: 'Tenant queries connect successfully and business operations complete against the selected tenant DB.',
+      failureSignal: 'Route mismatch, TCP failure, DB timeout, or query error interrupts tenant-scoped operations.',
+      sourceOfTruth: 'Resolved tenant endpoint and tenant database state',
+    });
+  }
+
+  if (edge.label === 'Service Health') {
+    return makeEdgeDetail({
+      edge,
+      sourceNode,
+      targetNode,
+      title: `${sourceLabel} checks service health via ${targetLabel}`,
+      summary: 'The monitor backend probes downstream service health to classify runtime availability and render operator status.',
+      steps: [
+        `${sourceLabel} calls the downstream health endpoint exposed by ${targetLabel}.`,
+        `Returned status codes and latency are normalized into a health verdict.`,
+        `Health results are merged into the monitor summary and topology status.`,
+        `Operators consume the runtime state to diagnose availability issues.`,
+      ],
+      successSignal: 'Health endpoint returns 200 with stable latency and the downstream service remains green.',
+      failureSignal: 'Timeout, connection refusal, or non-2xx health response marks the downstream service as degraded.',
+      sourceOfTruth: 'Downstream service health endpoint',
+    });
+  }
+
+  return makeEdgeDetail({
+    edge,
+    sourceNode,
+    targetNode,
+    title: `${sourceLabel} -> ${targetLabel}`,
+    summary: `${sourceLabel} depends on ${targetLabel} for the runtime path labeled "${edge.label || edge.kind}".`,
+    steps: [
+      `${sourceLabel} initiates the request or connection toward ${targetLabel}.`,
+      `The target endpoint resolves and handles the operation identified by this edge.`,
+      `Runtime status and payload are returned to the upstream caller.`,
+      `The upstream flow continues only if the dependency remains healthy.`,
+    ],
+    successSignal: 'The dependency remains reachable and the upstream runtime path completes successfully.',
+    failureSignal: 'Connectivity issues, timeout, or runtime errors interrupt the upstream path.',
+    sourceOfTruth: 'Current runtime dependency graph',
+  });
+}
+
+function enrichEdgesWithDetails(nodes, edges) {
+  const normalizedEdges = edges.map((edge) => normalizeEdge(edge));
+  const nodeLookup = new Map();
+
+  nodes.forEach((node) => {
+    const nodeId = String(readNodeMeta(node, 'id') || '').trim();
+    if (nodeId) nodeLookup.set(nodeId, node);
+  });
+
+  return normalizedEdges.map((edge) => {
+    if (edge.detail && typeof edge.detail === 'object') return edge;
+    return {
+      ...edge,
+      detail: buildEdgeDetail(edge, nodeLookup.get(edge.source), nodeLookup.get(edge.target)),
+    };
+  });
 }
 
 function getStorageCriticalThreshold() {
@@ -687,21 +1296,40 @@ async function upsertRoutingProfile({ profile, nodes, edges, updatedBy = 'api', 
 
         await client.query(
           `insert into monitor_service_target_profile
-            (profile_code, node_id, layer, group_name, label, check_type, endpoint_url, host, port, is_active, sort_order, updated_at, updated_by)
-           values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11, now(), $12)
+            (profile_code, node_id, layer, group_name, label, check_type, endpoint_url, display_endpoint_url, host, port, display_host, display_port, is_active, sort_order, updated_at, updated_by)
+           values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14, now(), $15)
            on conflict (profile_code, node_id) do update
              set layer = excluded.layer,
                  group_name = excluded.group_name,
                  label = excluded.label,
                  check_type = excluded.check_type,
                  endpoint_url = excluded.endpoint_url,
+                 display_endpoint_url = excluded.display_endpoint_url,
                  host = excluded.host,
                  port = excluded.port,
+                 display_host = excluded.display_host,
+                 display_port = excluded.display_port,
                  is_active = excluded.is_active,
                  sort_order = excluded.sort_order,
                  updated_at = now(),
                  updated_by = excluded.updated_by`,
-          [profile, n.id, n.layer, n.group, n.label, n.type, n.endpoint, n.host, n.port, n.isActive, n.sortOrder, updatedBy],
+          [
+            profile,
+            n.id,
+            n.layer,
+            n.group,
+            n.label,
+            n.type,
+            n.endpoint,
+            n.displayEndpoint,
+            n.host,
+            n.port,
+            n.displayHost,
+            n.displayPort,
+            n.isActive,
+            n.sortOrder,
+            updatedBy,
+          ],
         );
       }
 
@@ -713,16 +1341,19 @@ async function upsertRoutingProfile({ profile, nodes, edges, updatedBy = 'api', 
 
         await client.query(
           `insert into monitor_service_edge_profile
-            (profile_code, edge_id, source_node_id, target_node_id, is_active, sort_order, updated_at, updated_by)
-           values ($1,$2,$3,$4,$5,$6, now(), $7)
+            (profile_code, edge_id, source_node_id, target_node_id, edge_kind, label, line_style, is_active, sort_order, updated_at, updated_by)
+           values ($1,$2,$3,$4,$5,$6,$7,$8,$9, now(), $10)
            on conflict (profile_code, edge_id) do update
              set source_node_id = excluded.source_node_id,
                  target_node_id = excluded.target_node_id,
+                 edge_kind = excluded.edge_kind,
+                 label = excluded.label,
+                 line_style = excluded.line_style,
                  is_active = excluded.is_active,
                  sort_order = excluded.sort_order,
                  updated_at = now(),
                  updated_by = excluded.updated_by`,
-          [profile, e.id, e.source, e.target, e.isActive, e.sortOrder, updatedBy],
+          [profile, e.id, e.source, e.target, e.kind, e.label || null, e.lineStyle, e.isActive, e.sortOrder, updatedBy],
         );
       }
 
@@ -758,7 +1389,10 @@ async function upsertRoutingProfile({ profile, nodes, edges, updatedBy = 'api', 
 }
 
 async function syncDevelopmentRoutingProfile() {
-  const { nodes, edges } = buildDevelopmentDockerTargets();
+  const centralDbDisplayPort = readEnvPort('MONITOR_CENTRAL_DB_DISPLAY_PORT', readEnvPort('CENTRAL_DB_DISPLAY_PORT', 5443));
+  const tenantDbDisplayBasePort = readEnvPort('MONITOR_TENANT_DB_DISPLAY_PORT_BASE', readEnvPort('TENANT_DB_DISPLAY_PORT_BASE', centralDbDisplayPort));
+  const dynamicTenantDbTargets = await loadDynamicDevelopmentTenantDbTargets('{hostname}', tenantDbDisplayBasePort);
+  const { nodes, edges } = buildDevelopmentDockerTargets('{hostname}', dynamicTenantDbTargets);
   return upsertRoutingProfile({
     profile: 'development',
     nodes,
@@ -808,7 +1442,7 @@ async function deleteRoutingEdge({ profile, edgeId }) {
 async function loadRoutingFromCentralDb(profileCode, hostname) {
   return withCentralDb(async (client) => {
     const nodeRows = await client.query(`
-      select node_id, layer, group_name, label, check_type, endpoint_url, host, port
+      select node_id, layer, group_name, label, check_type, endpoint_url, display_endpoint_url, host, port, display_host, display_port
       from monitor_service_target_profile
       where profile_code = $1
         and is_active = true
@@ -816,7 +1450,7 @@ async function loadRoutingFromCentralDb(profileCode, hostname) {
     `, [profileCode]);
 
     const edgeRows = await client.query(`
-      select source_node_id, target_node_id
+      select edge_id, source_node_id, target_node_id, edge_kind, label, line_style, sort_order
       from monitor_service_edge_profile
       where profile_code = $1
         and is_active = true
@@ -830,11 +1464,23 @@ async function loadRoutingFromCentralDb(profileCode, hostname) {
       label: r.label,
       type: r.check_type,
       endpoint: resolveTemplate(r.endpoint_url || undefined, hostname) || undefined,
+      displayEndpoint: resolveTemplate(r.display_endpoint_url || undefined, hostname) || undefined,
       host: resolveTemplate(r.host || undefined, hostname) || undefined,
       port: r.port == null ? undefined : Number(r.port),
+      displayHost: resolveTemplate(r.display_host || undefined, hostname) || undefined,
+      displayPort: r.display_port == null ? undefined : Number(r.display_port),
     }));
 
-    const edges = edgeRows.rows.map((r) => [r.source_node_id, r.target_node_id]);
+    const edges = edgeRows.rows.map((r) => ({
+      id: r.edge_id,
+      source: r.source_node_id,
+      target: r.target_node_id,
+      kind: String(r.edge_kind || 'flow').toLowerCase(),
+      label: r.label || '',
+      lineStyle: String(r.line_style || '').toLowerCase() || (String(r.edge_kind || 'flow').toLowerCase() === 'flow' ? 'solid' : 'dashed'),
+      sortOrder: Number(r.sort_order || 100),
+      isActive: true,
+    }));
     if (nodes.length === 0 || edges.length === 0) {
       throw new Error(`No routing data found for profile=${profileCode}`);
     }
@@ -916,15 +1562,22 @@ app.get('/health', (req, res) => {
 
 app.get('/api/monitor/routing', centralAdminOnly, async (req, res) => {
   const profile = normalizeProfile(req.query.profile);
+  const hostname = String(req.query.hostname || req.headers['x-forwarded-host'] || req.hostname || 'localhost').split(':')[0];
   try {
-    const routing = usesRuntimeDevelopmentRouting(profile)
-      ? buildDevelopmentDockerTargets()
-      : await loadRoutingFromCentralDb(profile, req.query.hostname ? String(req.query.hostname) : '');
+    let routing;
+    if (usesRuntimeDevelopmentRouting(profile)) {
+      const centralDbDisplayPort = readEnvPort('MONITOR_CENTRAL_DB_DISPLAY_PORT', readEnvPort('CENTRAL_DB_DISPLAY_PORT', 5443));
+      const tenantDbDisplayBasePort = readEnvPort('MONITOR_TENANT_DB_DISPLAY_PORT_BASE', readEnvPort('TENANT_DB_DISPLAY_PORT_BASE', centralDbDisplayPort));
+      const dynamicTenantDbTargets = await loadDynamicDevelopmentTenantDbTargets(hostname, tenantDbDisplayBasePort);
+      routing = buildDevelopmentDockerTargets(hostname, dynamicTenantDbTargets);
+    } else {
+      routing = await loadRoutingFromCentralDb(profile, hostname);
+    }
     return res.json({
       profile,
       source: usesRuntimeDevelopmentRouting(profile) ? 'runtime_env' : 'central_db',
       nodes: routing.nodes,
-      edges: routing.edges.map(([source, target]) => ({ source, target })),
+      edges: enrichEdgesWithDetails(routing.nodes, routing.edges),
     });
   } catch (error) {
     return res.status(500).json({ message: error.message || 'Failed to load routing', profile });
@@ -1005,7 +1658,10 @@ app.get('/api/monitor/topology', centralAdminOnly, async (req, res) => {
   let routing;
   let source = 'central_db';
   if (usesRuntimeDevelopmentRouting(profile)) {
-    routing = buildDevelopmentDockerTargets();
+    const centralDbDisplayPort = readEnvPort('MONITOR_CENTRAL_DB_DISPLAY_PORT', readEnvPort('CENTRAL_DB_DISPLAY_PORT', 5443));
+    const tenantDbDisplayBasePort = readEnvPort('MONITOR_TENANT_DB_DISPLAY_PORT_BASE', readEnvPort('TENANT_DB_DISPLAY_PORT_BASE', centralDbDisplayPort));
+    const dynamicTenantDbTargets = await loadDynamicDevelopmentTenantDbTargets(hostname, tenantDbDisplayBasePort);
+    routing = buildDevelopmentDockerTargets(hostname, dynamicTenantDbTargets);
     source = 'runtime_env';
   } else {
     try {
@@ -1041,7 +1697,7 @@ app.get('/api/monitor/topology', centralAdminOnly, async (req, res) => {
       unhealthy: unhealthyCount,
     },
     nodes: checks,
-    edges: routing.edges.map(([source, target]) => ({ source, target })),
+    edges: enrichEdgesWithDetails(checks, routing.edges),
   });
 });
 

@@ -28,7 +28,7 @@ services:
       POSTGRES_USER: ${CENTRAL_DB_USER}
       POSTGRES_PASSWORD: ${CENTRAL_DB_PASS}
     ports:
-      - "5443:5432"
+      - "${CENTRAL_DB_DISPLAY_PORT:-5443}:5432"
     volumes:
       - central_db_data:/var/lib/postgresql/data
       - ./init/central:/docker-entrypoint-initdb.d
@@ -50,7 +50,7 @@ services:
       POSTGRES_USER: ${TENANT_00001_DB_USER}
       POSTGRES_PASSWORD: ${TENANT_00001_DB_PASS}
     ports:
-      - "5444:5432"
+      - "${TENANT_00001_DB_DISPLAY_PORT:-5444}:5432"
     volumes:
       - tenant_00001_db_data:/var/lib/postgresql/data
       - ./init/tenant_00001:/docker-entrypoint-initdb.d
@@ -66,7 +66,7 @@ services:
       POSTGRES_USER: ${TENANT_00002_DB_USER}
       POSTGRES_PASSWORD: ${TENANT_00002_DB_PASS}
     ports:
-      - "5445:5432"
+      - "${TENANT_00002_DB_DISPLAY_PORT:-5445}:5432"
     volumes:
       - tenant_00002_db_data:/var/lib/postgresql/data
       - ./init/tenant_00002:/docker-entrypoint-initdb.d
@@ -82,7 +82,7 @@ services:
       POSTGRES_USER: ${TENANT_00003_DB_USER}
       POSTGRES_PASSWORD: ${TENANT_00003_DB_PASS}
     ports:
-      - "5446:5432"
+      - "${TENANT_00003_DB_DISPLAY_PORT:-5446}:5432"
     volumes:
       - tenant_00003_db_data:/var/lib/postgresql/data
       - ./init/tenant_00003:/docker-entrypoint-initdb.d
@@ -235,6 +235,13 @@ services:
       JWT_SECRET: ${JWT_SECRET:-replace_with_strong_secret}
       LOGIN_HISTORY_URL: ${SYSTEM_MONITOR_LOGIN_HISTORY_URL:-http://login-service-backend:5002/api/services/login-history?page=1&limit=50}
       CENTRAL_DATABASE_URL: ${CENTRAL_DATABASE_URL:-postgres://postgres:postgres@central_db:5432/central_db}
+      LOGIN_BACKEND_PORT: ${LOGIN_BACKEND_PORT:-39999}
+      LOGIN_FRONTEND_PORT: ${LOGIN_FRONTEND_PORT:-49999}
+      OS_FRONTEND_PORT: ${OS_FRONTEND_PORT:-40000}
+      TENANT_MGMT_BACKEND_PORT: ${TENANT_MGMT_BACKEND_PORT:-31001}
+      TENANT_MGMT_FRONTEND_PORT: ${TENANT_MGMT_FRONTEND_PORT:-41002}
+      SYSTEM_MONITOR_BACKEND_PORT: ${SYSTEM_MONITOR_BACKEND_PORT:-31003}
+      SYSTEM_MONITOR_FRONTEND_PORT: ${SYSTEM_MONITOR_FRONTEND_PORT:-41003}
       MONITOR_PROFILE: ${MONITOR_PROFILE:-development}
       MONITOR_LOGIN_FRONTEND_URL: http://login-service-frontend:3100/auth/login
       MONITOR_OS_FRONTEND_URL: http://os-frontend-app/
@@ -248,12 +255,16 @@ services:
       MONITOR_REDIS_PORT: 6379
       MONITOR_CENTRAL_DB_HOST: central_db
       MONITOR_CENTRAL_DB_PORT: 5432
+      MONITOR_CENTRAL_DB_DISPLAY_PORT: ${CENTRAL_DB_DISPLAY_PORT:-5443}
       MONITOR_TENANT_00001_DB_HOST: tenant_00001_db
       MONITOR_TENANT_00001_DB_PORT: 5432
+      MONITOR_TENANT_00001_DB_DISPLAY_PORT: ${TENANT_00001_DB_DISPLAY_PORT:-5444}
       MONITOR_TENANT_00002_DB_HOST: tenant_00002_db
       MONITOR_TENANT_00002_DB_PORT: 5432
+      MONITOR_TENANT_00002_DB_DISPLAY_PORT: ${TENANT_00002_DB_DISPLAY_PORT:-5445}
       MONITOR_TENANT_00003_DB_HOST: tenant_00003_db
       MONITOR_TENANT_00003_DB_PORT: 5432
+      MONITOR_TENANT_00003_DB_DISPLAY_PORT: ${TENANT_00003_DB_DISPLAY_PORT:-5446}
       VM_STORAGE_TARGETS: ${VM_STORAGE_TARGETS:-}
       VM_STORAGE_LOCAL_PATH: ${VM_STORAGE_LOCAL_PATH:-/}
       VM_STORAGE_CRITICAL_FREE_PERCENT: ${VM_STORAGE_CRITICAL_FREE_PERCENT:-10}

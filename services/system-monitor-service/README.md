@@ -21,6 +21,12 @@ docker compose up -d --build
   - `monitor_vm_storage_target_profile`
 - `MONITOR_PROFILE` selects which platform targets to use (e.g. `development`, `uat`).
 - Local `development` now uses the runtime Docker env topology instead of stale central DB rows, auto-syncs that topology on startup, and checks services via the Docker network names.
+- The topology UI separates probe targets from display targets, so operators see host-facing URLs while health checks still use Docker-internal endpoints.
+- The topology UI supports three views:
+  - `Operational`
+  - `Security Overlay`
+  - `Combined`
+- Security overlay renders JWT/session dependencies as dashed lines distinct from business/data flow.
 - VM storage chart settings:
   - `VM_STORAGE_CRITICAL_FREE_PERCENT` (default `10`)
   - `VM_STORAGE_LOCAL_PATH` (default `/`)

@@ -76,6 +76,7 @@ You now have a **fully secure authentication system** that ensures users can **o
 
 **Documentation:**
 - `AUTH_FLOW.md` - Complete architecture
+- `C4_CONTAINER_ARCHITECTURE.md` - C4 container view for architecture and audit
 - `SETUP_COMPLETE.md` - Security checklist
 - `QUICK_REFERENCE.md` - Quick start guide
 - `verify-auth-flow.sh` - Status verification
@@ -122,6 +123,7 @@ Result: Redirect to login
 | File | Purpose |
 |------|---------|
 | [AUTH_FLOW.md](AUTH_FLOW.md) | Complete architecture & security details |
+| [C4_CONTAINER_ARCHITECTURE.md](C4_CONTAINER_ARCHITECTURE.md) | C4-style container architecture view |
 | [SETUP_COMPLETE.md](SETUP_COMPLETE.md) | Setup summary & troubleshooting |
 | [QUICK_REFERENCE.md](QUICK_REFERENCE.md) | Quick commands & common tasks |
 | [verify-auth-flow.sh](verify-auth-flow.sh) | Verification script |
@@ -171,6 +173,7 @@ cd /Users/corakwok/src/OS/login-service-frontend && npm run dev
 
 For detailed information:
 - Architecture: See [AUTH_FLOW.md](AUTH_FLOW.md)
+- Container view: See [C4_CONTAINER_ARCHITECTURE.md](C4_CONTAINER_ARCHITECTURE.md)
 - Troubleshooting: See [SETUP_COMPLETE.md](SETUP_COMPLETE.md)
 - Quick reference: See [QUICK_REFERENCE.md](QUICK_REFERENCE.md)
 
