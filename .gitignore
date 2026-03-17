@@ -60,3 +60,4 @@ next-env.d.ts
 _remote_snapshot/
 _merge_backup/
 _sync_auth_20260225_011231/
+*.composed.schema.prisma
