@@ -10,12 +10,14 @@ import { resolve } from 'path';
 import { CentralModule } from './central/central.module';
 import { TenantModule } from './tenant/tenant.module';
 import { ReportsModule } from './shared/reports/reports.module';
+import { RabbitMQModule } from "./shared/mq/rabbitmq.module";
 
 const repoRootLocalEnvPath = resolve(process.cwd(), '../../.env.local');
 const repoRootEnvPath = resolve(process.cwd(), '../../.env');
 
 @Module({
   imports: [
+    RabbitMQModule,
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: [repoRootLocalEnvPath, repoRootEnvPath],

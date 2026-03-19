@@ -34,7 +34,6 @@
     "prisma:studio:tenant": "pnpm --dir ../../packages/prisma prisma:studio:tenant"
   },
   "dependencies": {
-    "@os/prisma-tools": "file:../../packages/prisma",
     "@nestjs-modules/mailer": "^2.0.2",
     "@nestjs/common": "^10.0.0",
     "@nestjs/config": "^4.0.2",
@@ -43,7 +42,9 @@
     "@nestjs/platform-express": "^11.1.9",
     "@nestjs/swagger": "^7.4.2",
     "@nestjs/throttler": "^6.5.0",
+    "@os/prisma-tools": "file:../../packages/prisma",
     "@prisma/adapter-pg": "7.4.2",
+    "amqplib": "^0.10.9",
     "bcrypt": "^6.0.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.2",
@@ -63,6 +64,7 @@
     "@nestjs/cli": "^10.3.2",
     "@nestjs/schematics": "^10.2.0",
     "@nestjs/testing": "^10.3.2",
+    "@types/amqplib": "^0.10.8",
     "@types/bcrypt": "^6.0.0",
     "@types/express": "^5.0.6",
     "@types/jest": "^30.0.0",

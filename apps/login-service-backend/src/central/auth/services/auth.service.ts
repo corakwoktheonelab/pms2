@@ -13,6 +13,7 @@ import { AccountSecurityService } from './account-security.service';
 import { AuthSessionService } from './auth-session.service';
 import { LoginDto, VerifyMfaDto, ResendMfaDto, ForgotPasswordDto } from '../dto';
 import { LoginResponse, AuthResponse, ResendResponse } from '../interfaces';
+import { RabbitMQService } from "@/shared/mq/rabbitmq.service";
 
 @Injectable()
 export class AuthService {
@@ -28,6 +29,7 @@ export class AuthService {
     private readonly accountSecurity: AccountSecurityService,
     private readonly authSessionService: AuthSessionService,
     private readonly jwtService: JwtService,
+    private readonly rabbitMQ: RabbitMQService,
   ) {}
 
   /**
@@ -273,6 +275,21 @@ export class AuthService {
   const login = await this.findLoginByCompanyAndEmail(companyCode, account);
 
   if (!login) {
+    void this.rabbitMQ.publish("auth.login.failed", {
+      event: "LOGIN_FAILED",
+      email: account,
+      companyCode,
+      reason: "LOGIN_NOT_FOUND",
+      context: {
+        ipAddress,
+        userAgent,
+      },
+      metadata: {
+        service: "login-service",
+        timestamp: new Date().toISOString(),
+      },
+    }).catch((err) => console.error("MQ publish failed:", err));
+
     await this.createCentralLoginHistory({
       loginId: null,
       attemptedCompanyCode: companyCode,
@@ -312,6 +329,20 @@ export class AuthService {
     const attemptState = await this.incrementFailedAttempts(login.id);
     const remainingAttempts = Math.max(0, this.MAX_FAILED_ATTEMPTS - attemptState.failedAttempts);
 
+    void this.rabbitMQ.publish("auth.login.failed", {
+      event: "LOGIN_FAILED",
+      email: account,
+      companyCode,
+      reason: "INVALID_PASSWORD",
+      context: {
+        ipAddress,
+        userAgent,
+      },
+      metadata: {
+        service: "login-service",
+        timestamp: new Date().toISOString(),
+      },
+    }).catch((err) => console.error("MQ publish failed:", err));
     await this.createCentralLoginHistory({
       loginId: login.id,
       attemptedCompanyCode: companyCode,
@@ -398,6 +429,27 @@ export class AuthService {
   });
 
   const token = await this.createSessionToken(login, ipAddress, userAgent);
+
+  void this.rabbitMQ
+  .publish("auth.login.success", {
+    event: "LOGIN_SUCCESS",
+    user: {
+      id: login.id,
+      email: login.email,
+      accountType: login.accountType,
+      companyCode: login.companyCode,
+    },
+    context: {
+      ipAddress,
+      userAgent,
+    },
+    metadata: {
+      service: "login-service",
+      timestamp: new Date().toISOString(),
+    },
+  })
+  .catch((err) => console.error("MQ publish failed:", err));
+
 
   return {
     success: true,

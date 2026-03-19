@@ -8,6 +8,7 @@
     "sync:routing": "node scripts/sync-monitor-routing.js --profile=development --prune"
   },
   "dependencies": {
+    "amqplib": "^0.10.9",
     "axios": "^1.7.7",
     "cors": "^2.8.5",
     "express": "^4.21.1",

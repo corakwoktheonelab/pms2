@@ -2,6 +2,26 @@
 name: os-auth
 
 services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: os_rabbitmq
+    restart: unless-stopped
+    ports:
+      - "${RABBITMQ_AMQP_PORT:-5672}:5672"
+      - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-admin}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-admin123}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_running"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - pms-net
   redis:
     image: redis:7-alpine
     container_name: os_auth_redis
@@ -226,6 +246,8 @@ services:
     container_name: os_auth_system_monitor_backend
     restart: unless-stopped
     depends_on:
+      rabbitmq:
+        condition: service_healthy
       central_db:
         condition: service_healthy
       login-service-backend:
@@ -273,6 +295,21 @@ services:
       VM_STORAGE_SSH_CONNECT_TIMEOUT_SEC: ${VM_STORAGE_SSH_CONNECT_TIMEOUT_SEC:-4}
       VM_STORAGE_SSH_STRICT_HOST_KEY_CHECKING: ${VM_STORAGE_SSH_STRICT_HOST_KEY_CHECKING:-false}
       VM_STORAGE_ALERT_COOLDOWN_MINUTES: ${VM_STORAGE_ALERT_COOLDOWN_MINUTES:-30}
+      RABBITMQ_ENABLED: ${SYSTEM_MONITOR_RABBITMQ_ENABLED:-true}
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://${RABBITMQ_DEFAULT_USER:-admin}:${RABBITMQ_DEFAULT_PASS:-admin123}@rabbitmq:5672/%2F}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_AMQP_PORT: 5672
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-admin}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-admin123}
+      RABBITMQ_AUDIT_EXCHANGE: ${RABBITMQ_AUDIT_EXCHANGE:-lims.topic}
+      RABBITMQ_AUDIT_EXCHANGE_TYPE: ${RABBITMQ_AUDIT_EXCHANGE_TYPE:-topic}
+      RABBITMQ_AUDIT_LOGIN_QUEUE: ${RABBITMQ_AUDIT_LOGIN_QUEUE:-q.audit.login}
+      RABBITMQ_AUDIT_LOGIN_ROUTING_KEY: ${RABBITMQ_AUDIT_LOGIN_ROUTING_KEY:-auth.login.*}
+      RABBITMQ_AUDIT_LOGIN_DLQ: ${RABBITMQ_AUDIT_LOGIN_DLQ:-q.audit.login.dlq}
+      RABBITMQ_AUDIT_LOGIN_DLQ_ROUTING_KEY: ${RABBITMQ_AUDIT_LOGIN_DLQ_ROUTING_KEY:-auth.login.dlq}
+      RABBITMQ_MAX_RETRIES: ${RABBITMQ_MAX_RETRIES:-3}
+      RABBITMQ_PREFETCH: ${RABBITMQ_PREFETCH:-10}
+      RABBITMQ_RECONNECT_MS: ${RABBITMQ_RECONNECT_MS:-5000}
     ports:
       - "${SYSTEM_MONITOR_BACKEND_PORT:-31003}:${SYSTEM_MONITOR_BACKEND_PORT:-31003}"
     extra_hosts:
@@ -318,6 +355,7 @@ services:
       - pms-net
 
 volumes:
+  rabbitmq_data:
   redis_data:
   central_db_data:
   tenant_00001_db_data:

@@ -1,3 +1,8 @@
+/*
+    server.js
+    system-monitor-service/backend/ 
+    System Monitor Backend Service - Express server providing APIs for system topology and activity logs, with JWT auth and dynamic tenant DB discovery
+*/
 const express = require('express');
 const cors = require('cors');
 const axios = require('axios');
@@ -6,6 +11,7 @@ const net = require('net');
 const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const { Client } = require('pg');
+const { RabbitMqConsumer, buildRabbitMqUrl } = require('./mq/rabbitmq');
 
 const app = express();
 const PORT = Number(process.env.PORT || 31003);
@@ -21,6 +27,17 @@ const VM_STORAGE_SSH_KEY_PATH = String(process.env.VM_STORAGE_SSH_KEY_PATH || ''
 const VM_STORAGE_SSH_CONNECT_TIMEOUT_SEC = Number(process.env.VM_STORAGE_SSH_CONNECT_TIMEOUT_SEC || 4);
 const VM_STORAGE_SSH_STRICT_HOST_KEY_CHECKING = String(process.env.VM_STORAGE_SSH_STRICT_HOST_KEY_CHECKING || 'false').toLowerCase() === 'true';
 const VM_STORAGE_ALERT_COOLDOWN_MINUTES = Number(process.env.VM_STORAGE_ALERT_COOLDOWN_MINUTES || 30);
+const RABBITMQ_ENABLED = String(process.env.RABBITMQ_ENABLED || 'false').toLowerCase() === 'true';
+const RABBITMQ_AUDIT_EXCHANGE = String(process.env.RABBITMQ_AUDIT_EXCHANGE || 'lims.topic').trim() || 'lims.topic';
+const RABBITMQ_AUDIT_EXCHANGE_TYPE = String(process.env.RABBITMQ_AUDIT_EXCHANGE_TYPE || 'topic').trim() || 'topic';
+const RABBITMQ_AUDIT_LOGIN_QUEUE = String(process.env.RABBITMQ_AUDIT_LOGIN_QUEUE || 'q.audit.login').trim() || 'q.audit.login';
+const RABBITMQ_AUDIT_LOGIN_ROUTING_KEY = String(process.env.RABBITMQ_AUDIT_LOGIN_ROUTING_KEY || 'auth.login.*').trim() || 'auth.login.*';
+const RABBITMQ_AUDIT_LOGIN_DLQ = String(process.env.RABBITMQ_AUDIT_LOGIN_DLQ || 'q.audit.login.dlq').trim() || 'q.audit.login.dlq';
+const RABBITMQ_AUDIT_LOGIN_DLQ_ROUTING_KEY = String(process.env.RABBITMQ_AUDIT_LOGIN_DLQ_ROUTING_KEY || 'auth.login.dlq').trim() || 'auth.login.dlq';
+const RABBITMQ_MAX_RETRIES = Number(process.env.RABBITMQ_MAX_RETRIES || 3);
+const RABBITMQ_PREFETCH = Number(process.env.RABBITMQ_PREFETCH || 10);
+const RABBITMQ_RECONNECT_MS = Number(process.env.RABBITMQ_RECONNECT_MS || 5000);
+const CENTRAL_AUDIT_CREATED_BY = 'system-monitor-backend';
 const execFileAsync = promisify(execFile);
 
 app.use(express.json({ limit: '1mb' }));
@@ -31,6 +48,8 @@ app.use(cors({
 
 const activityLogs = [];
 const MAX_ACTIVITY = 1000;
+let centralAuditColumnsCache = null;
+const tenantIdCache = new Map();
 
 function addActivity(type, message, detail = null) {
   activityLogs.unshift({
@@ -41,6 +60,256 @@ function addActivity(type, message, detail = null) {
   });
   if (activityLogs.length > MAX_ACTIVITY) activityLogs.length = MAX_ACTIVITY;
 }
+
+function unwrapRabbitMqEnvelope(message) {
+  const envelope = message && typeof message === 'object' ? message : {};
+  const payload = envelope.payload && typeof envelope.payload === 'object' ? envelope.payload : envelope;
+  return { envelope, payload };
+}
+
+function normalizeAuthRoutingKey(routingKey, message) {
+  const normalized = String(routingKey || '').trim();
+  if (normalized) return normalized;
+
+  const { payload } = unwrapRabbitMqEnvelope(message);
+  const eventName = String(payload?.event || payload?.type || '').trim().toUpperCase();
+  if (eventName === 'LOGIN_SUCCESS') return 'auth.login.success';
+  if (eventName === 'LOGIN_FAILED') return 'auth.login.failed';
+  return 'auth.login.unknown';
+}
+
+function extractAuthUserId(payload) {
+  return String(payload?.user?.id || payload?.userId || '').trim() || null;
+}
+
+function extractAuthAccount(payload) {
+  return String(payload?.user?.email || payload?.email || payload?.account || payload?.user || '').trim() || null;
+}
+
+function extractAuthCompanyCode(payload) {
+  const companyCode = String(payload?.user?.companyCode || payload?.companyCode || payload?.company_code || '').trim();
+  return companyCode ? companyCode.toUpperCase() : null;
+}
+
+function extractEventTimestamp(envelope, payload) {
+  const candidates = [
+    payload?.metadata?.timestamp,
+    payload?.timestamp,
+    envelope?.timestamp,
+  ];
+
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    const parsed = new Date(candidate);
+    if (!Number.isNaN(parsed.getTime())) return parsed;
+  }
+
+  return new Date();
+}
+
+function mapAuditAction(payload, routingKey) {
+  const normalizedRoutingKey = String(routingKey || '').trim().toLowerCase();
+  const eventName = String(payload?.event || payload?.type || '').trim().toUpperCase();
+
+  if (normalizedRoutingKey.endsWith('.success') || eventName === 'LOGIN_SUCCESS') return 'LOGIN_SUCCESS';
+  if (normalizedRoutingKey.endsWith('.failed') || eventName === 'LOGIN_FAILED') return 'LOGIN_FAILED';
+  return 'LOGIN_EVENT';
+}
+
+function summarizeAuditLoginEvent(message, routingKey = '') {
+  const { payload } = unwrapRabbitMqEnvelope(message);
+  const eventName = String(payload?.event || payload?.type || 'auth.login').trim() || 'auth.login';
+  const account = extractAuthAccount(payload);
+  const companyCode = extractAuthCompanyCode(payload);
+  const status = String(payload?.status || payload?.result || payload?.reason || 'received').trim();
+  const fragments = [`RabbitMQ event ${eventName}`];
+
+  if (routingKey) fragments.push(`routingKey=${routingKey}`);
+  if (status) fragments.push(`status=${status}`);
+  if (companyCode) fragments.push(`company=${companyCode}`);
+  if (account) fragments.push(`account=${account}`);
+
+  return {
+    eventName,
+    message: fragments.join(' | '),
+  };
+}
+
+async function loadCentralAuditColumns(client) {
+  if (centralAuditColumnsCache) return centralAuditColumnsCache;
+
+  const result = await client.query(`
+    SELECT column_name
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'central_audit_logs'
+  `);
+
+  centralAuditColumnsCache = new Set(result.rows.map((row) => String(row.column_name || '').trim()));
+  return centralAuditColumnsCache;
+}
+
+async function resolveTenantIdByCompanyCode(client, companyCode) {
+  const normalized = String(companyCode || '').trim().toUpperCase();
+  if (!normalized) return null;
+  if (tenantIdCache.has(normalized)) return tenantIdCache.get(normalized);
+
+  const result = await client.query(`
+    SELECT id
+    FROM tenant_registry
+    WHERE upper(company_code) = upper($1)
+      AND is_deleted = FALSE
+    ORDER BY CASE WHEN status = 'active' THEN 0 ELSE 1 END, id DESC
+    LIMIT 1
+  `, [normalized]);
+
+  const tenantId = result.rows[0]?.id || null;
+  tenantIdCache.set(normalized, tenantId);
+  return tenantId;
+}
+
+function buildCentralAuditEntry(message, msg, routingKey) {
+  const { envelope, payload } = unwrapRabbitMqEnvelope(message);
+  const action = mapAuditAction(payload, routingKey);
+  const companyCode = extractAuthCompanyCode(payload);
+  const account = extractAuthAccount(payload);
+  const userId = extractAuthUserId(payload);
+  const performedAt = extractEventTimestamp(envelope, payload);
+  const retryCount = Number(msg?.properties?.headers?.['x-retry-count'] || 0);
+  const reason = String(payload?.reason || payload?.status || payload?.result || '').trim() || null;
+  const summaryParts = [action];
+
+  if (companyCode) summaryParts.push(`company=${companyCode}`);
+  if (account) summaryParts.push(`account=${account}`);
+  if (reason) summaryParts.push(`reason=${reason}`);
+
+  return {
+    companyCode,
+    userId,
+    action,
+    entityType: 'auth_login',
+    entityId: userId || account,
+    workflowType: 'authentication',
+    tableName: 'login',
+    recordId: userId,
+    summary: summaryParts.join(' | '),
+    details: {
+      envelope,
+      payload,
+      mq: {
+        exchange: RABBITMQ_AUDIT_EXCHANGE,
+        queue: RABBITMQ_AUDIT_LOGIN_QUEUE,
+        routingKey,
+        dlqQueue: RABBITMQ_AUDIT_LOGIN_DLQ,
+        deliveryTag: msg?.fields?.deliveryTag ?? null,
+        retryCount,
+      },
+    },
+    createdBy: CENTRAL_AUDIT_CREATED_BY,
+    performedBy: account,
+    performedAt,
+    ipAddress: payload?.context?.ipAddress || null,
+    userAgent: payload?.context?.userAgent || null,
+    sessionId: payload?.context?.sid || payload?.context?.sessionId || payload?.sessionId || null,
+  };
+}
+
+async function writeCentralAuditLogCompat(input) {
+  await withCentralDb(async (client) => {
+    const columns = await loadCentralAuditColumns(client);
+    if (!columns.size) return;
+
+    const tenantId = await resolveTenantIdByCompanyCode(client, input.companyCode);
+    const values = [];
+    const insertColumns = [];
+    const placeholders = [];
+
+    const push = (column, value, cast = '') => {
+      if (!columns.has(column)) return;
+      values.push(value);
+      insertColumns.push(column);
+      placeholders.push(`$${values.length}${cast ? `::${cast}` : ''}`);
+    };
+
+    const metadata = {
+      action: input.action,
+      entityType: input.entityType,
+      entityId: input.entityId || null,
+      workflowType: input.workflowType,
+      tableName: input.tableName,
+      recordId: input.recordId || null,
+      details: input.details || null,
+    };
+
+    push('tenant_id', tenantId);
+    push('user_id', input.userId || null);
+    push('action', input.action);
+    push('entity_type', input.entityType);
+    push('entity_id', input.entityId || null);
+    push('workflow_type', input.workflowType || 'authentication');
+    push('table_name', input.tableName || 'login');
+    push('record_id', input.recordId || null);
+    push('summary', input.summary || input.action);
+    push('event_type', input.action);
+    push('event_time', input.performedAt || new Date());
+    push('metadata', JSON.stringify(metadata), 'jsonb');
+    push('details', JSON.stringify(input.details || metadata), 'jsonb');
+    push('description', input.summary || input.action);
+    push('performed_by', input.performedBy || null);
+    push('performed_at', input.performedAt || new Date());
+    push('ip_address', input.ipAddress || null);
+    push('user_agent', input.userAgent || null);
+    push('session_id', input.sessionId || null);
+    push('created_by', input.createdBy || CENTRAL_AUDIT_CREATED_BY);
+    push('created_at', new Date());
+    push('is_deleted', false);
+
+    if (!insertColumns.length) return;
+
+    await client.query(`
+      INSERT INTO central_audit_logs (${insertColumns.join(', ')})
+      VALUES (${placeholders.join(', ')})
+    `, values);
+  });
+}
+
+const rabbitMqAuditLoginConsumer = new RabbitMqConsumer({
+  enabled: RABBITMQ_ENABLED,
+  url: buildRabbitMqUrl(process.env),
+  exchange: RABBITMQ_AUDIT_EXCHANGE,
+  exchangeType: RABBITMQ_AUDIT_EXCHANGE_TYPE,
+  queue: RABBITMQ_AUDIT_LOGIN_QUEUE,
+  routingKey: RABBITMQ_AUDIT_LOGIN_ROUTING_KEY,
+  dlqQueue: RABBITMQ_AUDIT_LOGIN_DLQ,
+  dlqRoutingKey: RABBITMQ_AUDIT_LOGIN_DLQ_ROUTING_KEY,
+  maxRetries: RABBITMQ_MAX_RETRIES,
+  prefetch: RABBITMQ_PREFETCH,
+  reconnectMs: RABBITMQ_RECONNECT_MS,
+  onMessage: async (event, msg) => {
+    const routingKey = normalizeAuthRoutingKey(msg?.fields?.routingKey, event);
+    const summary = summarizeAuditLoginEvent(event, routingKey);
+    const auditEntry = buildCentralAuditEntry(event, msg, routingKey);
+
+    await writeCentralAuditLogCompat(auditEntry);
+    addActivity('mq', summary.message, {
+      exchange: RABBITMQ_AUDIT_EXCHANGE,
+      queue: RABBITMQ_AUDIT_LOGIN_QUEUE,
+      routingKey,
+      dlqQueue: RABBITMQ_AUDIT_LOGIN_DLQ,
+      auditAction: auditEntry.action,
+      event,
+    });
+  },
+  onStatus: (status, message, detail) => {
+    const type = status === 'error' ? 'error' : 'mq';
+    addActivity(type, message, detail);
+    if (status === 'error') {
+      console.error('[RabbitMQ]', message, detail || '');
+      return;
+    }
+    console.log('[RabbitMQ]', message, detail || '');
+  },
+});
 
 function base64UrlDecode(segment) {
   const normalized = segment.replace(/-/g, '+').replace(/_/g, '/');
@@ -1841,4 +2110,17 @@ app.listen(PORT, () => {
       addActivity('system', 'Central monitor routing tables ready');
     })
     .catch((error) => addActivity('error', 'Failed to init central monitor routing tables', { error: error.message || String(error) }));
+
+  rabbitMqAuditLoginConsumer
+    .start()
+    .catch((error) => addActivity('error', 'Failed to start RabbitMQ audit login consumer', { error: error.message || String(error) }));
+});
+
+['SIGINT', 'SIGTERM'].forEach((signalName) => {
+  process.once(signalName, () => {
+    rabbitMqAuditLoginConsumer
+      .stop()
+      .catch(() => undefined)
+      .finally(() => process.exit(0));
+  });
 });
