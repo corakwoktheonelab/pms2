@@ -1,3 +1,21 @@
+/*
+    tenant-registry.module.ts
+    login-service-backend/src/central/core/tenant-registry/
+
+    This module provides the multi-tier tenant user creation system with support for:
+    - Central Admin → Central Admin creation (self-approval workflow)
+    - Central Admin → Tenant Admin creation (self-approval workflow with database provisioning)
+    - Tenant Admin → Tenant User creation (external approval workflow with five-step process)
+
+    Features:
+    - Role-based access control
+    - Multi-database operations (central + tenant)
+    - Comprehensive audit trails
+    - Quota management and enforcement
+    - Batch user creation
+    - Database connection testing and provisioning
+    - ISO 27001 compliance features
+*/
 import { Module } from '@nestjs/common';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { DatabaseConnectionService } from './services/database-connection.service';
@@ -10,6 +28,7 @@ import { CompanyCodeValidationService } from './services/company-code-validation
 import { TenantRegistryController } from './controllers/tenant-registry.controller';
 import { CentralPrismaService } from '@/lib/prisma';
 import { AuthModule } from '../../auth/auth.module';
+import { TenantUserProvisionMqConsumer } from './services/tenant-user-provision-mq.consumer';
 
 /**
  * Tenant Registry Module
@@ -48,6 +67,7 @@ import { AuthModule } from '../../auth/auth.module';
     QuotaManagementService,
     CompanyCodeValidationService,
     CentralPrismaService,
+    TenantUserProvisionMqConsumer,
   ],
   exports: [
     DatabaseConnectionService,

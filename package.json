@@ -2,10 +2,16 @@
   "name": "os-workspace-tools",
   "private": true,
   "packageManager": "pnpm@10.18.3",
+
   "scripts": {
-    "docker:up": "docker compose --env-file .env -f infrastructure/docker/docker-compose.yml up -d",
-    "docker:down": "docker compose --env-file .env -f infrastructure/docker/docker-compose.yml down",
-    "docker:ps": "docker compose --env-file .env -f infrastructure/docker/docker-compose.yml ps",
+    "docker:up": "pnpm docker:up:all",
+    "docker:up:all": "docker compose --env-file ${WORKSPACE_ENV_FILE:-.env} -f infrastructure/docker/docker-compose.base.yml -f infrastructure/docker/docker-compose.auth.yml -f infrastructure/docker/docker-compose.tenant.yml -f infrastructure/docker/docker-compose.monitor.yml up -d",
+    "docker:up:base": "docker compose --env-file ${WORKSPACE_ENV_FILE:-.env} -f infrastructure/docker/docker-compose.base.yml up -d",
+    "docker:up:auth": "docker compose --env-file ${WORKSPACE_ENV_FILE:-.env} -f infrastructure/docker/docker-compose.base.yml -f infrastructure/docker/docker-compose.auth.yml up -d login-service-backend login-service-frontend os-frontend-app",
+    "docker:up:tenant": "docker compose --env-file ${WORKSPACE_ENV_FILE:-.env} -f infrastructure/docker/docker-compose.base.yml -f infrastructure/docker/docker-compose.auth.yml -f infrastructure/docker/docker-compose.tenant.yml up -d tenant-management-backend tenant-management-frontend",
+    "docker:up:monitor": "docker compose --env-file ${WORKSPACE_ENV_FILE:-.env} -f infrastructure/docker/docker-compose.base.yml -f infrastructure/docker/docker-compose.auth.yml -f infrastructure/docker/docker-compose.tenant.yml -f infrastructure/docker/docker-compose.monitor.yml up -d system-monitor-backend system-monitor-frontend",
+    "docker:down": "docker compose --env-file ${WORKSPACE_ENV_FILE:-.env} -f infrastructure/docker/docker-compose.base.yml -f infrastructure/docker/docker-compose.auth.yml -f infrastructure/docker/docker-compose.tenant.yml -f infrastructure/docker/docker-compose.monitor.yml down",
+    "docker:ps": "docker compose --env-file ${WORKSPACE_ENV_FILE:-.env} -f infrastructure/docker/docker-compose.base.yml -f infrastructure/docker/docker-compose.auth.yml -f infrastructure/docker/docker-compose.tenant.yml -f infrastructure/docker/docker-compose.monitor.yml ps",
     "prisma:format:central": "pnpm --dir packages/prisma prisma:format:central",
     "prisma:generate:central": "pnpm --dir packages/prisma prisma:generate:central",
     "prisma:validate:central": "pnpm --dir packages/prisma prisma:validate:central",
@@ -16,7 +22,9 @@
     "prisma:render-tenant-migration": "node scripts/render-tenant-schema-migration-upsert.mjs"
   },
   "dependencies": {
-    "amqplib": "^0.10.9"
+    "amqplib": "^0.10.9",
+    "prisma": "^7.5.0",
+    "@os/prisma-tools": "workspace:*"
   },
   "devDependencies": {
     "@types/amqplib": "^0.10.8"

@@ -139,47 +139,28 @@ class InMemoryRedisStore {
 @Injectable()
 export class RedisService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(RedisService.name);
-  private readonly client: Redis;
   private readonly fallbackStore = new InMemoryRedisStore();
   private readonly requireRedis: boolean;
   private readonly hasRedisConfig: boolean;
+  private readonly host: string;
+  private readonly port: number;
+  private readonly db: number;
+  private readonly password?: string;
+  private client: Redis;
   private useFallback = false;
 
   constructor(private readonly configService: ConfigService) {
     const configuredHost = this.configService.get<string>('REDIS_HOST');
     const configuredPort = this.configService.get<string>('REDIS_PORT');
-    const host = configuredHost || '127.0.0.1';
-    const port = Number(configuredPort || '6379');
-    const db = Number(this.configService.get<string>('REDIS_DB') || '0');
-    const password = this.configService.get<string>('REDIS_PASSWORD');
+    this.host = configuredHost || '127.0.0.1';
+    this.port = Number(configuredPort || '6379');
+    this.db = Number(this.configService.get<string>('REDIS_DB') || '0');
+    this.password = this.configService.get<string>('REDIS_PASSWORD') || undefined;
     const requireRedis = this.configService.get<string>('REDIS_REQUIRED');
 
     this.requireRedis = requireRedis === 'true' || process.env.NODE_ENV === 'production';
-    this.hasRedisConfig = Boolean(configuredHost || configuredPort || password);
-
-    this.client = new Redis({
-      host,
-      port,
-      db,
-      password: password || undefined,
-      lazyConnect: true,
-      maxRetriesPerRequest: null,
-      enableReadyCheck: true,
-      retryStrategy: this.requireRedis ? undefined : () => null,
-    });
-
-    this.client.on('connect', () => {
-      this.logger.log(`Redis connected to ${host}:${port}/${db}`);
-    });
-
-    this.client.on('error', (error) => {
-      if (this.requireRedis) {
-        this.logger.error(`Redis error: ${error.message}`);
-        return;
-      }
-
-      this.logger.warn(`Redis error: ${error.message}`);
-    });
+    this.hasRedisConfig = Boolean(configuredHost || configuredPort || this.password);
+    this.client = this.createClient();
   }
 
   async onModuleInit(): Promise<void> {
@@ -190,7 +171,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     }
 
     try {
-      await this.client.connect();
+      await this.connectWithRetry();
       this.useFallback = false;
     } catch (error) {
       if (this.requireRedis) {
@@ -217,6 +198,64 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
 
   getClient(): Redis {
     return this.client;
+  }
+
+  private createClient(): Redis {
+    const client = new Redis({
+      host: this.host,
+      port: this.port,
+      db: this.db,
+      password: this.password,
+      lazyConnect: true,
+      maxRetriesPerRequest: null,
+      enableReadyCheck: true,
+      retryStrategy: this.requireRedis ? undefined : () => null,
+    });
+
+    client.on('connect', () => {
+      this.logger.log(`Redis connected to ${this.host}:${this.port}/${this.db}`);
+    });
+
+    client.on('error', (error) => {
+      if (this.requireRedis) {
+        this.logger.error(`Redis error: ${error.message}`);
+        return;
+      }
+
+      this.logger.warn(`Redis error: ${error.message}`);
+    });
+
+    return client;
+  }
+
+  private async connectWithRetry(): Promise<void> {
+    const maxAttempts = this.requireRedis ? 10 : 1;
+    const retryDelayMs = 1000;
+    let lastError: unknown;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      try {
+        await this.client.connect();
+        await this.client.ping();
+        return;
+      } catch (error) {
+        lastError = error;
+        const message = error instanceof Error ? error.message : String(error);
+
+        if (attempt === maxAttempts) {
+          break;
+        }
+
+        this.logger.warn(
+          `Redis connect attempt ${attempt}/${maxAttempts} failed: ${message}. Retrying in ${retryDelayMs}ms.`,
+        );
+        this.client.disconnect();
+        this.client = this.createClient();
+        await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+      }
+    }
+
+    throw lastError instanceof Error ? lastError : new Error(String(lastError));
   }
 
   multi() {

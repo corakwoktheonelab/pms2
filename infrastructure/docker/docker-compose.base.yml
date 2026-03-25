@@ -1,0 +1,121 @@
+name: os-auth
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: os_auth_redis
+    restart: unless-stopped
+    env_file:
+      - ${OS_ENV_FILE:-../../.env}
+    command: ["sh", "-lc", "redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - pms-net
+
+  central_db:
+    image: postgres:18-alpine
+    container_name: os_auth_central_db
+    restart: unless-stopped
+    profiles: ["local-db"]
+    environment:
+      POSTGRES_DB: ${CENTRAL_DB_NAME}
+      POSTGRES_USER: ${CENTRAL_DB_USER}
+      POSTGRES_PASSWORD: ${CENTRAL_DB_PASS}
+    ports:
+      - "${CENTRAL_DB_DISPLAY_PORT:-5443}:5432"
+    volumes:
+      - central_db_data:/var/lib/postgresql/data
+      - ./init/central:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\" || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    networks:
+      - pms-net
+
+  tenant_00001_db:
+    image: postgres:18-alpine
+    container_name: os_auth_tenant_00001_db
+    restart: unless-stopped
+    profiles: ["local-db"]
+    environment:
+      POSTGRES_DB: ${TENANT_00001_DB_NAME}
+      POSTGRES_USER: ${TENANT_00001_DB_USER}
+      POSTGRES_PASSWORD: ${TENANT_00001_DB_PASS}
+    ports:
+      - "${TENANT_00001_DB_DISPLAY_PORT:-5444}:5432"
+    volumes:
+      - tenant_00001_db_data:/var/lib/postgresql/data
+      - ./init/tenant_00001:/docker-entrypoint-initdb.d
+    networks:
+      - pms-net
+
+  tenant_00002_db:
+    image: postgres:18-alpine
+    container_name: os_auth_tenant_00002_db
+    restart: unless-stopped
+    profiles: ["local-db"]
+    environment:
+      POSTGRES_DB: ${TENANT_00002_DB_NAME}
+      POSTGRES_USER: ${TENANT_00002_DB_USER}
+      POSTGRES_PASSWORD: ${TENANT_00002_DB_PASS}
+    ports:
+      - "${TENANT_00002_DB_DISPLAY_PORT:-5445}:5432"
+    volumes:
+      - tenant_00002_db_data:/var/lib/postgresql/data
+      - ./init/tenant_00002:/docker-entrypoint-initdb.d
+    networks:
+      - pms-net
+
+  tenant_00003_db:
+    image: postgres:18-alpine
+    container_name: os_auth_tenant_00003_db
+    restart: unless-stopped
+    profiles: ["local-db"]
+    environment:
+      POSTGRES_DB: ${TENANT_00003_DB_NAME}
+      POSTGRES_USER: ${TENANT_00003_DB_USER}
+      POSTGRES_PASSWORD: ${TENANT_00003_DB_PASS}
+    ports:
+      - "${TENANT_00003_DB_DISPLAY_PORT:-5446}:5432"
+    volumes:
+      - tenant_00003_db_data:/var/lib/postgresql/data
+      - ./init/tenant_00003:/docker-entrypoint-initdb.d
+    networks:
+      - pms-net
+
+  pgadmin:
+    image: dpage/pgadmin4:8
+    container_name: os_auth_pgadmin
+    restart: unless-stopped
+    profiles: ["local-db"]
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@admin.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-admin}
+      PGADMIN_CONFIG_ENABLE_PROXY_FIX: "True"
+    ports:
+      - "${PGADMIN_PORT:-5050}:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    networks:
+      - pms-net
+
+volumes:
+  redis_data:
+  central_db_data:
+  tenant_00001_db_data:
+  tenant_00002_db_data:
+  tenant_00003_db_data:
+  pgadmin_data:
+
+networks:
+  pms-net:
+    driver: bridge

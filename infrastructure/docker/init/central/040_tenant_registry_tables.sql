@@ -1,7 +1,28 @@
 -- =======================================================
-
-
-
+-- 040_tenant_registry_tables.sql
+-- This script defines the core tables for tenant registry management, including tenant information, user approval requests, licensing, schema migration tracking, and database connection details.
+-- These tables are essential for managing tenant metadata, provisioning status, and ensuring proper governance of tenant
+-- database connections in a multi-tenant architecture.
+-- =======================================================
+-- =======================================================
+-- NOTE: Routing Model Update (IMPORTANT)
+-- =======================================================
+-- tenant_db_connection is deprecated and will be removed.
+-- tenant_registry DB-related columns are deprecated.
+-- tenant_db_endpoint is the single source of truth for tenant DB routing.
+--
+-- All runtime services MUST resolve database connection from:
+--   tenant_db_endpoint
+--
+-- DO NOT use:
+--   tenant_registry.db_*
+--   tenant_db_connection
+--
+-- This change enables:
+-- - dynamic tenant routing
+-- - database migration
+-- - failover and scaling
+-- =======================================================
 -- Tenant registry
 CREATE TABLE IF NOT EXISTS tenant_registry (
   id VARCHAR(100) PRIMARY KEY
@@ -21,6 +42,9 @@ CREATE TABLE IF NOT EXISTS tenant_registry (
   contact_person_name TEXT,
   contact_position TEXT,
   contact_phone_number TEXT,
+  office_phone TEXT,
+  office_ext TEXT,
+  mobile_phone TEXT,
   contact_email TEXT,
   company_website TEXT,
 
@@ -36,10 +60,15 @@ CREATE TABLE IF NOT EXISTS tenant_registry (
   pg_version TEXT,
 
   tenant_seq BIGINT UNIQUE,
-  db_name TEXT NOT NULL UNIQUE,
-  db_host TEXT,
-  db_user TEXT,
-  db_password TEXT,
+  --db_name TEXT NOT NULL UNIQUE,
+  --db_host TEXT,
+  --db_user TEXT,
+  --db_password TEXT,
+
+  --tenant_registry.db_host IS 'DEPRECATED: moved to tenant_db_endpoint';
+  --tenant_registry.db_name IS 'DEPRECATED: moved to tenant_db_endpoint';
+  --tenant_registry.db_user IS 'DEPRECATED: moved to tenant_db_endpoint';
+  --tenant_registry.db_password IS 'DEPRECATED: moved to tenant_db_endpoint';
 
   connection_verified_at TIMESTAMPTZ,
 
@@ -189,6 +218,7 @@ CREATE INDEX idx_tenant_db_provision_status
 CREATE INDEX idx_tenant_db_provision_company_code
   ON tenant_db_provision(company_code);
 
+/*
 CREATE TABLE IF NOT EXISTS tenant_db_connection (
   id VARCHAR(100) PRIMARY KEY
     DEFAULT gen_nano_id('tenant_db_connection'),
@@ -235,9 +265,10 @@ CREATE INDEX IF NOT EXISTS idx_tenant_db_connection_tenant_id
 CREATE INDEX IF NOT EXISTS idx_tenant_db_connection_company_active
   ON tenant_db_connection (company_code, is_active, is_deleted);
 
+*/
 CREATE TABLE IF NOT EXISTS tenant_db_endpoint (
-  tenant_code VARCHAR(32) PRIMARY KEY
-    REFERENCES tenant_registry(company_code) ON DELETE CASCADE,
+  tenant_id VARCHAR(100) PRIMARY KEY
+    REFERENCES tenant_registry(id) ON DELETE CASCADE,
 
   db_host TEXT NOT NULL,
   db_port INTEGER NOT NULL DEFAULT 5432,
@@ -286,7 +317,7 @@ CREATE INDEX IF NOT EXISTS idx_tenant_db_endpoint_updated_at
 CREATE TABLE IF NOT EXISTS tenant_db_change_log (
   id VARCHAR(100) PRIMARY KEY
     DEFAULT gen_nano_id('tenant_db_change_log'),
-  tenant_code VARCHAR(32) NOT NULL,
+  tenant_id VARCHAR(100) NOT NULL,
   version BIGINT NOT NULL,
   action TEXT NOT NULL,
   changed_by TEXT,
@@ -296,4 +327,4 @@ CREATE TABLE IF NOT EXISTS tenant_db_change_log (
 );
 
 CREATE INDEX IF NOT EXISTS idx_tenant_db_change_log_tenant_changed_at
-  ON tenant_db_change_log (tenant_code, changed_at DESC);
+  ON tenant_db_change_log (tenant_id, changed_at DESC);

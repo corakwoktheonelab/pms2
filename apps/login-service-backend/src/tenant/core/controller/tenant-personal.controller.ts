@@ -1,4 +1,4 @@
-import { Controller, Get, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Patch, Req, UseGuards } from '@nestjs/common';
 
 import { Roles } from '@/central/auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '@/central/auth/guards/jwt-auth.guard';
@@ -14,6 +14,12 @@ export class TenantPersonalController {
   @Get('tenant-personal')
   @Roles('tenant_admin', 'tenant_user')
   async getTenantPersonal(@Req() req: any) {
-    return this.tenantPersonalService.getTenantPersonalSnapshot(req.user);
+    return this.tenantPersonalService.getTenantPersonalProfile(req.user);
+  }
+
+  @Patch('tenant-personal')
+  @Roles('tenant_admin', 'tenant_user')
+  async updateTenantPersonal(@Req() req: any, @Body() body: Record<string, unknown>) {
+    return this.tenantPersonalService.updateTenantPersonalProfile(req.user, body);
   }
 }

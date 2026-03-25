@@ -547,6 +547,8 @@ export class RoleBasedValidator {
       case 'contactEmail':
         return EmailValidator.validate(value);
       case 'phoneNumber':
+      case 'officePhone':
+      case 'mobilePhone':
         return PhoneValidator.validate(value);
       case 'companyCode':
         if (userRole === 'central_admin' && targetUserType === 'tenant_admin') {

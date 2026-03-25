@@ -107,6 +107,19 @@ export class CreateTenantAdminDto {
   @IsPhoneNumber()
   telephoneNumber: string;
 
+  @IsOptional()
+  @IsPhoneNumber()
+  officePhone?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  officeExt?: string;
+
+  @IsOptional()
+  @IsPhoneNumber()
+  mobilePhone?: string;
+
   @IsEmail()
   @IsOptional()
   contactEmail?: string;

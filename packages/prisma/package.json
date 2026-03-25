@@ -1,20 +1,34 @@
+
 {
   "name": "@os/prisma-tools",
   "private": true,
+   "version": "1.0.0",
+  "main": "index.js",
+  "types": "index.d.ts",
+   "exports": {
+    "./central": {
+      "types": "./generated/central/index.d.ts",
+      "default": "./generated/central/index.js"
+    },
+    "./tenant": {
+      "types": "./generated/tenant/index.d.ts",
+      "default": "./generated/tenant/index.js"
+    }
+  },
   "packageManager": "pnpm@10.18.3",
   "devDependencies": {
     "prisma": "7.4.2"
   },
   "scripts": {
-    "prisma:format:central": "DOTENV_CONFIG_PATH=../../.env prisma format --config central/prisma.config.ts",
-    "prisma:generate:central": "DOTENV_CONFIG_PATH=../../.env prisma generate --config central/prisma.config.ts",
-    "prisma:validate:central": "DOTENV_CONFIG_PATH=../../.env prisma validate --config central/prisma.config.ts",
-    "prisma:migrate:central": "DOTENV_CONFIG_PATH=../../.env prisma migrate dev --config central/prisma.config.ts",
-    "prisma:format:tenant": "DOTENV_CONFIG_PATH=../../.env prisma format --config tenant/prisma.config.ts",
-    "prisma:generate:tenant": "DOTENV_CONFIG_PATH=../../.env prisma generate --config tenant/prisma.config.ts",
-    "prisma:validate:tenant": "DOTENV_CONFIG_PATH=../../.env prisma validate --config tenant/prisma.config.ts",
-    "prisma:migrate:tenant": "DOTENV_CONFIG_PATH=../../.env prisma migrate dev --config tenant/prisma.config.ts",
-    "prisma:studio:tenant": "DOTENV_CONFIG_PATH=../../.env prisma studio --config tenant/prisma.config.ts"
+    "prisma:format:central": "prisma format --config central/prisma.config.ts",
+    "prisma:generate:central": "prisma generate --config central/prisma.config.ts",
+    "prisma:validate:central": "prisma validate --config central/prisma.config.ts",
+    "prisma:migrate:central": "prisma migrate dev --config central/prisma.config.ts",
+    "prisma:format:tenant": "prisma format --config tenant/prisma.config.ts",
+    "prisma:generate:tenant": "prisma generate --config tenant/prisma.config.ts",
+    "prisma:validate:tenant": "prisma validate --config tenant/prisma.config.ts",
+    "prisma:migrate:tenant": "prisma migrate dev --config tenant/prisma.config.ts",
+    "prisma:studio:tenant": "prisma studio --config tenant/prisma.config.ts"
   },
   "dependencies": {
     "@prisma/client": "7.4.2",

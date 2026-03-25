@@ -438,6 +438,8 @@ export class ValidationService {
       case 'phone':
       case 'phoneNumber':
       case 'telephoneNumber':
+      case 'officePhone':
+      case 'mobilePhone':
         return PhoneValidator.validate(value);
       case 'companyCode':
         return CompanyCodeValidator.validate(value);

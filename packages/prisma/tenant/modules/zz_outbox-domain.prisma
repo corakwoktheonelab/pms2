@@ -1,0 +1,58 @@
+model OutboxEvent {
+  id String @id @default(dbgenerated("gen_nano_id('outbox_event')"))
+
+  aggregateType String @map("aggregate_type")
+  aggregateId   String @map("aggregate_id")
+
+  eventName    String @map("event_name")
+  eventVersion String @default("1") @map("event_version")
+  messageType  String @default("event") @map("message_type")
+
+  requestId     String  @unique @map("request_id")
+  correlationId String  @map("correlation_id")
+  causationId   String? @map("causation_id")
+
+  sourceService String  @map("source_service")
+  targetService String? @map("target_service")
+
+  tenantId         String? @map("tenant_id")
+  tenantCode       String? @map("tenant_code")
+  companyId        String? @map("company_id")
+  userId           String? @map("user_id")
+  businessObjectId String? @map("business_object_id")
+
+  exchangeName String? @map("exchange_name")
+  routingKey   String? @map("routing_key")
+  queueName    String? @map("queue_name")
+
+  headers Json @default("{}") @db.JsonB
+  payload Json @db.JsonB
+
+  status        String @default("pending")
+  retryCount    Int    @default(0) @map("retry_count")
+  maxRetryCount Int    @default(10) @map("max_retry_count")
+
+  availableAt DateTime  @default(dbgenerated("now()")) @map("available_at") @db.Timestamptz
+  lockedAt    DateTime? @map("locked_at") @db.Timestamptz
+  lockedBy    String?   @map("locked_by")
+
+  publishedAt DateTime? @map("published_at") @db.Timestamptz
+  lastErrorAt DateTime? @map("last_error_at") @db.Timestamptz
+  errorCode   String?   @map("error_code")
+  errorMessage String?  @map("error_message")
+  errorDetail Json?     @map("error_detail") @db.JsonB
+
+  createdBy String?   @map("created_by")
+  createdAt DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
+  updatedBy String?   @map("updated_by")
+  updatedAt DateTime  @default(dbgenerated("now()")) @updatedAt @map("updated_at") @db.Timestamptz
+  deletedBy String?   @map("deleted_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  @@index([aggregateType, aggregateId], map: "idx_outbox_event_aggregate")
+  @@index([correlationId], map: "idx_outbox_event_correlation_id")
+  @@index([status, availableAt, createdAt], map: "idx_outbox_event_status_available_at")
+  @@index([tenantCode, createdAt(sort: Desc)], map: "idx_outbox_event_tenant_code_created_at")
+  @@map("outbox_event")
+}

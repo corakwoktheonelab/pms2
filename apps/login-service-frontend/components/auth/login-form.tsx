@@ -12,6 +12,7 @@ import "@/styles/login.css";
 export function LoginForm() {
   const router = useRouter();
 
+  const [isCheckingSession, setIsCheckingSession] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [lastSubmitTime, setLastSubmitTime] = useState(0);
   const [failedAttempts, setFailedAttempts] = useState(0);
@@ -97,6 +98,68 @@ export function LoginForm() {
   useEffect(() => {
     refreshCaptcha();
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const bootstrapExistingSession = async () => {
+      const token = localStorage.getItem("authToken");
+      const rawUser = localStorage.getItem("userInfo");
+
+      if (!token) {
+        if (!cancelled) setIsCheckingSession(false);
+        return;
+      }
+
+      let storedUser: any = null;
+      try {
+        storedUser = rawUser ? JSON.parse(rawUser) : null;
+      } catch {
+        storedUser = null;
+      }
+
+      try {
+        const res = await fetch("/api/auth/validate", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        if (!res.ok) {
+          throw new Error("Session is invalid");
+        }
+
+        const data = await res.json().catch(() => ({}));
+        const user = data?.user ?? storedUser ?? {};
+        const companyCode = String(user?.companyCode ?? storedUser?.companyCode ?? "").trim().toUpperCase();
+        const email = String(user?.email ?? storedUser?.email ?? "").trim();
+
+        if (cancelled) return;
+
+        const redirected = redirectToOsFrontend({
+          token,
+          email,
+          companyCode,
+        });
+
+        if (!redirected) {
+          router.push("/dashboard");
+        }
+      } catch {
+        localStorage.removeItem("authToken");
+        localStorage.removeItem("userInfo");
+        if (!cancelled) {
+          setIsCheckingSession(false);
+        }
+      }
+    };
+
+    void bootstrapExistingSession();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
 
   // Cooldown timer effect
   useEffect(() => {
@@ -353,6 +416,24 @@ export function LoginForm() {
     } finally {
       setIsLoading(false);
     }
+  }
+
+  if (isCheckingSession) {
+    return (
+      <div className="pms-login">
+        <main className="pms-login__wrap">
+          <section className="to-card pms-login__card" aria-label="Login">
+            <div className="pms-login__brand">
+              <img className="pms-login__logo" src="/logo.png" alt="THE ONE" />
+              <h1 className="pms-login__title">THE ONE</h1>
+              <p className="pms-login__subtitle">Laboratory Project Management System</p>
+            </div>
+            <div className="pms-login__divider" role="presentation"></div>
+            <p className="pms-login__hint">Checking your session...</p>
+          </section>
+        </main>
+      </div>
+    );
   }
 
   return (

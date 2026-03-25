@@ -159,6 +159,11 @@ BEGIN
       updated_at = NOW()
   WHERE table_name = 'tenant';
 
+/* tenant_db_connection is phased out 
+  but we still want to backfill it for the admin tenant for historical consistency and to support any legacy code paths that may reference it.
+*/
+/* tenant_db_endpoint is the new source of truth for tenant database connection info, 
+and we will backfill it in a later migration after we have updated the code to reference it instead of tenant_db_connection. 
   INSERT INTO tenant_db_connection (
     id,
     tenant_id,
@@ -237,6 +242,7 @@ BEGIN
       ELSE tenant_db_connection.version
     END;
 
+*/
   INSERT INTO tenant_db_endpoint (
     tenant_code,
     db_host,

@@ -110,7 +110,7 @@
   id: "tenant-personal",
   nameZh: "租戶個人資料",
   nameEn: "Tenant Personal",
-  badge: "Tenant DB",
+  badge: "Profile",
   entry: LU("/services/tenant-personal"),
   iconUrl: "services/users/icon.png",
   kind: "micro",
@@ -129,7 +129,8 @@
 
     entry: U("tenant-mgmt-frontend", "/"),
     iconUrl: "services/services/icon.png",
-    kind: "micro"
+    kind: "micro",
+    allowedAccountTypes: ["tenant_admin"]
   },
 
   {
@@ -142,10 +143,11 @@
     nameEn: "Users",
     badge: "Users",
 
-    // Keep Users available even when tenant-mgmt frontend is not running.
+    // Hidden until there is a real, non-demo user experience in the OS shell.
     entry: "services/users/index.html",
     iconUrl: "services/users/icon.png",
-    kind: "legacy"
+    kind: "legacy",
+    enabled: false
   },
 
   {
@@ -191,7 +193,8 @@
 
     iconUrl: "services/settings/icon.png",
     entry: "services/settings/index.html",
-    kind: "legacy"
+    kind: "legacy",
+    enabled: false
   },
 
   {

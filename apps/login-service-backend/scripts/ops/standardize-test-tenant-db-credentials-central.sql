@@ -54,7 +54,11 @@ WHERE tr.id = src.tenant_id
     tr.db_name IS DISTINCT FROM src.db_name
     OR tr.db_host IS DISTINCT FROM src.db_host
   );
-
+/* tenant_db_connection is phased out 
+  but we still want to backfill it for the admin tenant for historical consistency and to support any legacy code paths that may reference it.
+* tenant_db_endpoint is the new source of truth for tenant database connection info, 
+*/
+/*
 INSERT INTO tenant_db_connection (
   id,
   tenant_id,
@@ -129,6 +133,7 @@ SET
     THEN tenant_db_connection.version + 1
     ELSE tenant_db_connection.version
   END;
+*/
 
 INSERT INTO tenant_db_endpoint (
   tenant_code,

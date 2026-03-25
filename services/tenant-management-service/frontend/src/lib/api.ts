@@ -17,7 +17,9 @@ function resolveRuntimeBaseUrl(): string {
     typeof (window as any).__TENANT_MGMT_CONFIG__.backendUrl === 'string'
       ? String((window as any).__TENANT_MGMT_CONFIG__.backendUrl).trim()
       : '';
-  if (runtimeConfigUrl) return runtimeConfigUrl;
+  if (runtimeConfigUrl && !runtimeConfigUrl.includes('localhost') && !runtimeConfigUrl.includes('127.0.0.1')) {
+    return runtimeConfigUrl;
+  }
 
   const envUrl = String(process.env.NEXT_PUBLIC_BACKEND_URL || '').trim();
   if (envUrl && !envUrl.includes('localhost') && !envUrl.includes('127.0.0.1')) {
@@ -73,6 +75,8 @@ export const tenantAPI = {
   getSettings: () => apiClient.get('/api/tenant/settings'),
   getDepartments: () => apiClient.get('/api/tenant/departments'),
   getRoles: () => apiClient.get('/api/tenant/roles'),
+  createDepartment: (data: any) => apiClient.post('/api/tenant/departments', data),
+  createRole: (data: any) => apiClient.post('/api/tenant/roles', data),
 };
 
 export const centralAdminAPI = {

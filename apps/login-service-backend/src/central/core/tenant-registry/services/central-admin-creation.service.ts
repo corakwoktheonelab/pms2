@@ -5,6 +5,7 @@ import { DatabaseConnectionService } from './database-connection.service';
 import { QuotaManagementService } from './quota-management.service';
 import { CompanyCodeValidationService } from './company-code-validation.service';
 import { ValidationService } from './validation.service';
+import { PhoneValidator } from '../utils/validation.util';
 import { CreateCentralAdminDto } from '../dto/create-central-admin.dto';
 import { CreatedUser } from '../interfaces/user-creation.interface';
 import { MfaService } from '../../../auth/services/mfa.service';
@@ -134,6 +135,151 @@ constructor(
     return match ? `u_tenant_${match[1]}` : null;
   }
 
+  private buildCanonicalTenantDbHost(dbName: string | null | undefined): string | null {
+    const normalizedDbName = String(dbName ?? '').trim().toLowerCase();
+    return normalizedDbName ? `${normalizedDbName}_db` : null;
+  }
+
+  private buildProviderManagedConnectionString(input: {
+    dbHost: string | null;
+    dbPort: number;
+    dbName: string;
+    dbUser: string | null;
+    dbPassword: string | null;
+  }): string | null {
+    if (!input.dbHost || !input.dbUser || !input.dbPassword || !input.dbName) {
+      return null;
+    }
+
+    return (
+      `postgresql://${encodeURIComponent(input.dbUser)}:${encodeURIComponent(input.dbPassword)}` +
+      `@${input.dbHost}:${input.dbPort}/${encodeURIComponent(input.dbName)}?sslmode=disable&schema=public`
+    );
+  }
+
+  private getConfiguredProviderDbHost(): string | null {
+    return this.normalizeHostValue(
+      process.env.PROVIDER_DB_HOST_DEFAULT ?? process.env.TENANT_DB_HOST ?? null,
+    );
+  }
+
+  private getConfiguredProviderDbPort(): number | null {
+    const preferred = String(process.env.PROVIDER_DB_PORT_DEFAULT ?? '').trim();
+    if (preferred) {
+      return this.normalizePort(preferred, 5432);
+    }
+
+    const fallback = String(process.env.TENANT_DB_PORT ?? '').trim();
+    return fallback ? this.normalizePort(fallback, 5432) : null;
+  }
+
+  private normalizePersistedTenantRouting(input: {
+    databaseHostingType: 'self-hosted' | 'service-provider';
+    tenantSeq?: number | null;
+    dbName: string;
+    dbHost: string | null;
+    dbPort?: number | null;
+    dbUser: string | null;
+    dbPassword: string | null;
+    databaseConnectionDetails?: Record<string, any> | null;
+  }): {
+    tenantSeq: number | null;
+    dbName: string;
+    dbHost: string | null;
+    dbPort: number;
+    dbUser: string | null;
+    dbPassword: string | null;
+    databaseConnectionDetails: Record<string, any>;
+  } {
+    const details = { ...(input.databaseConnectionDetails ?? {}) };
+    const normalizedTenantSeq =
+      this.normalizeTenantSequence(input.tenantSeq ?? details.tenantSeq) ??
+      this.extractTenantSequenceReservation({ dbName: input.dbName })?.tenantSeq ??
+      null;
+    const normalizedDbName = String(input.dbName ?? '').trim();
+
+    if (input.databaseHostingType !== 'service-provider') {
+      const dbPort =
+        this.normalizePort(input.dbPort ?? details.port ?? details.dbPort ?? null) ?? 5432;
+
+      return {
+        tenantSeq: normalizedTenantSeq,
+        dbName: normalizedDbName,
+        dbHost: input.dbHost,
+        dbPort,
+        dbUser: input.dbUser,
+        dbPassword: input.dbPassword,
+        databaseConnectionDetails: {
+          ...details,
+          tenantSeq: normalizedTenantSeq,
+          host: input.dbHost,
+          dbHost: input.dbHost,
+          port: dbPort,
+          dbPort,
+          databaseName: normalizedDbName,
+          dbName: normalizedDbName,
+          username: input.dbUser,
+          user: input.dbUser,
+          password: input.dbPassword ?? details.password ?? null,
+        },
+      };
+    }
+
+    const canonicalDbName = normalizedTenantSeq
+      ? this.formatTenantDatabaseName(normalizedTenantSeq)
+      : normalizedDbName;
+    const configuredProviderHost = this.getConfiguredProviderDbHost();
+    const configuredProviderPort = this.getConfiguredProviderDbPort();
+    const selectedDbHost =
+      configuredProviderHost ??
+      this.normalizeHostValue(
+        input.dbHost ?? details.host ?? details.dbHost ?? details.ip ?? null,
+      ) ??
+      this.buildCanonicalTenantDbHost(canonicalDbName);
+    const selectedDbUser =
+      String(
+        input.dbUser ??
+          details.username ??
+          details.user ??
+          this.formatTenantDatabaseRuntimeUserFromName(canonicalDbName) ??
+          '',
+      ).trim() || null;
+    const selectedDbPort =
+      configuredProviderPort ??
+      this.normalizePort(input.dbPort ?? details.port ?? details.dbPort ?? null) ??
+      5432;
+    const canonicalConnectionString = this.buildProviderManagedConnectionString({
+      dbHost: selectedDbHost,
+      dbPort: selectedDbPort,
+      dbName: canonicalDbName,
+      dbUser: selectedDbUser,
+      dbPassword: input.dbPassword,
+    });
+
+    return {
+      tenantSeq: normalizedTenantSeq,
+      dbName: canonicalDbName,
+      dbHost: selectedDbHost,
+      dbPort: selectedDbPort,
+      dbUser: selectedDbUser,
+      dbPassword: input.dbPassword,
+      databaseConnectionDetails: {
+        ...details,
+        tenantSeq: normalizedTenantSeq,
+        host: selectedDbHost,
+        dbHost: selectedDbHost,
+        port: selectedDbPort,
+        dbPort: selectedDbPort,
+        databaseName: canonicalDbName,
+        dbName: canonicalDbName,
+        username: selectedDbUser,
+        user: selectedDbUser,
+        password: input.dbPassword ?? details.password ?? null,
+        connectionString: canonicalConnectionString ?? details.connectionString ?? null,
+      },
+    };
+  }
+
   private resolveTenantTemplateDirectory(): string {
     const candidates = [
       process.env.TENANT_TEMPLATE_INIT_SQL_DIR,
@@ -179,20 +325,69 @@ constructor(
       return null;
     }
 
-    const tenant = tenantId
-      ? await this.prisma.tenantRegistry.findUnique({
-          where: { id: tenantId },
-          select: { id: true, companyCode: true, tenantSeq: true, dbName: true, dbHost: true, isDeleted: true },
-        })
-      : await this.prisma.tenantRegistry.findFirst({
-          where: {
-            companyCode,
-            isDeleted: false,
-          },
-          select: { id: true, companyCode: true, tenantSeq: true, dbName: true, dbHost: true, isDeleted: true },
-          orderBy: { createdAt: 'desc' },
-        });
+    const hasDeletedColumn = await this.hasColumn('tenant_registry', 'is_deleted');
+    const hasTenantSeqColumn = await this.hasColumn('tenant_registry', 'tenant_seq');
+    const hasEndpointTenantId = await this.hasColumn('tenant_db_endpoint', 'tenant_id');
+    const hasEndpointTenantCode = await this.hasColumn('tenant_db_endpoint', 'tenant_code');
+    const hasEndpointDbName = await this.hasColumn('tenant_db_endpoint', 'db_name');
+    const hasEndpointDbHost = await this.hasColumn('tenant_db_endpoint', 'db_host');
+    const hasEndpointDeleted = await this.hasColumn('tenant_db_endpoint', 'is_deleted');
+    const hasEndpointStatus = await this.hasColumn('tenant_db_endpoint', 'status');
 
+    if (!hasTenantSeqColumn) {
+      return null;
+    }
+
+    const endpointJoinClause = hasEndpointTenantId
+      ? `
+        LEFT JOIN tenant_db_endpoint tde
+          ON tde.tenant_id = tr.id
+          ${hasEndpointDeleted ? 'AND (tde.is_deleted = false OR tde.is_deleted IS NULL)' : ''}
+      `
+      : hasEndpointTenantCode
+        ? `
+        LEFT JOIN tenant_db_endpoint tde
+          ON UPPER(tde.tenant_code) = UPPER(tr.company_code)
+          ${hasEndpointDeleted ? 'AND (tde.is_deleted = false OR tde.is_deleted IS NULL)' : ''}
+      `
+        : '';
+
+    const endpointStatusOrdering = hasEndpointStatus
+      ? `CASE WHEN tde.status::text = 'active' THEN 0 ELSE 1 END,`
+      : '';
+
+    const rows = await this.prisma.$queryRawUnsafe<
+      Array<{
+        tenantId: string;
+        companyCode: string;
+        tenantSeq: unknown;
+        isDeleted: boolean | null;
+        dbName: string | null;
+        dbHost: string | null;
+      }>
+    >(
+      `
+        SELECT
+          tr.id AS "tenantId",
+          tr.company_code AS "companyCode",
+          tr.tenant_seq AS "tenantSeq",
+          ${hasDeletedColumn ? 'tr.is_deleted' : 'NULL'} AS "isDeleted",
+          ${hasEndpointDbName ? 'tde.db_name' : 'NULL'} AS "dbName",
+          ${hasEndpointDbHost ? 'tde.db_host' : 'NULL'} AS "dbHost"
+        FROM tenant_registry tr
+        ${endpointJoinClause}
+        WHERE ${
+          hasDeletedColumn ? '(tr.is_deleted = false OR tr.is_deleted IS NULL) AND ' : ''
+        }(${tenantId ? 'tr.id = $1' : 'UPPER(tr.company_code) = $1'})
+        ORDER BY
+          ${endpointStatusOrdering}
+          tr.created_at DESC NULLS LAST
+        LIMIT 1
+      `,
+      tenantId || companyCode,
+    );
+
+    const tenant = rows?.[0];
     if (!tenant || tenant.isDeleted) {
       return null;
     }
@@ -207,10 +402,92 @@ constructor(
     }
 
     return {
-      tenantId: tenant.id,
+      tenantId: tenant.tenantId,
       tenantSeq,
       dbName: String(tenant.dbName ?? '').trim() || this.formatTenantDatabaseName(tenantSeq),
       dbHost: tenant.dbHost ?? null,
+    };
+  }
+
+  private async findTenantSequenceReservationClaim(input: {
+    tenantSeq?: number | null;
+    dbName?: string | null;
+  }): Promise<{ tenantId: string; companyCode: string; tenantSeq: number; dbName: string; dbHost: string | null } | null> {
+    const tenantSeq = this.normalizeTenantSequence(input?.tenantSeq ?? null);
+    const dbName = String(input?.dbName ?? '').trim();
+
+    if (!tenantSeq && !dbName) {
+      return null;
+    }
+
+    const hasTenantSeqColumn = await this.hasColumn('tenant_registry', 'tenant_seq');
+    const hasDbNameColumn = await this.hasColumn('tenant_registry', 'db_name');
+    const hasDeletedColumn = await this.hasColumn('tenant_registry', 'is_deleted');
+
+    const predicates: string[] = [];
+    const params: Array<number | string> = [];
+    const addPredicate = (column: string, value: number | string) => {
+      params.push(value);
+      predicates.push(`${column} = $${params.length}`);
+    };
+
+    if (tenantSeq && hasTenantSeqColumn) {
+      addPredicate('tenant_seq', tenantSeq);
+    }
+
+    if (dbName && hasDbNameColumn) {
+      addPredicate('db_name', dbName);
+    }
+
+    if (predicates.length === 0) {
+      return null;
+    }
+
+    const rows = await this.prisma.$queryRawUnsafe<
+      Array<{
+        tenantId: string;
+        companyCode: string;
+        tenantSeq: unknown;
+        dbName: string | null;
+        dbHost: string | null;
+      }>
+    >(
+      `
+        SELECT
+          id AS "tenantId",
+          company_code AS "companyCode",
+          tenant_seq AS "tenantSeq",
+          db_name AS "dbName",
+          db_host AS "dbHost"
+        FROM tenant_registry
+        WHERE ${hasDeletedColumn ? '(is_deleted = false OR is_deleted IS NULL) AND ' : ''}(${predicates.join(' OR ')})
+        ORDER BY created_at DESC NULLS LAST
+        LIMIT 1
+      `,
+      ...params,
+    );
+
+    const row = rows?.[0];
+    if (!row?.tenantId) {
+      return null;
+    }
+
+    const normalizedSeq =
+      this.normalizeTenantSequence(row.tenantSeq) ??
+      this.extractTenantSequenceReservation({ dbName: row.dbName })?.tenantSeq ??
+      tenantSeq ??
+      null;
+
+    if (!normalizedSeq) {
+      return null;
+    }
+
+    return {
+      tenantId: row.tenantId,
+      companyCode: String(row.companyCode ?? '').trim().toUpperCase(),
+      tenantSeq: normalizedSeq,
+      dbName: String(row.dbName ?? '').trim() || this.formatTenantDatabaseName(normalizedSeq),
+      dbHost: row.dbHost ?? null,
     };
   }
 
@@ -260,20 +537,42 @@ constructor(
     `);
   }
 
-  private async peekNextTenantSequence(): Promise<{ tenantSeq: number; dbName: string }> {
+  private async calculateNextTenantSequence(): Promise<number> {
     await this.ensureTenantSequenceTrackerSeed();
     const hasCompanyCodeColumn = await this.hasColumn('id_sequence_tracker', 'company_code');
 
-    const rows = await this.prisma.$queryRawUnsafe<Array<{ next_seq: unknown }>>(
+    const trackerRows = await this.prisma.$queryRawUnsafe<Array<{ current_seq: unknown }>>(
       `
-        SELECT current_seq + 1 AS next_seq
+        SELECT current_seq
         FROM id_sequence_tracker
         WHERE table_name = 'tenant'
           ${hasCompanyCodeColumn ? 'AND company_code IS NULL' : ''}
         LIMIT 1
       `,
     );
-    const tenantSeq = this.normalizeTenantSequence(rows?.[0]?.next_seq) ?? 1;
+    const trackerNextSeq =
+      (this.normalizeTenantSequence(trackerRows?.[0]?.current_seq) ?? 0) + 1;
+    const hasTenantSeqColumn = await this.hasColumn('tenant_registry', 'tenant_seq');
+    if (!hasTenantSeqColumn) {
+      return trackerNextSeq;
+    }
+
+    const hasDeletedColumn = await this.hasColumn('tenant_registry', 'is_deleted');
+    const tenantRows = await this.prisma.$queryRawUnsafe<Array<{ max_seq: unknown }>>(
+      `
+        SELECT MAX(tenant_seq) AS max_seq
+        FROM tenant_registry
+        ${hasDeletedColumn ? 'WHERE is_deleted = false OR is_deleted IS NULL' : ''}
+      `,
+    );
+    const persistedNextSeq =
+      (this.normalizeTenantSequence(tenantRows?.[0]?.max_seq) ?? 0) + 1;
+
+    return Math.max(trackerNextSeq, persistedNextSeq, 1);
+  }
+
+  private async peekNextTenantSequence(): Promise<{ tenantSeq: number; dbName: string }> {
+    const tenantSeq = await this.calculateNextTenantSequence();
 
     return {
       tenantSeq,
@@ -282,28 +581,30 @@ constructor(
   }
 
   private async reserveNextTenantSequence(): Promise<{ tenantSeq: number; dbName: string }> {
+    const tenantSeq = await this.calculateNextTenantSequence();
     await this.ensureTenantSequenceTrackerSeed();
     const hasCompanyCodeColumn = await this.hasColumn('id_sequence_tracker', 'company_code');
 
     const rows = await this.prisma.$queryRawUnsafe<Array<{ current_seq: unknown }>>(
       `
         UPDATE id_sequence_tracker
-        SET current_seq = current_seq + 1,
+        SET current_seq = GREATEST(current_seq + 1, $1),
             updated_at = NOW()
         WHERE table_name = 'tenant'
           ${hasCompanyCodeColumn ? 'AND company_code IS NULL' : ''}
         RETURNING current_seq
       `,
+      tenantSeq,
     );
-    const tenantSeq = this.normalizeTenantSequence(rows?.[0]?.current_seq);
+    const reservedTenantSeq = this.normalizeTenantSequence(rows?.[0]?.current_seq);
 
-    if (!tenantSeq) {
+    if (!reservedTenantSeq) {
       throw new InternalServerErrorException('Failed to reserve tenant sequence');
     }
 
     return {
-      tenantSeq,
-      dbName: this.formatTenantDatabaseName(tenantSeq),
+      tenantSeq: reservedTenantSeq,
+      dbName: this.formatTenantDatabaseName(reservedTenantSeq),
     };
   }
 
@@ -311,9 +612,6 @@ constructor(
     payload: any,
     options?: { consume?: boolean; tenantId?: string | null; companyCode?: string | null },
   ): Promise<{ tenantSeq: number; dbName: string }> {
-    const existing = this.extractTenantSequenceReservation(payload);
-    if (existing) return existing;
-
     const persisted = await this.findExistingTenantSequenceReservation({
       tenantId: options?.tenantId ?? null,
       companyCode: options?.companyCode ?? String(payload?.companyCode ?? '').trim().toUpperCase(),
@@ -323,6 +621,20 @@ constructor(
         tenantSeq: persisted.tenantSeq,
         dbName: persisted.dbName,
       };
+    }
+
+    const existing = this.extractTenantSequenceReservation(payload);
+    if (existing) {
+      const claimed = await this.findTenantSequenceReservationClaim(existing);
+      const reservationCompanyCode = String(
+        options?.companyCode ?? payload?.companyCode ?? '',
+      )
+        .trim()
+        .toUpperCase();
+
+      if (!claimed || !claimed.companyCode || claimed.companyCode === reservationCompanyCode) {
+        return existing;
+      }
     }
 
     return options?.consume ? this.reserveNextTenantSequence() : this.peekNextTenantSequence();
@@ -392,8 +704,24 @@ constructor(
 
     return {
       ...incomingDetails,
-      host: this.normalizeHostValue(incomingDetails?.host ?? incomingDetails?.ip ?? process.env.TENANT_DB_HOST),
-      port: this.normalizePort(incomingDetails?.port ?? process.env.TENANT_DB_PORT ?? 5432),
+      host:
+        this.getConfiguredProviderDbHost() ??
+        this.normalizeHostValue(
+          incomingDetails?.host ??
+            incomingDetails?.dbHost ??
+            incomingDetails?.ip ??
+            payload?.providerDbHost ??
+            process.env.TENANT_DB_HOST,
+        ),
+      port:
+        this.getConfiguredProviderDbPort() ??
+        this.normalizePort(
+          incomingDetails?.port ??
+            incomingDetails?.dbPort ??
+            payload?.providerDbPort ??
+            process.env.TENANT_DB_PORT ??
+            5432,
+        ),
       databaseName:
         String(incomingDetails?.databaseName ?? incomingDetails?.dbName ?? reservedTenant?.dbName ?? '').trim() ||
         reservedTenant?.dbName ||
@@ -421,6 +749,10 @@ constructor(
     const companyCode = String(payload?.companyCode ?? '').trim().toUpperCase();
     const contactEmail = payload?.contactEmail ?? payload?.email ?? '';
     const databaseHostingType = this.normalizeDatabaseHostingType(payload);
+    const normalizeOptionalText = (value: unknown) => {
+      const normalized = String(value ?? '').trim();
+      return normalized || null;
+    };
 
     const coreServices =
       payload?.coreServices ??
@@ -457,6 +789,9 @@ constructor(
       contactPersonName: payload?.contactPersonName ?? payload?.contactName ?? 'Contact',
       contactPosition: payload?.contactPosition ?? payload?.contactRole ?? null,
       telephoneNumber: payload?.contactTelephone ?? payload?.telephoneNumber ?? payload?.contactPhone ?? '+1234567890',
+      officePhone: normalizeOptionalText(payload?.officePhone ?? payload?.office_phone),
+      officeExt: normalizeOptionalText(payload?.officeExt ?? payload?.office_ext),
+      mobilePhone: normalizeOptionalText(payload?.mobilePhone ?? payload?.mobile_phone),
       contactEmail,
       website: payload?.website ?? null,
       registrationPlan: this.normalizePlan(payload?.plan ?? payload?.registrationPlan),
@@ -1027,6 +1362,180 @@ constructor(
     };
   }
 
+  async reconcileTenantAdminProfileInTenantDatabase(input: {
+    companyCode: string;
+    email: string;
+    connectionString: string;
+    centralUserId?: string | null;
+  }): Promise<{ tenantUserId: string; personalId: string | null } | null> {
+    const companyCode = String(input.companyCode ?? '').trim().toUpperCase();
+    const email = String(input.email ?? '').trim().toLowerCase();
+    if (!companyCode || !email) {
+      return null;
+    }
+
+    const tenantId = await this.resolveExistingTenantIdByCompanyCode(companyCode);
+    if (!tenantId) {
+      this.logger.warn(
+        `[TENANT_ADMIN_REPAIR] Skipped: tenant registry not found for ${companyCode}/${email}`,
+      );
+      return null;
+    }
+
+    const centralUser = await this.findTenantAdminCentralUserProfileCompat({
+      tenantId,
+      companyCode,
+      email,
+      preferredCentralUserId: String(input.centralUserId ?? '').trim() || null,
+    });
+
+    if (!centralUser?.id) {
+      this.logger.warn(
+        `[TENANT_ADMIN_REPAIR] Skipped: central_user not found for ${companyCode}/${email}`,
+      );
+      return null;
+    }
+
+    const parsedConnection = this.parseConnectionString(input.connectionString);
+    if (
+      !parsedConnection.host ||
+      !parsedConnection.port ||
+      !parsedConnection.databaseName ||
+      !parsedConnection.username ||
+      parsedConnection.password == null
+    ) {
+      this.logger.warn(
+        `[TENANT_ADMIN_REPAIR] Skipped: incomplete tenant connection details for ${companyCode}/${email}`,
+      );
+      return null;
+    }
+
+    const displayName =
+      String(centralUser.displayName ?? '').trim() ||
+      String(centralUser.fullName ?? '').trim() ||
+      this.deriveFallbackDisplayNameFromEmail(email);
+
+    const seedContext = this.buildTenantAdminSeedContext({
+      contactEmail: email,
+      contactPersonName: displayName,
+      telephoneNumber: String(centralUser.phoneNumber ?? '').trim() || null,
+      centralUserId: centralUser.id,
+      username: String(centralUser.username ?? '').trim() || null,
+    });
+
+    this.logger.log(
+      `[TENANT_ADMIN_REPAIR] Re-syncing tenant-admin profile into tenant DB for ${companyCode}/${email}`,
+    );
+
+    return this.syncTenantAdminToTenantDatabase({
+      host: parsedConnection.host,
+      port: parsedConnection.port,
+      dbName: parsedConnection.databaseName,
+      username: parsedConnection.username,
+      password: parsedConnection.password,
+      centralUserId: seedContext.centralUserId!,
+      email: seedContext.email,
+      displayName: seedContext.displayName,
+      firstName: seedContext.firstName,
+      lastName: seedContext.lastName,
+      phoneNumber: seedContext.phoneNumber,
+      usernameAlias: seedContext.username,
+    });
+  }
+
+  private deriveFallbackDisplayNameFromEmail(email: string): string {
+    const localPart = String(email ?? '').split('@')[0] ?? 'Tenant Admin';
+    const normalized = localPart.replace(/[._-]+/g, ' ').trim();
+    return normalized || 'Tenant Admin';
+  }
+
+  private async findTenantAdminCentralUserProfileCompat(input: {
+    tenantId: string;
+    companyCode: string;
+    email: string;
+    preferredCentralUserId?: string | null;
+  }): Promise<{
+    id: string;
+    email: string | null;
+    username: string | null;
+    displayName: string | null;
+    fullName: string | null;
+    phoneNumber: string | null;
+  } | null> {
+    const hasTenantId = await this.hasColumn('central_user', 'tenant_id');
+    const hasCompanyCode = await this.hasColumn('central_user', 'company_code');
+    const hasEmail = await this.hasColumn('central_user', 'email');
+    const hasUsername = await this.hasColumn('central_user', 'username');
+    const hasDisplayName = await this.hasColumn('central_user', 'display_name');
+    const hasFullName = await this.hasColumn('central_user', 'full_name');
+    const hasPhoneNumber = await this.hasColumn('central_user', 'phone_number');
+    const hasUpdatedAt = await this.hasColumn('central_user', 'updated_at');
+    const hasCreatedAt = await this.hasColumn('central_user', 'created_at');
+    const hasIsDeleted = await this.hasColumn('central_user', 'is_deleted');
+
+    const preferredCentralUserId = String(input.preferredCentralUserId ?? '').trim();
+    const values: any[] = [];
+    const whereFragments: string[] = [];
+
+    if (preferredCentralUserId) {
+      values.push(preferredCentralUserId);
+      whereFragments.push(`id = $${values.length}`);
+    }
+
+    if (hasTenantId) {
+      values.push(input.tenantId);
+      whereFragments.push(`tenant_id = $${values.length}`);
+    }
+    if (hasCompanyCode) {
+      values.push(input.companyCode);
+      whereFragments.push(`UPPER(company_code) = UPPER($${values.length})`);
+    }
+    if (hasEmail) {
+      values.push(input.email);
+      whereFragments.push(`LOWER(email) = LOWER($${values.length})`);
+    }
+
+    if (!whereFragments.length) {
+      return null;
+    }
+
+    const deletedFilter = hasIsDeleted ? 'AND COALESCE(is_deleted, false) = false' : '';
+    const orderBy = hasUpdatedAt
+      ? 'updated_at DESC NULLS LAST, id DESC'
+      : hasCreatedAt
+      ? 'created_at DESC NULLS LAST, id DESC'
+      : 'id DESC';
+
+    const rows = await this.prisma.$queryRawUnsafe<
+      Array<{
+        id: string;
+        email: string | null;
+        username: string | null;
+        displayName: string | null;
+        fullName: string | null;
+        phoneNumber: string | null;
+      }>
+    >(
+      `
+        SELECT
+          id,
+          ${hasEmail ? 'email' : 'NULL::text'} AS "email",
+          ${hasUsername ? 'username' : 'NULL::text'} AS "username",
+          ${hasDisplayName ? 'display_name' : 'NULL::text'} AS "displayName",
+          ${hasFullName ? 'full_name' : 'NULL::text'} AS "fullName",
+          ${hasPhoneNumber ? 'phone_number' : 'NULL::text'} AS "phoneNumber"
+        FROM central_user
+        WHERE ${whereFragments.join(' AND ')}
+          ${deletedFilter}
+        ORDER BY ${orderBy}
+        LIMIT 1
+      `,
+      ...values,
+    );
+
+    return rows?.[0] ?? null;
+  }
+
   private async writeCentralAuditLogCompat(input: {
     tenantId?: string | null;
     userId?: string | null;
@@ -1131,6 +1640,7 @@ constructor(
     dbName: string;
     dbHost: string | null;
     executedBy?: string | null;
+    status?: 'pending' | 'provisioning' | 'ready' | 'failed' | 'suspended';
   }): Promise<void> {
     const hasAuditTrigger = await this.hasTrigger('tenant_db_provision', 'trg_tenant_db_provision_audit_log');
     const existing = await this.prisma.tenantDbProvision.findUnique({
@@ -1139,6 +1649,8 @@ constructor(
     });
 
     const now = new Date();
+    const status = input.status ?? 'ready';
+    const isReady = status === 'ready';
     if (existing?.id) {
       await this.prisma.tenantDbProvision.update({
         where: { id: existing.id },
@@ -1147,9 +1659,9 @@ constructor(
           dbName: input.dbName,
           dbHost: input.dbHost ?? 'service-provider',
           provisionMethod: 'automated',
-          status: 'ready',
-          startedAt: now,
-          completedAt: now,
+          status,
+          startedAt: isReady ? now : null,
+          completedAt: isReady ? now : null,
           executedBy: input.executedBy ?? null,
           updatedBy: input.executedBy ?? null,
           updatedAt: now,
@@ -1172,7 +1684,7 @@ constructor(
             companyCode: input.companyCode,
             dbName: input.dbName,
             dbHost: input.dbHost,
-            status: 'ready',
+            status,
           },
           createdBy: input.executedBy ?? null,
         });
@@ -1187,9 +1699,9 @@ constructor(
         dbName: input.dbName,
         dbHost: input.dbHost ?? 'service-provider',
         provisionMethod: 'automated',
-        status: 'ready',
-        startedAt: now,
-        completedAt: now,
+        status,
+        startedAt: isReady ? now : null,
+        completedAt: isReady ? now : null,
         executedBy: input.executedBy ?? null,
         createdBy: input.executedBy ?? null,
         updatedBy: input.executedBy ?? null,
@@ -1211,10 +1723,336 @@ constructor(
           companyCode: input.companyCode,
           dbName: input.dbName,
           dbHost: input.dbHost,
-          status: 'ready',
+          status,
         },
         createdBy: input.executedBy ?? null,
       });
+    }
+  }
+
+  private async rollbackPendingRegistrationArtifacts(input: {
+    tenantId: string;
+    companyCode: string;
+    contactEmail?: string | null;
+  }): Promise<void> {
+    const tenantId = String(input.tenantId ?? '').trim();
+    const companyCode = String(input.companyCode ?? '').trim().toUpperCase();
+    const contactEmail = String(input.contactEmail ?? '').trim().toLowerCase();
+
+    if (!tenantId || !companyCode) {
+      return;
+    }
+
+    try {
+      await this.prisma.tenantDbEndpoint.deleteMany({ where: { tenantId } });
+      await this.prisma.tenantSchemaMigration.deleteMany({ where: { tenantId } });
+      await this.prisma.tenantDbProvision.deleteMany({ where: { tenantId } });
+      await this.prisma.tenantLicense.deleteMany({ where: { tenantId } });
+
+      if (contactEmail) {
+        const existingLogin = await this.prisma.login.findFirst({
+          where: {
+            companyCode,
+            email: contactEmail,
+          },
+          select: { id: true },
+        });
+
+        if (!existingLogin?.id) {
+          await this.prisma.centralUser.deleteMany({
+            where: {
+              companyCode,
+              email: contactEmail,
+              tenantId,
+            },
+          });
+        }
+      }
+
+      await this.prisma.tenantRegistry.delete({
+        where: { id: tenantId },
+      });
+
+      this.logger.warn(
+        `[ROLLBACK] Removed pending onboarding artifacts for ${companyCode} (${tenantId}) after submit failure`,
+      );
+    } catch (rollbackError: any) {
+      this.logger.error(
+        `[ROLLBACK] Failed to remove pending onboarding artifacts for ${companyCode} (${tenantId}): ${rollbackError?.message ?? rollbackError}`,
+      );
+    }
+  }
+
+  private async ensurePendingRegistrationArtifacts(input: {
+    normalized: any;
+    preparedNormalized: any;
+    existingTenantId: string | null;
+  }): Promise<{
+    tenant: {
+      id: string;
+      companyCode: string;
+      registrationPlan: string;
+      status: string;
+      createdBy: string | null;
+    };
+    license: any;
+    admin: { id: string; email: string } | null;
+    dbInfo: {
+      tenantSeq: number | null;
+      dbName: string;
+      dbHost: string | null;
+      dbPort: number;
+      dbUser: string | null;
+      dbPassword: string | null;
+      databaseConnectionDetails: Record<string, any>;
+    };
+  }> {
+    const { normalized, preparedNormalized, existingTenantId } = input;
+    const persistedDbInfo = this.normalizePersistedTenantRouting({
+      databaseHostingType: preparedNormalized.databaseHostingType,
+      tenantSeq:
+        this.normalizeTenantSequence(preparedNormalized.tenantSeq) ??
+        this.normalizeTenantSequence(preparedNormalized.databaseConnectionDetails?.tenantSeq) ??
+        null,
+      dbName:
+        String(
+          preparedNormalized.databaseConnectionDetails?.databaseName ??
+            preparedNormalized.databaseConnectionDetails?.dbName ??
+            '',
+        ).trim() || String(preparedNormalized.dbName ?? '').trim(),
+      dbHost:
+        String(
+          preparedNormalized.databaseConnectionDetails?.host ??
+            preparedNormalized.databaseConnectionDetails?.dbHost ??
+            '',
+        ).trim() || null,
+      dbPort:
+        this.normalizePort(
+          preparedNormalized.databaseConnectionDetails?.port ??
+            preparedNormalized.databaseConnectionDetails?.dbPort ??
+            null,
+        ) ?? null,
+      dbUser:
+        String(
+          preparedNormalized.databaseConnectionDetails?.username ??
+            preparedNormalized.databaseConnectionDetails?.user ??
+            '',
+        ).trim() || null,
+      dbPassword:
+        String(preparedNormalized.databaseConnectionDetails?.password ?? '').trim() || null,
+      databaseConnectionDetails: preparedNormalized.databaseConnectionDetails ?? {},
+    });
+
+    const provisioningStatus = await this.resolveTenantStatusValue([
+      'provisioning',
+      'active',
+      'suspended',
+      'terminated',
+    ]);
+
+    let tenantReg: {
+      id: string;
+      companyCode: string;
+      registrationPlan: string;
+      status: string;
+      createdBy: string | null;
+    } | null = null;
+    let createdNewTenant = false;
+
+    try {
+      const hasEnhancedTenantRegistrySchema = await this.hasColumn('tenant_registry', 'company_legal_name_en');
+      if (hasEnhancedTenantRegistrySchema) {
+        const existingTenant =
+          existingTenantId
+            ? await this.prisma.tenantRegistry.findUnique({
+                where: { id: existingTenantId },
+                select: { id: true, status: true },
+              })
+            : null;
+        const statusToPersist =
+          existingTenant?.status === 'active' ? 'active' : (provisioningStatus as 'active' | 'provisioning' | 'suspended' | 'terminated');
+
+        if (existingTenant?.id) {
+          tenantReg = await this.prisma.tenantRegistry.update({
+            where: { id: existingTenant.id },
+            data: {
+              companyLegalNameEn: preparedNormalized.companyNameEn,
+              companyLocalName: preparedNormalized.companyNameZh,
+              businessAccountNumber: preparedNormalized.businessAccountNumber,
+              primaryDomainName: preparedNormalized.primaryDomainName,
+              countryRegion: preparedNormalized.countryRegion,
+              registeredAddress: preparedNormalized.registeredAddress,
+              contactPersonName: preparedNormalized.contactPersonName,
+              contactPosition: preparedNormalized.contactPosition,
+              telephoneNumber: preparedNormalized.telephoneNumber,
+              officePhone: preparedNormalized.officePhone,
+              officeExt: preparedNormalized.officeExt,
+              mobilePhone: preparedNormalized.mobilePhone,
+              contactEmail: preparedNormalized.contactEmail,
+              website: preparedNormalized.website,
+              registrationPlan: preparedNormalized.registrationPlan,
+              subscriptionPeriod: preparedNormalized.subscriptionPeriod,
+              numberOfAuthorizedAccounts: preparedNormalized.numberOfAuthorizedAccounts,
+              coreServices: preparedNormalized.coreServices,
+              additionalServices: preparedNormalized.additionalServices,
+              databaseHostingType: preparedNormalized.databaseHostingType,
+              databaseConnectionDetails: persistedDbInfo.databaseConnectionDetails,
+              preferredLanguage: preparedNormalized.preferredLanguage,
+              tenantSeq: persistedDbInfo.tenantSeq != null ? BigInt(persistedDbInfo.tenantSeq) : null,
+              status: statusToPersist,
+              updatedBy: preparedNormalized.createdBy ?? null,
+            },
+            select: {
+              id: true,
+              companyCode: true,
+              registrationPlan: true,
+              status: true,
+              createdBy: true,
+            },
+          });
+        } else {
+          tenantReg = await this.prisma.tenantRegistry.create({
+            data: {
+              companyCode: preparedNormalized.companyCode,
+              companyLegalNameEn: preparedNormalized.companyNameEn,
+              companyLocalName: preparedNormalized.companyNameZh,
+              businessAccountNumber: preparedNormalized.businessAccountNumber,
+              primaryDomainName: preparedNormalized.primaryDomainName,
+              countryRegion: preparedNormalized.countryRegion,
+              registeredAddress: preparedNormalized.registeredAddress,
+              contactPersonName: preparedNormalized.contactPersonName,
+              contactPosition: preparedNormalized.contactPosition,
+              telephoneNumber: preparedNormalized.telephoneNumber,
+              officePhone: preparedNormalized.officePhone,
+              officeExt: preparedNormalized.officeExt,
+              mobilePhone: preparedNormalized.mobilePhone,
+              contactEmail: preparedNormalized.contactEmail,
+              website: preparedNormalized.website,
+              registrationPlan: preparedNormalized.registrationPlan,
+              subscriptionPeriod: preparedNormalized.subscriptionPeriod,
+              numberOfAuthorizedAccounts: preparedNormalized.numberOfAuthorizedAccounts,
+              coreServices: preparedNormalized.coreServices,
+              additionalServices: preparedNormalized.additionalServices,
+              databaseHostingType: preparedNormalized.databaseHostingType,
+              databaseConnectionDetails: persistedDbInfo.databaseConnectionDetails,
+              preferredLanguage: preparedNormalized.preferredLanguage,
+              tenantSeq: persistedDbInfo.tenantSeq != null ? BigInt(persistedDbInfo.tenantSeq) : undefined,
+              status: provisioningStatus as 'active' | 'provisioning' | 'suspended' | 'terminated',
+              createdBy: preparedNormalized.createdBy ?? null,
+            },
+            select: {
+              id: true,
+              companyCode: true,
+              registrationPlan: true,
+              status: true,
+              createdBy: true,
+            },
+          });
+          createdNewTenant = true;
+        }
+      } else if (existingTenantId) {
+        const existingTenant = await this.prisma.tenantRegistry.findUnique({
+          where: { id: existingTenantId },
+          select: {
+            id: true,
+            companyCode: true,
+            registrationPlan: true,
+            status: true,
+            createdBy: true,
+          },
+        });
+        if (!existingTenant) {
+          throw new InternalServerErrorException(
+            `Tenant registry not found for pending registration submit: ${existingTenantId}`,
+          );
+        }
+        tenantReg = existingTenant;
+      } else {
+        tenantReg = await this.createTenantRegistryLegacy(preparedNormalized, {
+          host: persistedDbInfo.dbHost ?? 'localhost',
+          port: persistedDbInfo.dbPort,
+          dbName: persistedDbInfo.dbName,
+          user: persistedDbInfo.dbUser ?? '',
+          password: persistedDbInfo.dbPassword ?? '',
+        });
+        createdNewTenant = true;
+      }
+
+      if (!tenantReg?.id) {
+        throw new InternalServerErrorException('Failed to create or load tenant registry during registration submit');
+      }
+
+      const normalizedForLicense = {
+        registrationPlan: this.normalizePlan(preparedNormalized.registrationPlan),
+        numberOfAuthorizedAccounts: this.normalizeAuthorizedAccounts(
+          preparedNormalized.numberOfAuthorizedAccounts,
+        ),
+        coreServices: preparedNormalized.coreServices ?? {},
+        additionalServices: preparedNormalized.additionalServices ?? {},
+        subscriptionPeriod: String(preparedNormalized.subscriptionPeriod ?? '1'),
+        createdBy: preparedNormalized.createdBy ?? null,
+      };
+      const license = await this.createTenantLicense(tenantReg.id, normalizedForLicense);
+      if (!license?.id) {
+        throw new InternalServerErrorException('Failed to create tenant license during registration submit');
+      }
+
+      const adminEmail = String(preparedNormalized.contactEmail ?? '').trim().toLowerCase();
+      let admin: { id: string; email: string } | null = null;
+      if (adminEmail) {
+        const username = await this.generateUniqueUsername(
+          adminEmail,
+          preparedNormalized.companyCode,
+          50,
+        );
+        const adminUser = await this.upsertCentralUserCompat({
+          companyCode: preparedNormalized.companyCode,
+          email: adminEmail,
+          username,
+          displayName: preparedNormalized.contactPersonName,
+          fullName: preparedNormalized.contactPersonName,
+          phoneNumber: preparedNormalized.telephoneNumber,
+          roleCandidates: ['admin', 'tenant_admin', 'superadmin', 'operator'],
+          statusCandidates: ['active'],
+          tenantId: tenantReg.id,
+          notes: JSON.stringify({
+            source: 'tenant_registration_submit',
+            approvalState: 'pending',
+            accountType: 'tenant_admin',
+          }),
+          createdBy: preparedNormalized.createdBy ?? null,
+          updatedBy: preparedNormalized.createdBy ?? null,
+        });
+        admin = {
+          id: adminUser.id,
+          email: adminEmail,
+        };
+      }
+
+      await this.upsertTenantDbProvisionCompat({
+        tenantId: tenantReg.id,
+        companyCode: preparedNormalized.companyCode,
+        dbName: persistedDbInfo.dbName,
+        dbHost: persistedDbInfo.dbHost,
+        executedBy: preparedNormalized.createdBy ?? null,
+        status: 'pending',
+      });
+
+      return {
+        tenant: tenantReg,
+        license,
+        admin,
+        dbInfo: persistedDbInfo,
+      };
+    } catch (error) {
+      if (createdNewTenant && tenantReg?.id) {
+        await this.rollbackPendingRegistrationArtifacts({
+          tenantId: tenantReg.id,
+          companyCode: preparedNormalized.companyCode,
+          contactEmail: preparedNormalized.contactEmail,
+        });
+      }
+      throw error;
     }
   }
 
@@ -1572,8 +2410,17 @@ constructor(
       String(input.payload?.databaseHostingType ?? '').toLowerCase() === 'self-hosted'
         ? 'self-hosted'
         : 'service-provider';
+
+      if (normalizedHostingType === 'service-provider') {
+        // 👉 用 system generated（你應該從 sequence 傳入）
+          input.dbInfo.dbName = input.dbInfo.dbName;
+          // 或：input.dbInfo.dbName = generatedTenantDbName;
+      } else {
+  // 👉 用 user input
+        input.dbInfo.dbName = input.payload?.databaseConnectionDetails?.dbName ?? input.dbInfo.dbName;
+    }
     const normalizedAccounts = this.normalizeAuthorizedAccounts(input.payload?.numberOfAuthorizedAccounts);
-    const statusValue = await this.resolveTenantStatusValue();
+    const statusValue = await this.resolveTenantStatusValue(['provisioning', 'active', 'suspended', 'terminated']);
     const subscriptionYearsRaw = Number.parseInt(String(input.payload?.subscriptionPeriod ?? '1'), 10);
     const subscriptionYears = Number.isFinite(subscriptionYearsRaw) && subscriptionYearsRaw > 0 ? subscriptionYearsRaw : 1;
     const legacyDbOwnership = normalizedHostingType === 'self-hosted' ? 'client' : 'provider';
@@ -1638,6 +2485,15 @@ constructor(
     }
     if (await this.hasColumn('tenant_registry', 'contact_position')) {
       optionalColumnValues.push({ column: 'contact_position', value: input.payload?.contactPosition ?? null });
+    }
+    if (await this.hasColumn('tenant_registry', 'office_phone')) {
+      optionalColumnValues.push({ column: 'office_phone', value: input.payload?.officePhone ?? null });
+    }
+    if (await this.hasColumn('tenant_registry', 'office_ext')) {
+      optionalColumnValues.push({ column: 'office_ext', value: input.payload?.officeExt ?? null });
+    }
+    if (await this.hasColumn('tenant_registry', 'mobile_phone')) {
+      optionalColumnValues.push({ column: 'mobile_phone', value: input.payload?.mobilePhone ?? null });
     }
     if (await this.hasColumn('tenant_registry', 'website')) {
       optionalColumnValues.push({ column: 'website', value: input.payload?.website ?? null });
@@ -1777,7 +2633,7 @@ constructor(
       testSuiteManagementSystem: Boolean(normalized.additionalServices?.testSuiteManagementSystem),
       customizeWorkflowManagementSystem: Boolean(normalized.additionalServices?.customizeWorkflowManagementSystem),
     };
-    const tenantStatusValue = await this.resolveTenantStatusValue(['active', 'provisioning', 'suspended', 'terminated']);
+    const tenantStatusValue = await this.resolveTenantStatusValue(['provisioning', 'active', 'suspended', 'terminated']);
     const columns = [
       'company_code',
       'company_legal_name',
@@ -1838,6 +2694,18 @@ constructor(
     if (normalized.tenantSeq && (await this.hasColumn('tenant_registry', 'tenant_seq'))) {
       columns.splice(1, 0, 'tenant_seq');
       values.splice(1, 0, normalized.tenantSeq);
+    }
+    if (await this.hasColumn('tenant_registry', 'office_phone')) {
+      columns.push('office_phone');
+      values.push(normalized.officePhone ?? null);
+    }
+    if (await this.hasColumn('tenant_registry', 'office_ext')) {
+      columns.push('office_ext');
+      values.push(normalized.officeExt ?? null);
+    }
+    if (await this.hasColumn('tenant_registry', 'mobile_phone')) {
+      columns.push('mobile_phone');
+      values.push(normalized.mobilePhone ?? null);
     }
 
     const castsByColumn = new Map<string, string>([
@@ -2021,6 +2889,9 @@ constructor(
       contactPersonName: normalized.contactPersonName,
       contactPosition: normalized.contactPosition,
       telephoneNumber: normalized.telephoneNumber,
+      officePhone: normalized.officePhone,
+      officeExt: normalized.officeExt,
+      mobilePhone: normalized.mobilePhone,
       contactEmail: normalized.contactEmail,
       website: normalized.website,
       registrationPlan: normalized.registrationPlan,
@@ -2325,6 +3196,417 @@ constructor(
     };
   }
 
+  private normalizeTenantRegistryJsonValue(value: any): any {
+    if (value == null) return null;
+    if (typeof value === 'string') {
+      try {
+        return JSON.parse(value);
+      } catch {
+        return value;
+      }
+    }
+    return value;
+  }
+
+  private mapTenantRegistryRow(raw: any) {
+    const companyCode = String(raw.company_code ?? raw.companyCode ?? '')
+      .trim()
+      .toUpperCase();
+
+    return {
+      id: raw.id,
+      companyCode: companyCode || null,
+      companyLegalNameEn:
+        raw.company_legal_name_en ??
+        raw.companyLegalNameEn ??
+        raw.company_legal_name ??
+        raw.companyLegalName ??
+        null,
+      companyLocalName: raw.company_local_name ?? raw.companyLocalName ?? null,
+      countryRegion: raw.country_region ?? raw.countryRegion ?? null,
+      businessAccountNumber: raw.business_account_number ?? raw.businessAccountNumber ?? null,
+      primaryDomainName:
+        raw.primary_domain_name ?? raw.primaryDomainName ?? raw.primary_domain ?? raw.primaryDomain ?? null,
+      registeredAddress: raw.registered_address ?? raw.registeredAddress ?? null,
+      contactPersonName: raw.contact_person_name ?? raw.contactPersonName ?? null,
+      contactPosition: raw.contact_position ?? raw.contactPosition ?? null,
+      telephoneNumber:
+        raw.telephone_number ?? raw.telephoneNumber ?? raw.contact_phone_number ?? raw.contactPhoneNumber ?? null,
+      officePhone: raw.office_phone ?? raw.officePhone ?? null,
+      officeExt: raw.office_ext ?? raw.officeExt ?? null,
+      mobilePhone: raw.mobile_phone ?? raw.mobilePhone ?? null,
+      contactEmail: raw.contact_email ?? raw.contactEmail ?? null,
+      website: raw.website ?? raw.company_website ?? raw.companyWebsite ?? null,
+      registrationPlan: raw.registration_plan ?? raw.registrationPlan ?? raw.plan ?? null,
+      subscriptionPeriod:
+        raw.subscription_period ?? raw.subscriptionPeriod ?? raw.subscription_years ?? raw.subscriptionYears ?? null,
+      numberOfAuthorizedAccounts:
+        raw.number_of_authorized_accounts ??
+        raw.numberOfAuthorizedAccounts ??
+        raw.max_accounts ??
+        raw.maxAccounts ??
+        null,
+      coreServices: this.normalizeTenantRegistryJsonValue(
+        raw.core_services ?? raw.coreServices ?? raw.enabled_modules ?? raw.features,
+      ),
+      additionalServices: this.normalizeTenantRegistryJsonValue(
+        raw.additional_services ?? raw.additionalServices,
+      ),
+      databaseHostingType:
+        raw.database_hosting_type ?? raw.databaseHostingType ?? raw.db_ownership ?? raw.dbOwnership ?? null,
+      tenantSeq: raw.tenant_seq ?? raw.tenantSeq ?? null,
+      databaseConnectionDetails: this.normalizeTenantRegistryJsonValue(
+        raw.database_connection_details ?? raw.databaseConnectionDetails,
+      ),
+      preferredLanguage: raw.preferred_language ?? raw.preferredLanguage ?? null,
+      dbName: raw.db_name ?? raw.dbName ?? null,
+      dbHost: raw.db_host ?? raw.dbHost ?? null,
+      status: raw.status ?? null,
+      provisionedAt: raw.provisioned_at ?? raw.provisionedAt ?? null,
+      createdAt: raw.created_at ?? raw.createdAt ?? null,
+      updatedAt: raw.updated_at ?? raw.updatedAt ?? null,
+    };
+  }
+
+  private async getTenantRegistryRowById(tenantId: string) {
+    const rows = await this.prisma.$queryRaw<Array<{ row: any }>>`
+      SELECT to_jsonb(t) AS row
+      FROM tenant_registry t
+      WHERE t.id = ${tenantId}
+        AND (
+          (to_jsonb(t)->>'is_deleted' IS NULL OR (to_jsonb(t)->>'is_deleted')::boolean = false)
+          AND (to_jsonb(t)->>'isDeleted' IS NULL OR (to_jsonb(t)->>'isDeleted')::boolean = false)
+        )
+      LIMIT 1
+    `;
+
+    const row = rows?.[0]?.row ?? null;
+    return row ? this.mapTenantRegistryRow(row) : null;
+  }
+
+  private async findTenantAdminCentralUser(input: {
+    tenantId: string;
+    companyCode?: string | null;
+    loginlessOnly?: boolean;
+  }): Promise<{ id: string } | null> {
+    const hasTenantId = await this.hasColumn('central_user', 'tenant_id');
+    if (!hasTenantId) return null;
+
+    const hasCompanyCode = await this.hasColumn('central_user', 'company_code');
+    const hasLoginId = await this.hasColumn('central_user', 'login_id');
+    const normalizedCompanyCode = String(input.companyCode ?? '').trim().toUpperCase();
+
+    const values: any[] = [input.tenantId];
+    const companyFilter =
+      hasCompanyCode && normalizedCompanyCode
+        ? `AND UPPER(company_code) = UPPER($${values.push(normalizedCompanyCode)})`
+        : '';
+    const loginFilter = hasLoginId && input.loginlessOnly ? `AND login_id IS NULL` : '';
+
+    const rows = await this.prisma.$queryRawUnsafe<Array<{ id: string }>>(
+      `
+        SELECT id
+        FROM central_user
+        WHERE tenant_id = $1
+          ${companyFilter}
+          ${loginFilter}
+          AND COALESCE(is_deleted, false) = false
+        ORDER BY created_at DESC
+        LIMIT 1
+      `,
+      ...values,
+    );
+
+    const id = rows?.[0]?.id ?? null;
+    return id ? { id } : null;
+  }
+
+  async updateTenantRegistryRecord(
+    tenantId: string,
+    input: {
+      companyLegalNameEn?: string;
+      companyLocalName?: string;
+      primaryDomainName?: string;
+      contactPersonName?: string;
+      contactPosition?: string | null;
+      telephoneNumber?: string;
+      officePhone?: string | null;
+      officeExt?: string | null;
+      mobilePhone?: string | null;
+      contactEmail?: string;
+      website?: string | null;
+      registrationPlan?: string;
+      subscriptionPeriod?: string;
+      numberOfAuthorizedAccounts?: number;
+      preferredLanguage?: string;
+    },
+    updatedBy: string | null,
+  ) {
+    const existing = await this.getTenantRegistryRowById(tenantId);
+    if (!existing) {
+      throw new NotFoundException(`Tenant registry not found: ${tenantId}`);
+    }
+
+    const registryCentralUser = await this.findTenantAdminCentralUser({
+      tenantId,
+      companyCode: existing.companyCode,
+    });
+    const pendingCentralUser = await this.findTenantAdminCentralUser({
+      tenantId,
+      companyCode: existing.companyCode,
+      loginlessOnly: true,
+    });
+
+    const normalizedPatch = {
+      companyLegalNameEn:
+        input.companyLegalNameEn !== undefined ? String(input.companyLegalNameEn ?? '').trim() : undefined,
+      companyLocalName:
+        input.companyLocalName !== undefined ? String(input.companyLocalName ?? '').trim() : undefined,
+      primaryDomainName:
+        input.primaryDomainName !== undefined ? String(input.primaryDomainName ?? '').trim() : undefined,
+      contactPersonName:
+        input.contactPersonName !== undefined ? String(input.contactPersonName ?? '').trim() : undefined,
+      contactPosition:
+        input.contactPosition !== undefined
+          ? (() => {
+              const value = String(input.contactPosition ?? '').trim();
+              return value || null;
+            })()
+          : undefined,
+      telephoneNumber:
+        input.telephoneNumber !== undefined ? String(input.telephoneNumber ?? '').trim() : undefined,
+      officePhone:
+        input.officePhone !== undefined
+          ? (() => {
+              const value = String(input.officePhone ?? '').trim();
+              return value || null;
+            })()
+          : undefined,
+      officeExt:
+        input.officeExt !== undefined
+          ? (() => {
+              const value = String(input.officeExt ?? '').trim();
+              return value || null;
+            })()
+          : undefined,
+      mobilePhone:
+        input.mobilePhone !== undefined
+          ? (() => {
+              const value = String(input.mobilePhone ?? '').trim();
+              return value || null;
+            })()
+          : undefined,
+      contactEmail:
+        input.contactEmail !== undefined ? String(input.contactEmail ?? '').trim().toLowerCase() : undefined,
+      website:
+        input.website !== undefined
+          ? (() => {
+              const value = String(input.website ?? '').trim();
+              return value || null;
+            })()
+          : undefined,
+      registrationPlan:
+        input.registrationPlan !== undefined ? this.normalizePlan(input.registrationPlan) : undefined,
+      subscriptionPeriod:
+        input.subscriptionPeriod !== undefined ? String(input.subscriptionPeriod ?? '').trim() : undefined,
+      numberOfAuthorizedAccounts:
+        input.numberOfAuthorizedAccounts !== undefined
+          ? this.normalizeAuthorizedAccounts(input.numberOfAuthorizedAccounts)
+          : undefined,
+      preferredLanguage:
+        input.preferredLanguage !== undefined ? String(input.preferredLanguage ?? '').trim() : undefined,
+    };
+
+    const ensureNonEmpty = (value: string | undefined, field: string) => {
+      if (value !== undefined && !value) {
+        throw new BadRequestException(`${field} cannot be empty`);
+      }
+    };
+
+    ensureNonEmpty(normalizedPatch.companyLegalNameEn, 'companyLegalNameEn');
+    ensureNonEmpty(normalizedPatch.companyLocalName, 'companyLocalName');
+    ensureNonEmpty(normalizedPatch.primaryDomainName, 'primaryDomainName');
+    ensureNonEmpty(normalizedPatch.contactPersonName, 'contactPersonName');
+    ensureNonEmpty(normalizedPatch.telephoneNumber, 'telephoneNumber');
+    ensureNonEmpty(normalizedPatch.subscriptionPeriod, 'subscriptionPeriod');
+    ensureNonEmpty(normalizedPatch.preferredLanguage, 'preferredLanguage');
+    if (normalizedPatch.contactEmail !== undefined && !normalizedPatch.contactEmail) {
+      throw new BadRequestException('contactEmail cannot be empty');
+    }
+
+    const normalizedExistingContactEmail = String(existing.contactEmail ?? '').trim().toLowerCase();
+
+    if (
+      normalizedPatch.contactEmail &&
+      normalizedPatch.contactEmail !== normalizedExistingContactEmail
+    ) {
+      const emailValidation = await this.validation.validateEmail({
+        email: normalizedPatch.contactEmail,
+        companyCode: existing.companyCode ?? undefined,
+        excludeUserId: registryCentralUser?.id ?? undefined,
+      });
+      if (!emailValidation.isValid) {
+        throw new BadRequestException(emailValidation.message);
+      }
+      normalizedPatch.contactEmail = String(emailValidation.value ?? normalizedPatch.contactEmail)
+        .trim()
+        .toLowerCase();
+    }
+
+    const normalizedExistingTelephoneNumber = PhoneValidator.sanitize(
+      String(existing.telephoneNumber ?? '').trim(),
+    );
+
+    if (
+      normalizedPatch.telephoneNumber &&
+      PhoneValidator.sanitize(normalizedPatch.telephoneNumber) !== normalizedExistingTelephoneNumber
+    ) {
+      const phoneValidation = await this.validation.validatePhone({
+        phoneNumber: normalizedPatch.telephoneNumber,
+        excludeUserId: registryCentralUser?.id ?? undefined,
+      });
+      if (!phoneValidation.isValid) {
+        throw new BadRequestException(phoneValidation.message);
+      }
+      normalizedPatch.telephoneNumber = String(phoneValidation.value ?? normalizedPatch.telephoneNumber).trim();
+    }
+
+    const values: any[] = [];
+    const setFragments: string[] = [];
+    const addSet = (column: string, value: any, cast?: string) => {
+      values.push(value);
+      setFragments.push(`${column} = $${values.length}${cast ? `::${cast}` : ''}`);
+    };
+
+    const addIfDefined = async (candidates: string[], value: any, castFromColumn = false) => {
+      if (value === undefined) return;
+      const column = await this.resolveColumnName('tenant_registry', candidates);
+      if (!column) return;
+      let cast: string | undefined;
+      if (castFromColumn) {
+        const udtName = await this.getColumnUdtName('tenant_registry', column);
+        if (udtName && !['text', 'varchar', 'bpchar', 'int4', 'int8', 'numeric'].includes(udtName)) {
+          cast = udtName;
+        }
+      }
+      addSet(column, value, cast);
+    };
+
+    await addIfDefined(['company_legal_name_en', 'company_legal_name'], normalizedPatch.companyLegalNameEn);
+    await addIfDefined(['company_local_name'], normalizedPatch.companyLocalName);
+    await addIfDefined(['primary_domain_name', 'primary_domain'], normalizedPatch.primaryDomainName);
+    await addIfDefined(['contact_person_name'], normalizedPatch.contactPersonName);
+    await addIfDefined(['contact_position'], normalizedPatch.contactPosition);
+    await addIfDefined(['telephone_number', 'contact_phone_number'], normalizedPatch.telephoneNumber);
+    await addIfDefined(['office_phone'], normalizedPatch.officePhone);
+    await addIfDefined(['office_ext'], normalizedPatch.officeExt);
+    await addIfDefined(['mobile_phone'], normalizedPatch.mobilePhone);
+    await addIfDefined(['contact_email'], normalizedPatch.contactEmail);
+    await addIfDefined(['website', 'company_website'], normalizedPatch.website);
+    await addIfDefined(['registration_plan', 'plan'], normalizedPatch.registrationPlan, true);
+    await addIfDefined(['subscription_period', 'subscription_years'], normalizedPatch.subscriptionPeriod);
+    await addIfDefined(
+      ['number_of_authorized_accounts', 'max_accounts'],
+      normalizedPatch.numberOfAuthorizedAccounts,
+    );
+    await addIfDefined(['preferred_language'], normalizedPatch.preferredLanguage);
+    await addIfDefined(['updated_by'], updatedBy ?? null);
+    await addIfDefined(['updated_at'], new Date());
+
+    if (setFragments.length === 0) {
+      throw new BadRequestException('No editable tenant registry fields were provided');
+    }
+
+    values.push(tenantId);
+    const updatedRows = await this.prisma.$queryRawUnsafe<Array<{ id: string }>>(
+      `
+        UPDATE tenant_registry
+        SET ${setFragments.join(', ')}
+        WHERE id = $${values.length}
+        RETURNING id
+      `,
+      ...values,
+    );
+
+    if (!updatedRows?.[0]?.id) {
+      throw new InternalServerErrorException(`Failed to update tenant registry: ${tenantId}`);
+    }
+
+    const pendingRequest = existing.companyCode
+      ? await this.findPendingRegistrationRequestByCompanyCode(existing.companyCode)
+      : null;
+    if (pendingRequest?.id) {
+      const nextPayload = { ...(pendingRequest.payload ?? {}) } as Record<string, any>;
+      if (normalizedPatch.companyLegalNameEn !== undefined) nextPayload.companyNameEn = normalizedPatch.companyLegalNameEn;
+      if (normalizedPatch.companyLocalName !== undefined) nextPayload.companyNameZh = normalizedPatch.companyLocalName;
+      if (normalizedPatch.primaryDomainName !== undefined) nextPayload.primaryDomainName = normalizedPatch.primaryDomainName;
+      if (normalizedPatch.contactPersonName !== undefined) nextPayload.contactPersonName = normalizedPatch.contactPersonName;
+      if (normalizedPatch.contactPosition !== undefined) nextPayload.contactPosition = normalizedPatch.contactPosition;
+      if (normalizedPatch.telephoneNumber !== undefined) nextPayload.telephoneNumber = normalizedPatch.telephoneNumber;
+      if (normalizedPatch.officePhone !== undefined) nextPayload.officePhone = normalizedPatch.officePhone;
+      if (normalizedPatch.officeExt !== undefined) nextPayload.officeExt = normalizedPatch.officeExt;
+      if (normalizedPatch.mobilePhone !== undefined) nextPayload.mobilePhone = normalizedPatch.mobilePhone;
+      if (normalizedPatch.contactEmail !== undefined) nextPayload.contactEmail = normalizedPatch.contactEmail;
+      if (normalizedPatch.website !== undefined) nextPayload.website = normalizedPatch.website;
+      if (normalizedPatch.registrationPlan !== undefined) nextPayload.registrationPlan = normalizedPatch.registrationPlan;
+      if (normalizedPatch.subscriptionPeriod !== undefined) nextPayload.subscriptionPeriod = normalizedPatch.subscriptionPeriod;
+      if (normalizedPatch.numberOfAuthorizedAccounts !== undefined) {
+        nextPayload.numberOfAuthorizedAccounts = normalizedPatch.numberOfAuthorizedAccounts;
+      }
+      if (normalizedPatch.preferredLanguage !== undefined) nextPayload.preferredLanguage = normalizedPatch.preferredLanguage;
+      await this.updateRegistrationRequestPayload(pendingRequest.id, nextPayload);
+    }
+
+    if (pendingCentralUser?.id) {
+      const centralUserData: {
+        email?: string;
+        username?: string;
+        displayName?: string;
+        fullName?: string;
+        phoneNumber?: string;
+        updatedBy?: string;
+        updatedAt: Date;
+      } = {
+        updatedBy: updatedBy ?? undefined,
+        updatedAt: new Date(),
+      };
+
+      if (normalizedPatch.contactEmail !== undefined) {
+        centralUserData.email = normalizedPatch.contactEmail;
+        if (normalizedPatch.contactEmail !== existing.contactEmail) {
+          centralUserData.username = await this.generateUniqueUsername(
+            normalizedPatch.contactEmail,
+            existing.companyCode ?? 'TENANT',
+            50,
+          );
+        }
+      }
+      if (normalizedPatch.contactPersonName !== undefined) {
+        centralUserData.displayName = normalizedPatch.contactPersonName;
+        centralUserData.fullName = normalizedPatch.contactPersonName;
+      }
+      if (normalizedPatch.telephoneNumber !== undefined) {
+        centralUserData.phoneNumber = normalizedPatch.telephoneNumber;
+      }
+
+      await this.prisma.centralUser.update({
+        where: { id: pendingCentralUser.id },
+        data: centralUserData,
+      });
+    }
+
+    const tenant = await this.getTenantRegistryRowById(tenantId);
+    if (!tenant) {
+      throw new InternalServerErrorException(`Tenant registry disappeared after update: ${tenantId}`);
+    }
+
+    return {
+      success: true,
+      tenant,
+      message: 'Tenant registry updated successfully',
+    };
+  }
+
   async listTenants(filters?: { status?: string; companyCode?: string; limit?: number }) {
     const safeStatus = (filters?.status ?? '').trim().toLowerCase() || null;
     const safeCompanyCode = (filters?.companyCode ?? '').trim().toUpperCase() || null;
@@ -2353,69 +3635,7 @@ constructor(
       LIMIT ${safeLimit}
     `;
 
-    const normalizeJsonValue = (value: any): any => {
-      if (value == null) return null;
-      if (typeof value === 'string') {
-        try {
-          return JSON.parse(value);
-        } catch {
-          return value;
-        }
-      }
-      return value;
-    };
-
-    const tenants = rows.map((r) => {
-      const raw = r.row ?? {};
-      const companyCode = String(raw.company_code ?? raw.companyCode ?? '')
-        .trim()
-        .toUpperCase();
-
-      return {
-        id: raw.id,
-        companyCode: companyCode || null,
-        companyLegalNameEn:
-          raw.company_legal_name_en ??
-          raw.companyLegalNameEn ??
-          raw.company_legal_name ??
-          raw.companyLegalName ??
-          null,
-        companyLocalName: raw.company_local_name ?? raw.companyLocalName ?? null,
-        countryRegion: raw.country_region ?? raw.countryRegion ?? null,
-        businessAccountNumber: raw.business_account_number ?? raw.businessAccountNumber ?? null,
-        primaryDomainName:
-          raw.primary_domain_name ?? raw.primaryDomainName ?? raw.primary_domain ?? raw.primaryDomain ?? null,
-        registeredAddress: raw.registered_address ?? raw.registeredAddress ?? null,
-        contactPersonName: raw.contact_person_name ?? raw.contactPersonName ?? null,
-        contactPosition: raw.contact_position ?? raw.contactPosition ?? null,
-        telephoneNumber:
-          raw.telephone_number ?? raw.telephoneNumber ?? raw.contact_phone_number ?? raw.contactPhoneNumber ?? null,
-        contactEmail: raw.contact_email ?? raw.contactEmail ?? null,
-        website: raw.website ?? raw.company_website ?? raw.companyWebsite ?? null,
-        registrationPlan: raw.registration_plan ?? raw.registrationPlan ?? raw.plan ?? null,
-        subscriptionPeriod:
-          raw.subscription_period ?? raw.subscriptionPeriod ?? raw.subscription_years ?? raw.subscriptionYears ?? null,
-        numberOfAuthorizedAccounts:
-          raw.number_of_authorized_accounts ??
-          raw.numberOfAuthorizedAccounts ??
-          raw.max_accounts ??
-          raw.maxAccounts ??
-          null,
-        coreServices: normalizeJsonValue(raw.core_services ?? raw.coreServices ?? raw.enabled_modules ?? raw.features),
-        additionalServices: normalizeJsonValue(raw.additional_services ?? raw.additionalServices),
-        databaseHostingType:
-          raw.database_hosting_type ?? raw.databaseHostingType ?? raw.db_ownership ?? raw.dbOwnership ?? null,
-        tenantSeq: raw.tenant_seq ?? raw.tenantSeq ?? null,
-        databaseConnectionDetails: normalizeJsonValue(raw.database_connection_details ?? raw.databaseConnectionDetails),
-        preferredLanguage: raw.preferred_language ?? raw.preferredLanguage ?? null,
-        dbName: raw.db_name ?? raw.dbName ?? null,
-        dbHost: raw.db_host ?? raw.dbHost ?? null,
-        status: raw.status ?? null,
-        provisionedAt: raw.provisioned_at ?? raw.provisionedAt ?? null,
-        createdAt: raw.created_at ?? raw.createdAt ?? null,
-        updatedAt: raw.updated_at ?? raw.updatedAt ?? null,
-      };
-    });
+    const tenants = rows.map((r) => this.mapTenantRegistryRow(r.row ?? {}));
 
     return {
       success: true,
@@ -3260,9 +4480,15 @@ constructor(
         ).trim() ||
         tenantReservation?.dbName ||
         '',
-      host: this.normalizeHostValue(connectionDetails?.host ?? parsedFromConnectionString.host),
-      port: this.normalizePort(connectionDetails?.port ?? parsedFromConnectionString.port ?? 5432),
-      user: String(connectionDetails?.username ?? parsedFromConnectionString.username ?? '').trim() || null,
+      host: this.normalizeHostValue(
+        connectionDetails?.host ?? connectionDetails?.dbHost ?? connectionDetails?.ip ?? parsedFromConnectionString.host,
+      ),
+      port: this.normalizePort(
+        connectionDetails?.port ?? connectionDetails?.dbPort ?? parsedFromConnectionString.port ?? 5432,
+      ),
+      user:
+        String(connectionDetails?.username ?? connectionDetails?.user ?? parsedFromConnectionString.username ?? '').trim() ||
+        null,
       password: String(connectionDetails?.password ?? parsedFromConnectionString.password ?? '').trim() || null,
       connectionString: String(connectionDetails?.connectionString ?? '').trim() || null,
       tenantSeq: tenantReservation?.tenantSeq ?? null,
@@ -3321,25 +4547,32 @@ constructor(
       return null;
     }
 
-    const tenant = await this.prisma.tenantRegistry.findFirst({
+    const endpoint = await this.prisma.tenantDbEndpoint.findFirst({
       where: {
         dbName: normalizedDbName,
         isDeleted: false,
+        registry: {
+          isDeleted: false,
+        },
       },
       select: {
-        id: true,
-        companyCode: true,
+        registry: {
+          select: {
+            id: true,
+            companyCode: true,
+          },
+        },
       },
-      orderBy: { createdAt: 'asc' },
+      orderBy: { updatedAt: 'desc' },
     });
 
-    if (!tenant) {
+    if (!endpoint?.registry) {
       return null;
     }
 
     return {
-      id: tenant.id,
-      companyCode: tenant.companyCode,
+      id: endpoint.registry.id,
+      companyCode: endpoint.registry.companyCode,
     };
   }
 
@@ -3464,14 +4697,28 @@ constructor(
 
   private async updateTenantProvisioningDetails(input: {
     tenantId: string;
+    companyCode: string;
+    databaseHostingType: 'self-hosted' | 'service-provider';
     tenantSeq?: number | null;
     dbName: string;
     dbHost: string | null;
+    dbPort?: number | null;
     dbUser: string | null;
     dbPassword: string | null;
     databaseConnectionDetails: Record<string, any>;
     updatedBy: string | null;
   }): Promise<void> {
+    const persistedRouting = this.normalizePersistedTenantRouting({
+      databaseHostingType: input.databaseHostingType,
+      tenantSeq: input.tenantSeq,
+      dbName: input.dbName,
+      dbHost: input.dbHost,
+      dbPort: input.dbPort,
+      dbUser: input.dbUser,
+      dbPassword: input.dbPassword,
+      databaseConnectionDetails: input.databaseConnectionDetails,
+    });
+
     const setFragments: string[] = [];
     const values: any[] = [];
     const add = (fragment: string, value: any) => {
@@ -3479,23 +4726,26 @@ constructor(
       setFragments.push(fragment.replace(/\?/g, `$${values.length}`));
     };
 
-    if (input.tenantSeq && (await this.hasColumn('tenant_registry', 'tenant_seq'))) {
-      add('tenant_seq = ?', input.tenantSeq);
+    if (persistedRouting.tenantSeq && (await this.hasColumn('tenant_registry', 'tenant_seq'))) {
+      add('tenant_seq = ?', persistedRouting.tenantSeq);
     }
     if (await this.hasColumn('tenant_registry', 'db_name')) {
-      add('db_name = ?', input.dbName);
+      add('db_name = ?', persistedRouting.dbName);
     }
     if (await this.hasColumn('tenant_registry', 'db_host')) {
-      add('db_host = ?', input.dbHost);
+      add('db_host = ?', persistedRouting.dbHost);
     }
     if (await this.hasColumn('tenant_registry', 'db_user')) {
-      add('db_user = ?', input.dbUser);
+      add('db_user = ?', persistedRouting.dbUser);
     }
     if (await this.hasColumn('tenant_registry', 'db_password')) {
-      add('db_password = ?', input.dbPassword);
+      add('db_password = ?', persistedRouting.dbPassword);
     }
     if (await this.hasColumn('tenant_registry', 'database_connection_details')) {
-      add('database_connection_details = ?::jsonb', JSON.stringify(input.databaseConnectionDetails));
+      add(
+        'database_connection_details = ?::jsonb',
+        JSON.stringify(persistedRouting.databaseConnectionDetails),
+      );
     }
     if (await this.hasColumn('tenant_registry', 'connection_verified_at')) {
       add('connection_verified_at = ?', new Date());
@@ -3520,6 +4770,123 @@ constructor(
       `,
       ...values,
     );
+
+    await this.syncTenantDbRoutingTables({
+      tenantId: input.tenantId,
+      companyCode: input.companyCode,
+      dbHost: persistedRouting.dbHost,
+      dbPort: persistedRouting.dbPort,
+      dbName: persistedRouting.dbName,
+      dbUser: persistedRouting.dbUser,
+      dbPassword: persistedRouting.dbPassword,
+      updatedBy: input.updatedBy,
+    });
+  }
+
+  private async syncTenantDbRoutingTables(input: {
+    tenantId: string;
+    companyCode: string;
+    dbHost: string | null;
+    dbPort: number;
+    dbName: string;
+    dbUser: string | null;
+    dbPassword: string | null;
+    updatedBy: string | null;
+  }): Promise<void> {
+    if (!input.dbHost || !input.dbName || !input.dbUser || input.dbPassword == null) {
+      return;
+    }
+
+    const actor = input.updatedBy ?? 'system';
+    const now = new Date();
+
+    const existingEndpoint = await this.prisma.tenantDbEndpoint.findUnique({
+      where: { tenantId: input.tenantId },
+      select: {
+        tenantId: true,
+        dbHost: true,
+        dbPort: true,
+        dbName: true,
+        dbUser: true,
+        dbPassword: true,
+        credentialRef: true,
+        sslMode: true,
+        tlsMinVersion: true,
+        tlsVerifyServerCert: true,
+        connectTimeoutMs: true,
+        poolMin: true,
+        poolMax: true,
+        status: true,
+        isDeleted: true,
+      },
+    });
+
+    if (!existingEndpoint) {
+      await this.prisma.tenantDbEndpoint.create({
+        data: {
+          tenantId: input.tenantId,
+          dbHost: input.dbHost,
+          dbPort: input.dbPort,
+          dbName: input.dbName,
+          dbUser: input.dbUser,
+          dbPassword: input.dbPassword,
+          credentialRef: 'inline_encrypted',
+          sslMode: 'disable',
+          tlsMinVersion: 'tlsv1_3',
+          tlsVerifyServerCert: false,
+          connectTimeoutMs: 3000,
+          poolMin: 1,
+          poolMax: 20,
+          status: 'active',
+          isDeleted: false,
+          createdBy: actor,
+          updatedBy: actor,
+          updatedAt: now,
+          deletedAt: null,
+        },
+      });
+      return;
+    }
+
+    const endpointChanged =
+      existingEndpoint.dbHost !== input.dbHost ||
+      existingEndpoint.dbPort !== input.dbPort ||
+      existingEndpoint.dbName !== input.dbName ||
+      existingEndpoint.dbUser !== input.dbUser ||
+      existingEndpoint.dbPassword !== input.dbPassword ||
+      existingEndpoint.credentialRef !== 'inline_encrypted' ||
+      existingEndpoint.sslMode !== 'disable' ||
+      existingEndpoint.tlsMinVersion !== 'tlsv1_3' ||
+      existingEndpoint.tlsVerifyServerCert !== false ||
+      existingEndpoint.connectTimeoutMs !== 3000 ||
+      existingEndpoint.poolMin !== 1 ||
+      existingEndpoint.poolMax !== 20 ||
+      existingEndpoint.status !== 'active' ||
+      existingEndpoint.isDeleted !== false;
+
+    await this.prisma.tenantDbEndpoint.update({
+      where: { tenantId: input.tenantId },
+      data: {
+        dbHost: input.dbHost,
+        dbPort: input.dbPort,
+        dbName: input.dbName,
+        dbUser: input.dbUser,
+        dbPassword: input.dbPassword,
+        credentialRef: 'inline_encrypted',
+        sslMode: 'disable',
+        tlsMinVersion: 'tlsv1_3',
+        tlsVerifyServerCert: false,
+        connectTimeoutMs: 3000,
+        poolMin: 1,
+        poolMax: 20,
+        status: 'active',
+        isDeleted: false,
+        updatedBy: actor,
+        updatedAt: now,
+        deletedAt: null,
+        ...(endpointChanged ? { version: { increment: 1 } } : {}),
+      },
+    });
   }
 
   private async runAddTenantScript(input: {
@@ -3727,9 +5094,12 @@ constructor(
 
       await this.updateTenantProvisioningDetails({
         tenantId: input.tenantId,
+        companyCode: input.companyCode,
+        databaseHostingType: 'self-hosted',
         tenantSeq: parsedConnection.tenantSeq,
         dbName: config.databaseName,
         dbHost: config.host,
+        dbPort: config.port,
         dbUser: config.username,
         dbPassword: config.password,
         databaseConnectionDetails,
@@ -3802,9 +5172,12 @@ constructor(
 
     await this.updateTenantProvisioningDetails({
       tenantId: input.tenantId,
+      companyCode: input.companyCode,
+      databaseHostingType: 'service-provider',
       tenantSeq: tenantReservation?.tenantSeq ?? parsedConnection.tenantSeq ?? null,
       dbName: provisionedDatabase.dbName,
       dbHost: provisionedDatabase.host,
+      dbPort: provisionedDatabase.port,
       dbUser: provisionedDatabase.user,
       dbPassword: provisionedDatabase.password,
       databaseConnectionDetails,
@@ -3874,6 +5247,7 @@ constructor(
 
     if (hasEnhancedTenantRegistrySchema) {
       try {
+
         const enhancedTenantId = await this.createTenantRegistryEnhancedForApproval({
           companyCode,
           payload: normalizedPayload,
@@ -3901,6 +5275,9 @@ constructor(
       contactPersonName: normalizedPayload?.contactPersonName ?? 'Contact',
       contactPosition: normalizedPayload?.contactPosition ?? null,
       telephoneNumber: normalizedPayload?.telephoneNumber ?? '+10000000000',
+      officePhone: normalizedPayload?.officePhone ?? null,
+      officeExt: normalizedPayload?.officeExt ?? null,
+      mobilePhone: normalizedPayload?.mobilePhone ?? null,
       contactEmail: normalizedPayload?.contactEmail ?? null,
       website: normalizedPayload?.website ?? null,
       registrationPlan: this.normalizePlan(normalizedPayload?.registrationPlan),
@@ -4435,44 +5812,72 @@ constructor(
         preparedNormalized = this.applyTenantSequenceReservation(normalized, reservation);
       }
       const requestPayload = this.buildRegistrationRequestPayload(preparedNormalized);
+      let pendingArtifacts:
+        | {
+            tenant: { id: string };
+            license: any;
+            admin: { id: string; email: string } | null;
+            dbInfo: any;
+          }
+        | null = null;
 
-      let registrationRequest: any;
-      let registrationRequestUpdated = false;
+      try {
+        pendingArtifacts = await this.ensurePendingRegistrationArtifacts({
+          normalized,
+          preparedNormalized,
+          existingTenantId,
+        });
 
-      if (pendingRequest?.id) {
-        const updated = await this.updateRegistrationRequestPayload(pendingRequest.id, requestPayload);
-        registrationRequest = {
-          id: updated.id,
-          tenantId: existingTenantId,
-          companyCode: normalized.companyCode,
-          status: 'pending',
-          payload: requestPayload,
+        let registrationRequest: any;
+        let registrationRequestUpdated = false;
+
+        if (pendingRequest?.id) {
+          const updated = await this.updateRegistrationRequestPayload(pendingRequest.id, requestPayload);
+          await this.attachTenantIdToApprovalRequest(updated.id, pendingArtifacts.tenant.id);
+          registrationRequest = {
+            id: updated.id,
+            tenantId: pendingArtifacts.tenant.id,
+            companyCode: normalized.companyCode,
+            status: 'pending',
+            payload: requestPayload,
+          };
+          registrationRequestUpdated = true;
+          this.logger.log(`✅ Registration request updated: ${registrationRequest.id}`);
+        } else {
+          await this.quota.checkAndConsume({ companyCode: normalized.companyCode });
+          registrationRequest = await this.createRegistrationRequest(
+            preparedNormalized,
+            pendingArtifacts.tenant.id,
+          );
+          this.logger.log(`✅ Registration request created: ${registrationRequest.id}`);
+        }
+
+        this.logger.log(
+          `ℹ️ Deferred tenant DB provisioning, schema migration, and routing activation until approval for request: ${registrationRequest.id}`,
+        );
+
+        return {
+          success: true,
+          message: registrationRequestUpdated
+            ? 'Pending tenant registration request updated successfully. Central tenant records were refreshed and DB provisioning remains pending approval.'
+            : 'Tenant registration request submitted successfully. Central tenant records were created and DB provisioning is pending approval.',
+          registrationId: registrationRequest.id,
+          tenant: pendingArtifacts.tenant,
+          registrationRequest,
+          license: pendingArtifacts.license,
+          admin: pendingArtifacts.admin,
+          dbInfo: pendingArtifacts.dbInfo,
         };
-        registrationRequestUpdated = true;
-        this.logger.log(`✅ Registration request updated: ${registrationRequest.id}`);
-      } else {
-        await this.quota.checkAndConsume({ companyCode: normalized.companyCode });
-        registrationRequest = await this.createRegistrationRequest(preparedNormalized, existingTenantId);
-        this.logger.log(`✅ Registration request created: ${registrationRequest.id}`);
+      } catch (error) {
+        if (!existingTenantId && !pendingRequest?.id && pendingArtifacts?.tenant?.id) {
+          await this.rollbackPendingRegistrationArtifacts({
+            tenantId: pendingArtifacts.tenant.id,
+            companyCode: normalized.companyCode,
+            contactEmail: preparedNormalized.contactEmail,
+          });
+        }
+        throw error;
       }
-
-      const license: any = null;
-      this.logger.log(
-        `ℹ️ Deferred tenant_license activation until approval for request: ${registrationRequest.id}`,
-      );
-
-      return {
-        success: true,
-        message: registrationRequestUpdated
-          ? 'Pending tenant registration request updated successfully'
-          : 'Tenant registration request submitted successfully',
-        registrationId: registrationRequest.id,
-        tenant: null,
-        registrationRequest,
-        license,
-        admin: null,
-        dbInfo: null,
-      };
     }
 
     await this.quota.checkAndConsume({ companyCode: normalized.companyCode });
@@ -4497,6 +5902,17 @@ constructor(
     });
     this.logger.log(`✅ Database provisioned: ${dbInfo.dbName}`);
 
+    const persistedDbInfo = this.normalizePersistedTenantRouting({
+      databaseHostingType: preparedNormalized.databaseHostingType,
+      tenantSeq: tenantReservation?.tenantSeq ?? null,
+      dbName: dbInfo.dbName,
+      dbHost: dbInfo.host,
+      dbPort: dbInfo.port,
+      dbUser: dbInfo.user,
+      dbPassword: dbInfo.password,
+      databaseConnectionDetails: preparedNormalized.databaseConnectionDetails,
+    });
+
     // STEP 1: Create TenantRegistry in central DB
     let tenantReg: any;
     const hasEnhancedTenantRegistrySchema = await this.hasColumn('tenant_registry', 'company_legal_name_en');
@@ -4513,6 +5929,9 @@ constructor(
           contactPersonName: preparedNormalized.contactPersonName,
           contactPosition: preparedNormalized.contactPosition,
           telephoneNumber: preparedNormalized.telephoneNumber,
+          officePhone: preparedNormalized.officePhone,
+          officeExt: preparedNormalized.officeExt,
+          mobilePhone: preparedNormalized.mobilePhone,
           contactEmail: preparedNormalized.contactEmail,
           website: preparedNormalized.website,
           registrationPlan: preparedNormalized.registrationPlan,
@@ -4521,13 +5940,9 @@ constructor(
           coreServices: preparedNormalized.coreServices,
           additionalServices: preparedNormalized.additionalServices,
           databaseHostingType: preparedNormalized.databaseHostingType,
-          databaseConnectionDetails: preparedNormalized.databaseConnectionDetails,
+          databaseConnectionDetails: persistedDbInfo.databaseConnectionDetails,
           preferredLanguage: preparedNormalized.preferredLanguage,
-          tenantSeq: tenantReservation?.tenantSeq != null ? BigInt(tenantReservation.tenantSeq) : undefined,
-          dbName: dbInfo.dbName,
-          dbHost: dbInfo.host,
-          dbUser: dbInfo.user,
-          dbPassword: dbInfo.password,
+          tenantSeq: persistedDbInfo.tenantSeq != null ? BigInt(persistedDbInfo.tenantSeq) : undefined,
           status: 'provisioning',
           createdBy: preparedNormalized.createdBy,
         },
@@ -4536,10 +5951,6 @@ constructor(
           companyCode: true,
           registrationPlan: true,
           status: true,
-          dbName: true,
-          dbHost: true,
-          dbUser: true,
-          dbPassword: true,
           createdBy: true,
         },
       });
@@ -4548,9 +5959,26 @@ constructor(
         'Legacy tenant_registry schema detected (missing company_legal_name_en). ' +
           'Using compatibility insert path. Please run central DB migration script.',
       );
-      tenantReg = await this.createTenantRegistryLegacy(preparedNormalized, dbInfo);
+      tenantReg = await this.createTenantRegistryLegacy(preparedNormalized, {
+        host: persistedDbInfo.dbHost ?? dbInfo.host,
+        port: persistedDbInfo.dbPort,
+        dbName: persistedDbInfo.dbName,
+        user: persistedDbInfo.dbUser ?? dbInfo.user,
+        password: persistedDbInfo.dbPassword ?? dbInfo.password,
+      });
     }
     this.logger.log(`✅ Tenant registry created: ${tenantReg.id}`);
+
+    await this.syncTenantDbRoutingTables({
+      tenantId: tenantReg.id,
+      companyCode: preparedNormalized.companyCode,
+      dbHost: persistedDbInfo.dbHost,
+      dbPort: persistedDbInfo.dbPort,
+      dbName: persistedDbInfo.dbName,
+      dbUser: persistedDbInfo.dbUser,
+      dbPassword: persistedDbInfo.dbPassword,
+      updatedBy: preparedNormalized.createdBy ?? null,
+    });
 
     // STEP 2: Create TenantLicense so subscription data is persisted in license table.
     const license = await this.createTenantLicense(tenantReg.id, normalized);

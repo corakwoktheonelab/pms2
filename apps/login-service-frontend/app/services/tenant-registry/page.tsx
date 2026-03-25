@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 
 type TenantRecord = {
@@ -11,17 +11,40 @@ type TenantRecord = {
   primaryDomainName: string | null;
   contactPersonName: string | null;
   contactPosition: string | null;
+  telephoneNumber: string | null;
+  officePhone: string | null;
+  officeExt: string | null;
+  mobilePhone: string | null;
   contactEmail: string | null;
+  website: string | null;
   registrationPlan: string | null;
   subscriptionPeriod: string | null;
   numberOfAuthorizedAccounts: number | null;
   coreServices?: Record<string, boolean> | null;
   additionalServices?: Record<string, boolean> | null;
   databaseHostingType: string | null;
+  preferredLanguage: string | null;
   dbName: string | null;
   status: string;
   provisionedAt: string | null;
   createdAt: string | null;
+};
+
+type EditTenantForm = {
+  companyLegalNameEn: string;
+  companyLocalName: string;
+  primaryDomainName: string;
+  contactPersonName: string;
+  contactPosition: string;
+  telephoneNumber: string;
+  officeExt: string;
+  mobilePhone: string;
+  contactEmail: string;
+  website: string;
+  registrationPlan: string;
+  subscriptionPeriod: string;
+  numberOfAuthorizedAccounts: string;
+  preferredLanguage: string;
 };
 
 type TenantLicense = {
@@ -108,6 +131,25 @@ export default function TenantRegistryPage() {
   const [licenseModulesByCompanyCode, setLicenseModulesByCompanyCode] = useState<Record<string, string[]>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [editingTenant, setEditingTenant] = useState<TenantRecord | null>(null);
+  const [editForm, setEditForm] = useState<EditTenantForm>({
+    companyLegalNameEn: "",
+    companyLocalName: "",
+    primaryDomainName: "",
+    contactPersonName: "",
+    contactPosition: "",
+    telephoneNumber: "",
+    officeExt: "",
+    mobilePhone: "",
+    contactEmail: "",
+    website: "",
+    registrationPlan: "starter",
+    subscriptionPeriod: "12 months",
+    numberOfAuthorizedAccounts: "10",
+    preferredLanguage: "en",
+  });
+  const [editError, setEditError] = useState("");
+  const [saving, setSaving] = useState(false);
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "provisioning" | "inactive" | "suspended">(
     "all",
   );
@@ -178,6 +220,98 @@ export default function TenantRegistryPage() {
     }
   }, [isLoading, isAuthenticated, user?.id, user?.role, user?.companyCode, statusFilter]);
 
+  const canEditRegistry = user?.role === "central_admin";
+
+  const openEditTenant = (tenant: TenantRecord) => {
+    setEditingTenant(tenant);
+    setEditError("");
+    setEditForm({
+      companyLegalNameEn: tenant.companyLegalNameEn ?? "",
+      companyLocalName: tenant.companyLocalName ?? "",
+      primaryDomainName: tenant.primaryDomainName ?? "",
+      contactPersonName: tenant.contactPersonName ?? "",
+      contactPosition: tenant.contactPosition ?? "",
+      telephoneNumber: tenant.telephoneNumber ?? tenant.officePhone ?? "",
+      officeExt: tenant.officeExt ?? "",
+      mobilePhone: tenant.mobilePhone ?? "",
+      contactEmail: tenant.contactEmail ?? "",
+      website: tenant.website ?? "",
+      registrationPlan: tenant.registrationPlan ?? "starter",
+      subscriptionPeriod: tenant.subscriptionPeriod ?? "12 months",
+      numberOfAuthorizedAccounts: String(tenant.numberOfAuthorizedAccounts ?? 10),
+      preferredLanguage: tenant.preferredLanguage ?? "en",
+    });
+  };
+
+  const closeEditTenant = () => {
+    setEditingTenant(null);
+    setEditError("");
+    setSaving(false);
+  };
+
+  const handleEditChange = (field: keyof EditTenantForm, value: string) => {
+    setEditForm((current) => ({
+      ...current,
+      [field]: value,
+    }));
+  };
+
+  const submitTenantEdit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!editingTenant) return;
+
+    const token = typeof window !== "undefined" ? localStorage.getItem("authToken") : null;
+    if (!token) {
+      setEditError("Missing auth token. Please sign in again.");
+      return;
+    }
+
+    setSaving(true);
+    setEditError("");
+
+    try {
+      const parsedAccounts = Number.parseInt(editForm.numberOfAuthorizedAccounts, 10);
+      const response = await fetch(`/api/services/tenant-registry/tenants/${editingTenant.id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          companyLegalNameEn: editForm.companyLegalNameEn,
+          companyLocalName: editForm.companyLocalName,
+          primaryDomainName: editForm.primaryDomainName,
+          contactPersonName: editForm.contactPersonName,
+          contactPosition: editForm.contactPosition,
+          telephoneNumber: editForm.telephoneNumber,
+          officePhone: editForm.telephoneNumber || undefined,
+          officeExt: editForm.officeExt,
+          mobilePhone: editForm.mobilePhone,
+          contactEmail: editForm.contactEmail,
+          website: editForm.website,
+          registrationPlan: editForm.registrationPlan,
+          subscriptionPeriod: editForm.subscriptionPeriod,
+          numberOfAuthorizedAccounts: Number.isFinite(parsedAccounts) ? parsedAccounts : 10,
+          preferredLanguage: editForm.preferredLanguage,
+        }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data?.success || !data?.tenant) {
+        throw new Error(data?.message || `Failed to update tenant registry (${response.status})`);
+      }
+
+      setTenants((current) =>
+        current.map((tenant) => (tenant.id === data.tenant.id ? (data.tenant as TenantRecord) : tenant)),
+      );
+      closeEditTenant();
+    } catch (e: any) {
+      setEditError(e?.message || "Failed to update tenant registry");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   if (isLoading || loading) {
     return <main className="min-h-screen bg-background p-6">Loading tenant registry...</main>;
   }
@@ -225,12 +359,13 @@ export default function TenantRegistryPage() {
                 <th className="p-2 text-left">Database</th>
                 <th className="p-2 text-left">Status</th>
                 <th className="p-2 text-left">Created</th>
+                {canEditRegistry && <th className="p-2 text-left">Action</th>}
               </tr>
             </thead>
             <tbody>
               {tenants.length === 0 && (
                 <tr>
-                  <td className="p-3 text-muted-foreground" colSpan={9}>
+                  <td className="p-3 text-muted-foreground" colSpan={canEditRegistry ? 10 : 9}>
                     No tenant records found.
                   </td>
                 </tr>
@@ -250,6 +385,15 @@ export default function TenantRegistryPage() {
                     <div>{tenant.contactPersonName ?? "-"}</div>
                     {tenant.contactPosition && (
                       <div className="text-xs text-muted-foreground">{tenant.contactPosition}</div>
+                    )}
+                    {(tenant.telephoneNumber || tenant.officePhone) && (
+                      <div className="text-xs text-muted-foreground">
+                        Telephone: {tenant.telephoneNumber ?? tenant.officePhone}
+                        {tenant.officeExt ? ` ext. ${tenant.officeExt}` : ""}
+                      </div>
+                    )}
+                    {tenant.mobilePhone && (
+                      <div className="text-xs text-muted-foreground">Mobile: {tenant.mobilePhone}</div>
                     )}
                     <div className="text-xs text-muted-foreground">{tenant.contactEmail ?? "-"}</div>
                   </td>
@@ -296,12 +440,184 @@ export default function TenantRegistryPage() {
                         ? new Date(tenant.createdAt).toLocaleString()
                         : "-"}
                   </td>
+                  {canEditRegistry && (
+                    <td className="p-2">
+                      <button
+                        className="rounded border px-3 py-1 text-xs font-medium hover:bg-slate-50"
+                        onClick={() => openEditTenant(tenant)}
+                        type="button"
+                      >
+                        Edit
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       </div>
+
+      {editingTenant && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4">
+          <div className="w-full max-w-3xl rounded-xl bg-white p-6 shadow-2xl">
+            <div className="mb-4 flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-semibold">Edit Tenant Registry</h2>
+                <p className="text-sm text-muted-foreground">
+                  Update the registry row and the pending onboarding payload for{" "}
+                  <span className="font-medium">{editingTenant.companyCode ?? editingTenant.id}</span>.
+                </p>
+              </div>
+              <button className="rounded border px-3 py-2 text-sm" onClick={closeEditTenant} type="button">
+                Close
+              </button>
+            </div>
+
+            <form className="space-y-4" onSubmit={submitTenantEdit}>
+              <div className="grid gap-4 md:grid-cols-2">
+                <label className="space-y-1 text-sm">
+                  <span>Company Name (EN)</span>
+                  <input
+                    className="w-full rounded border px-3 py-2"
+                    value={editForm.companyLegalNameEn}
+                    onChange={(event) => handleEditChange("companyLegalNameEn", event.target.value)}
+                  />
+                </label>
+                <label className="space-y-1 text-sm">
+                  <span>Company Name (Local)</span>
+                  <input
+                    className="w-full rounded border px-3 py-2"
+                    value={editForm.companyLocalName}
+                    onChange={(event) => handleEditChange("companyLocalName", event.target.value)}
+                  />
+                </label>
+                <label className="space-y-1 text-sm">
+                  <span>Primary Domain</span>
+                  <input
+                    className="w-full rounded border px-3 py-2"
+                    value={editForm.primaryDomainName}
+                    onChange={(event) => handleEditChange("primaryDomainName", event.target.value)}
+                  />
+                </label>
+                <label className="space-y-1 text-sm">
+                  <span>Website</span>
+                  <input
+                    className="w-full rounded border px-3 py-2"
+                    value={editForm.website}
+                    onChange={(event) => handleEditChange("website", event.target.value)}
+                  />
+                </label>
+                <label className="space-y-1 text-sm">
+                  <span>Contact Person</span>
+                  <input
+                    className="w-full rounded border px-3 py-2"
+                    value={editForm.contactPersonName}
+                    onChange={(event) => handleEditChange("contactPersonName", event.target.value)}
+                  />
+                </label>
+                <label className="space-y-1 text-sm">
+                  <span>Contact Position</span>
+                  <input
+                    className="w-full rounded border px-3 py-2"
+                    value={editForm.contactPosition}
+                    onChange={(event) => handleEditChange("contactPosition", event.target.value)}
+                  />
+                </label>
+                <label className="space-y-1 text-sm">
+                  <span>Telephone Number</span>
+                  <input
+                    className="w-full rounded border px-3 py-2"
+                    value={editForm.telephoneNumber}
+                    onChange={(event) => handleEditChange("telephoneNumber", event.target.value)}
+                  />
+                </label>
+                <label className="space-y-1 text-sm">
+                  <span>Office Extension</span>
+                  <input
+                    className="w-full rounded border px-3 py-2"
+                    value={editForm.officeExt}
+                    onChange={(event) => handleEditChange("officeExt", event.target.value)}
+                  />
+                </label>
+                <label className="space-y-1 text-sm">
+                  <span>Mobile Phone</span>
+                  <input
+                    className="w-full rounded border px-3 py-2"
+                    value={editForm.mobilePhone}
+                    onChange={(event) => handleEditChange("mobilePhone", event.target.value)}
+                  />
+                </label>
+                <label className="space-y-1 text-sm">
+                  <span>Contact Email</span>
+                  <input
+                    className="w-full rounded border px-3 py-2"
+                    type="email"
+                    value={editForm.contactEmail}
+                    onChange={(event) => handleEditChange("contactEmail", event.target.value)}
+                  />
+                </label>
+                <label className="space-y-1 text-sm">
+                  <span>Plan</span>
+                  <select
+                    className="w-full rounded border px-3 py-2"
+                    value={editForm.registrationPlan}
+                    onChange={(event) => handleEditChange("registrationPlan", event.target.value)}
+                  >
+                    <option value="starter">Starter</option>
+                    <option value="professional">Professional</option>
+                    <option value="enterprise">Enterprise</option>
+                  </select>
+                </label>
+                <label className="space-y-1 text-sm">
+                  <span>Subscription Period</span>
+                  <input
+                    className="w-full rounded border px-3 py-2"
+                    value={editForm.subscriptionPeriod}
+                    onChange={(event) => handleEditChange("subscriptionPeriod", event.target.value)}
+                  />
+                </label>
+                <label className="space-y-1 text-sm">
+                  <span>Authorized Accounts</span>
+                  <input
+                    className="w-full rounded border px-3 py-2"
+                    inputMode="numeric"
+                    value={editForm.numberOfAuthorizedAccounts}
+                    onChange={(event) => handleEditChange("numberOfAuthorizedAccounts", event.target.value)}
+                  />
+                </label>
+                <label className="space-y-1 text-sm">
+                  <span>Preferred Language</span>
+                  <input
+                    className="w-full rounded border px-3 py-2"
+                    value={editForm.preferredLanguage}
+                    onChange={(event) => handleEditChange("preferredLanguage", event.target.value)}
+                  />
+                </label>
+              </div>
+
+              {editError && (
+                <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">
+                  {editError}
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2">
+                <button className="rounded border px-4 py-2 text-sm" onClick={closeEditTenant} type="button">
+                  Cancel
+                </button>
+                <button
+                  className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
+                  disabled={saving}
+                  type="submit"
+                >
+                  {saving ? "Saving..." : "Save Changes"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
