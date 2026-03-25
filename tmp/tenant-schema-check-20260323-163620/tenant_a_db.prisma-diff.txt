@@ -1,0 +1,1225 @@
+Loaded Prisma config from tenant/prisma.config.ts.
+
+
+[+] Added enums
+  - request_source_enum
+  - tenant_user_request_status_enum
+
+[+] Added tables
+  - tenant_setting
+  - tenant_user_request
+  - user_permission
+  - service_and_country_catalog
+  - sub_project_document_template
+  - test_suite_item
+
+[-] Removed enums
+  - AuditLogAction
+  - DocumentStatus
+  - EquipmentStatus
+  - SampleStatus
+  - TestResultStatus
+  - WorkflowStepStatus
+
+[-] Removed tables
+  - calendar_exception
+  - id_sequence_tracker
+  - standard_project_engineer
+  - standard_reviewer
+  - standard_test_engineer
+  - sub_project_document_requirement
+  - system_identity
+  - tenant_settings
+  - test_suite_status
+  - workflow_step_instance
+
+[*] Changed the `business_object` table
+  [-] Removed index on columns (record_id)
+  [-] Removed index on columns (object_type)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `created_by`
+  [-] Removed column `object_type`
+  [-] Removed column `record_id`
+  [-] Removed column `table_name`
+  [+] Added column `createdBy`
+  [+] Added column `description`
+  [+] Added column `module`
+  [+] Added column `object_name`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('business_object'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('business_object')")))`, type changed)
+  [*] Altered column `created_at` (type changed)
+  [+] Added primary key on columns (id)
+)
+
+[*] Changed the `delegation` table
+  [-] Removed foreign key on columns (delegatee_id)
+  [-] Removed foreign key on columns (delegator_id)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `created_by`
+  [-] Removed column `deleted_by`
+  [-] Removed column `updated_by`
+  [+] Added column `createdBy`
+  [+] Added column `deletedBy`
+  [+] Added column `updatedBy`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('delegation'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('delegation')")))`, type changed)
+  [*] Altered column `delegator_id` (type changed)
+  [*] Altered column `delegatee_id` (type changed)
+  [*] Altered column `status` (changed from Nullable to Required)
+  [*] Altered column `start_date` (type changed)
+  [*] Altered column `end_date` (changed from Required to Nullable, type changed)
+  [*] Altered column `created_at` (type changed)
+  [*] Altered column `updated_at` (type changed)
+  [*] Altered column `deleted_at` (type changed)
+  [*] Altered column `is_deleted` (changed from Nullable to Required)
+  [+] Added primary key on columns (id)
+)
+  [+] Added foreign key on columns (delegator_id)
+  [+] Added foreign key on columns (delegatee_id)
+
+[*] Changed the `department` table
+  [-] Removed foreign key on columns (parent_id)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `created_by`
+  [-] Removed column `deleted_by`
+  [-] Removed column `updated_by`
+  [+] Added column `createdBy`
+  [+] Added column `deletedBy`
+  [+] Added column `updatedBy`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('department'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('department')")))`, type changed)
+  [*] Altered column `parent_id` (type changed)
+  [*] Altered column `created_at` (type changed)
+  [*] Altered column `updated_at` (type changed)
+  [*] Altered column `deleted_at` (type changed)
+  [*] Altered column `is_deleted` (changed from Nullable to Required)
+  [+] Added primary key on columns (id)
+)
+  [+] Added foreign key on columns (parent_id)
+
+[*] Changed the `document` table
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `created_by`
+  [-] Removed column `deleted_by`
+  [-] Removed column `document_code`
+  [-] Removed column `document_name`
+  [-] Removed column `document_status`
+  [-] Removed column `isdeleted`
+  [-] Removed column `updated_by`
+  [+] Added column `createdBy`
+  [+] Added column `deletedBy`
+  [+] Added column `description`
+  [+] Added column `document_type_id`
+  [+] Added column `file_path`
+  [+] Added column `is_deleted`
+  [+] Added column `sub_project_id`
+  [+] Added column `updatedBy`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('document'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('document')")))`, type changed)
+  [*] Altered column `business_object_id` (type changed)
+  [*] Altered column `deleted_at` (type changed)
+  [*] Altered column `created_at` (type changed)
+  [*] Altered column `updated_at` (type changed)
+  [+] Added primary key on columns (id)
+)
+  [+] Added foreign key on columns (sub_project_id)
+  [+] Added foreign key on columns (document_type_id)
+  [+] Added foreign key on columns (business_object_id)
+
+[*] Changed the `document_type` table
+  [-] Removed unique index on columns (type_code)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `created_by`
+  [-] Removed column `type_code`
+  [-] Removed column `type_name`
+  [+] Added column `createdBy`
+  [+] Added column `deletedBy`
+  [+] Added column `deleted_at`
+  [+] Added column `description`
+  [+] Added column `is_deleted`
+  [+] Added column `name`
+  [+] Added column `updatedBy`
+  [+] Added column `updated_at`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('document_type'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('document_type')")))`, type changed)
+  [*] Altered column `created_at` (type changed)
+  [+] Added primary key on columns (id)
+)
+
+[*] Changed the `equipment` table
+  [-] Removed foreign key on columns (manager_personal_id)
+  [-] Removed index on columns (equipment_code)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `calibration_interval_days`
+  [-] Removed column `calibration_required`
+  [-] Removed column `created_by`
+  [-] Removed column `deleted_by`
+  [-] Removed column `equipment_code`
+  [-] Removed column `equipment_status`
+  [-] Removed column `equipment_type`
+  [-] Removed column `isdeleted`
+  [-] Removed column `location`
+  [-] Removed column `manager_personal_id`
+  [-] Removed column `serial_number`
+  [-] Removed column `updated_by`
+  [+] Added column `business_object_id`
+  [+] Added column `createdBy`
+  [+] Added column `deletedBy`
+  [+] Added column `description`
+  [+] Added column `equipment_serial`
+  [+] Added column `is_deleted`
+  [+] Added column `updatedBy`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('equipment'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('equipment')")))`, type changed)
+  [*] Altered column `deleted_at` (type changed)
+  [*] Altered column `created_at` (type changed)
+  [*] Altered column `updated_at` (changed from Required to Nullable, default changed from `Some(Now)` to `None`, type changed)
+  [+] Added primary key on columns (id)
+)
+  [+] Added foreign key on columns (business_object_id)
+
+[*] Changed the `equipment_calibration` table
+  [-] Removed foreign key on columns (equipment_id)
+  [-] Removed index on columns (equipment_id)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `calibration_doc_id`
+  [-] Removed column `created_by`
+  [-] Removed column `deleted_by`
+  [-] Removed column `isdeleted`
+  [-] Removed column `next_calibration_date`
+  [-] Removed column `updated_by`
+  [+] Added column `business_object_id`
+  [+] Added column `createdBy`
+  [+] Added column `deletedBy`
+  [+] Added column `is_deleted`
+  [+] Added column `remarks`
+  [+] Added column `updatedBy`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('equip_cal'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('equipment_calibration')")))`, type changed)
+  [*] Altered column `equipment_id` (type changed)
+  [*] Altered column `calibration_date` (type changed)
+  [*] Altered column `deleted_at` (type changed)
+  [*] Altered column `created_at` (type changed)
+  [*] Altered column `updated_at` (changed from Required to Nullable, default changed from `Some(Now)` to `None`, type changed)
+  [+] Added primary key on columns (id)
+)
+  [+] Added foreign key on columns (equipment_id)
+  [+] Added foreign key on columns (business_object_id)
+
+[*] Changed the `equipment_maintenance` table
+  [-] Removed foreign key on columns (equipment_id)
+  [-] Removed index on columns (equipment_id)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `created_by`
+  [-] Removed column `deleted_by`
+  [-] Removed column `isdeleted`
+  [-] Removed column `remark`
+  [-] Removed column `updated_by`
+  [+] Added column `business_object_id`
+  [+] Added column `createdBy`
+  [+] Added column `deletedBy`
+  [+] Added column `is_deleted`
+  [+] Added column `remarks`
+  [+] Added column `updatedBy`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('equip_maint'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('equipment_maintenance')")))`, type changed)
+  [*] Altered column `equipment_id` (type changed)
+  [*] Altered column `maintenance_date` (type changed)
+  [*] Altered column `maintenance_type` (changed from Nullable to Required)
+  [*] Altered column `deleted_at` (type changed)
+  [*] Altered column `created_at` (type changed)
+  [*] Altered column `updated_at` (changed from Required to Nullable, default changed from `Some(Now)` to `None`, type changed)
+  [+] Added primary key on columns (id)
+)
+  [+] Added foreign key on columns (equipment_id)
+  [+] Added foreign key on columns (business_object_id)
+
+[*] Changed the `leave_request` table
+  [-] Removed foreign key on columns (personal_id)
+  [-] Removed foreign key on columns (leave_type_id)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `created_at`
+  [-] Removed column `created_by`
+  [-] Removed column `deleted_at`
+  [-] Removed column `deleted_by`
+  [-] Removed column `end_date`
+  [-] Removed column `is_deleted`
+  [-] Removed column `leave_type_id`
+  [-] Removed column `personal_id`
+  [-] Removed column `reason`
+  [-] Removed column `start_date`
+  [-] Removed column `status`
+  [-] Removed column `updated_at`
+  [-] Removed column `updated_by`
+  [+] Added column `leaveTypeId`
+  [+] Added column `personalId`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('leave_request'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('leave_request')")))`, type changed)
+  [+] Added primary key on columns (id)
+)
+  [+] Added foreign key on columns (personalId)
+  [+] Added foreign key on columns (leaveTypeId)
+
+[*] Changed the `leave_type` table
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `created_by`
+  [-] Removed column `deleted_by`
+  [-] Removed column `leave_type_name`
+  [-] Removed column `updated_by`
+  [+] Added column `createdBy`
+  [+] Added column `deletedBy`
+  [+] Added column `description`
+  [+] Added column `name`
+  [+] Added column `updatedBy`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('leave_type'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('leave_type')")))`, type changed)
+  [*] Altered column `status` (changed from Nullable to Required)
+  [*] Altered column `created_at` (type changed)
+  [*] Altered column `updated_at` (type changed)
+  [*] Altered column `deleted_at` (type changed)
+  [*] Altered column `is_deleted` (changed from Nullable to Required)
+  [+] Added primary key on columns (id)
+)
+
+[*] Changed the `permission` table
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `created_by`
+  [-] Removed column `deleted_by`
+  [-] Removed column `updated_by`
+  [+] Added column `createdBy`
+  [+] Added column `deletedBy`
+  [+] Added column `updatedBy`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('permission'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('permission')")))`, type changed)
+  [*] Altered column `created_at` (type changed)
+  [*] Altered column `updated_at` (type changed)
+  [*] Altered column `deleted_at` (type changed)
+  [*] Altered column `is_deleted` (changed from Nullable to Required)
+  [+] Added primary key on columns (id)
+)
+
+[*] Changed the `personal` table
+  [-] Removed foreign key on columns (tenant_user_id)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `created_by`
+  [-] Removed column `deleted_by`
+  [-] Removed column `updated_by`
+  [+] Added column `contact_email`
+  [+] Added column `createdBy`
+  [+] Added column `deletedBy`
+  [+] Added column `full_name`
+  [+] Added column `phone_number`
+  [+] Added column `updatedBy`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('personal'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('personal')")))`, type changed)
+  [*] Altered column `first_name` (changed from Required to Nullable)
+  [*] Altered column `tenant_user_id` (changed from Required to Nullable, type changed)
+  [*] Altered column `created_at` (type changed)
+  [*] Altered column `updated_at` (type changed)
+  [*] Altered column `deleted_at` (type changed)
+  [*] Altered column `is_deleted` (changed from Nullable to Required)
+  [+] Added primary key on columns (id)
+)
+  [+] Added unique index on columns (contact_email)
+  [+] Added foreign key on columns (tenant_user_id)
+
+[*] Changed the `personal_department` table
+  [-] Removed foreign key on columns (department_id)
+  [-] Removed foreign key on columns (personal_id)
+  [-] Dropped the primary key on columns (personal_id, department_id)
+  [-] Removed column `created_by`
+  [+] Added column `createdBy`
+  [+] Added column `id`
+  [*] Altered column `personal_id` (type changed)
+  [*] Altered column `department_id` (type changed)
+  [*] Altered column `created_at` (type changed)
+  [+] Added primary key on columns (id)
+)
+  [+] Added foreign key on columns (personal_id)
+  [+] Added foreign key on columns (department_id)
+
+[*] Changed the `personal_shift` table
+  [-] Removed foreign key on columns (personal_id)
+  [-] Removed foreign key on columns (shift_id)
+  [-] Removed unique index on columns (personal_id, shift_id, effective_from)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `created_at`
+  [-] Removed column `created_by`
+  [-] Removed column `effective_from`
+  [-] Removed column `effective_to`
+  [-] Removed column `personal_id`
+  [-] Removed column `shift_id`
+  [-] Removed column `status`
+  [+] Added column `personalId`
+  [+] Added column `shiftId`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('personal_shift'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('personal_shift')")))`, type changed)
+  [+] Added primary key on columns (id)
+)
+  [+] Added foreign key on columns (personalId)
+  [+] Added foreign key on columns (shiftId)
+
+[*] Changed the `prf_status` table
+  [-] Removed unique index on columns (status_code)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `created_at`
+  [-] Removed column `created_by`
+  [-] Removed column `description`
+  [-] Removed column `is_active`
+  [-] Removed column `is_default`
+  [-] Removed column `sort_order`
+  [-] Removed column `status_code`
+  [-] Removed column `status_name`
+  [-] Removed column `updated_at`
+  [-] Removed column `updated_by`
+  [+] Added column `name`
+  [+] Added column `order`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('prf_status'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('prf_status')")))`, type changed)
+  [+] Added primary key on columns (id)
+)
+
+[*] Changed the `project` table
+  [-] Removed foreign key on columns (project_coordinator_id)
+  [-] Removed foreign key on columns (project_manager_id)
+  [-] Removed foreign key on columns (prf_id)
+  [-] Removed foreign key on columns (status_id)
+  [-] Removed index on columns (project_code)
+  [-] Removed unique index on columns (project_code)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `antenna_features`
+  [-] Removed column `band_features`
+  [-] Removed column `client_name`
+  [-] Removed column `created_by`
+  [-] Removed column `deleted_by`
+  [-] Removed column `isdeleted`
+  [-] Removed column `product_info`
+  [-] Removed column `project_code`
+  [-] Removed column `project_coordinator_id`
+  [-] Removed column `project_manager_id`
+  [-] Removed column `project_title`
+  [-] Removed column `remarks`
+  [-] Removed column `safety_features`
+  [-] Removed column `status_id`
+  [-] Removed column `status_report_mail`
+  [-] Removed column `status_report_mail_date`
+  [-] Removed column `target_completion_date`
+  [-] Removed column `updated_by`
+  [-] Removed column `wireless_features`
+  [+] Added column `business_object_id`
+  [+] Added column `createdBy`
+  [+] Added column `deletedBy`
+  [+] Added column `is_deleted`
+  [+] Added column `project_status_id`
+  [+] Added column `updatedBy`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('project'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('project')")))`, type changed)
+  [*] Altered column `start_date` (default changed from `Some(DbGenerated(Some("CURRENT_DATE")))` to `None`, type changed)
+  [*] Altered column `end_date` (type changed)
+  [*] Altered column `prf_id` (type changed)
+  [*] Altered column `created_at` (type changed)
+  [*] Altered column `updated_at` (type changed)
+  [*] Altered column `deleted_at` (type changed)
+  [+] Added primary key on columns (id)
+)
+  [+] Added foreign key on columns (prf_id)
+  [+] Added foreign key on columns (project_status_id)
+  [+] Added foreign key on columns (business_object_id)
+
+[*] Changed the `project_request_form` table
+  [-] Removed foreign key on columns (sales_id)
+  [-] Removed foreign key on columns (status_id)
+  [-] Removed index on columns (prf_code)
+  [-] Removed unique index on columns (prf_code)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `antenna_features`
+  [-] Removed column `applicant_info`
+  [-] Removed column `band_features`
+  [-] Removed column `chipset_info`
+  [-] Removed column `client_company_address`
+  [-] Removed column `client_company_name`
+  [-] Removed column `client_contact_email`
+  [-] Removed column `client_contact_name`
+  [-] Removed column `client_contact_phone`
+  [-] Removed column `client_info`
+  [-] Removed column `created_by`
+  [-] Removed column `deleted_by`
+  [-] Removed column `environment_info`
+  [-] Removed column `factory_info`
+  [-] Removed column `factory_name`
+  [-] Removed column `io_features`
+  [-] Removed column `is_converted_to_project`
+  [-] Removed column `is_gma`
+  [-] Removed column `isdeleted`
+  [-] Removed column `manufacturer_info`
+  [-] Removed column `manufacturer_name`
+  [-] Removed column `model_name`
+  [-] Removed column `power_info`
+  [-] Removed column `prf_code`
+  [-] Removed column `prf_documents`
+  [-] Removed column `product_info`
+  [-] Removed column `product_name`
+  [-] Removed column `project_id`
+  [-] Removed column `project_type`
+  [-] Removed column `remarks`
+  [-] Removed column `safety_features`
+  [-] Removed column `sales_id`
+  [-] Removed column `service_items`
+  [-] Removed column `status_id`
+  [-] Removed column `template`
+  [-] Removed column `test_accessories`
+  [-] Removed column `updated_by`
+  [-] Removed column `wireless_features`
+  [+] Added column `applicant`
+  [+] Added column `business_object_id`
+  [+] Added column `client_name`
+  [+] Added column `createdBy`
+  [+] Added column `deletedBy`
+  [+] Added column `description`
+  [+] Added column `is_deleted`
+  [+] Added column `prf_status_id`
+  [+] Added column `title`
+  [+] Added column `updatedBy`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('prf'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('project_request_form')")))`, type changed)
+  [*] Altered column `created_at` (type changed)
+  [*] Altered column `updated_at` (type changed)
+  [*] Altered column `deleted_at` (type changed)
+  [+] Added primary key on columns (id)
+)
+  [+] Added foreign key on columns (prf_status_id)
+  [+] Added foreign key on columns (business_object_id)
+
+[*] Changed the `project_status` table
+  [-] Removed unique index on columns (status_code)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `created_at`
+  [-] Removed column `created_by`
+  [-] Removed column `description`
+  [-] Removed column `is_active`
+  [-] Removed column `is_default`
+  [-] Removed column `sort_order`
+  [-] Removed column `status_code`
+  [-] Removed column `status_name`
+  [-] Removed column `updated_at`
+  [-] Removed column `updated_by`
+  [+] Added column `name`
+  [+] Added column `order`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('project_status'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('project_status')")))`, type changed)
+  [+] Added primary key on columns (id)
+)
+
+[*] Changed the `required_document_for_standard` table
+  [-] Removed foreign key on columns (document_type_id)
+  [-] Removed foreign key on columns (standard_id)
+  [-] Removed index on columns (document_type_id)
+  [-] Removed index on columns (standard_id)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `created_by`
+  [+] Added column `createdBy`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('req_doc_for_standard'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('required_document_for_standard')")))`, type changed)
+  [*] Altered column `standard_id` (type changed)
+  [*] Altered column `document_type_id` (type changed)
+  [*] Altered column `created_at` (type changed)
+  [+] Added primary key on columns (id)
+)
+  [+] Added foreign key on columns (standard_id)
+  [+] Added foreign key on columns (document_type_id)
+
+[*] Changed the `role` table
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `created_by`
+  [-] Removed column `deleted_by`
+  [-] Removed column `updated_by`
+  [+] Added column `createdBy`
+  [+] Added column `deletedBy`
+  [+] Added column `updatedBy`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('role'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('role')")))`, type changed)
+  [*] Altered column `created_at` (type changed)
+  [*] Altered column `updated_at` (type changed)
+  [*] Altered column `deleted_at` (type changed)
+  [*] Altered column `is_deleted` (changed from Nullable to Required)
+  [+] Added primary key on columns (id)
+)
+
+[*] Changed the `role_permission` table
+  [-] Removed foreign key on columns (permission_id)
+  [-] Removed foreign key on columns (role_id)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `created_by`
+  [+] Added column `createdBy`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('role_permission'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('role_permission')")))`, type changed)
+  [*] Altered column `role_id` (type changed)
+  [*] Altered column `permission_id` (type changed)
+  [*] Altered column `created_at` (type changed)
+  [+] Added primary key on columns (id)
+)
+  [+] Added foreign key on columns (role_id)
+  [+] Added foreign key on columns (permission_id)
+
+[*] Changed the `sample` table
+  [-] Removed foreign key on columns (project_id)
+  [-] Removed foreign key on columns (sub_project_id)
+  [-] Removed index on columns (sample_code)
+  [-] Removed index on columns (project_id)
+  [-] Removed unique index on columns (sample_code)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `country`
+  [-] Removed column `created_by`
+  [-] Removed column `deleted_by`
+  [-] Removed column `isdeleted`
+  [-] Removed column `model_number`
+  [-] Removed column `photo_key`
+  [-] Removed column `project_id`
+  [-] Removed column `sample_code`
+  [-] Removed column `sample_description`
+  [-] Removed column `sample_status`
+  [-] Removed column `sample_type`
+  [-] Removed column `updated_by`
+  [+] Added column `business_object_id`
+  [+] Added column `createdBy`
+  [+] Added column `deletedBy`
+  [+] Added column `description`
+  [+] Added column `is_deleted`
+  [+] Added column `sample_no`
+  [+] Added column `updatedBy`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('sample'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('sample')")))`, type changed)
+  [*] Altered column `sub_project_id` (changed from Nullable to Required, type changed)
+  [*] Altered column `deleted_at` (type changed)
+  [*] Altered column `created_at` (type changed)
+  [*] Altered column `updated_at` (type changed)
+  [+] Added primary key on columns (id)
+)
+  [+] Added foreign key on columns (sub_project_id)
+  [+] Added foreign key on columns (business_object_id)
+
+[*] Changed the `sample_event` table
+  [-] Removed foreign key on columns (sample_id)
+  [-] Removed index on columns (sample_id)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `created_by`
+  [-] Removed column `event_detail`
+  [-] Removed column `event_time`
+  [-] Removed column `performed_by`
+  [+] Added column `createdBy`
+  [+] Added column `deletedBy`
+  [+] Added column `deleted_at`
+  [+] Added column `is_deleted`
+  [+] Added column `remarks`
+  [+] Added column `updatedBy`
+  [+] Added column `updated_at`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('sample_event'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('sample_event')")))`, type changed)
+  [*] Altered column `sample_id` (type changed)
+  [*] Altered column `created_at` (type changed)
+  [+] Added primary key on columns (id)
+)
+  [+] Added foreign key on columns (sample_id)
+
+[*] Changed the `service_and_country_catalog` table
+  [+] Added unique index on columns (source_oid)
+  [+] Added index on columns (service_code)
+  [+] Added index on columns (service_item_code)
+  [+] Added index on columns (country)
+
+[*] Changed the `shift` table
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `created_by`
+  [-] Removed column `deleted_by`
+  [-] Removed column `updated_by`
+  [+] Added column `createdBy`
+  [+] Added column `deletedBy`
+  [+] Added column `updatedBy`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('shift'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('shift')")))`, type changed)
+  [*] Column `start_time` would be dropped and recreated (changed from Required to Nullable, type changed)
+  [*] Column `end_time` would be dropped and recreated (changed from Required to Nullable, type changed)
+  [*] Altered column `created_at` (type changed)
+  [*] Altered column `updated_at` (type changed)
+  [*] Altered column `deleted_at` (type changed)
+  [+] Added primary key on columns (id)
+)
+
+[*] Changed the `standard` table
+  [-] Removed index on columns (country_code)
+  [-] Removed index on columns (country_region)
+  [-] Removed unique index on columns (standard_code)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `category`
+  [-] Removed column `country`
+  [-] Removed column `country_code`
+  [-] Removed column `country_region`
+  [-] Removed column `created_by`
+  [-] Removed column `field`
+  [-] Removed column `link`
+  [-] Removed column `remark`
+  [-] Removed column `standard_code`
+  [-] Removed column `standard_name`
+  [-] Removed column `standard_version`
+  [-] Removed column `standard_year`
+  [-] Removed column `status`
+  [+] Added column `code`
+  [+] Added column `createdBy`
+  [+] Added column `deletedBy`
+  [+] Added column `deleted_at`
+  [+] Added column `description`
+  [+] Added column `is_deleted`
+  [+] Added column `title`
+  [+] Added column `updatedBy`
+  [+] Added column `updated_at`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('standard'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('standard')")))`, type changed)
+  [*] Altered column `created_at` (type changed)
+  [+] Added primary key on columns (id)
+)
+
+[*] Changed the `status_history` table
+  [-] Removed index on columns (project_id)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `created_at`
+  [-] Removed column `created_by`
+  [-] Removed column `deleted_at`
+  [-] Removed column `deleted_by`
+  [-] Removed column `new_status_id`
+  [-] Removed column `old_status_id`
+  [-] Removed column `updated_at`
+  [-] Removed column `updated_by`
+  [+] Added column `business_object_id`
+  [+] Added column `new_status`
+  [+] Added column `old_status`
+  [+] Added column `sub_project_id`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('status_history'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('status_history')")))`, type changed)
+  [*] Altered column `project_id` (changed from Required to Nullable, type changed)
+  [*] Altered column `changed_at` (type changed)
+  [*] Altered column `changed_by` (type changed)
+  [+] Added primary key on columns (id)
+)
+  [+] Added foreign key on columns (business_object_id)
+  [+] Added foreign key on columns (project_id)
+  [+] Added foreign key on columns (sub_project_id)
+
+[*] Changed the `sub_project` table
+  [-] Removed foreign key on columns (project_id)
+  [-] Removed foreign key on columns (status_id)
+  [-] Removed index on columns (project_id)
+  [-] Removed unique index on columns (sub_project_code)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `applicant_info`
+  [-] Removed column `checklist`
+  [-] Removed column `country`
+  [-] Removed column `country_info`
+  [-] Removed column `created_by`
+  [-] Removed column `deleted_by`
+  [-] Removed column `follow_up`
+  [-] Removed column `internal_alert`
+  [-] Removed column `isdeleted`
+  [-] Removed column `item_name`
+  [-] Removed column `kpi`
+  [-] Removed column `notice_to_supplier`
+  [-] Removed column `product_info`
+  [-] Removed column `region`
+  [-] Removed column `remarks`
+  [-] Removed column `service_code`
+  [-] Removed column `service_info`
+  [-] Removed column `service_item_code`
+  [-] Removed column `status_id`
+  [-] Removed column `sub_project_code`
+  [-] Removed column `sub_project_coordinator_id`
+  [-] Removed column `sub_project_manager_id`
+  [-] Removed column `sub_project_title`
+  [-] Removed column `submission`
+  [-] Removed column `supplier_note`
+  [-] Removed column `target_completion_date`
+  [-] Removed column `test_progress`
+  [-] Removed column `updated_by`
+  [+] Added column `business_object_id`
+  [+] Added column `createdBy`
+  [+] Added column `deletedBy`
+  [+] Added column `is_deleted`
+  [+] Added column `service_catalog_id`
+  [+] Added column `sub_project_status_id`
+  [+] Added column `updatedBy`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('sub_project'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('sub_project')")))`, type changed)
+  [*] Altered column `project_id` (type changed)
+  [*] Altered column `start_date` (default changed from `Some(DbGenerated(Some("CURRENT_DATE")))` to `None`, type changed)
+  [*] Altered column `end_date` (type changed)
+  [*] Altered column `deleted_at` (type changed)
+  [*] Altered column `created_at` (type changed)
+  [*] Altered column `updated_at` (type changed)
+  [+] Added primary key on columns (id)
+)
+  [+] Added foreign key on columns (project_id)
+  [+] Added foreign key on columns (service_catalog_id)
+  [+] Added foreign key on columns (sub_project_status_id)
+  [+] Added foreign key on columns (business_object_id)
+
+[*] Changed the `sub_project_document_requirement` table
+  [-] Removed foreign key on columns (sub_project_id)
+
+[*] Changed the `sub_project_document_template` table
+  [+] Added unique index on columns (source_oid)
+  [+] Added index on columns (service_code, country, project_type)
+  [+] Added index on columns (document_category, document_type)
+
+[*] Changed the `sub_project_status` table
+  [-] Removed unique index on columns (status_code)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `created_at`
+  [-] Removed column `created_by`
+  [-] Removed column `description`
+  [-] Removed column `is_active`
+  [-] Removed column `is_default`
+  [-] Removed column `sort_order`
+  [-] Removed column `status_code`
+  [-] Removed column `status_name`
+  [-] Removed column `updated_at`
+  [-] Removed column `updated_by`
+  [+] Added column `name`
+  [+] Added column `order`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('sub_project_status'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('sub_project_status')")))`, type changed)
+  [+] Added primary key on columns (id)
+)
+
+[*] Changed the `sub_project_test_suite` table
+  [-] Removed index on columns (sub_project_id)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `created_by`
+  [+] Added column `createdBy`
+  [+] Added column `project_id`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('subproj_suite'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('sub_project_test_suite')")))`, type changed)
+  [*] Altered column `test_suite_id` (type changed)
+  [*] Altered column `created_at` (type changed)
+  [+] Added primary key on columns (id)
+)
+  [+] Added unique index on columns (sub_project_id, test_suite_id)
+  [+] Added foreign key on columns (sub_project_id)
+  [+] Added foreign key on columns (test_suite_id)
+  [+] Added foreign key on columns (project_id)
+
+[*] Changed the `tenant_audit_logs` table
+  [-] Removed index on columns (performed_at)
+  [-] Removed index on columns (record_id)
+  [-] Removed index on columns (table_name)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `created_by`
+  [-] Removed column `description`
+  [-] Removed column `new_data`
+  [-] Removed column `old_data`
+  [-] Removed column `performed_at`
+  [-] Removed column `performed_by`
+  [-] Removed column `record_id`
+  [-] Removed column `table_name`
+  [+] Added column `actor_user_id`
+  [+] Added column `details`
+  [+] Added column `entity`
+  [+] Added column `entity_id`
+  [+] Added column `entity_type`
+  [+] Added column `session_id`
+  [+] Added column `timestamp`
+  [+] Added column `user_id`
+  [*] Altered column `id` (default changed from `None` to `Some(DbGenerated(Some("gen_nano_id('tenant_audit_logs')")))`, type changed)
+  [*] Column `action` would be dropped and recreated (type changed)
+  [*] Altered column `ip_address` (changed from Nullable to Required)
+  [*] Altered column `user_agent` (changed from Nullable to Required)
+  [*] Altered column `created_at` (type changed)
+  [+] Added primary key on columns (id)
+)
+  [+] Added index on columns (user_id)
+  [+] Added index on columns (timestamp)
+  [+] Added index on columns (action)
+  [+] Added index on columns (entity_type)
+
+[*] Changed the `tenant_setting` table
+  [+] Added unique index on columns (companyCode)
+
+[*] Changed the `tenant_user` table
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `central_user_email`
+  [+] Added column `created_by`
+  [+] Added column `first_login`
+  [+] Added column `is_active`
+  [+] Added column `password_hash`
+  [+] Added column `personal_id`
+  [+] Added column `updated_by`
+  [+] Added column `username`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('tenant_user'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('tenant_user')")))`, type changed)
+  [*] Altered column `central_user_id` (type changed)
+  [*] Column `role` would be dropped and recreated (changed from Required to Nullable, type changed)
+  [*] Altered column `status` (changed from Required to Nullable, default changed from `Some(Value(String("ACTIVE")))` to `None`)
+  [*] Altered column `created_at` (type changed)
+  [*] Altered column `updated_at` (changed from Required to Nullable, default changed from `Some(Now)` to `None`, type changed)
+  [+] Added primary key on columns (id)
+)
+  [+] Added unique index on columns (personal_id)
+  [+] Added unique index on columns (username)
+  [+] Added foreign key on columns (personal_id)
+
+[*] Changed the `tenant_user_request` table
+  [+] Added index on columns (tenant_code)
+  [+] Added index on columns (status)
+  [+] Added index on columns (request_source)
+  [+] Added foreign key on columns (personal_id)
+
+[*] Changed the `test_item` table
+  [-] Removed index on columns (standard_id)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `clause`
+  [-] Removed column `created_by`
+  [-] Removed column `deleted_by`
+  [-] Removed column `document_key`
+  [-] Removed column `equipment_available`
+  [-] Removed column `isdeleted`
+  [-] Removed column `reviewers`
+  [-] Removed column `standard_code`
+  [-] Removed column `standard_id`
+  [-] Removed column `standard_version`
+  [-] Removed column `test_engineers`
+  [-] Removed column `test_item_name`
+  [-] Removed column `updated_by`
+  [+] Added column `createdBy`
+  [+] Added column `deletedBy`
+  [+] Added column `is_deleted`
+  [+] Added column `method`
+  [+] Added column `name`
+  [+] Added column `test_standard_id`
+  [+] Added column `updatedBy`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('test_item'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('test_item')")))`, type changed)
+  [*] Altered column `deleted_at` (type changed)
+  [*] Altered column `created_at` (type changed)
+  [*] Altered column `updated_at` (changed from Required to Nullable, default changed from `Some(Now)` to `None`, type changed)
+  [+] Added primary key on columns (id)
+)
+  [+] Added foreign key on columns (test_standard_id)
+
+[*] Changed the `test_report` table
+  [-] Removed index on columns (sub_project_id)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `category`
+  [-] Removed column `comment`
+  [-] Removed column `created_by`
+  [-] Removed column `deadline`
+  [-] Removed column `deleted_by`
+  [-] Removed column `document_key`
+  [-] Removed column `isdeleted`
+  [-] Removed column `responsible_person`
+  [-] Removed column `review_date`
+  [-] Removed column `reviewer`
+  [-] Removed column `status`
+  [-] Removed column `sub_project_id`
+  [-] Removed column `updated_by`
+  [+] Added column `business_object_id`
+  [+] Added column `comments`
+  [+] Added column `createdBy`
+  [+] Added column `deletedBy`
+  [+] Added column `is_deleted`
+  [+] Added column `report_file`
+  [+] Added column `test_task_id`
+  [+] Added column `updatedBy`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('test_report'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('test_report')")))`, type changed)
+  [*] Altered column `deleted_at` (type changed)
+  [*] Altered column `created_at` (type changed)
+  [*] Altered column `updated_at` (changed from Required to Nullable, default changed from `Some(Now)` to `None`, type changed)
+  [+] Added primary key on columns (id)
+)
+  [+] Added foreign key on columns (test_task_id)
+  [+] Added foreign key on columns (business_object_id)
+
+[*] Changed the `test_standard` table
+  [-] Removed index on columns (standard_category)
+  [-] Removed index on columns (country_code)
+  [-] Removed index on columns (country_region)
+  [-] Removed index on columns (standard_field)
+  [-] Removed unique index on columns (standard_code, standard_version)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `cert_fields`
+  [-] Removed column `cert_name`
+  [-] Removed column `country`
+  [-] Removed column `country_code`
+  [-] Removed column `country_region`
+  [-] Removed column `country_region_letter`
+  [-] Removed column `created_by`
+  [-] Removed column `deleted_by`
+  [-] Removed column `document_key`
+  [-] Removed column `effective_date`
+  [-] Removed column `expire_date`
+  [-] Removed column `file_name`
+  [-] Removed column `file_size`
+  [-] Removed column `file_type`
+  [-] Removed column `info_to_external`
+  [-] Removed column `isdeleted`
+  [-] Removed column `link`
+  [-] Removed column `mandatory_date`
+  [-] Removed column `remark`
+  [-] Removed column `sd_code`
+  [-] Removed column `service_code`
+  [-] Removed column `short_name`
+  [-] Removed column `standard_category`
+  [-] Removed column `standard_code`
+  [-] Removed column `standard_field`
+  [-] Removed column `standard_name`
+  [-] Removed column `standard_name_for_quotation`
+  [-] Removed column `standard_scope`
+  [-] Removed column `standard_version`
+  [-] Removed column `standard_year`
+  [-] Removed column `status`
+  [-] Removed column `superseded_standard`
+  [-] Removed column `updated_by`
+  [+] Added column `code`
+  [+] Added column `createdBy`
+  [+] Added column `deletedBy`
+  [+] Added column `description`
+  [+] Added column `is_deleted`
+  [+] Added column `title`
+  [+] Added column `updatedBy`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('test_standard'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('test_standard')")))`, type changed)
+  [*] Altered column `deleted_at` (type changed)
+  [*] Altered column `created_at` (type changed)
+  [*] Altered column `updated_at` (changed from Required to Nullable, default changed from `Some(Now)` to `None`, type changed)
+  [+] Added primary key on columns (id)
+)
+
+[*] Changed the `test_suite` table
+  [-] Removed foreign key on columns (sub_project_id)
+  [-] Removed index on columns (project_id)
+  [-] Removed index on columns (sub_project_id)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `created_by`
+  [-] Removed column `deleted_by`
+  [-] Removed column `document_key`
+  [-] Removed column `isdeleted`
+  [-] Removed column `project_id`
+  [-] Removed column `standard_code`
+  [-] Removed column `standard_id`
+  [-] Removed column `standard_version`
+  [-] Removed column `standard_year`
+  [-] Removed column `sub_project_id`
+  [-] Removed column `test_suite_code`
+  [-] Removed column `test_tasks`
+  [-] Removed column `updated_by`
+  [+] Added column `business_object_id`
+  [+] Added column `createdBy`
+  [+] Added column `deletedBy`
+  [+] Added column `description`
+  [+] Added column `is_deleted`
+  [+] Added column `suite_name`
+  [+] Added column `test_standard_id`
+  [+] Added column `updatedBy`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('test_suite'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('test_suite')")))`, type changed)
+  [*] Altered column `deleted_at` (type changed)
+  [*] Altered column `created_at` (type changed)
+  [*] Altered column `updated_at` (changed from Required to Nullable, default changed from `Some(Now)` to `None`, type changed)
+  [+] Added primary key on columns (id)
+)
+  [+] Added foreign key on columns (test_standard_id)
+  [+] Added foreign key on columns (business_object_id)
+
+[*] Changed the `test_suite_item` table
+  [+] Added unique index on columns (test_suite_id, test_item_id)
+  [+] Added foreign key on columns (test_suite_id)
+  [+] Added foreign key on columns (test_item_id)
+
+[*] Changed the `test_task` table
+  [-] Removed foreign key on columns (test_suite_id)
+  [-] Removed index on columns (test_suite_id)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `clause`
+  [-] Removed column `created_by`
+  [-] Removed column `deleted_by`
+  [-] Removed column `document_key`
+  [-] Removed column `equipment_used`
+  [-] Removed column `isdeleted`
+  [-] Removed column `remark`
+  [-] Removed column `sample_used`
+  [-] Removed column `standard_code`
+  [-] Removed column `standard_id`
+  [-] Removed column `standard_version`
+  [-] Removed column `standard_year`
+  [-] Removed column `test_item_id`
+  [-] Removed column `test_item_name`
+  [-] Removed column `test_task_code`
+  [-] Removed column `tested_by`
+  [-] Removed column `updated_by`
+  [+] Added column `assigned_to`
+  [+] Added column `business_object_id`
+  [+] Added column `createdBy`
+  [+] Added column `deletedBy`
+  [+] Added column `end_time`
+  [+] Added column `is_deleted`
+  [+] Added column `remarks`
+  [+] Added column `start_time`
+  [+] Added column `updatedBy`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('test_task'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('test_task')")))`, type changed)
+  [*] Altered column `test_suite_id` (changed from Nullable to Required, type changed)
+  [*] Altered column `status_id` (type changed)
+  [*] Altered column `deleted_at` (type changed)
+  [*] Altered column `created_at` (type changed)
+  [*] Altered column `updated_at` (changed from Required to Nullable, default changed from `Some(Now)` to `None`, type changed)
+  [+] Added primary key on columns (id)
+)
+  [+] Added foreign key on columns (test_suite_id)
+  [+] Added foreign key on columns (business_object_id)
+  [+] Added foreign key on columns (status_id)
+
+[*] Changed the `test_task_status` table
+  [-] Removed unique index on columns (status_code)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `created_at`
+  [-] Removed column `created_by`
+  [-] Removed column `deleted_at`
+  [-] Removed column `deleted_by`
+  [-] Removed column `description`
+  [-] Removed column `is_active`
+  [-] Removed column `is_default`
+  [-] Removed column `isdeleted`
+  [-] Removed column `sort_order`
+  [-] Removed column `status_code`
+  [-] Removed column `status_name`
+  [-] Removed column `updated_at`
+  [-] Removed column `updated_by`
+  [+] Added column `name`
+  [+] Added column `order`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('test_task_status'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('test_task_status')")))`, type changed)
+  [+] Added primary key on columns (id)
+)
+
+[*] Changed the `uploaded_document` table
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `created_by`
+  [-] Removed column `file_name`
+  [-] Removed column `file_size`
+  [-] Removed column `file_type`
+  [-] Removed column `sha256_hash`
+  [-] Removed column `storage_path`
+  [-] Removed column `uploaded_at`
+  [-] Removed column `uploaded_by`
+  [+] Added column `business_object_id`
+  [+] Added column `createdBy`
+  [+] Added column `description`
+  [+] Added column `document_path`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('uploaded_doc'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('uploaded_document')")))`, type changed)
+  [*] Altered column `created_at` (type changed)
+  [+] Added primary key on columns (id)
+)
+  [+] Added foreign key on columns (business_object_id)
+
+[*] Changed the `user_permission` table
+  [+] Added unique index on columns (personal_id, permission_name)
+  [+] Added foreign key on columns (personal_id)
+
+[*] Changed the `user_role` table
+  [-] Removed foreign key on columns (personal_id)
+  [-] Removed foreign key on columns (role_id)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `created_by`
+  [+] Added column `assigned_at`
+  [+] Added column `assigned_by`
+  [+] Added column `createdBy`
+  [+] Added column `is_active`
+  [+] Added column `role_name`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('user_role'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('user_role')")))`, type changed)
+  [*] Altered column `personal_id` (type changed)
+  [*] Altered column `role_id` (type changed)
+  [*] Altered column `created_at` (type changed)
+  [+] Added primary key on columns (id)
+)
+  [+] Added foreign key on columns (personal_id)
+  [+] Added foreign key on columns (role_id)
+
+[*] Changed the `workflow_def` table
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `created_by`
+  [-] Removed column `deleted_by`
+  [-] Removed column `updated_by`
+  [+] Added column `createdBy`
+  [+] Added column `deletedBy`
+  [+] Added column `updatedBy`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('workflow_def'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('workflow_def')")))`, type changed)
+  [*] Altered column `created_at` (type changed)
+  [*] Altered column `updated_at` (type changed)
+  [*] Altered column `deleted_at` (type changed)
+  [*] Altered column `is_deleted` (changed from Nullable to Required)
+  [+] Added primary key on columns (id)
+)
+
+[*] Changed the `workflow_instance` table
+  [-] Removed foreign key on columns (business_object_id)
+  [-] Removed foreign key on columns (current_step_id)
+  [-] Removed foreign key on columns (initiator_account_id)
+  [-] Removed foreign key on columns (workflow_def_id)
+  [-] Removed unique index on columns (instance_code)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `completed_at`
+  [-] Removed column `created_by`
+  [-] Removed column `deleted_by`
+  [-] Removed column `instance_code`
+  [-] Removed column `instance_name`
+  [-] Removed column `metadata`
+  [-] Removed column `owner_personal_id`
+  [-] Removed column `started_at`
+  [-] Removed column `updated_by`
+  [+] Added column `comments`
+  [+] Added column `createdBy`
+  [+] Added column `deletedBy`
+  [+] Added column `payload`
+  [+] Added column `updatedBy`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('workflow_instance'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('workflow_instance')")))`, type changed)
+  [*] Altered column `workflow_def_id` (type changed)
+  [*] Altered column `business_object_id` (type changed)
+  [*] Altered column `initiator_account_id` (type changed)
+  [*] Altered column `current_step_id` (type changed)
+  [*] Altered column `created_at` (type changed)
+  [*] Altered column `updated_at` (changed from Required to Nullable, default changed from `Some(Now)` to `None`, type changed)
+  [*] Altered column `deleted_at` (type changed)
+  [+] Added primary key on columns (id)
+)
+  [+] Added foreign key on columns (workflow_def_id)
+  [+] Added foreign key on columns (current_step_id)
+  [+] Added foreign key on columns (business_object_id)
+  [+] Added foreign key on columns (initiator_account_id)
+
+[*] Changed the `workflow_step_def` table
+  [-] Removed foreign key on columns (workflow_def_id)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `created_by`
+  [-] Removed column `deleted_by`
+  [-] Removed column `updated_by`
+  [+] Added column `createdBy`
+  [+] Added column `deletedBy`
+  [+] Added column `updatedBy`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('workflow_step_def'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('workflow_step_def')")))`, type changed)
+  [*] Altered column `workflow_def_id` (type changed)
+  [*] Altered column `approval_mode` (changed from Nullable to Required)
+  [*] Altered column `created_at` (type changed)
+  [*] Altered column `updated_at` (type changed)
+  [*] Altered column `deleted_at` (type changed)
+  [*] Altered column `is_deleted` (changed from Nullable to Required)
+  [+] Added primary key on columns (id)
+)
+  [+] Added foreign key on columns (workflow_def_id)
+
+[*] Changed the `workflow_task` table
+  [-] Removed foreign key on columns (workflow_task_def_id)
+  [-] Removed foreign key on columns (workflow_step_instance_id)
+  [-] Dropped the primary key on columns (id)
+  [-] Removed column `assignee_account_id`
+  [-] Removed column `assignee_personal_id`
+  [-] Removed column `comments`
+  [-] Removed column `completed_at`
+  [-] Removed column `created_by`
+  [-] Removed column `decision`
+  [-] Removed column `decision_at`
+  [-] Removed column `deleted_by`
+  [-] Removed column `metadata`
+  [-] Removed column `started_at`
+  [-] Removed column `task_name`
+  [-] Removed column `updated_by`
+  [-] Removed column `workflow_step_instance_id`
+  [-] Removed column `workflow_task_def_id`
+  [+] Added column `assigned_to`
+  [+] Added column `createdBy`
+  [+] Added column `deletedBy`
+  [+] Added column `updatedBy`
+  [+] Added column `workflow_instance_id`
+  [+] Added column `workflow_step_def_id`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('workflow_task'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('workflow_task')")))`, type changed)
+  [*] Altered column `created_at` (type changed)
+  [*] Altered column `updated_at` (changed from Required to Nullable, default changed from `Some(Now)` to `None`, type changed)
+  [*] Altered column `deleted_at` (type changed)
+  [+] Added primary key on columns (id)
+)
+  [+] Added foreign key on columns (workflow_instance_id)
+  [+] Added foreign key on columns (workflow_step_def_id)
+
+[*] Changed the `workflow_task_def` table
+  [-] Removed column `created_by`
+  [-] Removed column `updated_by`
+  [+] Added column `createdBy`
+  [+] Added column `deletedBy`
+  [+] Added column `deleted_at`
+  [+] Added column `updatedBy`
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('workflow_task_def'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('workflow_task_def')")))`)
+  [*] Altered column `on_approve_step_id` (type changed)
+  [*] Altered column `on_reject_step_id` (type changed)
+  [*] Altered column `created_at` (type changed)
+  [*] Altered column `updated_at` (changed from Required to Nullable, default changed from `Some(Now)` to `None`, type changed)

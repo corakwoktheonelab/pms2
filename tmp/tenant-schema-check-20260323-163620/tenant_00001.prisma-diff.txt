@@ -1,0 +1,152 @@
+Loaded Prisma config from tenant/prisma.config.ts.
+
+
+[-] Removed tables
+  - id_sequence_tracker
+
+[*] Changed the `business_object` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('business_object'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('business_object')")))`)
+
+[*] Changed the `delegation` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('delegation'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('delegation')")))`)
+
+[*] Changed the `department` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('department'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('department')")))`)
+
+[*] Changed the `document` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('document'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('document')")))`)
+
+[*] Changed the `document_type` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('document_type'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('document_type')")))`)
+
+[*] Changed the `equipment` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('equipment'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('equipment')")))`)
+
+[*] Changed the `equipment_calibration` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('equipment_calibration'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('equipment_calibration')")))`)
+
+[*] Changed the `equipment_maintenance` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('equipment_maintenance'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('equipment_maintenance')")))`)
+
+[*] Changed the `leave_request` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('leave_request'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('leave_request')")))`)
+
+[*] Changed the `leave_type` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('leave_type'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('leave_type')")))`)
+
+[*] Changed the `permission` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('permission'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('permission')")))`)
+
+[*] Changed the `personal` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('personal'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('personal')")))`)
+
+[*] Changed the `personal_department` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('personal_department'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('personal_department')")))`)
+
+[*] Changed the `personal_shift` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('personal_shift'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('personal_shift')")))`)
+
+[*] Changed the `prf_status` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('prf_status'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('prf_status')")))`)
+
+[*] Changed the `project` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('project'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('project')")))`)
+
+[*] Changed the `project_request_form` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('project_request_form'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('project_request_form')")))`)
+
+[*] Changed the `project_status` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('project_status'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('project_status')")))`)
+
+[*] Changed the `required_document_for_standard` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('required_document_for_standard'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('required_document_for_standard')")))`)
+
+[*] Changed the `role` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('role'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('role')")))`)
+
+[*] Changed the `role_permission` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('role_permission'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('role_permission')")))`)
+
+[*] Changed the `sample` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('sample'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('sample')")))`)
+
+[*] Changed the `sample_event` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('sample_event'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('sample_event')")))`)
+
+[*] Changed the `service_and_country_catalog` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('service_and_country_catalog'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('service_and_country_catalog')")))`)
+
+[*] Changed the `shift` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('shift'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('shift')")))`)
+
+[*] Changed the `standard` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('standard'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('standard')")))`)
+
+[*] Changed the `status_history` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('status_history'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('status_history')")))`)
+
+[*] Changed the `sub_project` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('sub_project'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('sub_project')")))`)
+
+[*] Changed the `sub_project_document_template` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('sub_project_document_template'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('sub_project_document_template')")))`)
+
+[*] Changed the `sub_project_status` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('sub_project_status'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('sub_project_status')")))`)
+
+[*] Changed the `sub_project_test_suite` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('sub_project_test_suite'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('sub_project_test_suite')")))`)
+
+[*] Changed the `tenant_audit_logs` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('tenant_audit_logs'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('tenant_audit_logs')")))`)
+
+[*] Changed the `tenant_setting` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('tenant_setting'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('tenant_setting')")))`)
+
+[*] Changed the `tenant_user` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('tenant_user'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('tenant_user')")))`)
+
+[*] Changed the `test_item` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('test_item'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('test_item')")))`)
+
+[*] Changed the `test_report` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('test_report'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('test_report')")))`)
+
+[*] Changed the `test_standard` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('test_standard'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('test_standard')")))`)
+
+[*] Changed the `test_suite` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('test_suite'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('test_suite')")))`)
+
+[*] Changed the `test_suite_item` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('test_suite_item'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('test_suite_item')")))`)
+
+[*] Changed the `test_task` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('test_task'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('test_task')")))`)
+
+[*] Changed the `test_task_status` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('test_task_status'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('test_task_status')")))`)
+
+[*] Changed the `uploaded_document` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('uploaded_document'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('uploaded_document')")))`)
+
+[*] Changed the `user_permission` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('user_permission'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('user_permission')")))`)
+
+[*] Changed the `user_role` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('user_role'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('user_role')")))`)
+
+[*] Changed the `workflow_def` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('workflow_def'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('workflow_def')")))`)
+
+[*] Changed the `workflow_instance` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('workflow_instance'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('workflow_instance')")))`)
+
+[*] Changed the `workflow_step_def` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('workflow_step_def'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('workflow_step_def')")))`)
+
+[*] Changed the `workflow_task` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('workflow_task'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('workflow_task')")))`)
+
+[*] Changed the `workflow_task_def` table
+  [*] Altered column `id` (default changed from `Some(DbGenerated(Some("gen_nano_id('workflow_task_def'::text)")))` to `Some(DbGenerated(Some("gen_nano_id('workflow_task_def')")))`)
