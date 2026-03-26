@@ -1,17 +1,10 @@
 -- =============================================================
--- 082_endpoint_only_cutover.sql
--- Purpose:
---   1. Backfill tenant_db_endpoint from tenant_db_connection
---   2. Mark tenant_db_connection as phased-out / read-only
---   3. Prepare central DB for endpoint-only routing
--- Compatible:
---   PostgreSQL 18
--- Notes:
---   - Safe to run multiple times
---   - Does NOT drop tenant_db_connection
---   - Does NOT drop legacy columns automatically
+-- 082_endpoint_only_cutover.sql (FINAL - PRODUCTION SAFE)
 -- =============================================================
--- fail fast
+
+-- =============================================================
+-- 0. FAIL FAST (must be first)
+-- =============================================================
 DO $$
 BEGIN
   IF EXISTS (
@@ -47,8 +40,7 @@ BEGIN
 END $$;
 
 -- =============================================================
--- 2. Backfill tenant_db_endpoint from tenant_db_connection
---    Only for active primary connections
+-- 2. Backfill tenant_db_endpoint
 -- =============================================================
 INSERT INTO tenant_db_endpoint (
   tenant_id,
@@ -76,7 +68,7 @@ INSERT INTO tenant_db_endpoint (
   is_deleted
 )
 SELECT
-  tdc.tenant_id,   -- ✅ 正確（不是 tdc.id）
+  tdc.tenant_id,
   tdc.db_host,
   COALESCE(tdc.db_port, 5432),
   tdc.db_name,
@@ -101,11 +93,12 @@ SELECT
   COALESCE(tdc.is_deleted, FALSE)
 FROM tenant_db_connection tdc
 JOIN tenant_registry tr
-  ON tr.id = tdc.tenant_id   -- ✅ 正確
+  ON tr.id = tdc.tenant_id
 WHERE tdc.connection_name = 'primary'
   AND tdc.is_active = TRUE
   AND COALESCE(tdc.is_deleted, FALSE) = FALSE
   AND COALESCE(tr.is_deleted, FALSE) = FALSE
+
 ON CONFLICT (tenant_id) DO UPDATE
 SET
   db_host = EXCLUDED.db_host,
@@ -126,9 +119,33 @@ SET
   updated_at = NOW(),
   updated_by = 'migration-082',
   deleted_at = NULL,
-  is_deleted = FALSE;
+  is_deleted = FALSE,
 
+  -- 🔥 VERSION CONTROL (critical)
+  version = CASE
+    WHEN tenant_db_endpoint.db_host IS DISTINCT FROM EXCLUDED.db_host
+      OR tenant_db_endpoint.db_port IS DISTINCT FROM EXCLUDED.db_port
+      OR tenant_db_endpoint.db_name IS DISTINCT FROM EXCLUDED.db_name
+      OR tenant_db_endpoint.db_user IS DISTINCT FROM EXCLUDED.db_user
+      OR tenant_db_endpoint.db_password IS DISTINCT FROM EXCLUDED.db_password
+      OR tenant_db_endpoint.credential_ref IS DISTINCT FROM EXCLUDED.credential_ref
+      OR tenant_db_endpoint.ssl_mode IS DISTINCT FROM EXCLUDED.ssl_mode
+      OR tenant_db_endpoint.tls_min_version IS DISTINCT FROM EXCLUDED.tls_min_version
+      OR tenant_db_endpoint.tls_verify_server_cert IS DISTINCT FROM EXCLUDED.tls_verify_server_cert
+      OR tenant_db_endpoint.tls_server_name IS DISTINCT FROM EXCLUDED.tls_server_name
+      OR tenant_db_endpoint.tls_ca_cert_pem IS DISTINCT FROM EXCLUDED.tls_ca_cert_pem
+      OR tenant_db_endpoint.connect_timeout_ms IS DISTINCT FROM EXCLUDED.connect_timeout_ms
+      OR tenant_db_endpoint.pool_min IS DISTINCT FROM EXCLUDED.pool_min
+      OR tenant_db_endpoint.pool_max IS DISTINCT FROM EXCLUDED.pool_max
+      OR tenant_db_endpoint.status IS DISTINCT FROM EXCLUDED.status
+      OR tenant_db_endpoint.is_deleted IS DISTINCT FROM FALSE
+    THEN COALESCE(tenant_db_endpoint.version, 1) + 1
+    ELSE tenant_db_endpoint.version
+  END;
 
+-- =============================================================
+-- 3. Validation count
+-- =============================================================
 DO $$
 DECLARE
   v_count INTEGER;
@@ -141,18 +158,16 @@ BEGIN
 END $$;
 
 -- =============================================================
--- 3. Optional safety metadata on tenant_db_connection
---    Add comment to show table is phased out
+-- 4. Mark legacy table
 -- =============================================================
 COMMENT ON TABLE tenant_db_connection IS
-'PHASED OUT: legacy tenant routing source. Read-only for migration compatibility. Use tenant_db_endpoint instead.';
+'PHASED OUT: legacy tenant routing source. Use tenant_db_endpoint instead.';
 
 COMMENT ON COLUMN tenant_db_connection.connection_name IS
 'Legacy routing key. endpoint-only mode should not depend on this table.';
 
 -- =============================================================
--- 4. Block INSERT / UPDATE / DELETE on tenant_db_connection
---    except when explicit bypass flag is enabled
+-- 5. Block legacy writes
 -- =============================================================
 CREATE OR REPLACE FUNCTION fn_block_tenant_db_connection_write()
 RETURNS trigger AS $$
@@ -162,37 +177,31 @@ BEGIN
   END IF;
 
   RAISE EXCEPTION
-    'tenant_db_connection is phased out. Write operations are blocked. Use tenant_db_endpoint instead.';
+    'tenant_db_connection is phased out. Use tenant_db_endpoint instead.';
 END;
 $$ LANGUAGE plpgsql;
 
 DO $$
 BEGIN
   IF NOT EXISTS (
-    SELECT 1
-    FROM pg_trigger
-    WHERE tgname = 'trg_block_tenant_db_connection_write'
+    SELECT 1 FROM pg_trigger WHERE tgname = 'trg_block_tenant_db_connection_write'
   ) THEN
     CREATE TRIGGER trg_block_tenant_db_connection_write
     BEFORE INSERT OR UPDATE OR DELETE
     ON tenant_db_connection
     FOR EACH ROW
     EXECUTE FUNCTION fn_block_tenant_db_connection_write();
-
-    RAISE NOTICE '✓ Trigger trg_block_tenant_db_connection_write created';
-  ELSE
-    RAISE NOTICE '↺ Trigger trg_block_tenant_db_connection_write already exists';
   END IF;
 END $$;
 
 -- =============================================================
--- 5. Create compatibility view for audit / inspection
+-- 6. Compatibility view (with tenant_code)
 -- =============================================================
 CREATE OR REPLACE VIEW vw_tenant_db_connection_legacy_status AS
 SELECT
   tdc.id,
-  tdc.tenant_id AS connection_tenant_id,
-  tdc.company_code,
+  tdc.tenant_id,
+  tr.company_code AS tenant_code,
   tdc.connection_name,
   tdc.db_host AS legacy_db_host,
   tdc.db_port AS legacy_db_port,
@@ -201,7 +210,6 @@ SELECT
   tdc.is_active,
   tdc.is_deleted,
   tdc.updated_at AS legacy_updated_at,
-  tde.tenant_id AS endpoint_tenant_id,
   tde.db_host AS endpoint_db_host,
   tde.db_port AS endpoint_db_port,
   tde.db_name AS endpoint_db_name,
@@ -220,13 +228,12 @@ SELECT
   END AS compare_status
 FROM tenant_db_connection tdc
 LEFT JOIN tenant_db_endpoint tde
-  ON tde.tenant_id = tdc.tenant_id;
-
-COMMENT ON VIEW vw_tenant_db_connection_legacy_status IS
-'Compatibility inspection view: compare legacy tenant_db_connection with tenant_db_endpoint.';
+  ON tde.tenant_id = tdc.tenant_id
+LEFT JOIN tenant_registry tr
+  ON tr.id = tdc.tenant_id;
 
 -- =============================================================
--- 6. Validation summary
+-- 7. Validation summary (FIXED JOIN)
 -- =============================================================
 DO $$
 DECLARE
@@ -237,7 +244,7 @@ BEGIN
   INTO v_missing_endpoint_count
   FROM tenant_db_connection tdc
   LEFT JOIN tenant_db_endpoint tde
-    ON tde.tenant_id = tdc.company_code
+    ON tde.tenant_id = tdc.tenant_id
   WHERE tdc.connection_name = 'primary'
     AND tdc.is_active = TRUE
     AND COALESCE(tdc.is_deleted, FALSE) = FALSE

@@ -117,13 +117,13 @@ export class TenantDbEndpointService {
     return rows.map((row) => this.toPublicEndpoint(row));
   }
 
-  async getEndpoint(tenantCode: string) {
-    const row = await this.fetchEndpointOrThrow(tenantCode);
+  async getEndpoint(tenantId: string) {
+    const row = await this.fetchEndpointOrThrow(tenantId);
     return this.toPublicEndpoint(row);
   }
 
-  async updateEndpoint(tenantCode: string, dto: UpdateTenantDbEndpointDto, actor: Actor) {
-    const normalized = this.normalizeTenantCode(tenantCode);
+  async updateEndpoint(tenantId: string, dto: UpdateTenantDbEndpointDto, actor: Actor) {
+    const normalized = this.normalizeTenantId(tenantId);
     const current = await this.fetchEndpointOrThrow(normalized);
 
     const merged = {
@@ -173,8 +173,13 @@ export class TenantDbEndpointService {
     return this.toPublicEndpoint(updated);
   }
 
+<<<<<<< Updated upstream
   async setStatus(tenantCode: string, status: EndpointStatus, actor: Actor) {
     const normalized = this.normalizeTenantCode(tenantCode);
+=======
+  async setStatus(tenantId: string, status: EndpointStatus, actor: Actor) {
+    const normalized = this.normalizeTenantId(tenantId);
+>>>>>>> Stashed changes
     const current = await this.fetchEndpointOrThrow(normalized);
 
     const changed = await this.prisma.$executeRaw`
@@ -191,6 +196,7 @@ export class TenantDbEndpointService {
 
     const updated = await this.fetchEndpointOrThrow(normalized);
     return {
+      tenantId: updated.tenant_id,
       tenantCode: updated.tenant_code,
       status: updated.status,
       version: Number(updated.version),
@@ -199,8 +205,8 @@ export class TenantDbEndpointService {
     };
   }
 
-  async testConnection(tenantCode: string, dto: TestTenantDbConnectionDto | undefined, actor: Actor) {
-    const normalized = this.normalizeTenantCode(tenantCode);
+  async testConnection(tenantId: string, dto: TestTenantDbConnectionDto | undefined, actor: Actor) {
+    const normalized = this.normalizeTenantId(tenantId);
     const endpoint = await this.fetchEndpointOrThrow(normalized);
 
     const effectiveCredentialRef = dto?.credentialRef ?? endpoint.credential_ref;
@@ -250,7 +256,8 @@ export class TenantDbEndpointService {
 
       return {
         ok: true,
-        tenantCode: normalized,
+        tenantId: endpoint.tenant_id,
+        tenantCode: endpoint.tenant_code,
         durationMs,
         dbTime: ping.rows[0]?.db_time,
       };
@@ -258,7 +265,8 @@ export class TenantDbEndpointService {
       const message = error instanceof Error ? error.message : String(error);
       throw new BadRequestException({
         ok: false,
-        tenantCode: normalized,
+        tenantId: endpoint.tenant_id,
+        tenantCode: endpoint.tenant_code,
         error: message,
       });
     } finally {
@@ -274,6 +282,10 @@ export class TenantDbEndpointService {
     const clauses: string[] = [];
     const args: unknown[] = [];
 
+    if (query.tenantId) {
+      args.push(this.normalizeTenantId(query.tenantId));
+      clauses.push(`tcl.tenant_id = $${args.length}`);
+    }
     if (query.tenantCode) {
       args.push(this.normalizeTenantCode(query.tenantCode));
       clauses.push(`tr.company_code = $${args.length}`);
@@ -298,6 +310,10 @@ export class TenantDbEndpointService {
     const listSql = `
       SELECT
         tcl.id,
+<<<<<<< Updated upstream
+=======
+        tcl.tenant_id,
+>>>>>>> Stashed changes
         tr.company_code AS tenant_code,
         tcl.version,
         tcl.action,
@@ -322,6 +338,7 @@ export class TenantDbEndpointService {
       total: totalRows[0]?.total || 0,
       items: items.map((row) => ({
         id: row.id,
+        tenantId: row.tenant_id,
         tenantCode: row.tenant_code,
         version: Number(row.version),
         action: row.action,
@@ -333,8 +350,8 @@ export class TenantDbEndpointService {
     };
   }
 
-  private async fetchEndpointOrThrow(tenantCode: string): Promise<EndpointRow> {
-    const normalized = this.normalizeTenantCode(tenantCode);
+  private async fetchEndpointOrThrow(tenantId: string): Promise<EndpointRow> {
+    const normalized = this.normalizeTenantId(tenantId);
     const rows = await this.prisma.$queryRaw<EndpointRow[]>`
       SELECT
         tde.tenant_id,
@@ -360,7 +377,11 @@ export class TenantDbEndpointService {
         tde.updated_by
       FROM tenant_db_endpoint tde
       JOIN tenant_registry tr ON tr.id = tde.tenant_id
+<<<<<<< Updated upstream
       WHERE tr.company_code = ${normalized}
+=======
+      WHERE tde.tenant_id = ${normalized}
+>>>>>>> Stashed changes
         AND tde.is_deleted = FALSE
         AND tr.is_deleted = FALSE
       LIMIT 1
@@ -376,6 +397,7 @@ export class TenantDbEndpointService {
 
   private toPublicEndpoint(row: EndpointRow) {
     return {
+      tenantId: row.tenant_id,
       tenantCode: row.tenant_code,
       dbHost: row.db_host,
       dbPort: row.db_port,
@@ -398,7 +420,7 @@ export class TenantDbEndpointService {
   }
 
   private resolveDbPassword(
-    tenantCode: string,
+    tenantRef: string,
     credentialRefRaw: string | null,
     dbPasswordRaw: string | null,
   ): string {
@@ -409,7 +431,7 @@ export class TenantDbEndpointService {
       const envValue = process.env[envVarName];
       if (!envVarName || !envValue) {
         throw new InternalServerErrorException(
-          `credential_ref ${credentialRef} is not available for tenant ${tenantCode}`,
+          `credential_ref ${credentialRef} is not available for tenant ${tenantRef}`,
         );
       }
       return envValue;
@@ -417,7 +439,7 @@ export class TenantDbEndpointService {
 
     if (!dbPasswordRaw) {
       throw new InternalServerErrorException(
-        `No DB credential payload found for tenant ${tenantCode}`,
+        `No DB credential payload found for tenant ${tenantRef}`,
       );
     }
 
@@ -469,6 +491,17 @@ export class TenantDbEndpointService {
     }
     if (!/^[A-Z0-9_-]+$/.test(normalized)) {
       throw new BadRequestException('tenantCode format is invalid');
+    }
+    return normalized;
+  }
+
+  private normalizeTenantId(tenantId: string): string {
+    const normalized = String(tenantId || '').trim();
+    if (!normalized) {
+      throw new BadRequestException('tenantId is required');
+    }
+    if (normalized.length > 100) {
+      throw new BadRequestException('tenantId format is invalid');
     }
     return normalized;
   }

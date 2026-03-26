@@ -1,3 +1,4 @@
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 
@@ -27,10 +28,45 @@ async function bootstrap() {
     credentials: true,
   });
 
+  const swaggerConfig = new DocumentBuilder()
+    .setTitle('PMS Backend API')
+    .setDescription('Internal API documentation for authentication, tenant, and central services.')
+    .setVersion('1.0.0')
+    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+        description: 'Paste the JWT access token here.',
+      },
+      'JWT',
+    )
+    .build();
+
+  const swaggerDocument = SwaggerModule.createDocument(app, swaggerConfig, {
+    deepScanRoutes: true,
+  });
+  const swaggerPath = 'api/docs';
+  const swaggerJsonPath = 'api/docs-json';
+
+  SwaggerModule.setup(swaggerPath, app, swaggerDocument, {
+    jsonDocumentUrl: swaggerJsonPath,
+    customSiteTitle: 'PMS Backend API Docs',
+    explorer: true,
+    swaggerOptions: {
+      persistAuthorization: true,
+      docExpansion: 'list',
+      tagsSorter: 'alpha',
+      operationsSorter: 'alpha',
+    },
+  });
+
   const port = Number(process.env.PORT ?? 5002);
   await app.listen(port);
 
   console.log(`✅ PMS backend listening on http://localhost:${port}`);
+  console.log(`✅ API docs available at http://localhost:${port}/${swaggerPath}`);
+  console.log(`✅ OpenAPI JSON available at http://localhost:${port}/${swaggerJsonPath}`);
   console.log(`✅ CORS origins: ${corsOrigins.join(', ')}`);
 }
 

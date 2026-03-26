@@ -1,3 +1,4 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsString, IsEmail, IsPhoneNumber, IsEnum, IsOptional, IsBoolean, IsNumber, IsObject, ValidateNested, IsArray, MinLength, MaxLength, Min, Max } from 'class-validator';
 import { Type } from 'class-transformer';
 
@@ -5,27 +6,37 @@ import { Type } from 'class-transformer';
  * Database Connection DTO
  */
 export class DatabaseConnectionDto {
+  @ApiProperty({ example: 'gdc-db.example.internal' })
   @IsString()
   @MinLength(1)
   host: string;
 
+  @ApiProperty({ example: 5432 })
   @IsNumber()
   @Min(1)
   @Max(65535)
   port: number;
 
+  @ApiProperty({ example: 'gdc_uat' })
   @IsString()
   @MinLength(1)
   databaseName: string;
 
+  @ApiProperty({ example: 'gdc_app' })
   @IsString()
   @MinLength(1)
   username: string;
 
+  @ApiProperty({ example: 'ExamplePassword#2026' })
   @IsString()
   @MinLength(1)
   password: string;
 
+  @ApiPropertyOptional({
+    example: {
+      sslmode: 'require',
+    },
+  })
   @IsOptional()
   @IsObject()
   connectionParameters?: Record<string, any>;
@@ -179,6 +190,7 @@ export class CreateTenantAdminDto {
  * Database Connection Test DTO
  */
 export class DatabaseConnectionTestDto {
+  @ApiProperty({ type: () => DatabaseConnectionDto })
   @ValidateNested()
   @Type(() => DatabaseConnectionDto)
   connectionDetails: DatabaseConnectionDto;
@@ -188,16 +200,20 @@ export class DatabaseConnectionTestDto {
  * Connection Test Response DTO
  */
 export class ConnectionTestResponseDto {
+  @ApiProperty({ example: true })
   @IsBoolean()
   success: boolean;
 
+  @ApiProperty({ example: 'Database connection test completed successfully' })
   @IsString()
   message: string;
 
+  @ApiPropertyOptional({ example: null, nullable: true })
   @IsOptional()
   @IsString()
   errorDetails?: string;
 
+  @ApiPropertyOptional({ example: 42 })
   @IsOptional()
   @IsNumber()
   connectionTime?: number;

@@ -3,7 +3,12 @@ import { Type } from 'class-transformer';
 import { IsDateString, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
 
 export class QueryTenantDbChangeLogDto {
-  @ApiPropertyOptional({ example: 'ONE' })
+  @ApiPropertyOptional({ example: 'tenant-registry-id-001' })
+  @IsOptional()
+  @IsString()
+  tenantId?: string;
+
+  @ApiPropertyOptional({ example: 'GDC' })
   @IsOptional()
   @IsString()
   tenantCode?: string;
