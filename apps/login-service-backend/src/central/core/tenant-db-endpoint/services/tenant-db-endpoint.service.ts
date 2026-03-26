@@ -173,13 +173,10 @@ export class TenantDbEndpointService {
     return this.toPublicEndpoint(updated);
   }
 
-<<<<<<< Updated upstream
-  async setStatus(tenantCode: string, status: EndpointStatus, actor: Actor) {
-    const normalized = this.normalizeTenantCode(tenantCode);
-=======
+
   async setStatus(tenantId: string, status: EndpointStatus, actor: Actor) {
     const normalized = this.normalizeTenantId(tenantId);
->>>>>>> Stashed changes
+
     const current = await this.fetchEndpointOrThrow(normalized);
 
     const changed = await this.prisma.$executeRaw`
@@ -310,10 +307,7 @@ export class TenantDbEndpointService {
     const listSql = `
       SELECT
         tcl.id,
-<<<<<<< Updated upstream
-=======
         tcl.tenant_id,
->>>>>>> Stashed changes
         tr.company_code AS tenant_code,
         tcl.version,
         tcl.action,
@@ -377,11 +371,7 @@ export class TenantDbEndpointService {
         tde.updated_by
       FROM tenant_db_endpoint tde
       JOIN tenant_registry tr ON tr.id = tde.tenant_id
-<<<<<<< Updated upstream
-      WHERE tr.company_code = ${normalized}
-=======
       WHERE tde.tenant_id = ${normalized}
->>>>>>> Stashed changes
         AND tde.is_deleted = FALSE
         AND tr.is_deleted = FALSE
       LIMIT 1

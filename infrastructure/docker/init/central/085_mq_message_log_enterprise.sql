@@ -1,4 +1,56 @@
-CREATE TABLE IF NOT EXISTS public.mq_message_log (
+DO $$
+BEGIN
+  RAISE NOTICE '▶ Starting 085_mq_message_log_enterprise.sql';
+END $$;
+
+CREATE SCHEMA IF NOT EXISTS mq;
+
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.tables
+    WHERE table_schema = 'public'
+      AND table_name = 'mq_message_log'
+  ) AND NOT EXISTS (
+    SELECT 1
+    FROM information_schema.tables
+    WHERE table_schema = 'mq'
+      AND table_name = 'mq_message_log'
+  ) THEN
+    ALTER TABLE public.mq_message_log SET SCHEMA mq;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.tables
+    WHERE table_schema = 'public'
+      AND table_name = 'mq_delivery_attempt'
+  ) AND NOT EXISTS (
+    SELECT 1
+    FROM information_schema.tables
+    WHERE table_schema = 'mq'
+      AND table_name = 'mq_delivery_attempt'
+  ) THEN
+    ALTER TABLE public.mq_delivery_attempt SET SCHEMA mq;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.tables
+    WHERE table_schema = 'public'
+      AND table_name = 'mq_processed_message'
+  ) AND NOT EXISTS (
+    SELECT 1
+    FROM information_schema.tables
+    WHERE table_schema = 'mq'
+      AND table_name = 'mq_processed_message'
+  ) THEN
+    ALTER TABLE public.mq_processed_message SET SCHEMA mq;
+  END IF;
+END $$;
+
+CREATE TABLE IF NOT EXISTS mq.mq_message_log (
   id TEXT PRIMARY KEY DEFAULT gen_nano_id('mq_message_log'),
 
   request_id TEXT NOT NULL UNIQUE,
@@ -51,7 +103,7 @@ CREATE TABLE IF NOT EXISTS public.mq_message_log (
   is_deleted BOOLEAN NOT NULL DEFAULT FALSE
 );
 
-CREATE TABLE IF NOT EXISTS public.mq_delivery_attempt (
+CREATE TABLE IF NOT EXISTS mq.mq_delivery_attempt (
   id TEXT PRIMARY KEY DEFAULT gen_nano_id('mq_delivery_attempt'),
   message_log_id TEXT NOT NULL,
   attempt_no INT NOT NULL,
@@ -76,12 +128,12 @@ CREATE TABLE IF NOT EXISTS public.mq_delivery_attempt (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
   CONSTRAINT fk_mq_delivery_attempt
-    FOREIGN KEY (message_log_id) REFERENCES public.mq_message_log(id) ON DELETE CASCADE,
+    FOREIGN KEY (message_log_id) REFERENCES mq.mq_message_log(id) ON DELETE CASCADE,
 
   CONSTRAINT uq_mq_attempt UNIQUE (message_log_id, attempt_no)
 );
 
-CREATE TABLE IF NOT EXISTS public.mq_processed_message (
+CREATE TABLE IF NOT EXISTS mq.mq_processed_message (
   id TEXT PRIMARY KEY DEFAULT gen_nano_id('mq_processed_message'),
   consumer_service TEXT NOT NULL,
   request_id TEXT NOT NULL,
@@ -94,10 +146,15 @@ CREATE TABLE IF NOT EXISTS public.mq_processed_message (
 );
 
 CREATE INDEX IF NOT EXISTS idx_mq_message_correlation
-  ON public.mq_message_log(correlation_id);
+  ON mq.mq_message_log(correlation_id);
 
 CREATE INDEX IF NOT EXISTS idx_mq_message_status
-  ON public.mq_message_log(process_status, created_at DESC);
+  ON mq.mq_message_log(process_status, created_at DESC);
 
 CREATE INDEX IF NOT EXISTS idx_mq_message_tenant
-  ON public.mq_message_log(tenant_code, created_at DESC);
+  ON mq.mq_message_log(tenant_code, created_at DESC);
+
+DO $$
+BEGIN
+  RAISE NOTICE '✓ 085_mq_message_log_enterprise.sql completed successfully';
+END $$;

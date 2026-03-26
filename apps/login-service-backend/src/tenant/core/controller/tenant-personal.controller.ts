@@ -1,6 +1,5 @@
 import { Body, Controller, Get, Patch, Req, UseGuards } from '@nestjs/common';
-<<<<<<< Updated upstream
-=======
+
 import {
   ApiBearerAuth,
   ApiBody,
@@ -10,7 +9,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
->>>>>>> Stashed changes
+
 
 import { Roles } from '@/central/auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '@/central/auth/guards/jwt-auth.guard';
@@ -77,8 +76,6 @@ export class TenantPersonalController {
 
   @Patch('tenant-personal')
   @Roles('tenant_admin', 'tenant_user')
-<<<<<<< Updated upstream
-=======
   @ApiOperation({ summary: 'Update editable tenant personal profile fields' })
   @ApiBody({
     schema: {
@@ -93,7 +90,6 @@ export class TenantPersonalController {
   })
   @ApiUnauthorizedResponse({ description: 'Missing or invalid JWT' })
   @ApiForbiddenResponse({ description: 'Requires tenant_admin or tenant_user role' })
->>>>>>> Stashed changes
   async updateTenantPersonal(@Req() req: any, @Body() body: Record<string, unknown>) {
     return this.tenantPersonalService.updateTenantPersonalProfile(req.user, body);
   }

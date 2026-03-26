@@ -3,11 +3,58 @@ BEGIN
   RAISE NOTICE '▶ Starting 086_mq_message_log_enterprise.sql';
 END $$;
 
+CREATE SCHEMA IF NOT EXISTS mq;
+
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.tables
+    WHERE table_schema = 'public'
+      AND table_name = 'mq_message_log'
+  ) AND NOT EXISTS (
+    SELECT 1
+    FROM information_schema.tables
+    WHERE table_schema = 'mq'
+      AND table_name = 'mq_message_log'
+  ) THEN
+    ALTER TABLE public.mq_message_log SET SCHEMA mq;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.tables
+    WHERE table_schema = 'public'
+      AND table_name = 'mq_delivery_attempt'
+  ) AND NOT EXISTS (
+    SELECT 1
+    FROM information_schema.tables
+    WHERE table_schema = 'mq'
+      AND table_name = 'mq_delivery_attempt'
+  ) THEN
+    ALTER TABLE public.mq_delivery_attempt SET SCHEMA mq;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.tables
+    WHERE table_schema = 'public'
+      AND table_name = 'mq_processed_message'
+  ) AND NOT EXISTS (
+    SELECT 1
+    FROM information_schema.tables
+    WHERE table_schema = 'mq'
+      AND table_name = 'mq_processed_message'
+  ) THEN
+    ALTER TABLE public.mq_processed_message SET SCHEMA mq;
+  END IF;
+END $$;
+
 -- ---------------------------------------------------------------------------
 -- mq_message_log
 -- Enterprise tracing / retry / ack / observability
 -- ---------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS public.mq_message_log (
+CREATE TABLE IF NOT EXISTS mq.mq_message_log (
   id TEXT PRIMARY KEY DEFAULT gen_nano_id('mq_message_log'),
 
   request_id TEXT NOT NULL UNIQUE,
@@ -65,30 +112,30 @@ CREATE TABLE IF NOT EXISTS public.mq_message_log (
   is_deleted BOOLEAN NOT NULL DEFAULT FALSE
 );
 
-ALTER TABLE public.mq_message_log
+ALTER TABLE mq.mq_message_log
   ADD COLUMN IF NOT EXISTS producer_instance TEXT NULL,
   ADD COLUMN IF NOT EXISTS consumer_instance TEXT NULL,
   ADD COLUMN IF NOT EXISTS company_id TEXT NULL,
   ADD COLUMN IF NOT EXISTS workflow_instance_id TEXT NULL,
   ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ NULL;
 
-COMMENT ON TABLE public.mq_message_log IS
+COMMENT ON TABLE mq.mq_message_log IS
   'Enterprise MQ message ledger for tracing, retry, ack status, and observability';
 
-COMMENT ON COLUMN public.mq_message_log.request_id IS
+COMMENT ON COLUMN mq.mq_message_log.request_id IS
   'Application-level request identifier carried across services';
 
-COMMENT ON COLUMN public.mq_message_log.correlation_id IS
+COMMENT ON COLUMN mq.mq_message_log.correlation_id IS
   'Correlation identifier for end-to-end tracing across service boundaries';
 
-COMMENT ON COLUMN public.mq_message_log.causation_id IS
+COMMENT ON COLUMN mq.mq_message_log.causation_id IS
   'Parent event / command id that caused this message';
 
 -- ---------------------------------------------------------------------------
 -- mq_delivery_attempt
 -- One row per consume / retry attempt
 -- ---------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS public.mq_delivery_attempt (
+CREATE TABLE IF NOT EXISTS mq.mq_delivery_attempt (
   id TEXT PRIMARY KEY DEFAULT gen_nano_id('mq_delivery_attempt'),
   message_log_id TEXT NOT NULL,
   attempt_no INT NOT NULL,
@@ -114,13 +161,13 @@ CREATE TABLE IF NOT EXISTS public.mq_delivery_attempt (
 
   CONSTRAINT fk_mq_delivery_attempt_message_log
     FOREIGN KEY (message_log_id)
-    REFERENCES public.mq_message_log(id)
+    REFERENCES mq.mq_message_log(id)
     ON DELETE CASCADE,
 
   CONSTRAINT uq_mq_delivery_attempt UNIQUE (message_log_id, attempt_no)
 );
 
-COMMENT ON TABLE public.mq_delivery_attempt IS
+COMMENT ON TABLE mq.mq_delivery_attempt IS
   'Records each consumer delivery / retry attempt for a message';
 
 DO $$
@@ -129,14 +176,14 @@ BEGIN
     SELECT 1
     FROM pg_constraint
     WHERE conname = 'fk_mq_delivery_attempt'
-      AND conrelid = 'public.mq_delivery_attempt'::regclass
+      AND conrelid = 'mq.mq_delivery_attempt'::regclass
   ) AND NOT EXISTS (
     SELECT 1
     FROM pg_constraint
     WHERE conname = 'fk_mq_delivery_attempt_message_log'
-      AND conrelid = 'public.mq_delivery_attempt'::regclass
+      AND conrelid = 'mq.mq_delivery_attempt'::regclass
   ) THEN
-    ALTER TABLE public.mq_delivery_attempt
+    ALTER TABLE mq.mq_delivery_attempt
       RENAME CONSTRAINT fk_mq_delivery_attempt TO fk_mq_delivery_attempt_message_log;
   END IF;
 END $$;
@@ -147,14 +194,14 @@ BEGIN
     SELECT 1
     FROM pg_constraint
     WHERE conname = 'uq_mq_attempt'
-      AND conrelid = 'public.mq_delivery_attempt'::regclass
+      AND conrelid = 'mq.mq_delivery_attempt'::regclass
   ) AND NOT EXISTS (
     SELECT 1
     FROM pg_constraint
     WHERE conname = 'uq_mq_delivery_attempt'
-      AND conrelid = 'public.mq_delivery_attempt'::regclass
+      AND conrelid = 'mq.mq_delivery_attempt'::regclass
   ) THEN
-    ALTER TABLE public.mq_delivery_attempt
+    ALTER TABLE mq.mq_delivery_attempt
       RENAME CONSTRAINT uq_mq_attempt TO uq_mq_delivery_attempt;
   END IF;
 END $$;
@@ -163,7 +210,7 @@ END $$;
 -- mq_processed_message
 -- Consumer idempotency guard
 -- ---------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS public.mq_processed_message (
+CREATE TABLE IF NOT EXISTS mq.mq_processed_message (
   id TEXT PRIMARY KEY DEFAULT gen_nano_id('mq_processed_message'),
   consumer_service TEXT NOT NULL,
   request_id TEXT NOT NULL,
@@ -176,11 +223,11 @@ CREATE TABLE IF NOT EXISTS public.mq_processed_message (
   CONSTRAINT uq_mq_processed_message UNIQUE (consumer_service, request_id)
 );
 
-ALTER TABLE public.mq_processed_message
+ALTER TABLE mq.mq_processed_message
   ADD COLUMN IF NOT EXISTS result_hash TEXT NULL,
   ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 
-COMMENT ON TABLE public.mq_processed_message IS
+COMMENT ON TABLE mq.mq_processed_message IS
   'Consumer idempotency table to prevent duplicate processing under at-least-once delivery';
 
 DO $$
@@ -189,14 +236,14 @@ BEGIN
     SELECT 1
     FROM pg_constraint
     WHERE conname = 'uq_mq_processed'
-      AND conrelid = 'public.mq_processed_message'::regclass
+      AND conrelid = 'mq.mq_processed_message'::regclass
   ) AND NOT EXISTS (
     SELECT 1
     FROM pg_constraint
     WHERE conname = 'uq_mq_processed_message'
-      AND conrelid = 'public.mq_processed_message'::regclass
+      AND conrelid = 'mq.mq_processed_message'::regclass
   ) THEN
-    ALTER TABLE public.mq_processed_message
+    ALTER TABLE mq.mq_processed_message
       RENAME CONSTRAINT uq_mq_processed TO uq_mq_processed_message;
   END IF;
 END $$;
@@ -209,15 +256,15 @@ BEGIN
   IF EXISTS (
     SELECT 1
     FROM pg_indexes
-    WHERE schemaname = 'public'
+    WHERE schemaname = 'mq'
       AND indexname = 'idx_mq_message_correlation'
   ) AND NOT EXISTS (
     SELECT 1
     FROM pg_indexes
-    WHERE schemaname = 'public'
+    WHERE schemaname = 'mq'
       AND indexname = 'idx_mq_message_log_correlation_id'
   ) THEN
-    ALTER INDEX public.idx_mq_message_correlation
+    ALTER INDEX mq.idx_mq_message_correlation
       RENAME TO idx_mq_message_log_correlation_id;
   END IF;
 END $$;
@@ -227,15 +274,15 @@ BEGIN
   IF EXISTS (
     SELECT 1
     FROM pg_indexes
-    WHERE schemaname = 'public'
+    WHERE schemaname = 'mq'
       AND indexname = 'idx_mq_message_status'
   ) AND NOT EXISTS (
     SELECT 1
     FROM pg_indexes
-    WHERE schemaname = 'public'
+    WHERE schemaname = 'mq'
       AND indexname = 'idx_mq_message_log_process_status_created_at'
   ) THEN
-    ALTER INDEX public.idx_mq_message_status
+    ALTER INDEX mq.idx_mq_message_status
       RENAME TO idx_mq_message_log_process_status_created_at;
   END IF;
 END $$;
@@ -245,56 +292,55 @@ BEGIN
   IF EXISTS (
     SELECT 1
     FROM pg_indexes
-    WHERE schemaname = 'public'
+    WHERE schemaname = 'mq'
       AND indexname = 'idx_mq_message_tenant'
   ) AND NOT EXISTS (
     SELECT 1
     FROM pg_indexes
-    WHERE schemaname = 'public'
+    WHERE schemaname = 'mq'
       AND indexname = 'idx_mq_message_log_tenant_code_created_at'
   ) THEN
-    ALTER INDEX public.idx_mq_message_tenant
+    ALTER INDEX mq.idx_mq_message_tenant
       RENAME TO idx_mq_message_log_tenant_code_created_at;
   END IF;
 END $$;
 
 CREATE INDEX IF NOT EXISTS idx_mq_message_log_correlation_id
-  ON public.mq_message_log(correlation_id);
+  ON mq.mq_message_log(correlation_id);
 
 CREATE INDEX IF NOT EXISTS idx_mq_message_log_request_id
-  ON public.mq_message_log(request_id);
+  ON mq.mq_message_log(request_id);
 
 CREATE INDEX IF NOT EXISTS idx_mq_message_log_tenant_code_created_at
-  ON public.mq_message_log(tenant_code, created_at DESC);
+  ON mq.mq_message_log(tenant_code, created_at DESC);
 
 CREATE INDEX IF NOT EXISTS idx_mq_message_log_process_status_created_at
-  ON public.mq_message_log(process_status, created_at DESC);
+  ON mq.mq_message_log(process_status, created_at DESC);
 
 CREATE INDEX IF NOT EXISTS idx_mq_message_log_event_name_created_at
-  ON public.mq_message_log(event_name, created_at DESC);
+  ON mq.mq_message_log(event_name, created_at DESC);
 
 CREATE INDEX IF NOT EXISTS idx_mq_message_log_source_service_created_at
-  ON public.mq_message_log(source_service, created_at DESC);
+  ON mq.mq_message_log(source_service, created_at DESC);
 
 CREATE INDEX IF NOT EXISTS idx_mq_message_log_business_object_id
-  ON public.mq_message_log(business_object_id);
+  ON mq.mq_message_log(business_object_id);
 
 CREATE INDEX IF NOT EXISTS idx_mq_delivery_attempt_message_log_id
-  ON public.mq_delivery_attempt(message_log_id);
+  ON mq.mq_delivery_attempt(message_log_id);
 
 CREATE INDEX IF NOT EXISTS idx_mq_delivery_attempt_consumer_service_started_at
-  ON public.mq_delivery_attempt(consumer_service, started_at DESC);
+  ON mq.mq_delivery_attempt(consumer_service, started_at DESC);
 
 CREATE INDEX IF NOT EXISTS idx_mq_processed_message_consumer_request
-  ON public.mq_processed_message(consumer_service, request_id);
+  ON mq.mq_processed_message(consumer_service, request_id);
 
 CREATE INDEX IF NOT EXISTS idx_mq_message_log_failed_only
-  ON public.mq_message_log(created_at DESC)
-  WHERE process_status IN ('failed', 'dead_lettered');
+  ON mq.mq_message_log(created_at DESC)
+  WHERE process_status = 'failed';
 
 -- ---------------------------------------------------------------------------
 -- updated_at trigger
--- Reuse existing function if present; otherwise create it
 -- ---------------------------------------------------------------------------
 DO $$
 BEGIN
@@ -316,10 +362,10 @@ BEGIN
   END IF;
 END $$;
 
-DROP TRIGGER IF EXISTS trg_mq_message_log_set_updated_at ON public.mq_message_log;
+DROP TRIGGER IF EXISTS trg_mq_message_log_set_updated_at ON mq.mq_message_log;
 
 CREATE TRIGGER trg_mq_message_log_set_updated_at
-BEFORE UPDATE ON public.mq_message_log
+BEFORE UPDATE ON mq.mq_message_log
 FOR EACH ROW
 EXECUTE FUNCTION public.set_updated_at();
 

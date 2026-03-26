@@ -492,8 +492,6 @@ export class TenantRegistryController {
   @Patch('tenants/:tenantId')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('central_admin')
-<<<<<<< Updated upstream
-=======
   @ApiBearerAuth('JWT')
   @ApiOperation({ summary: 'Update editable tenant registry fields by tenantId' })
   @ApiParam({ name: 'tenantId', example: 'tenant-registry-id-001' })
@@ -510,7 +508,8 @@ export class TenantRegistryController {
   })
   @ApiUnauthorizedResponse({ description: 'Missing or invalid JWT' })
   @ApiForbiddenResponse({ description: 'Requires central_admin role' })
->>>>>>> Stashed changes
+
+  
   async updateTenantRegistry(
     @Req() req: AuthenticatedRequest,
     @Param('tenantId') tenantId: string,
