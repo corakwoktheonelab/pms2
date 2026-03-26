@@ -32,286 +32,43 @@ type AuthenticatedRequest = {
   user?: JwtPayload;
 };
 
-const approvalRequestItemExample = {
-  id: 'approval-request-001',
-  tenantId: 'tenant-registry-id-001',
+const tenantUserApprovalBatchExample = {
+  tenantId: '00000000-0000-0000-0000-000000000001',
   companyCode: 'GDC',
-  tenantUserId: 'tenant-user-request-001',
-  requestedBy: 'central-user-001',
-  reviewedBy: null,
-  payload: {
-    registrationType: 'tenant_onboarding',
-    companyCode: 'GDC',
-    companyNameEn: 'Global Diagnostics Center',
-    contactEmail: 'tenant.admin@gdc.example',
-  },
-  status: 'pending',
-  reviewedAt: null,
-  reviewComment: null,
-  createdAt: '2026-03-25T09:45:00.000Z',
-  actionRequired: true,
-  actionReason: null,
-};
-
-const approvalRequestListExample = {
-  success: true,
-  count: 1,
-  requests: [approvalRequestItemExample],
-};
-
-const approvalRequestDetailExample = {
-  success: true,
-  request: approvalRequestItemExample,
-};
-
-const databaseValidationRequestExample = {
-  companyCode: 'GDC',
-  databaseHostingType: 'self-hosted',
-  databaseConnectionDetails: {
-    host: 'gdc-db.example.internal',
-    port: 5432,
-    databaseName: 'gdc_uat',
-    username: 'gdc_app',
-    password: 'ExamplePassword#2026',
-  },
-};
-
-const databaseValidationResponseExample = {
-  success: true,
-  message: 'Database connectivity validated successfully',
-  checks: {
-    hostAccessible: true,
-    portAvailable: true,
-    databaseNameAvailable: true,
-  },
-};
-
-const tenantLicenseListExample = {
-  success: true,
-  count: 1,
-  licenses: [
-    {
-      id: 'license-001',
-      tenantId: 'tenant-registry-id-001',
-      companyCode: 'GDC',
-      status: 'active',
-      licenseType: 'Professional',
-      quotaLimit: 100,
-      quotaUsed: 12,
-      modules: {
-        projectManagementSystem: true,
-        documentManagementSystem: true,
-      },
-      expiresAt: '2027-03-25T00:00:00.000Z',
-      issuedAt: '2026-03-25T00:00:00.000Z',
-      createdAt: '2026-03-25T00:00:00.000Z',
-    },
-  ],
-};
-
-const tenantListExample = {
-  success: true,
-  count: 1,
-  tenants: [
-    {
-      id: 'tenant-registry-id-001',
-      companyCode: 'GDC',
-      companyLegalNameEn: 'Global Diagnostics Center',
-      companyLocalName: '環球診斷中心',
-      primaryDomainName: 'gdc.example',
-      contactPersonName: 'Grace Chan',
-      telephoneNumber: '+886223456789',
-      contactEmail: 'tenant.admin@gdc.example',
-      registrationPlan: 'Professional',
-      subscriptionPeriod: '12 months',
-      numberOfAuthorizedAccounts: 100,
-      preferredLanguage: 'en',
-      status: 'active',
-    },
-  ],
-};
-
-const updateTenantRegistryRequestExample = {
-  companyLegalNameEn: 'Global Diagnostics Center Limited',
-  companyLocalName: '環球診斷中心有限公司',
-  primaryDomainName: 'gdc.example',
-  contactPersonName: 'Grace Chan',
-  contactPosition: 'Operations Director',
-  telephoneNumber: '+886223456789',
-  officePhone: '+886223456700',
-  officeExt: '128',
-  mobilePhone: '+886912345678',
-  contactEmail: 'tenant.admin@gdc.example',
-  website: 'https://gdc.example',
-  registrationPlan: 'Professional',
-  subscriptionPeriod: '12 months',
-  numberOfAuthorizedAccounts: 120,
-  preferredLanguage: 'en',
-};
-
-const updateTenantRegistryResponseExample = {
-  success: true,
-  message: 'Tenant registry updated successfully',
-  tenant: tenantListExample.tenants[0],
-};
-
-const tenantUserApprovalListExample = {
-  success: true,
-  count: 1,
-  requests: [
-    {
-      id: 'tenant-user-approval-001',
-      tenantId: 'tenant-registry-id-001',
-      companyCode: 'GDC',
-      tenantUserId: 'tenant-user-gdc-001',
-      requestedBy: 'central-user-001',
-      reviewedBy: null,
-      status: 'pending',
-      reviewedAt: null,
-      reviewComment: null,
-      createdAt: '2026-03-25T10:00:00.000Z',
-      batchId: 'tenant-user-batch-1742899500',
-      payload: {
-        registrationType: 'tenant_user_creation',
-        tenantId: 'tenant-registry-id-001',
-        companyCode: 'GDC',
-        fullName: 'Lab User',
-        contactEmail: 'lab.user@gdc.example',
-        phoneNumber: '+886912345678',
-        roleAssignment: 'tenant_user',
-        permissions: ['project.read', 'sample.read'],
-      },
-    },
-  ],
-};
-
-const tenantUserApprovalSubmitExample = {
-  tenantId: 'tenant-registry-id-001',
-  companyCode: 'GDC',
-  batchName: 'March 2026 onboarding',
-  batchNotes: 'First lab user onboarding batch',
+  batchName: '2026-Q1 新進人員',
+  batchNotes: '批次建立研發部門帳號',
   users: [
     {
-      fullName: 'Lab User',
-      contactEmail: 'lab.user@gdc.example',
+      fullName: '王小明',
+      contactEmail: 'ming.wang@gdc.example',
       phoneNumber: '+886912345678',
-      roleAssignment: 'tenant_user',
-      permissions: ['project.read', 'sample.read'],
-      notes: 'Night shift operator',
+      roleAssignment: 'lab_user',
+      permissions: ['sample.read', 'project.read'],
+      notes: '新進分析人員',
       passwordOption: 'auto',
     },
   ],
 };
 
-const tenantUserApprovalSubmitResponseExample = {
-  success: true,
-  message: 'Tenant user creation requests submitted for central admin approval',
-  batchId: 'tenant-user-batch-1742899500',
-  totalUsers: 1,
-  successCount: 1,
-  failureCount: 0,
-  requests: [
-    {
-      requestId: 'tenant-user-approval-001',
-      tenantUserId: 'tenant-user-gdc-001',
-      email: 'lab.user@gdc.example',
-      status: 'pending',
-    },
-  ],
-  errors: [],
-};
-
-const tenantUserApprovalDecisionExample = {
+const tenantUserDecisionExample = {
   status: 'approved',
-  reviewComment: 'Approved for tenant onboarding',
+  reviewComment: '資料完整，核准建立帳號。',
 };
 
-const tenantUserApprovalDecisionResponseExample = {
-  success: true,
-  requestId: 'tenant-user-approval-001',
-  status: 'approved',
-  tenantId: 'tenant-registry-id-001',
+const tenantRegistrationExample = {
+  companyLegalNameEn: 'Global Diagnostics Center',
+  companyLocalName: '全球檢測中心',
   companyCode: 'GDC',
-  centralUserId: 'central-user-002',
-  loginId: 'login-002',
-  email: 'lab.user@gdc.example',
-  credentialDelivery: 'email',
-  credentialEmail: 'l***@gdc.example',
-  fullName: 'Lab User',
-  roleAssignment: 'tenant_user',
-  permissions: ['project.read', 'sample.read'],
-  alreadyProvisioned: false,
-  message: 'Tenant user account created. A one-time password setup link was sent by email.',
-};
-
-const tenantUserProvisionExample = {
-  tenantId: 'tenant-registry-id-001',
-  companyCode: 'GDC',
-  fullName: 'Lab User',
-  contactEmail: 'lab.user@gdc.example',
-  phoneNumber: '+886912345678',
-  roleAssignment: 'tenant_user',
-  permissions: ['project.read', 'sample.read'],
-  notes: 'Provision directly from admin console',
-  passwordOption: 'auto',
-};
-
-const tenantUserProvisionResponseExample = {
-  success: true,
-  tenantId: 'tenant-registry-id-001',
-  companyCode: 'GDC',
-  centralUserId: 'central-user-002',
-  loginId: 'login-002',
-  email: 'lab.user@gdc.example',
-  credentialDelivery: 'email',
-  credentialEmail: 'l***@gdc.example',
-  fullName: 'Lab User',
-  roleAssignment: 'tenant_user',
-  permissions: ['project.read', 'sample.read'],
-  alreadyProvisioned: false,
-  message: 'Tenant user account created. A one-time password setup link was sent by email.',
-};
-
-const selfApproveRequestExample = {
-  reviewedBy: 'central-user-001',
-  reviewedByEmail: 'central.admin@example.com',
-  reviewComment: 'Auto-approved after internal review',
-};
-
-const selfApproveResponseExample = {
-  success: true,
-  requestId: 'approval-request-001',
-  tenantId: 'tenant-registry-id-001',
-  licenseId: 'license-001',
-  centralUserId: 'central-user-001',
-  loginId: 'login-001',
-  companyCode: 'GDC',
-  email: 'tenant.admin@gdc.example',
-  dbName: 'gdc_uat',
-  dbHost: 'gdc-db.example.internal',
-  credentialDelivery: 'email',
-  credentialEmail: 't***@gdc.example',
-  subscribedServices: ['Project Management', 'Document Management'],
-  message:
-    'Approval completed. Tenant admin account created and a one-time password setup link was sent by email.',
-};
-
-const registrationSubmitExample = {
-  companyCode: 'GDC',
-  companyNameEn: 'Global Diagnostics Center',
-  companyNameZh: '環球診斷中心',
-  businessAccountNumber: '24567891',
+  businessAccountNumber: '12345678',
   primaryDomainName: 'gdc.example',
   countryRegion: 'TW',
-  registeredAddress: '10 Science Park Rd, Hsinchu',
-  contactPersonName: 'Grace Chan',
-  contactPosition: 'Operations Director',
-  telephoneNumber: '+886223456789',
-  contactEmail: 'tenant.admin@gdc.example',
-  website: 'https://gdc.example',
+  contactPersonName: '陳管理員',
+  telephoneNumber: '+886212345678',
+  contactEmail: 'admin@gdc.example',
+  registeredAddress: '台北市信義區市府路 1 號',
   registrationPlan: 'Professional',
   subscriptionPeriod: '12 months',
-  numberOfAuthorizedAccounts: 100,
+  numberOfAuthorizedAccounts: 50,
   coreServices: {
     projectManagementSystem: true,
     basicWorkflowManagementSystem: true,
@@ -320,50 +77,47 @@ const registrationSubmitExample = {
     documentManagementSystem: true,
     equipmentManagementSystem: false,
     sampleManagementSystem: true,
-    testSuiteManagementSystem: false,
+    testSuiteManagementSystem: true,
     customizeWorkflowManagementSystem: false,
   },
   databaseHostingType: 'self-hosted',
   databaseConnectionDetails: {
-    host: 'gdc-db.example.internal',
+    host: 'host.docker.internal',
     port: 5432,
     databaseName: 'gdc_uat',
-    username: 'gdc_app',
-    password: 'ExamplePassword#2026',
+    username: 'postgres',
+    password: 'Password123!',
   },
-  preferredLanguage: 'en',
-  createLoginAccount: false,
+  preferredLanguage: 'zh-TW',
+  notes: 'Swagger 範例資料',
 };
 
-const registrationSubmitResponseExample = {
-  success: true,
-  message:
-    'Tenant registration request submitted successfully. Central tenant records were created and DB provisioning is pending approval.',
-  registrationId: 'approval-request-001',
-  tenant: {
-    id: 'tenant-registry-id-001',
-  },
-  registrationRequest: {
-    id: 'approval-request-001',
-    tenantId: 'tenant-registry-id-001',
-    companyCode: 'GDC',
-    status: 'pending',
-  },
-  license: {
-    id: 'license-001',
-  },
-  admin: {
-    id: 'central-user-001',
-    email: 'tenant.admin@gdc.example',
-  },
-  dbInfo: {
-    databaseHostingType: 'self-hosted',
-    databaseName: 'gdc_uat',
-    host: 'gdc-db.example.internal',
-  },
+const updateTenantRegistryRequestExample = {
+  companyLegalNameEn: 'Global Diagnostics Center Taiwan',
+  companyLocalName: '全球檢測中心台灣',
+  primaryDomainName: 'gdc.example',
+  contactPersonName: '陳管理員',
+  contactPosition: '資訊主管',
+  telephoneNumber: '+886212345678',
+  officePhone: '+886212345678',
+  officeExt: '123',
+  mobilePhone: '+886912345678',
+  contactEmail: 'admin@gdc.example',
+  website: 'https://gdc.example',
+  registrationPlan: 'Professional',
+  subscriptionPeriod: '24 months',
+  numberOfAuthorizedAccounts: 80,
+  preferredLanguage: 'zh-TW',
 };
 
-@ApiTags('Tenant Registry')
+const updateTenantRegistryResponseExample = {
+  tenantId: 'tenant-registry-id-001',
+  companyCode: 'GDC',
+  ...updateTenantRegistryRequestExample,
+  updatedAt: '2026-03-25T10:30:00.000Z',
+};
+
+@ApiTags('租戶註冊與管理')
 @Controller('api/services/tenant-registry')
 export class TenantRegistryController {
   private readonly logger = new Logger(TenantRegistryController.name);
@@ -374,16 +128,14 @@ export class TenantRegistryController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'List tenant onboarding approval requests' })
-  @ApiOkResponse({
-    description: 'Approval request list returned',
-    schema: {
-      example: approvalRequestListExample,
-    },
+  @ApiOperation({
+    summary: '查詢租戶申請清單',
+    description: '依狀態、公司代碼與筆數限制查詢租戶註冊或審批申請資料。',
   })
-  @ApiQuery({ name: 'status', required: false, example: 'pending' })
-  @ApiQuery({ name: 'companyCode', required: false, example: 'GDC' })
-  @ApiQuery({ name: 'limit', required: false, example: '50' })
+  @ApiOkResponse({ description: '成功回傳租戶申請清單。' })
+  @ApiQuery({ name: 'status', required: false, description: '申請狀態，例如 pending、approved、rejected。', example: 'pending' })
+  @ApiQuery({ name: 'companyCode', required: false, description: '公司代碼篩選條件。', example: 'GDC' })
+  @ApiQuery({ name: 'limit', required: false, description: '最多回傳筆數。', example: 50 })
   async list(
     @Query('status') status?: string,
     @Query('companyCode') companyCode?: string,
@@ -398,16 +150,14 @@ export class TenantRegistryController {
   }
 
   @Get('approval-requests')
-  @ApiOperation({ summary: 'List tenant onboarding approval requests' })
-  @ApiOkResponse({
-    description: 'Approval request list returned',
-    schema: {
-      example: approvalRequestListExample,
-    },
+  @ApiOperation({
+    summary: '查詢租戶申請審批清單',
+    description: '查詢中央管理端目前待處理或已處理的租戶註冊申請。',
   })
-  @ApiQuery({ name: 'status', required: false, example: 'pending' })
-  @ApiQuery({ name: 'companyCode', required: false, example: 'GDC' })
-  @ApiQuery({ name: 'limit', required: false, example: '50' })
+  @ApiOkResponse({ description: '成功回傳租戶申請審批清單。' })
+  @ApiQuery({ name: 'status', required: false, description: '申請狀態，例如 pending、approved、rejected。', example: 'pending' })
+  @ApiQuery({ name: 'companyCode', required: false, description: '公司代碼篩選條件。', example: 'GDC' })
+  @ApiQuery({ name: 'limit', required: false, description: '最多回傳筆數。', example: 50 })
   async listApprovalRequests(
     @Query('status') status?: string,
     @Query('companyCode') companyCode?: string,
@@ -422,60 +172,61 @@ export class TenantRegistryController {
   }
 
   @Get('approval-requests/:requestId')
-  @ApiOperation({ summary: 'Get one tenant onboarding approval request' })
-  @ApiParam({ name: 'requestId', example: 'approval-request-001' })
-  @ApiOkResponse({
-    description: 'Approval request returned',
-    schema: {
-      example: approvalRequestDetailExample,
-    },
+  @ApiOperation({
+    summary: '查詢單筆租戶申請',
+    description: '依申請單 ID 讀取單筆租戶註冊申請與審批資訊。',
   })
+  @ApiParam({ name: 'requestId', description: '租戶申請單 ID。', example: '7d4ec6f4-68af-4e66-8efe-d674756bc4ab' })
+  @ApiOkResponse({ description: '成功回傳單筆租戶申請內容。' })
   async getApprovalRequest(@Param('requestId') requestId: string) {
     return this.service.getApprovalRequestById(requestId);
   }
 
   @Post('database-validation')
-  @ApiOperation({ summary: 'Validate tenant database connectivity before onboarding' })
+  @ApiOperation({
+    summary: '驗證資料庫設定',
+    description: '驗證租戶自建資料庫的連線資訊是否可用。',
+  })
   @ApiBody({
+    description: '資料庫設定驗證請求。',
     schema: {
-      example: databaseValidationRequestExample,
+      example: {
+        connectionDetails: {
+          host: 'host.docker.internal',
+          port: 5432,
+          databaseName: 'gdc_uat',
+          username: 'postgres',
+          password: 'Password123!',
+        },
+      },
     },
   })
-  @ApiOkResponse({
-    description: 'Database validation result returned',
-    schema: {
-      example: databaseValidationResponseExample,
-    },
-  })
+  @ApiOkResponse({ description: '成功回傳資料庫驗證結果。' })
   async validateDatabaseSetup(@Body() payload: any) {
     return this.service.validateDatabaseSetup(payload);
   }
 
   @Get('licenses')
-  @ApiOperation({ summary: 'List tenant licenses' })
-  @ApiOkResponse({
-    description: 'Tenant license list returned',
-    schema: {
-      example: tenantLicenseListExample,
-    },
+  @ApiOperation({
+    summary: '查詢租戶授權清單',
+    description: '回傳目前租戶授權與配額資料。',
   })
-  @ApiQuery({ name: 'limit', required: false, example: '50' })
+  @ApiOkResponse({ description: '成功回傳租戶授權清單。' })
+  @ApiQuery({ name: 'limit', required: false, description: '最多回傳筆數。', example: 50 })
   async listLicenses(@Query('limit') limit?: string) {
     const parsedLimit = Number.parseInt(String(limit ?? 50), 10);
     return this.service.listTenantLicenses(Number.isFinite(parsedLimit) ? parsedLimit : 50);
   }
 
   @Get('tenants')
-  @ApiOperation({ summary: 'List tenant registry records' })
-  @ApiOkResponse({
-    description: 'Tenant registry list returned',
-    schema: {
-      example: tenantListExample,
-    },
+  @ApiOperation({
+    summary: '查詢租戶清單',
+    description: '依租戶狀態、公司代碼與筆數限制查詢租戶基本資料。',
   })
-  @ApiQuery({ name: 'status', required: false, example: 'active' })
-  @ApiQuery({ name: 'companyCode', required: false, example: 'GDC' })
-  @ApiQuery({ name: 'limit', required: false, example: '100' })
+  @ApiOkResponse({ description: '成功回傳租戶清單。' })
+  @ApiQuery({ name: 'status', required: false, description: '租戶狀態，例如 active、inactive。', example: 'active' })
+  @ApiQuery({ name: 'companyCode', required: false, description: '公司代碼篩選條件。', example: 'GDC' })
+  @ApiQuery({ name: 'limit', required: false, description: '最多回傳筆數。', example: 100 })
   async listTenants(
     @Query('status') status?: string,
     @Query('companyCode') companyCode?: string,
@@ -492,25 +243,30 @@ export class TenantRegistryController {
   @Patch('tenants/:tenantId')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('central_admin')
-<<<<<<< Updated upstream
-=======
   @ApiBearerAuth('JWT')
-  @ApiOperation({ summary: 'Update editable tenant registry fields by tenantId' })
-  @ApiParam({ name: 'tenantId', example: 'tenant-registry-id-001' })
+  @ApiOperation({
+    summary: '更新租戶主檔可編輯欄位',
+    description: '由中央管理員依 tenantId 更新租戶主檔中的可編輯欄位。',
+  })
+  @ApiParam({
+    name: 'tenantId',
+    example: 'tenant-registry-id-001',
+    description: '租戶主檔 ID。',
+  })
   @ApiBody({
+    description: '租戶主檔更新資料。',
     schema: {
       example: updateTenantRegistryRequestExample,
     },
   })
   @ApiOkResponse({
-    description: 'Tenant registry updated',
+    description: '成功更新租戶主檔。',
     schema: {
       example: updateTenantRegistryResponseExample,
     },
   })
-  @ApiUnauthorizedResponse({ description: 'Missing or invalid JWT' })
-  @ApiForbiddenResponse({ description: 'Requires central_admin role' })
->>>>>>> Stashed changes
+  @ApiUnauthorizedResponse({ description: 'JWT 無效、過期或未提供。' })
+  @ApiForbiddenResponse({ description: '需要 central_admin 權限。' })
   async updateTenantRegistry(
     @Req() req: AuthenticatedRequest,
     @Param('tenantId') tenantId: string,
@@ -540,20 +296,18 @@ export class TenantRegistryController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('central_admin')
   @ApiBearerAuth('JWT')
-  @ApiOperation({ summary: 'List tenant user approval requests' })
-  @ApiOkResponse({
-    description: 'Tenant user approval request list returned',
-    schema: {
-      example: tenantUserApprovalListExample,
-    },
+  @ApiOperation({
+    summary: '查詢租戶使用者審批清單',
+    description: '中央管理員查詢租戶管理員送出的帳號建立審批請求。',
   })
-  @ApiQuery({ name: 'status', required: false, example: 'pending' })
-  @ApiQuery({ name: 'companyCode', required: false, example: 'GDC' })
-  @ApiQuery({ name: 'tenantId', required: false, example: 'tenant-registry-id-001' })
-  @ApiQuery({ name: 'requestedBy', required: false, example: 'central-user-001' })
-  @ApiQuery({ name: 'limit', required: false, example: '100' })
-  @ApiUnauthorizedResponse({ description: 'Missing or invalid JWT' })
-  @ApiForbiddenResponse({ description: 'Requires central_admin role' })
+  @ApiOkResponse({ description: '成功回傳租戶使用者審批清單。' })
+  @ApiUnauthorizedResponse({ description: 'JWT 無效、過期或未提供。' })
+  @ApiForbiddenResponse({ description: '需要 central_admin 權限。' })
+  @ApiQuery({ name: 'status', required: false, description: '審批狀態，例如 pending、approved、rejected。', example: 'pending' })
+  @ApiQuery({ name: 'companyCode', required: false, description: '公司代碼篩選條件。', example: 'GDC' })
+  @ApiQuery({ name: 'tenantId', required: false, description: '租戶 ID 篩選條件。', example: '00000000-0000-0000-0000-000000000001' })
+  @ApiQuery({ name: 'requestedBy', required: false, description: '申請人帳號或 ID。', example: 'tenant-admin-001' })
+  @ApiQuery({ name: 'limit', required: false, description: '最多回傳筆數。', example: 100 })
   async listTenantUserApprovals(
     @Query('status') status?: string,
     @Query('companyCode') companyCode?: string,
@@ -575,20 +329,17 @@ export class TenantRegistryController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('tenant_admin')
   @ApiBearerAuth('JWT')
-  @ApiOperation({ summary: 'Submit tenant user creation requests for approval' })
+  @ApiOperation({
+    summary: '送出租戶使用者建立審批',
+    description: '租戶管理員批次送出帳號建立請求，等待中央管理員審批。',
+  })
   @ApiBody({
-    schema: {
-      example: tenantUserApprovalSubmitExample,
-    },
+    description: '租戶使用者批次建立審批資料。',
+    schema: { example: tenantUserApprovalBatchExample },
   })
-  @ApiOkResponse({
-    description: 'Tenant user approval batch accepted',
-    schema: {
-      example: tenantUserApprovalSubmitResponseExample,
-    },
-  })
-  @ApiUnauthorizedResponse({ description: 'Missing or invalid JWT' })
-  @ApiForbiddenResponse({ description: 'Requires tenant_admin role' })
+  @ApiOkResponse({ description: '成功送出租戶使用者建立審批請求。' })
+  @ApiUnauthorizedResponse({ description: 'JWT 無效、過期或未提供。' })
+  @ApiForbiddenResponse({ description: '需要 tenant_admin 權限，且 companyCode 必須符合 JWT。' })
   async submitTenantUserApprovals(
     @Req() req: AuthenticatedRequest,
     @Body()
@@ -635,21 +386,18 @@ export class TenantRegistryController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('central_admin')
   @ApiBearerAuth('JWT')
-  @ApiOperation({ summary: 'Approve or reject a tenant user creation request' })
-  @ApiParam({ name: 'requestId', example: 'tenant-user-approval-001' })
+  @ApiOperation({
+    summary: '審核租戶使用者建立申請',
+    description: '中央管理員核准或退回租戶使用者建立申請。',
+  })
+  @ApiParam({ name: 'requestId', description: '租戶使用者審批申請 ID。', example: 'a6114a6e-d7b3-4a42-9d90-d1af5c4c5f39' })
   @ApiBody({
-    schema: {
-      example: tenantUserApprovalDecisionExample,
-    },
+    description: '審批決策資料。',
+    schema: { example: tenantUserDecisionExample },
   })
-  @ApiOkResponse({
-    description: 'Tenant user approval decision processed',
-    schema: {
-      example: tenantUserApprovalDecisionResponseExample,
-    },
-  })
-  @ApiUnauthorizedResponse({ description: 'Missing or invalid JWT' })
-  @ApiForbiddenResponse({ description: 'Requires central_admin role' })
+  @ApiOkResponse({ description: '成功完成租戶使用者申請審核。' })
+  @ApiUnauthorizedResponse({ description: 'JWT 無效、過期或未提供。' })
+  @ApiForbiddenResponse({ description: '需要 central_admin 權限。' })
   async decideTenantUserApproval(
     @Req() req: AuthenticatedRequest,
     @Param('requestId') requestId: string,
@@ -672,20 +420,28 @@ export class TenantRegistryController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('tenant_admin', 'central_admin')
   @ApiBearerAuth('JWT')
-  @ApiOperation({ summary: 'Provision a tenant user immediately without approval queue' })
+  @ApiOperation({
+    summary: '直接建立租戶使用者登入帳號',
+    description: '租戶管理員或中央管理員直接建立租戶使用者登入帳號。',
+  })
   @ApiBody({
+    description: '單筆租戶使用者建立資料。',
     schema: {
-      example: tenantUserProvisionExample,
+      example: {
+        tenantId: '00000000-0000-0000-0000-000000000001',
+        companyCode: 'GDC',
+        fullName: '王小明',
+        contactEmail: 'ming.wang@gdc.example',
+        phoneNumber: '+886912345678',
+        roleAssignment: 'lab_user',
+        permissions: ['sample.read', 'project.read'],
+        passwordOption: 'auto',
+      },
     },
   })
-  @ApiOkResponse({
-    description: 'Tenant user provisioned',
-    schema: {
-      example: tenantUserProvisionResponseExample,
-    },
-  })
-  @ApiUnauthorizedResponse({ description: 'Missing or invalid JWT' })
-  @ApiForbiddenResponse({ description: 'Requires tenant_admin or central_admin role' })
+  @ApiOkResponse({ description: '成功建立租戶使用者登入帳號。' })
+  @ApiUnauthorizedResponse({ description: 'JWT 無效、過期或未提供。' })
+  @ApiForbiddenResponse({ description: '權限不足，或 tenant_admin 的 companyCode 與 JWT 不一致。' })
   async provisionTenantUser(
     @Req() req: AuthenticatedRequest,
     @Body()
@@ -731,19 +487,22 @@ export class TenantRegistryController {
   }
 
   @Post('approval-requests/:requestId/self-approve')
-  @ApiOperation({ summary: 'Self-approve tenant onboarding request and provision tenant admin account' })
-  @ApiParam({ name: 'requestId', example: 'approval-request-001' })
+  @ApiOperation({
+    summary: '租戶申請自動核准',
+    description: '依申請單 ID 執行自動核准流程，通常用於特定自助註冊情境。',
+  })
+  @ApiParam({ name: 'requestId', description: '租戶申請單 ID。', example: '7d4ec6f4-68af-4e66-8efe-d674756bc4ab' })
   @ApiBody({
+    description: '自動核准補充資料。',
     schema: {
-      example: selfApproveRequestExample,
+      example: {
+        reviewedBy: 'system-admin-001',
+        reviewedByEmail: 'system-admin@example.com',
+        reviewComment: '系統自動核准',
+      },
     },
   })
-  @ApiOkResponse({
-    description: 'Tenant onboarding request self-approved',
-    schema: {
-      example: selfApproveResponseExample,
-    },
-  })
+  @ApiOkResponse({ description: '成功完成租戶申請自動核准。' })
   async selfApprove(
     @Param('requestId') requestId: string,
     @Body() body: { reviewedBy?: string; reviewedByEmail?: string; reviewComment?: string },
@@ -756,18 +515,15 @@ export class TenantRegistryController {
   }
 
   @Post()
-  @ApiOperation({ summary: 'Submit a tenant onboarding request' })
+  @ApiOperation({
+    summary: '送出租戶註冊申請',
+    description: '送出新的租戶註冊資料，建立租戶申請、授權與相關審批流程。',
+  })
   @ApiBody({
-    schema: {
-      example: registrationSubmitExample,
-    },
+    description: '租戶註冊申請資料。',
+    schema: { example: tenantRegistrationExample },
   })
-  @ApiOkResponse({
-    description: 'Tenant onboarding request accepted',
-    schema: {
-      example: registrationSubmitResponseExample,
-    },
-  })
+  @ApiOkResponse({ description: '成功送出租戶註冊申請。' })
   async submit(@Body() payload: any) {
     console.log('[ENDPOINT HIT] POST /api/services/tenant-registry', payload);
     this.logger.log('[ENDPOINT HIT] POST /api/services/tenant-registry');

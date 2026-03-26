@@ -1,50 +1,58 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsEmail, IsPhoneNumber, IsEnum, IsOptional, IsBoolean, IsNumber, IsObject, ValidateNested, IsArray, MinLength, MaxLength, Min, Max } from 'class-validator';
+import {
+  IsArray,
+  IsBoolean,
+  IsEmail,
+  IsEnum,
+  IsNumber,
+  IsObject,
+  IsOptional,
+  IsPhoneNumber,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+  ValidateNested,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 
-/**
- * Database Connection DTO
- */
 export class DatabaseConnectionDto {
-  @ApiProperty({ example: 'gdc-db.example.internal' })
+  @ApiProperty({ example: 'host.docker.internal', description: '資料庫主機名稱或 IP 位址。' })
   @IsString()
   @MinLength(1)
   host: string;
 
-  @ApiProperty({ example: 5432 })
+  @ApiProperty({ example: 5432, description: '資料庫連接埠。' })
   @IsNumber()
   @Min(1)
   @Max(65535)
   port: number;
 
-  @ApiProperty({ example: 'gdc_uat' })
+  @ApiProperty({ example: 'tenant_db', description: '資料庫名稱。' })
   @IsString()
   @MinLength(1)
   databaseName: string;
 
-  @ApiProperty({ example: 'gdc_app' })
+  @ApiProperty({ example: 'postgres', description: '資料庫登入帳號。' })
   @IsString()
   @MinLength(1)
   username: string;
 
-  @ApiProperty({ example: 'ExamplePassword#2026' })
+  @ApiProperty({ example: 'Password123!', description: '資料庫登入密碼。' })
   @IsString()
   @MinLength(1)
   password: string;
 
   @ApiPropertyOptional({
-    example: {
-      sslmode: 'require',
-    },
+    description: '額外的資料庫連線參數，例如 schema 或 SSL 設定。',
+    example: { schema: 'public', sslmode: 'disable' },
   })
   @IsOptional()
   @IsObject()
   connectionParameters?: Record<string, any>;
 }
 
-/**
- * Core Services DTO
- */
 export class CoreServicesDto {
   @IsBoolean()
   projectManagementSystem: boolean;
@@ -53,9 +61,6 @@ export class CoreServicesDto {
   basicWorkflowManagementSystem: boolean;
 }
 
-/**
- * Additional Services DTO
- */
 export class AdditionalServicesDto {
   @IsBoolean()
   documentManagementSystem: boolean;
@@ -73,12 +78,7 @@ export class AdditionalServicesDto {
   customizeWorkflowManagementSystem: boolean;
 }
 
-/**
- * Create Tenant Admin DTO
- * Comprehensive DTO for tenant admin registration
- */
 export class CreateTenantAdminDto {
-  // Company Information
   @IsString()
   @MinLength(2)
   @MaxLength(100)
@@ -109,7 +109,6 @@ export class CreateTenantAdminDto {
   @MaxLength(10)
   countryRegion: string;
 
-  // Contact Information
   @IsString()
   @MinLength(2)
   @MaxLength(50)
@@ -144,7 +143,6 @@ export class CreateTenantAdminDto {
   @MaxLength(255)
   website?: string;
 
-  // Service Configuration
   @IsEnum(['Basic', 'Professional', 'Premium'])
   registrationPlan: 'Basic' | 'Professional' | 'Premium';
 
@@ -166,7 +164,6 @@ export class CreateTenantAdminDto {
   @Type(() => AdditionalServicesDto)
   additionalServices: AdditionalServicesDto;
 
-  // Technical Configuration
   @IsEnum(['self-hosted', 'service-provider'])
   databaseHostingType: 'self-hosted' | 'service-provider';
 
@@ -186,34 +183,34 @@ export class CreateTenantAdminDto {
   notes?: string;
 }
 
-/**
- * Database Connection Test DTO
- */
 export class DatabaseConnectionTestDto {
-  @ApiProperty({ type: () => DatabaseConnectionDto })
+  @ApiProperty({
+    type: DatabaseConnectionDto,
+    description: '要測試的資料庫連線資訊。',
+  })
   @ValidateNested()
   @Type(() => DatabaseConnectionDto)
   connectionDetails: DatabaseConnectionDto;
 }
 
-/**
- * Connection Test Response DTO
- */
 export class ConnectionTestResponseDto {
-  @ApiProperty({ example: true })
+  @ApiProperty({ example: true, description: '是否成功連接到資料庫。' })
   @IsBoolean()
   success: boolean;
 
-  @ApiProperty({ example: 'Database connection test completed successfully' })
+  @ApiProperty({ example: '資料庫連線成功', description: '連線測試結果訊息。' })
   @IsString()
   message: string;
 
-  @ApiPropertyOptional({ example: null, nullable: true })
+  @ApiPropertyOptional({
+    example: '連線逾時或認證失敗等錯誤資訊',
+    description: '當連線失敗時，回傳更詳細的錯誤內容。',
+  })
   @IsOptional()
   @IsString()
   errorDetails?: string;
 
-  @ApiPropertyOptional({ example: 42 })
+  @ApiPropertyOptional({ example: 128, description: '資料庫連線耗時，單位為毫秒。' })
   @IsOptional()
   @IsNumber()
   connectionTime?: number;

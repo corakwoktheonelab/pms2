@@ -117,14 +117,13 @@ export class TenantDbEndpointService {
     return rows.map((row) => this.toPublicEndpoint(row));
   }
 
-  async getEndpoint(tenantId: string) {
-    const row = await this.fetchEndpointOrThrow(tenantId);
+  async getEndpoint(tenantRef: string) {
+    const row = await this.fetchEndpointOrThrow(tenantRef);
     return this.toPublicEndpoint(row);
   }
 
-  async updateEndpoint(tenantId: string, dto: UpdateTenantDbEndpointDto, actor: Actor) {
-    const normalized = this.normalizeTenantId(tenantId);
-    const current = await this.fetchEndpointOrThrow(normalized);
+  async updateEndpoint(tenantRef: string, dto: UpdateTenantDbEndpointDto, actor: Actor) {
+    const current = await this.fetchEndpointOrThrow(tenantRef);
 
     const merged = {
       ...current,
@@ -169,18 +168,12 @@ export class TenantDbEndpointService {
       WHERE tenant_id = ${current.tenant_id}
     `;
 
-    const updated = await this.fetchEndpointOrThrow(normalized);
+    const updated = await this.fetchEndpointOrThrow(current.tenant_id);
     return this.toPublicEndpoint(updated);
   }
 
-<<<<<<< Updated upstream
-  async setStatus(tenantCode: string, status: EndpointStatus, actor: Actor) {
-    const normalized = this.normalizeTenantCode(tenantCode);
-=======
-  async setStatus(tenantId: string, status: EndpointStatus, actor: Actor) {
-    const normalized = this.normalizeTenantId(tenantId);
->>>>>>> Stashed changes
-    const current = await this.fetchEndpointOrThrow(normalized);
+  async setStatus(tenantRef: string, status: EndpointStatus, actor: Actor) {
+    const current = await this.fetchEndpointOrThrow(tenantRef);
 
     const changed = await this.prisma.$executeRaw`
       UPDATE tenant_db_endpoint
@@ -191,10 +184,10 @@ export class TenantDbEndpointService {
     `;
 
     if (!changed) {
-      throw new NotFoundException(`Tenant DB endpoint not found: ${normalized}`);
+      throw new NotFoundException(`Tenant DB endpoint not found: ${tenantRef}`);
     }
 
-    const updated = await this.fetchEndpointOrThrow(normalized);
+    const updated = await this.fetchEndpointOrThrow(current.tenant_id);
     return {
       tenantId: updated.tenant_id,
       tenantCode: updated.tenant_code,
@@ -205,15 +198,17 @@ export class TenantDbEndpointService {
     };
   }
 
-  async testConnection(tenantId: string, dto: TestTenantDbConnectionDto | undefined, actor: Actor) {
-    const normalized = this.normalizeTenantId(tenantId);
-    const endpoint = await this.fetchEndpointOrThrow(normalized);
+  async testConnection(
+    tenantRef: string,
+    dto: TestTenantDbConnectionDto | undefined,
+    actor: Actor,
+  ) {
+    const endpoint = await this.fetchEndpointOrThrow(tenantRef);
 
     const effectiveCredentialRef = dto?.credentialRef ?? endpoint.credential_ref;
     const effectivePassword = dto?.dbPassword ?? endpoint.db_password;
-
     const dbPassword = this.resolveDbPassword(
-      normalized,
+      endpoint.tenant_id,
       effectiveCredentialRef,
       effectivePassword,
     );
@@ -249,8 +244,7 @@ export class TenantDbEndpointService {
 
       await this.prisma.$executeRaw`
         UPDATE tenant_db_endpoint
-        SET
-          updated_by = ${this.resolveActor(actor)}
+        SET updated_by = ${this.resolveActor(actor)}
         WHERE tenant_id = ${endpoint.tenant_id}
       `;
 
@@ -310,10 +304,7 @@ export class TenantDbEndpointService {
     const listSql = `
       SELECT
         tcl.id,
-<<<<<<< Updated upstream
-=======
         tcl.tenant_id,
->>>>>>> Stashed changes
         tr.company_code AS tenant_code,
         tcl.version,
         tcl.action,
@@ -350,9 +341,10 @@ export class TenantDbEndpointService {
     };
   }
 
-  private async fetchEndpointOrThrow(tenantId: string): Promise<EndpointRow> {
-    const normalized = this.normalizeTenantId(tenantId);
-    const rows = await this.prisma.$queryRaw<EndpointRow[]>`
+  private async fetchEndpointOrThrow(tenantRef: string): Promise<EndpointRow> {
+    const normalizedRef = this.normalizeTenantId(tenantRef);
+
+    const rowsByTenantId = await this.prisma.$queryRaw<EndpointRow[]>`
       SELECT
         tde.tenant_id,
         tr.company_code AS tenant_code,
@@ -377,22 +369,63 @@ export class TenantDbEndpointService {
         tde.updated_by
       FROM tenant_db_endpoint tde
       JOIN tenant_registry tr ON tr.id = tde.tenant_id
-<<<<<<< Updated upstream
-      WHERE tr.company_code = ${normalized}
-=======
-      WHERE tde.tenant_id = ${normalized}
->>>>>>> Stashed changes
+      WHERE tde.tenant_id = ${normalizedRef}
         AND tde.is_deleted = FALSE
         AND tr.is_deleted = FALSE
       LIMIT 1
     `;
 
-    const row = rows[0];
-    if (!row) {
-      throw new NotFoundException(`Tenant DB endpoint not found: ${normalized}`);
+    const rowByTenantId = rowsByTenantId[0];
+    if (rowByTenantId) {
+      return rowByTenantId;
     }
 
-    return row;
+    let normalizedCompanyCode: string | null = null;
+    try {
+      normalizedCompanyCode = this.normalizeTenantCode(tenantRef);
+    } catch {
+      normalizedCompanyCode = null;
+    }
+
+    if (normalizedCompanyCode) {
+      const rowsByTenantCode = await this.prisma.$queryRaw<EndpointRow[]>`
+        SELECT
+          tde.tenant_id,
+          tr.company_code AS tenant_code,
+          tde.db_host,
+          tde.db_port,
+          tde.db_name,
+          tde.db_user,
+          tde.db_password,
+          tde.credential_ref,
+          tde.ssl_mode,
+          tde.tls_min_version,
+          tde.tls_verify_server_cert,
+          tde.tls_server_name,
+          tde.ca_cert_ref,
+          tde.tls_ca_cert_pem,
+          tde.connect_timeout_ms,
+          tde.pool_min,
+          tde.pool_max,
+          tde.status,
+          tde.version,
+          tde.updated_at,
+          tde.updated_by
+        FROM tenant_db_endpoint tde
+        JOIN tenant_registry tr ON tr.id = tde.tenant_id
+        WHERE UPPER(tr.company_code) = ${normalizedCompanyCode}
+          AND tde.is_deleted = FALSE
+          AND tr.is_deleted = FALSE
+        LIMIT 1
+      `;
+
+      const rowByTenantCode = rowsByTenantCode[0];
+      if (rowByTenantCode) {
+        return rowByTenantCode;
+      }
+    }
+
+    throw new NotFoundException(`Tenant DB endpoint not found: ${normalizedRef}`);
   }
 
   private toPublicEndpoint(row: EndpointRow) {

@@ -62,6 +62,14 @@ type TenantDbConnectionRow = {
   updated_at?: Date | string | null;
 };
 
+type TenantRegistryLegacyRow = {
+  company_code: string;
+  db_host: string;
+  db_user: string;
+  db_password: string;
+  db_name: string;
+};
+
 export type TenantDbClientConfig = {
   companyCode: string;
   version: number;
@@ -71,7 +79,14 @@ export type TenantDbClientConfig = {
   connectTimeoutMs: number;
   poolMin: number;
   poolMax: number;
-  source: 'tenant_db_endpoint' | 'tenant_db_connection';
+  source: 'tenant_db_endpoint' | 'tenant_db_connection' | 'tenant_registry_legacy';
+};
+
+type RoutingSchemaSupport = {
+  endpointVariant: 'tenant_id' | 'tenant_code' | 'absent';
+  connectionTableExists: boolean;
+  connectionUsesTenantId: boolean;
+  connectionUsesCompanyCode: boolean;
 };
 
 @Injectable()
@@ -80,10 +95,11 @@ export class TenantDbRoutingService implements OnModuleInit, OnModuleDestroy {
   private readonly cache = new Map<string, TenantDbClientConfig>();
   private readonly pollingIntervalMs: number;
   private pollTimer: NodeJS.Timeout | null = null;
-  private readonly centralTableExistsCache = new Map<string, boolean>();
-  private readonly centralColumnExistsCache = new Map<string, boolean>();
+  private readonly allowLegacyFallback: boolean;
 
   constructor(private readonly centralDb: CentralPrismaService) {
+    this.allowLegacyFallback =
+      process.env.TENANT_DB_ALLOW_LEGACY_FALLBACK === 'true';
     this.pollingIntervalMs = this.parsePositiveInt(
       process.env.TENANT_DB_CONFIG_POLL_INTERVAL_MS,
       15_000,
@@ -136,12 +152,16 @@ export class TenantDbRoutingService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async refreshCacheFromCentral(isStartup: boolean): Promise<void> {
+    const schemaSupport = await this.getRoutingSchemaSupport();
     let fromEndpoint: TenantDbClientConfig[] | null = null;
-
-    try {
-      fromEndpoint = await this.loadAllFromEndpointTable();
-    } catch (error) {
-      this.warnLookupFailure('tenant_db_endpoint', error, isStartup);
+    if (schemaSupport.endpointVariant !== 'absent') {
+      try {
+        fromEndpoint = await this.loadAllFromEndpointTable(schemaSupport.endpointVariant);
+      } catch (error) {
+        this.warnLookupFailure('tenant_db_endpoint', error, isStartup);
+      }
+    } else if (isStartup) {
+      this.logger.log('tenant_db_endpoint not available yet; fallback lookup remains enabled.');
     }
 
     if (fromEndpoint && fromEndpoint.length > 0) {
@@ -149,12 +169,16 @@ export class TenantDbRoutingService implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
-    let fromConnectionTable: TenantDbClientConfig[] | null = null;
 
-    try {
-      fromConnectionTable = await this.loadAllFromConnectionTable();
-    } catch (error) {
-      this.warnLookupFailure('tenant_db_connection', error, isStartup);
+    let fromConnectionTable: TenantDbClientConfig[] | null = null;
+    if (schemaSupport.connectionTableExists) {
+      try {
+        fromConnectionTable = await this.loadAllFromConnectionTable(schemaSupport);
+      } catch (error) {
+        this.warnLookupFailure('tenant_db_connection', error, isStartup);
+      }
+    } else if (isStartup) {
+      this.logger.log('tenant_db_connection not available yet; fallback lookup remains enabled.');
     }
 
     if (fromConnectionTable && fromConnectionTable.length > 0) {
@@ -184,14 +208,93 @@ export class TenantDbRoutingService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async loadAllFromEndpointTable(): Promise<TenantDbClientConfig[] | null> {
-    const endpointKeyColumn = await this.resolveEndpointTenantKeyColumn();
-    if (!endpointKeyColumn) {
-      return null;
-    }
-
+  private async loadAllFromConnectionTable(
+    schemaSupport: RoutingSchemaSupport,
+  ): Promise<TenantDbClientConfig[] | null> {
     const rows =
-      endpointKeyColumn === 'tenant_id'
+      schemaSupport.connectionUsesTenantId && schemaSupport.connectionUsesCompanyCode
+        ? await this.centralDb.$queryRaw<TenantDbConnectionRow[]>`
+            SELECT
+              COALESCE(tdc.company_code, tr.company_code) AS company_code,
+              tdc.connection_name,
+              tdc.db_host,
+              tdc.db_port,
+              tdc.db_name,
+              tdc.db_user,
+              tdc.db_password,
+              tdc.db_schema,
+              tdc.ssl_mode,
+              tdc.tls_min_version,
+              tdc.tls_verify_server_cert,
+              tdc.tls_server_name,
+              tdc.tls_ca_cert_pem
+            FROM tenant_db_connection tdc
+            JOIN tenant_registry tr ON tr.id = tdc.tenant_id
+            WHERE tdc.connection_name = 'primary'
+              AND tdc.is_active = TRUE
+              AND tdc.is_deleted = FALSE
+              AND tr.status = 'active'
+              AND tr.is_deleted = FALSE
+          `
+        : schemaSupport.connectionUsesTenantId
+          ? await this.centralDb.$queryRaw<TenantDbConnectionRow[]>`
+              SELECT
+                tr.company_code,
+                tdc.connection_name,
+                tdc.db_host,
+                tdc.db_port,
+                tdc.db_name,
+                tdc.db_user,
+                tdc.db_password,
+                tdc.db_schema,
+                tdc.ssl_mode,
+                tdc.tls_min_version,
+                tdc.tls_verify_server_cert,
+                tdc.tls_server_name,
+                tdc.tls_ca_cert_pem
+              FROM tenant_db_connection tdc
+              JOIN tenant_registry tr ON tr.id = tdc.tenant_id
+              WHERE tdc.connection_name = 'primary'
+                AND tdc.is_active = TRUE
+                AND tdc.is_deleted = FALSE
+                AND tr.status = 'active'
+                AND tr.is_deleted = FALSE
+            `
+          : schemaSupport.connectionUsesCompanyCode
+            ? await this.centralDb.$queryRaw<TenantDbConnectionRow[]>`
+                SELECT
+                  tdc.company_code,
+                  tdc.connection_name,
+                  tdc.db_host,
+                  tdc.db_port,
+                  tdc.db_name,
+                  tdc.db_user,
+                  tdc.db_password,
+                  tdc.db_schema,
+                  tdc.ssl_mode,
+                  tdc.tls_min_version,
+                  tdc.tls_verify_server_cert,
+                  tdc.tls_server_name,
+                  tdc.tls_ca_cert_pem
+                FROM tenant_db_connection tdc
+                JOIN tenant_registry tr ON tr.company_code = tdc.company_code
+                WHERE tdc.connection_name = 'primary'
+                  AND tdc.is_active = TRUE
+                  AND tdc.is_deleted = FALSE
+                  AND tr.status = 'active'
+                  AND tr.is_deleted = FALSE
+              `
+            : [];
+
+    return rows.length > 0 ? rows.map((row) => this.toConfigFromConnectionTable(row)) : null;
+  }
+
+  private async loadAllFromEndpointTable(
+    endpointVariant: RoutingSchemaSupport['endpointVariant'],
+  ): Promise<TenantDbClientConfig[] | null> {
+    // `tenant_id` is the current routing key; `tenant_code` remains as a compatibility fallback.
+    const rows =
+      endpointVariant === 'tenant_id'
         ? await this.centralDb.$queryRaw<TenantDbEndpointRow[]>`
             SELECT
               tr.company_code,
@@ -220,7 +323,7 @@ export class TenantDbRoutingService implements OnModuleInit, OnModuleDestroy {
           `
         : await this.centralDb.$queryRaw<TenantDbEndpointRow[]>`
             SELECT
-              tr.company_code,
+              COALESCE(tr.company_code, tde.tenant_code) AS company_code,
               tde.db_host,
               tde.db_port,
               tde.db_name,
@@ -238,83 +341,23 @@ export class TenantDbRoutingService implements OnModuleInit, OnModuleDestroy {
               tde.pool_max,
               tde.version
             FROM tenant_db_endpoint tde
-            JOIN tenant_registry tr ON tr.company_code = tde.tenant_code
+            LEFT JOIN tenant_registry tr ON tr.company_code = tde.tenant_code
             WHERE tde.status = 'active'
               AND tde.is_deleted = FALSE
-              AND tr.status = 'active'
-              AND tr.is_deleted = FALSE
+              AND (tr.id IS NULL OR (tr.status = 'active' AND tr.is_deleted = FALSE))
           `;
 
     return rows.map((row) => this.toConfigFromEndpoint(row));
   }
 
-  private async loadAllFromConnectionTable(): Promise<TenantDbClientConfig[] | null> {
-    if (!(await this.hasCentralTable('tenant_db_connection'))) {
-      return null;
-    }
-
-    const rows = await this.centralDb.$queryRaw<TenantDbConnectionRow[]>`
-      SELECT
-        tdc.company_code,
-        tdc.connection_name,
-        tdc.db_host,
-        tdc.db_port,
-        tdc.db_name,
-        tdc.db_user,
-        tdc.db_password,
-        tdc.db_schema,
-        tdc.ssl_mode,
-        tdc.tls_min_version,
-        tdc.tls_verify_server_cert,
-        tdc.tls_server_name,
-        tdc.tls_ca_cert_pem,
-        tdc.updated_at
-      FROM tenant_db_connection tdc
-      JOIN tenant_registry tr ON tr.id = tdc.tenant_id
-      WHERE tdc.connection_name = 'primary'
-        AND tdc.is_active = TRUE
-        AND tdc.is_deleted = FALSE
-        AND tr.status = 'active'
-        AND tr.is_deleted = FALSE
-    `;
-
-    return rows.map((row) => this.toConfigFromConnectionTable(row));
-  }
-
   private async fetchSingleConnection(companyCode: string): Promise<TenantDbClientConfig> {
-    try {
-      const endpointKeyColumn = await this.resolveEndpointTenantKeyColumn();
-      const endpointRows =
-        endpointKeyColumn === 'tenant_id'
-          ? await this.centralDb.$queryRaw<TenantDbEndpointRow[]>`
-              SELECT
-                tr.company_code,
-                tde.db_host,
-                tde.db_port,
-                tde.db_name,
-                tde.db_user,
-                tde.db_password,
-                tde.credential_ref,
-                tde.ssl_mode,
-                tde.tls_min_version,
-                tde.tls_verify_server_cert,
-                tde.tls_server_name,
-                tde.ca_cert_ref,
-                tde.tls_ca_cert_pem,
-                tde.connect_timeout_ms,
-                tde.pool_min,
-                tde.pool_max,
-                tde.version
-              FROM tenant_db_endpoint tde
-              JOIN tenant_registry tr ON tr.id = tde.tenant_id
-              WHERE tr.company_code = ${companyCode}
-                AND tde.status = 'active'
-                AND tde.is_deleted = FALSE
-                AND tr.status = 'active'
-                AND tr.is_deleted = FALSE
-              LIMIT 1
-            `
-          : endpointKeyColumn === 'tenant_code'
+    const schemaSupport = await this.getRoutingSchemaSupport();
+    const normalizedCompanyCode = this.normalizeCompanyCode(companyCode);
+
+    if (schemaSupport.endpointVariant !== 'absent') {
+      try {
+        const endpointRows =
+          schemaSupport.endpointVariant === 'tenant_id'
             ? await this.centralDb.$queryRaw<TenantDbEndpointRow[]>`
                 SELECT
                   tr.company_code,
@@ -335,70 +378,206 @@ export class TenantDbRoutingService implements OnModuleInit, OnModuleDestroy {
                   tde.pool_max,
                   tde.version
                 FROM tenant_db_endpoint tde
-                JOIN tenant_registry tr ON tr.company_code = tde.tenant_code
-                WHERE tr.company_code = ${companyCode}
+                JOIN tenant_registry tr ON tr.id = tde.tenant_id
+                WHERE UPPER(tr.company_code) = ${normalizedCompanyCode}
                   AND tde.status = 'active'
                   AND tde.is_deleted = FALSE
                   AND tr.status = 'active'
                   AND tr.is_deleted = FALSE
                 LIMIT 1
               `
-            : [];
+            : await this.centralDb.$queryRaw<TenantDbEndpointRow[]>`
+                SELECT
+                  COALESCE(tr.company_code, tde.tenant_code) AS company_code,
+                  tde.db_host,
+                  tde.db_port,
+                  tde.db_name,
+                  tde.db_user,
+                  tde.db_password,
+                  tde.credential_ref,
+                  tde.ssl_mode,
+                  tde.tls_min_version,
+                  tde.tls_verify_server_cert,
+                  tde.tls_server_name,
+                  tde.ca_cert_ref,
+                  tde.tls_ca_cert_pem,
+                  tde.connect_timeout_ms,
+                  tde.pool_min,
+                  tde.pool_max,
+                  tde.version
+                FROM tenant_db_endpoint tde
+                LEFT JOIN tenant_registry tr ON tr.company_code = tde.tenant_code
+                WHERE UPPER(COALESCE(tr.company_code, tde.tenant_code)) = ${normalizedCompanyCode}
+                  AND tde.status = 'active'
+                  AND tde.is_deleted = FALSE
+                  AND (tr.id IS NULL OR (tr.status = 'active' AND tr.is_deleted = FALSE))
+                LIMIT 1
+              `;
 
-      const endpointRow = endpointRows[0];
-      if (endpointRow) {
-        return this.toConfigFromEndpoint(endpointRow);
+        const endpointRow = endpointRows[0];
+        if (endpointRow) {
+          return this.toConfigFromEndpoint(endpointRow);
+        }
+      } catch (error) {
+        this.warnLookupFailure('tenant_db_endpoint', error, false);
       }
-    } catch (error) {
-      this.warnLookupFailure('tenant_db_endpoint', error, false);
     }
 
-    try {
-      if (!(await this.hasCentralTable('tenant_db_connection'))) {
-        throw new NotFoundException('tenant_db_connection not available');
-      }
+    if (schemaSupport.connectionTableExists) {
+      try {
+        const connectionRows =
+          schemaSupport.connectionUsesTenantId && schemaSupport.connectionUsesCompanyCode
+            ? await this.centralDb.$queryRaw<TenantDbConnectionRow[]>`
+                SELECT
+                  COALESCE(tdc.company_code, tr.company_code) AS company_code,
+                  tdc.connection_name,
+                  tdc.db_host,
+                  tdc.db_port,
+                  tdc.db_name,
+                  tdc.db_user,
+                  tdc.db_password,
+                  tdc.db_schema,
+                  tdc.ssl_mode,
+                  tdc.tls_min_version,
+                  tdc.tls_verify_server_cert,
+                  tdc.tls_server_name,
+                  tdc.tls_ca_cert_pem
+                FROM tenant_db_connection tdc
+                JOIN tenant_registry tr ON tr.id = tdc.tenant_id
+                WHERE UPPER(COALESCE(tdc.company_code, tr.company_code)) = ${normalizedCompanyCode}
+                  AND tdc.connection_name = 'primary'
+                  AND tdc.is_active = TRUE
+                  AND tdc.is_deleted = FALSE
+                  AND tr.status = 'active'
+                  AND tr.is_deleted = FALSE
+                ORDER BY tdc.updated_at DESC
+                LIMIT 1
+              `
+            : schemaSupport.connectionUsesTenantId
+              ? await this.centralDb.$queryRaw<TenantDbConnectionRow[]>`
+                  SELECT
+                    tr.company_code,
+                    tdc.connection_name,
+                    tdc.db_host,
+                    tdc.db_port,
+                    tdc.db_name,
+                    tdc.db_user,
+                    tdc.db_password,
+                    tdc.db_schema,
+                    tdc.ssl_mode,
+                    tdc.tls_min_version,
+                    tdc.tls_verify_server_cert,
+                    tdc.tls_server_name,
+                    tdc.tls_ca_cert_pem
+                  FROM tenant_db_connection tdc
+                  JOIN tenant_registry tr ON tr.id = tdc.tenant_id
+                  WHERE UPPER(tr.company_code) = ${normalizedCompanyCode}
+                    AND tdc.connection_name = 'primary'
+                    AND tdc.is_active = TRUE
+                    AND tdc.is_deleted = FALSE
+                    AND tr.status = 'active'
+                    AND tr.is_deleted = FALSE
+                  ORDER BY tdc.updated_at DESC
+                  LIMIT 1
+                `
+              : schemaSupport.connectionUsesCompanyCode
+                ? await this.centralDb.$queryRaw<TenantDbConnectionRow[]>`
+                    SELECT
+                      tdc.company_code,
+                      tdc.connection_name,
+                      tdc.db_host,
+                      tdc.db_port,
+                      tdc.db_name,
+                      tdc.db_user,
+                      tdc.db_password,
+                      tdc.db_schema,
+                      tdc.ssl_mode,
+                      tdc.tls_min_version,
+                      tdc.tls_verify_server_cert,
+                      tdc.tls_server_name,
+                      tdc.tls_ca_cert_pem
+                    FROM tenant_db_connection tdc
+                    JOIN tenant_registry tr ON tr.company_code = tdc.company_code
+                    WHERE UPPER(tdc.company_code) = ${normalizedCompanyCode}
+                      AND tdc.connection_name = 'primary'
+                      AND tdc.is_active = TRUE
+                      AND tdc.is_deleted = FALSE
+                      AND tr.status = 'active'
+                      AND tr.is_deleted = FALSE
+                    ORDER BY tdc.updated_at DESC
+                    LIMIT 1
+                  `
+                : [];
 
-      const connectionRows = await this.centralDb.$queryRaw<TenantDbConnectionRow[]>`
-        SELECT
-          tdc.company_code,
-          tdc.connection_name,
-          tdc.db_host,
-          tdc.db_port,
-          tdc.db_name,
-          tdc.db_user,
-          tdc.db_password,
-          tdc.db_schema,
-          tdc.ssl_mode,
-          tdc.tls_min_version,
-          tdc.tls_verify_server_cert,
-          tdc.tls_server_name,
-          tdc.tls_ca_cert_pem,
-          tdc.updated_at
-        FROM tenant_db_connection tdc
-        JOIN tenant_registry tr ON tr.id = tdc.tenant_id
-        WHERE tdc.company_code = ${companyCode}
-          AND tdc.connection_name = 'primary'
-          AND tdc.is_active = TRUE
-          AND tdc.is_deleted = FALSE
-          AND tr.status = 'active'
-          AND tr.is_deleted = FALSE
-        ORDER BY tdc.updated_at DESC
-        LIMIT 1
+        const connectionRow = connectionRows[0];
+        if (connectionRow) {
+          return this.toConfigFromConnectionTable(connectionRow);
+        }
+      } catch (error) {
+        this.warnLookupFailure('tenant_db_connection', error, false);
+      }
+    }
+
+    if (this.allowLegacyFallback) {
+      const legacyColumns = await this.centralDb.$queryRaw<Array<{ column_name: string }>>`
+        SELECT column_name
+        FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'tenant_registry'
+          AND column_name IN ('db_host', 'db_user', 'db_password', 'db_name')
       `;
 
-      const connectionRow = connectionRows[0];
-      if (connectionRow) {
-        this.logger.warn(
-          `Tenant ${companyCode} resolved from deprecated tenant_db_connection. Please patch tenant_db_endpoint.`,
-        );
-        return this.toConfigFromConnectionTable(connectionRow);
+      const availableColumns = new Set(
+        legacyColumns.map((row) => String(row.column_name ?? '').trim().toLowerCase()),
+      );
+
+      if (
+        availableColumns.has('db_host') &&
+        availableColumns.has('db_user') &&
+        availableColumns.has('db_password') &&
+        availableColumns.has('db_name')
+      ) {
+        const legacyRows = await this.centralDb.$queryRaw<TenantRegistryLegacyRow[]>`
+          SELECT
+            company_code,
+            db_host,
+            db_user,
+            db_password,
+            db_name
+          FROM tenant_registry
+          WHERE UPPER(company_code) = ${normalizedCompanyCode}
+            AND is_deleted = FALSE
+            AND status = 'active'
+          LIMIT 1
+        `;
+
+        const legacy = legacyRows[0];
+        if (legacy?.db_host && legacy.db_user && legacy.db_password && legacy.db_name) {
+          return this.toConfig({
+            companyCode: normalizedCompanyCode,
+            version: 1,
+            dbHost: legacy.db_host,
+            dbPort: 5432,
+            dbName: legacy.db_name,
+            dbUser: legacy.db_user,
+            dbPassword: decryptTenantDbPassword(legacy.db_password),
+            dbSchema: 'public',
+            sslMode: 'disable',
+            tlsMinVersion: 'tlsv1_3',
+            tlsVerifyServerCert: false,
+            tlsServerName: null,
+            tlsCaCertPem: null,
+            connectTimeoutMs: 3000,
+            poolMin: 1,
+            poolMax: 20,
+            source: 'tenant_registry_legacy',
+          });
+        }
       }
-    } catch (error) {
-      this.warnLookupFailure('tenant_db_connection', error, false);
     }
 
     throw new NotFoundException(
-      `No active tenant DB routing config found for company code: ${companyCode}`,
+      `No active tenant DB routing config found for company code: ${normalizedCompanyCode}`,
     );
   }
 
@@ -615,66 +794,6 @@ export class TenantDbRoutingService implements OnModuleInit, OnModuleDestroy {
     return raw === 'tlsv1_2' ? 'tlsv1_2' : 'tlsv1_3';
   }
 
-  private async hasCentralTable(tableName: string): Promise<boolean> {
-    const cacheKey = tableName.trim().toLowerCase();
-    if (this.centralTableExistsCache.has(cacheKey)) {
-      return this.centralTableExistsCache.get(cacheKey) ?? false;
-    }
-
-    const rows = await this.centralDb.$queryRaw<Array<{ exists: boolean }>>`
-      SELECT EXISTS (
-        SELECT 1
-        FROM information_schema.tables
-        WHERE table_schema = 'public'
-          AND table_name = ${cacheKey}
-      ) AS exists
-    `;
-
-    const exists = rows[0]?.exists === true;
-    this.centralTableExistsCache.set(cacheKey, exists);
-    return exists;
-  }
-
-  private async hasCentralColumn(tableName: string, columnName: string): Promise<boolean> {
-    const normalizedTable = tableName.trim().toLowerCase();
-    const normalizedColumn = columnName.trim().toLowerCase();
-    const cacheKey = `${normalizedTable}.${normalizedColumn}`;
-
-    if (this.centralColumnExistsCache.has(cacheKey)) {
-      return this.centralColumnExistsCache.get(cacheKey) ?? false;
-    }
-
-    const rows = await this.centralDb.$queryRaw<Array<{ exists: boolean }>>`
-      SELECT EXISTS (
-        SELECT 1
-        FROM information_schema.columns
-        WHERE table_schema = 'public'
-          AND table_name = ${normalizedTable}
-          AND column_name = ${normalizedColumn}
-      ) AS exists
-    `;
-
-    const exists = rows[0]?.exists === true;
-    this.centralColumnExistsCache.set(cacheKey, exists);
-    return exists;
-  }
-
-  private async resolveEndpointTenantKeyColumn(): Promise<'tenant_id' | 'tenant_code' | null> {
-    if (!(await this.hasCentralTable('tenant_db_endpoint'))) {
-      return null;
-    }
-
-    if (await this.hasCentralColumn('tenant_db_endpoint', 'tenant_id')) {
-      return 'tenant_id';
-    }
-
-    if (await this.hasCentralColumn('tenant_db_endpoint', 'tenant_code')) {
-      return 'tenant_code';
-    }
-
-    return null;
-  }
-
   private buildTlsOptions(input: {
     sslMode: DbSslMode;
     tlsMinVersion: TlsMinVersion;
@@ -720,6 +839,40 @@ export class TenantDbRoutingService implements OnModuleInit, OnModuleDestroy {
 
   private normalizeCompanyCode(value: string): string {
     return value.trim().toUpperCase();
+  }
+
+  private async getRoutingSchemaSupport(): Promise<RoutingSchemaSupport> {
+    const rows = await this.centralDb.$queryRaw<Array<{ table_name: string; column_name: string }>>`
+      SELECT table_name, column_name
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name IN ('tenant_db_endpoint', 'tenant_db_connection')
+    `;
+
+    const columnsByTable = new Map<string, Set<string>>();
+    for (const row of rows) {
+      const tableName = String(row.table_name ?? '').trim();
+      const columnName = String(row.column_name ?? '').trim();
+      if (!tableName || !columnName) continue;
+
+      const tableColumns = columnsByTable.get(tableName) ?? new Set<string>();
+      tableColumns.add(columnName);
+      columnsByTable.set(tableName, tableColumns);
+    }
+
+    const endpointColumns = columnsByTable.get('tenant_db_endpoint') ?? new Set<string>();
+    const connectionColumns = columnsByTable.get('tenant_db_connection') ?? new Set<string>();
+
+    return {
+      endpointVariant: endpointColumns.has('tenant_id')
+        ? 'tenant_id'
+        : endpointColumns.has('tenant_code')
+          ? 'tenant_code'
+          : 'absent',
+      connectionTableExists: connectionColumns.size > 0,
+      connectionUsesTenantId: connectionColumns.has('tenant_id'),
+      connectionUsesCompanyCode: connectionColumns.has('company_code'),
+    };
   }
 
   private warnLookupFailure(tableName: string, error: unknown, isStartup: boolean): void {

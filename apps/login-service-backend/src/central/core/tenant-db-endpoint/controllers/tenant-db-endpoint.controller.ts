@@ -104,9 +104,9 @@ const tenantDbChangeLogExample = {
 };
 
 const tenantIdParamDescription =
-  'Tenant registry primary key used by tenant_db_endpoint and tenant_db_change_log.';
+  '租戶識別碼。最新流程以 tenant_id 為主；為相容既有服務，也接受 tenant_code。';
 
-@ApiTags('Central Tenant DB Endpoint')
+@ApiTags('中央租戶資料庫端點')
 @ApiBearerAuth('JWT')
 @Controller('api/admin')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -115,19 +115,23 @@ export class TenantDbEndpointController {
   constructor(private readonly service: TenantDbEndpointService) {}
 
   @Get('tenant-db-endpoints')
-  @ApiOperation({ summary: 'List tenant DB endpoints' })
+  @ApiOperation({
+    summary: '查詢租戶資料庫端點清單',
+    description: '依狀態查詢中央控制平面管理的租戶資料庫端點設定。',
+  })
   @ApiOkResponse({
-    description: 'Tenant DB endpoint list returned',
+    description: '成功回傳租戶資料庫端點清單。',
     schema: {
       example: [tenantDbEndpointExample],
     },
   })
-  @ApiUnauthorizedResponse({ description: 'Missing/invalid JWT' })
-  @ApiForbiddenResponse({ description: 'Requires system_admin role' })
+  @ApiUnauthorizedResponse({ description: 'JWT 無效、過期或未提供。' })
+  @ApiForbiddenResponse({ description: '需要 system_admin 權限。' })
   @ApiQuery({
     name: 'status',
     required: false,
     enum: ['active', 'draining', 'disabled'],
+    description: '端點狀態篩選條件。',
     example: 'active',
   })
   async listEndpoints(@Query('status') status?: 'active' | 'draining' | 'disabled') {
@@ -135,14 +139,17 @@ export class TenantDbEndpointController {
   }
 
   @Get('tenant-db-endpoints/:tenantId')
-  @ApiOperation({ summary: 'Get a tenant DB endpoint by tenantId' })
+  @ApiOperation({
+    summary: '查詢單一租戶資料庫端點',
+    description: '依租戶識別碼查詢單一資料庫端點設定。最新流程以 tenant_id 為主。',
+  })
   @ApiParam({
     name: 'tenantId',
     example: 'tenant-registry-id-001',
     description: tenantIdParamDescription,
   })
   @ApiOkResponse({
-    description: 'Tenant DB endpoint returned',
+    description: '成功回傳單一租戶資料庫端點設定。',
     schema: {
       example: tenantDbEndpointExample,
     },
@@ -152,7 +159,10 @@ export class TenantDbEndpointController {
   }
 
   @Patch('tenant-db-endpoints/:tenantId')
-  @ApiOperation({ summary: 'Update tenant DB endpoint config (version increments automatically)' })
+  @ApiOperation({
+    summary: '更新租戶資料庫端點設定',
+    description: '更新指定租戶的資料庫端點設定，版本號會自動遞增。',
+  })
   @ApiParam({
     name: 'tenantId',
     example: 'tenant-registry-id-001',
@@ -160,15 +170,16 @@ export class TenantDbEndpointController {
   })
   @ApiBody({
     type: UpdateTenantDbEndpointDto,
+    description: '租戶資料庫端點更新資料。',
     examples: {
       updateEndpoint: {
-        summary: 'Rotate endpoint host and credential ref',
+        summary: '切換資料庫主機與憑證參考',
         value: updateTenantDbEndpointExample,
       },
     },
   })
   @ApiOkResponse({
-    description: 'Updated tenant DB endpoint returned',
+    description: '成功回傳更新後的租戶資料庫端點設定。',
     schema: {
       example: {
         ...tenantDbEndpointExample,
@@ -187,14 +198,17 @@ export class TenantDbEndpointController {
   }
 
   @Post('tenant-db-endpoints/:tenantId/activate')
-  @ApiOperation({ summary: 'Set tenant DB endpoint status to active' })
+  @ApiOperation({
+    summary: '啟用租戶資料庫端點',
+    description: '將指定租戶的資料庫端點狀態切換為 active。',
+  })
   @ApiParam({
     name: 'tenantId',
     example: 'tenant-registry-id-001',
     description: tenantIdParamDescription,
   })
   @ApiOkResponse({
-    description: 'Tenant DB endpoint activated',
+    description: '成功啟用租戶資料庫端點。',
     schema: {
       example: {
         ...tenantDbEndpointStatusExample,
@@ -207,14 +221,17 @@ export class TenantDbEndpointController {
   }
 
   @Post('tenant-db-endpoints/:tenantId/drain')
-  @ApiOperation({ summary: 'Set tenant DB endpoint status to draining' })
+  @ApiOperation({
+    summary: '切換為排空狀態',
+    description: '將指定租戶的資料庫端點狀態切換為 draining，通常用於維護或切換流程。',
+  })
   @ApiParam({
     name: 'tenantId',
     example: 'tenant-registry-id-001',
     description: tenantIdParamDescription,
   })
   @ApiOkResponse({
-    description: 'Tenant DB endpoint drained',
+    description: '成功將租戶資料庫端點切換為 draining。',
     schema: {
       example: tenantDbEndpointStatusExample,
     },
@@ -224,7 +241,10 @@ export class TenantDbEndpointController {
   }
 
   @Post('tenant-db-endpoints/:tenantId/test-connection')
-  @ApiOperation({ summary: 'Test DB connection against current (or override) credentials' })
+  @ApiOperation({
+    summary: '測試租戶資料庫連線',
+    description: '使用目前設定或暫時覆寫的認證資訊，測試指定租戶資料庫端點的連線狀態。',
+  })
   @ApiParam({
     name: 'tenantId',
     example: 'tenant-registry-id-001',
@@ -233,9 +253,10 @@ export class TenantDbEndpointController {
   @ApiBody({
     type: TestTenantDbConnectionDto,
     required: false,
+    description: '可選的測試覆寫認證資料。',
     examples: {
       useOverrideCredential: {
-        summary: 'Test using a rotated credential ref',
+        summary: '使用新的 credential_ref 進行測試',
         value: {
           credentialRef: 'env:GDC_DB_PASSWORD_ROTATED',
         },
@@ -243,7 +264,7 @@ export class TenantDbEndpointController {
     },
   })
   @ApiOkResponse({
-    description: 'Connection test result returned',
+    description: '成功回傳資料庫連線測試結果。',
     schema: {
       example: tenantDbConnectionTestExample,
     },
@@ -257,9 +278,12 @@ export class TenantDbEndpointController {
   }
 
   @Get('tenant-db-change-logs')
-  @ApiOperation({ summary: 'Query tenant DB endpoint change logs' })
+  @ApiOperation({
+    summary: '查詢租戶資料庫端點變更紀錄',
+    description: '查詢中央控制平面中租戶資料庫端點的歷史變更紀錄。',
+  })
   @ApiOkResponse({
-    description: 'Tenant DB endpoint change logs returned',
+    description: '成功回傳租戶資料庫端點變更紀錄。',
     schema: {
       example: tenantDbChangeLogExample,
     },

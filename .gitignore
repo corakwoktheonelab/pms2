@@ -57,6 +57,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 *.entity.ts
+*_data.sql
 
 _remote_snapshot/
 _merge_backup/

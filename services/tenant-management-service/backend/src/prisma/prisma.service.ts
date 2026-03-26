@@ -19,6 +19,13 @@ type TenantDbConfig = {
   source: 'tenant_db_endpoint' | 'tenant_db_connection' | 'legacy_env';
 };
 
+type RoutingSchemaSupport = {
+  endpointVariant: 'tenant_id' | 'tenant_code' | 'absent';
+  connectionTableExists: boolean;
+  connectionUsesTenantId: boolean;
+  connectionUsesCompanyCode: boolean;
+};
+
 type CachedTenantClient = {
   client: TenantPrismaClient;
   lastUsedAt: number;
@@ -27,7 +34,7 @@ type CachedTenantClient = {
 };
 
 type CentralTenantDbEndpointRow = {
-  tenant_code: string;
+  company_code: string | null;
   db_host: string;
   db_port: number | bigint | string;
   db_name: string;
@@ -279,6 +286,90 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
             FROM tenant_registry tr
             WHERE UPPER(tr.company_code) = UPPER(${normalizedCode})
               AND tr.is_deleted = FALSE
+            LIMIT 1
+          `;
+
+    const tenant = legacy[0];
+    if (!tenant) {
+      return null;
+    }
+
+    return {
+      id: tenant.id,
+      companyCode: tenant.company_code,
+      numberOfAuthorizedAccounts: this.toSafeInt(tenant.max_accounts, 10),
+      status: String(tenant.status || ''),
+    };
+  }
+
+  async getTenantRegistryByTenantIdOrCompanyCode(tenantIdOrCompanyCode: string): Promise<{
+    id: string;
+    companyCode: string;
+    numberOfAuthorizedAccounts: number;
+    status: string;
+  } | null> {
+    if (!this.centralClient) {
+      return null;
+    }
+
+    const lookup = String(tenantIdOrCompanyCode || '').trim();
+    if (!lookup) {
+      return null;
+    }
+
+    const normalizedCode = this.normalizeCompanyCode(lookup);
+    const enhanced = await this.centralClient
+      .$queryRaw<CentralTenantRegistryCompatRow[]>`
+        SELECT
+          tr.id,
+          tr.company_code,
+          tr.number_of_authorized_accounts AS max_accounts,
+          tr.status::text AS status
+        FROM tenant_registry tr
+        WHERE tr.is_deleted = FALSE
+          AND (
+            tr.id = ${lookup}
+            OR UPPER(tr.company_code) = UPPER(${normalizedCode})
+          )
+        ORDER BY
+          CASE
+            WHEN tr.id = ${lookup} THEN 0
+            WHEN UPPER(tr.company_code) = UPPER(${normalizedCode}) THEN 1
+            ELSE 2
+          END,
+          tr.created_at ASC
+        LIMIT 1
+      `
+      .catch((error: any) => {
+        const message = error?.message || String(error);
+        if (!message.includes('does not exist')) {
+          throw error;
+        }
+        return [] as CentralTenantRegistryCompatRow[];
+      });
+
+    const legacy =
+      enhanced[0]
+        ? enhanced
+        : await this.centralClient.$queryRaw<CentralTenantRegistryCompatRow[]>`
+            SELECT
+              tr.id,
+              tr.company_code,
+              tr.max_accounts,
+              tr.status::text AS status
+            FROM tenant_registry tr
+            WHERE tr.is_deleted = FALSE
+              AND (
+                tr.id = ${lookup}
+                OR UPPER(tr.company_code) = UPPER(${normalizedCode})
+              )
+            ORDER BY
+              CASE
+                WHEN tr.id = ${lookup} THEN 0
+                WHEN UPPER(tr.company_code) = UPPER(${normalizedCode}) THEN 1
+                ELSE 2
+              END,
+              tr.created_at ASC
             LIMIT 1
           `;
 
@@ -710,13 +801,20 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
-    const endpointConfigs = await this.loadAllFromEndpointTable();
+    const schemaSupport = await this.getRoutingSchemaSupport();
+
+    const endpointConfigs =
+      schemaSupport.endpointVariant === 'absent'
+        ? null
+        : await this.loadAllFromEndpointTable(schemaSupport);
     if (endpointConfigs && endpointConfigs.length > 0) {
       this.replaceConfigCache(endpointConfigs);
       return;
     }
 
-    const connectionConfigs = await this.loadAllFromConnectionTable();
+    const connectionConfigs = schemaSupport.connectionTableExists
+      ? await this.loadAllFromConnectionTable(schemaSupport)
+      : null;
     if (connectionConfigs && connectionConfigs.length > 0) {
       this.replaceConfigCache(connectionConfigs);
       return;
@@ -743,22 +841,19 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async loadAllFromEndpointTable(): Promise<TenantDbConfig[] | null> {
+  private async loadAllFromEndpointTable(
+    schemaSupport: RoutingSchemaSupport,
+  ): Promise<TenantDbConfig[] | null> {
     if (!this.centralClient) {
       return null;
     }
 
     try {
-      const endpointKeyColumn = await this.resolveEndpointTenantKeyColumn();
-      if (!endpointKeyColumn) {
-        return null;
-      }
-
       const rows =
-        endpointKeyColumn === 'tenant_id'
+        schemaSupport.endpointVariant === 'tenant_id'
           ? await this.centralClient.$queryRaw<CentralTenantDbEndpointRow[]>`
               SELECT
-                tr.company_code AS tenant_code,
+                tr.company_code,
                 tde.db_host,
                 tde.db_port,
                 tde.db_name,
@@ -778,7 +873,7 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
             `
           : await this.centralClient.$queryRaw<CentralTenantDbEndpointRow[]>`
               SELECT
-                tr.company_code AS tenant_code,
+                COALESCE(tr.company_code, tde.tenant_code) AS company_code,
                 tde.db_host,
                 tde.db_port,
                 tde.db_name,
@@ -790,11 +885,10 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
                 tde.pool_max,
                 tde.version
               FROM tenant_db_endpoint tde
-              JOIN tenant_registry tr ON tr.company_code = tde.tenant_code
+              LEFT JOIN tenant_registry tr ON tr.company_code = tde.tenant_code
               WHERE tde.status = 'active'
                 AND tde.is_deleted = FALSE
-                AND tr.status = 'active'
-                AND tr.is_deleted = FALSE
+                AND (tr.id IS NULL OR (tr.status = 'active' AND tr.is_deleted = FALSE))
             `;
 
       return await Promise.all(rows.map((row) => this.toConfigFromEndpointRow(row)));
@@ -807,7 +901,9 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async loadAllFromConnectionTable(): Promise<TenantDbConfig[] | null> {
+  private async loadAllFromConnectionTable(
+    schemaSupport: RoutingSchemaSupport,
+  ): Promise<TenantDbConfig[] | null> {
     if (!this.centralClient) {
       return null;
     }
@@ -817,24 +913,63 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
     }
 
     try {
-      const rows = await this.centralClient.$queryRaw<CentralTenantDbConnectionRow[]>`
-        SELECT
-          tdc.company_code,
-          tdc.db_host,
-          tdc.db_port,
-          tdc.db_name,
-          tdc.db_user,
-          tdc.db_password,
-          tdc.db_schema,
-          tdc.ssl_mode
-        FROM tenant_db_connection tdc
-        JOIN tenant_registry tr ON tr.id = tdc.tenant_id
-        WHERE tdc.connection_name = 'primary'
-          AND tdc.is_active = TRUE
-          AND tdc.is_deleted = FALSE
-          AND tr.status = 'active'
-          AND tr.is_deleted = FALSE
-      `;
+      const rows =
+        schemaSupport.connectionUsesTenantId && schemaSupport.connectionUsesCompanyCode
+          ? await this.centralClient.$queryRaw<CentralTenantDbConnectionRow[]>`
+              SELECT
+                COALESCE(tdc.company_code, tr.company_code) AS company_code,
+                tdc.db_host,
+                tdc.db_port,
+                tdc.db_name,
+                tdc.db_user,
+                tdc.db_password,
+                tdc.db_schema,
+                tdc.ssl_mode
+              FROM tenant_db_connection tdc
+              JOIN tenant_registry tr ON tr.id = tdc.tenant_id
+              WHERE tdc.connection_name = 'primary'
+                AND tdc.is_active = TRUE
+                AND tdc.is_deleted = FALSE
+                AND tr.status = 'active'
+                AND tr.is_deleted = FALSE
+            `
+          : schemaSupport.connectionUsesTenantId
+            ? await this.centralClient.$queryRaw<CentralTenantDbConnectionRow[]>`
+                SELECT
+                  tr.company_code,
+                  tdc.db_host,
+                  tdc.db_port,
+                  tdc.db_name,
+                  tdc.db_user,
+                  tdc.db_password,
+                  tdc.db_schema,
+                  tdc.ssl_mode
+                FROM tenant_db_connection tdc
+                JOIN tenant_registry tr ON tr.id = tdc.tenant_id
+                WHERE tdc.connection_name = 'primary'
+                  AND tdc.is_active = TRUE
+                  AND tdc.is_deleted = FALSE
+                  AND tr.status = 'active'
+                  AND tr.is_deleted = FALSE
+              `
+            : await this.centralClient.$queryRaw<CentralTenantDbConnectionRow[]>`
+                SELECT
+                  tdc.company_code,
+                  tdc.db_host,
+                  tdc.db_port,
+                  tdc.db_name,
+                  tdc.db_user,
+                  tdc.db_password,
+                  tdc.db_schema,
+                  tdc.ssl_mode
+                FROM tenant_db_connection tdc
+                JOIN tenant_registry tr ON tr.company_code = tdc.company_code
+                WHERE tdc.connection_name = 'primary'
+                  AND tdc.is_active = TRUE
+                  AND tdc.is_deleted = FALSE
+                  AND tr.status = 'active'
+                  AND tr.is_deleted = FALSE
+              `;
 
       return rows.map((row) => this.toConfigFromConnectionRow(row));
     } catch (error: any) {
@@ -883,16 +1018,16 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
     }
 
     try {
-      const endpointKeyColumn = await this.resolveEndpointTenantKeyColumn();
-      if (!endpointKeyColumn) {
+      const schemaSupport = await this.getRoutingSchemaSupport();
+      if (schemaSupport.endpointVariant === 'absent') {
         return null;
       }
 
       const rows =
-        endpointKeyColumn === 'tenant_id'
+        schemaSupport.endpointVariant === 'tenant_id'
           ? await this.centralClient.$queryRaw<CentralTenantDbEndpointRow[]>`
               SELECT
-                tr.company_code AS tenant_code,
+                tr.company_code,
                 tde.db_host,
                 tde.db_port,
                 tde.db_name,
@@ -914,7 +1049,7 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
             `
           : await this.centralClient.$queryRaw<CentralTenantDbEndpointRow[]>`
               SELECT
-                tr.company_code AS tenant_code,
+                COALESCE(tr.company_code, tde.tenant_code) AS company_code,
                 tde.db_host,
                 tde.db_port,
                 tde.db_name,
@@ -926,12 +1061,11 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
                 tde.pool_max,
                 tde.version
               FROM tenant_db_endpoint tde
-              JOIN tenant_registry tr ON tr.company_code = tde.tenant_code
-              WHERE UPPER(tr.company_code) = UPPER(${companyCode})
+              LEFT JOIN tenant_registry tr ON tr.company_code = tde.tenant_code
+              WHERE UPPER(COALESCE(tr.company_code, tde.tenant_code)) = UPPER(${companyCode})
                 AND tde.status = 'active'
                 AND tde.is_deleted = FALSE
-                AND tr.status = 'active'
-                AND tr.is_deleted = FALSE
+                AND (tr.id IS NULL OR (tr.status = 'active' AND tr.is_deleted = FALSE))
               LIMIT 1
             `;
 
@@ -960,24 +1094,77 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
     }
 
     try {
-      const rows = await this.centralClient.$queryRaw<CentralTenantDbConnectionRow[]>`
-        SELECT
-          tdc.company_code,
-          tdc.db_host,
-          tdc.db_port,
-          tdc.db_name,
-          tdc.db_user,
-          tdc.db_password,
-          tdc.db_schema,
-          tdc.ssl_mode
-        FROM tenant_db_connection tdc
-        WHERE tdc.company_code = ${companyCode}
-          AND tdc.connection_name = 'primary'
-          AND tdc.is_active = TRUE
-          AND tdc.is_deleted = FALSE
-        ORDER BY tdc.updated_at DESC
-        LIMIT 1
-      `;
+      const schemaSupport = await this.getRoutingSchemaSupport();
+      if (!schemaSupport.connectionTableExists) {
+        return null;
+      }
+
+      const rows =
+        schemaSupport.connectionUsesTenantId && schemaSupport.connectionUsesCompanyCode
+          ? await this.centralClient.$queryRaw<CentralTenantDbConnectionRow[]>`
+              SELECT
+                COALESCE(tdc.company_code, tr.company_code) AS company_code,
+                tdc.db_host,
+                tdc.db_port,
+                tdc.db_name,
+                tdc.db_user,
+                tdc.db_password,
+                tdc.db_schema,
+                tdc.ssl_mode
+              FROM tenant_db_connection tdc
+              JOIN tenant_registry tr ON tr.id = tdc.tenant_id
+              WHERE UPPER(COALESCE(tdc.company_code, tr.company_code)) = ${companyCode}
+                AND tdc.connection_name = 'primary'
+                AND tdc.is_active = TRUE
+                AND tdc.is_deleted = FALSE
+                AND tr.status = 'active'
+                AND tr.is_deleted = FALSE
+              ORDER BY tdc.updated_at DESC
+              LIMIT 1
+            `
+          : schemaSupport.connectionUsesTenantId
+            ? await this.centralClient.$queryRaw<CentralTenantDbConnectionRow[]>`
+                SELECT
+                  tr.company_code,
+                  tdc.db_host,
+                  tdc.db_port,
+                  tdc.db_name,
+                  tdc.db_user,
+                  tdc.db_password,
+                  tdc.db_schema,
+                  tdc.ssl_mode
+                FROM tenant_db_connection tdc
+                JOIN tenant_registry tr ON tr.id = tdc.tenant_id
+                WHERE UPPER(tr.company_code) = ${companyCode}
+                  AND tdc.connection_name = 'primary'
+                  AND tdc.is_active = TRUE
+                  AND tdc.is_deleted = FALSE
+                  AND tr.status = 'active'
+                  AND tr.is_deleted = FALSE
+                ORDER BY tdc.updated_at DESC
+                LIMIT 1
+              `
+            : await this.centralClient.$queryRaw<CentralTenantDbConnectionRow[]>`
+                SELECT
+                  tdc.company_code,
+                  tdc.db_host,
+                  tdc.db_port,
+                  tdc.db_name,
+                  tdc.db_user,
+                  tdc.db_password,
+                  tdc.db_schema,
+                  tdc.ssl_mode
+                FROM tenant_db_connection tdc
+                JOIN tenant_registry tr ON tr.company_code = tdc.company_code
+                WHERE UPPER(tdc.company_code) = ${companyCode}
+                  AND tdc.connection_name = 'primary'
+                  AND tdc.is_active = TRUE
+                  AND tdc.is_deleted = FALSE
+                  AND tr.status = 'active'
+                  AND tr.is_deleted = FALSE
+                ORDER BY tdc.updated_at DESC
+                LIMIT 1
+              `;
 
       const row = rows[0];
       if (!row) {
@@ -997,7 +1184,7 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
   private async toConfigFromEndpointRow(
     row: CentralTenantDbEndpointRow,
   ): Promise<TenantDbConfig> {
-    const companyCode = this.normalizeCompanyCode(row.tenant_code);
+    const companyCode = this.normalizeCompanyCode(row.company_code || '');
     const sslMode = this.mapSslModeToUrlValue(row.ssl_mode, 'require');
 
     const url = this.buildDbUrl({
@@ -1473,6 +1660,49 @@ private getCurrentConnectionCount(): number {
 
   private normalizeCompanyCode(value: string): string {
     return value.trim().toUpperCase();
+  }
+
+  private async getRoutingSchemaSupport(): Promise<RoutingSchemaSupport> {
+    if (!this.centralClient) {
+      return {
+        endpointVariant: 'absent',
+        connectionTableExists: false,
+        connectionUsesTenantId: false,
+        connectionUsesCompanyCode: false,
+      };
+    }
+
+    const rows = await this.centralClient.$queryRaw<Array<{ table_name: string; column_name: string }>>`
+      SELECT table_name, column_name
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name IN ('tenant_db_endpoint', 'tenant_db_connection')
+    `;
+
+    const columnsByTable = new Map<string, Set<string>>();
+    for (const row of rows) {
+      const tableName = String(row.table_name ?? '').trim();
+      const columnName = String(row.column_name ?? '').trim();
+      if (!tableName || !columnName) continue;
+
+      const columns = columnsByTable.get(tableName) ?? new Set<string>();
+      columns.add(columnName);
+      columnsByTable.set(tableName, columns);
+    }
+
+    const endpointColumns = columnsByTable.get('tenant_db_endpoint') ?? new Set<string>();
+    const connectionColumns = columnsByTable.get('tenant_db_connection') ?? new Set<string>();
+
+    return {
+      endpointVariant: endpointColumns.has('tenant_id')
+        ? 'tenant_id'
+        : endpointColumns.has('tenant_code')
+          ? 'tenant_code'
+          : 'absent',
+      connectionTableExists: connectionColumns.size > 0,
+      connectionUsesTenantId: connectionColumns.has('tenant_id'),
+      connectionUsesCompanyCode: connectionColumns.has('company_code'),
+    };
   }
 
   private parsePositiveInt(raw: number | bigint | string | undefined | null, fallback: number): number {

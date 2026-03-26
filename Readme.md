@@ -536,39 +536,92 @@ pnpm docker:ps
 
 # 14. Service Port
 
-目前對外發布的 service port 由：
+目前對外發布的 service port 由 env file 管理：
 
 ```
-OS/.env
+.env.local
+.env.uat
 ```
 
-統一管理。
+對應的 Docker 啟動方式例如：
 
-目前使用：
+```bash
+docker compose --env-file .env.local -f infrastructure/docker/docker-compose.yml up -d --build
+docker compose --env-file .env.uat -f infrastructure/docker/docker-compose.yml up -d --build
+```
 
-| Env Var                      | Service                  | Port  |
-| ---------------------------- | ------------------------ | ----- |
-| `LOGIN_BACKEND_PORT`         | login backend            | 39999 |
-| `LOGIN_FRONTEND_PORT`        | login frontend           | 49999 |
-| `OS_FRONTEND_PORT`           | OS frontend              | 40000 |
-| `TENANT_MGMT_BACKEND_PORT`   | tenant management API    | 31001 |
-| `TENANT_MGMT_FRONTEND_PORT`  | tenant management UI     | 41002 |
-| `SYSTEM_MONITOR_BACKEND_PORT`| system monitor API       | 31003 |
+## Swagger 單一入口
+
+建議優先使用 `login-service-backend` 提供的 Swagger hub：
+
+| Environment | Swagger URL |
+| ----------- | ----------- |
+| local       | `http://localhost:3999/api/docs` |
+| uat         | `http://localhost:39999/api/docs` |
+
+此入口可切換查看：
+
+- `Login Service Backend`
+- `Tenant Management Backend`
+- `System Monitor Backend`
+
+## Local Port
+
+`.env.local` 目前使用：
+
+| Env Var                       | Service                | Port |
+| ----------------------------- | ---------------------- | ---- |
+| `LOGIN_BACKEND_PORT`          | login backend          | 3999 |
+| `LOGIN_FRONTEND_PORT`         | login frontend         | 4999 |
+| `OS_FRONTEND_PORT`            | OS frontend            | 4000 |
+| `TENANT_MGMT_BACKEND_PORT`    | tenant management API  | 3101 |
+| `TENANT_MGMT_FRONTEND_PORT`   | tenant management UI   | 4102 |
+| `SYSTEM_MONITOR_BACKEND_PORT` | system monitor API     | 3103 |
+| `SYSTEM_MONITOR_FRONTEND_PORT`| system monitor UI      | 4103 |
+
+local 常用網址：
+
+```
+Swagger hub        http://localhost:3999/api/docs
+Login frontend     http://localhost:4999
+Login backend      http://localhost:3999
+OS frontend        http://localhost:4000
+Tenant management  http://localhost:4102
+Tenant mgmt docs   http://localhost:3101/api/docs
+System monitor     http://localhost:4103
+System monitor docs http://localhost:3103/api/docs
+```
+
+## UAT Port
+
+`.env.uat` 目前使用：
+
+| Env Var                        | Service                | Port  |
+| ------------------------------ | ---------------------- | ----- |
+| `LOGIN_BACKEND_PORT`           | login backend          | 39999 |
+| `LOGIN_FRONTEND_PORT`          | login frontend         | 49999 |
+| `OS_FRONTEND_PORT`             | OS frontend            | 40000 |
+| `TENANT_MGMT_BACKEND_PORT`     | tenant management API  | 31001 |
+| `TENANT_MGMT_FRONTEND_PORT`    | tenant management UI   | 41002 |
+| `SYSTEM_MONITOR_BACKEND_PORT`  | system monitor API     | 31003 |
 | `SYSTEM_MONITOR_FRONTEND_PORT` | system monitor UI      | 41003 |
-| `PGADMIN_PORT`               | pgAdmin                  | 5050  |
-| `L1_CENTRAL_BACKEND_PORT`    | reserved L1 central API  | 20001 |
-| `L1_TENANT_BACKEND_PORT`     | reserved L1 tenant API   | 21001 |
-| `ADMIN_USER_BACKEND_PORT`    | reserved admin-user API  | 31004 |
-| `ADMIN_USER_FRONTEND_PORT`   | reserved admin-user UI   | 41004 |
+| `PGADMIN_PORT`                 | pgAdmin                | 5050  |
+| `L1_CENTRAL_BACKEND_PORT`      | reserved L1 central API| 20001 |
+| `L1_TENANT_BACKEND_PORT`       | reserved L1 tenant API | 21001 |
+| `ADMIN_USER_BACKEND_PORT`      | reserved admin-user API| 31004 |
+| `ADMIN_USER_FRONTEND_PORT`     | reserved admin-user UI | 41004 |
 
-常用網址：
+uat 常用網址：
 
 ```
+Swagger hub        http://localhost:39999/api/docs
 Login frontend     http://localhost:49999
 Login backend      http://localhost:39999
 OS frontend        http://localhost:40000
 Tenant management  http://localhost:41002
+Tenant mgmt docs   http://localhost:31001/api/docs
 System monitor     http://localhost:41003
+System monitor docs http://localhost:31003/api/docs
 pgAdmin            http://localhost:5050
 ```
 

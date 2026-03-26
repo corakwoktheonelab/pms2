@@ -274,25 +274,66 @@ function buildFromServicesJson(servicesCfg, hostnameTemplate) {
   return { nodes, edges };
 }
 
+async function getCentralEndpointSchemaSupport(client) {
+  const result = await client.query(`
+    SELECT column_name
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'tenant_db_endpoint'
+  `);
+
+  const columns = new Set(
+    (result.rows || [])
+      .map((row) => String(row.column_name || '').trim())
+      .filter(Boolean),
+  );
+
+  return {
+    endpointVariant: columns.has('tenant_id')
+      ? 'tenant_id'
+      : columns.has('tenant_code')
+        ? 'tenant_code'
+        : 'absent',
+  };
+}
+
 async function loadDynamicTenantDbTargets(client, hostnameTemplate) {
   try {
     const centralDbDisplayPort = getPort(process.env.MONITOR_CENTRAL_DB_DISPLAY_PORT, getPort(process.env.CENTRAL_DB_DISPLAY_PORT, 5443));
     const tenantDbDisplayBasePort = getPort(process.env.MONITOR_TENANT_DB_DISPLAY_PORT_BASE, getPort(process.env.TENANT_DB_DISPLAY_PORT_BASE, centralDbDisplayPort));
-    const result = await client.query(`
-      SELECT
-        tr.company_code,
-        tr.tenant_seq,
-        tde.db_host,
-        tde.db_port,
-        tde.db_name
-      FROM tenant_db_endpoint tde
-      JOIN tenant_registry tr ON tr.company_code = tde.tenant_code
-      WHERE tde.status = 'active'
-        AND tde.is_deleted = FALSE
-        AND tr.status = 'active'
-        AND tr.is_deleted = FALSE
-      ORDER BY COALESCE(tr.tenant_seq, 9223372036854775807), tr.company_code
-    `);
+    const schemaSupport = await getCentralEndpointSchemaSupport(client);
+    if (schemaSupport.endpointVariant === 'absent') return null;
+
+    const result = schemaSupport.endpointVariant === 'tenant_id'
+      ? await client.query(`
+          SELECT
+            tr.company_code,
+            tr.tenant_seq,
+            tde.db_host,
+            tde.db_port,
+            tde.db_name
+          FROM tenant_db_endpoint tde
+          JOIN tenant_registry tr ON tr.id = tde.tenant_id
+          WHERE tde.status = 'active'
+            AND tde.is_deleted = FALSE
+            AND tr.status = 'active'
+            AND tr.is_deleted = FALSE
+          ORDER BY COALESCE(tr.tenant_seq, 9223372036854775807), tr.company_code
+        `)
+      : await client.query(`
+          SELECT
+            COALESCE(tr.company_code, tde.tenant_code) AS company_code,
+            tr.tenant_seq,
+            tde.db_host,
+            tde.db_port,
+            tde.db_name
+          FROM tenant_db_endpoint tde
+          LEFT JOIN tenant_registry tr ON tr.company_code = tde.tenant_code
+          WHERE tde.status = 'active'
+            AND tde.is_deleted = FALSE
+            AND (tr.id IS NULL OR (tr.status = 'active' AND tr.is_deleted = FALSE))
+          ORDER BY COALESCE(tr.tenant_seq, 9223372036854775807), COALESCE(tr.company_code, tde.tenant_code)
+        `);
     if (!result.rowCount) return null;
     const targets = buildDynamicTenantDbTargets(result.rows, hostnameTemplate, tenantDbDisplayBasePort);
     return targets.nodes.length > 0 ? targets : null;

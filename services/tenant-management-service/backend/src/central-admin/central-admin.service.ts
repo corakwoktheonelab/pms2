@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 
 import { ControlPlaneService } from '../control-plane/control-plane.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { UsersService } from '../users/users.service';
 import { UpdateTenantConnectionDto } from './dto/update-tenant-connection.dto';
 
@@ -10,6 +11,7 @@ type HeaderMap = Record<string, string | undefined>;
 export class CentralAdminService {
   constructor(
     private readonly controlPlaneService: ControlPlaneService,
+    private readonly prisma: PrismaService,
     private readonly usersService: UsersService,
   ) {}
 
@@ -17,22 +19,22 @@ export class CentralAdminService {
     return this.controlPlaneService.listEndpoints(headers);
   }
 
-  getTenant(headers: HeaderMap, tenantCode: string) {
-    return this.controlPlaneService.getEndpoint(headers, tenantCode);
+  getTenant(headers: HeaderMap, tenantId: string) {
+    return this.controlPlaneService.getEndpoint(headers, tenantId);
   }
 
   async updateTenantConnection(
     headers: HeaderMap,
-    tenantCode: string,
+    tenantId: string,
     body: UpdateTenantConnectionDto,
   ) {
     const { status, ...updateBody } = body;
-    const updated = await this.controlPlaneService.updateEndpoint(headers, tenantCode, updateBody);
+    const updated = await this.controlPlaneService.updateEndpoint(headers, tenantId, updateBody);
 
     if (status === 'active') {
-      await this.controlPlaneService.activateEndpoint(headers, tenantCode);
+      await this.controlPlaneService.activateEndpoint(headers, tenantId);
     } else if (status === 'draining') {
-      await this.controlPlaneService.drainEndpoint(headers, tenantCode);
+      await this.controlPlaneService.drainEndpoint(headers, tenantId);
     }
 
     return updated;
@@ -40,13 +42,18 @@ export class CentralAdminService {
 
   testTenantConnection(
     headers: HeaderMap,
-    tenantCode: string,
+    tenantId: string,
     body?: { dbPassword?: string; credentialRef?: string },
   ) {
-    return this.controlPlaneService.testConnection(headers, tenantCode, body);
+    return this.controlPlaneService.testConnection(headers, tenantId, body);
   }
 
-  async listTenantUsers(tenantCode: string) {
-    return this.usersService.getAllUsers(tenantCode);
+  async listTenantUsers(tenantId: string) {
+    const tenant = await this.prisma.getTenantRegistryByTenantIdOrCompanyCode(tenantId);
+    if (!tenant) {
+      throw new NotFoundException(`Tenant ${tenantId} not found`);
+    }
+
+    return this.usersService.getAllUsers(tenant.companyCode);
   }
 }

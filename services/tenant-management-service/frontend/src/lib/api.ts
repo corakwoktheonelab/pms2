@@ -73,10 +73,10 @@ export const usersAPI = {
 // Tenant API
 export const tenantAPI = {
   getSettings: () => apiClient.get('/api/tenant/settings'),
-  getDepartments: () => apiClient.get('/api/tenant/departments'),
-  getRoles: () => apiClient.get('/api/tenant/roles'),
-  createDepartment: (data: any) => apiClient.post('/api/tenant/departments', data),
-  createRole: (data: any) => apiClient.post('/api/tenant/roles', data),
+  getDepartments: () => apiClient.get('/api/tenant/department'),
+  getRoles: () => apiClient.get('/api/tenant/role'),
+  createDepartment: (data: any) => apiClient.post('/api/tenant/department', data),
+  createRole: (data: any) => apiClient.post('/api/tenant/role', data),
 };
 
 export const centralAdminAPI = {

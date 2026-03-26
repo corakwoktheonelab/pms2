@@ -1,6 +1,4 @@
 import { Body, Controller, Get, Patch, Req, UseGuards } from '@nestjs/common';
-<<<<<<< Updated upstream
-=======
 import {
   ApiBearerAuth,
   ApiBody,
@@ -10,7 +8,6 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
->>>>>>> Stashed changes
 
 import { Roles } from '@/central/auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '@/central/auth/guards/jwt-auth.guard';
@@ -53,7 +50,7 @@ const tenantPersonalUpdateExample = {
   phoneNumber: '+886912345678',
 };
 
-@ApiTags('Tenant Personal')
+@ApiTags('租戶個人資料')
 @ApiBearerAuth('JWT')
 @Controller('api/services')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -62,38 +59,42 @@ export class TenantPersonalController {
 
   @Get('tenant-personal')
   @Roles('tenant_admin', 'tenant_user')
-  @ApiOperation({ summary: 'Get tenant personal profile for current user' })
+  @ApiOperation({
+    summary: '查詢目前使用者的租戶個人資料',
+    description: '依目前登入使用者身分，回傳租戶個人資料與租戶設定資訊。',
+  })
   @ApiOkResponse({
-    description: 'Tenant personal profile returned',
+    description: '成功回傳租戶個人資料。',
     schema: {
       example: tenantPersonalResponseExample,
     },
   })
-  @ApiUnauthorizedResponse({ description: 'Missing or invalid JWT' })
-  @ApiForbiddenResponse({ description: 'Requires tenant_admin or tenant_user role' })
+  @ApiUnauthorizedResponse({ description: 'JWT 無效、過期或未提供。' })
+  @ApiForbiddenResponse({ description: '需要 tenant_admin 或 tenant_user 權限。' })
   async getTenantPersonal(@Req() req: any) {
     return this.tenantPersonalService.getTenantPersonalProfile(req.user);
   }
 
   @Patch('tenant-personal')
   @Roles('tenant_admin', 'tenant_user')
-<<<<<<< Updated upstream
-=======
-  @ApiOperation({ summary: 'Update editable tenant personal profile fields' })
+  @ApiOperation({
+    summary: '更新可編輯的租戶個人資料欄位',
+    description: '更新目前登入使用者可編輯的個人資料欄位。',
+  })
   @ApiBody({
+    description: '租戶個人資料更新內容。',
     schema: {
       example: tenantPersonalUpdateExample,
     },
   })
   @ApiOkResponse({
-    description: 'Updated tenant personal profile returned',
+    description: '成功回傳更新後的租戶個人資料。',
     schema: {
       example: tenantPersonalResponseExample,
     },
   })
-  @ApiUnauthorizedResponse({ description: 'Missing or invalid JWT' })
-  @ApiForbiddenResponse({ description: 'Requires tenant_admin or tenant_user role' })
->>>>>>> Stashed changes
+  @ApiUnauthorizedResponse({ description: 'JWT 無效、過期或未提供。' })
+  @ApiForbiddenResponse({ description: '需要 tenant_admin 或 tenant_user 權限。' })
   async updateTenantPersonal(@Req() req: any, @Body() body: Record<string, unknown>) {
     return this.tenantPersonalService.updateTenantPersonalProfile(req.user, body);
   }

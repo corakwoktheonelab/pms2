@@ -31,7 +31,13 @@
 
     "paths": {
       "@/*": ["src/*"],
-      "@lib/*": ["src/lib/*"]
+      "@lib/*": ["src/lib/*"],
+      "@os/prisma-tools/central": [
+        "../../packages/prisma/generated/central"
+      ],
+      "@os/prisma-tools/tenant": [
+        "../../packages/prisma/generated/tenant"
+      ]
     }
   },
 

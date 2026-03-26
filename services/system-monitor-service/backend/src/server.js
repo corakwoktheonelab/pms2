@@ -8,6 +8,7 @@ const cors = require('cors');
 const axios = require('axios');
 const crypto = require('crypto');
 const net = require('net');
+const swaggerUi = require('swagger-ui-express');
 const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const { Client } = require('pg');
@@ -45,6 +46,395 @@ app.use(cors({
   origin: true,
   credentials: true,
 }));
+
+function buildSwaggerDocument() {
+  const routingNodeExample = {
+    id: 'login-backend',
+    layer: 'backend',
+    group: 'auth',
+    label: 'Login Service Backend',
+    type: 'http',
+    endpoint: 'http://localhost:39999/health',
+  };
+
+  const routingEdgeExample = {
+    id: 'edge-001',
+    source: 'login-backend',
+    target: 'tenant-management-backend',
+    kind: 'flow',
+    lineStyle: 'solid',
+  };
+
+  return {
+    openapi: '3.0.3',
+    info: {
+      title: '系統監控服務 API',
+      version: '1.0',
+      description: '提供系統拓樸、路由、VM 儲存、警示、登入紀錄與活動紀錄等監控 API。',
+    },
+    servers: [
+      {
+        url: `http://localhost:${PORT}`,
+      },
+    ],
+    tags: [
+      { name: '系統' },
+      { name: '監控路由' },
+      { name: '監控拓樸' },
+      { name: '監控儲存' },
+      { name: '監控稽核' },
+    ],
+    components: {
+      securitySchemes: {
+        bearerAuth: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+        },
+      },
+      schemas: {
+        RoutingNode: {
+          type: 'object',
+          properties: {
+            id: { type: 'string', example: routingNodeExample.id },
+            layer: { type: 'string', example: routingNodeExample.layer },
+            group: { type: 'string', example: routingNodeExample.group },
+            label: { type: 'string', example: routingNodeExample.label },
+            type: { type: 'string', example: routingNodeExample.type },
+            endpoint: { type: 'string', example: routingNodeExample.endpoint },
+          },
+        },
+        RoutingEdge: {
+          type: 'object',
+          properties: {
+            id: { type: 'string', example: routingEdgeExample.id },
+            source: { type: 'string', example: routingEdgeExample.source },
+            target: { type: 'string', example: routingEdgeExample.target },
+            kind: { type: 'string', example: routingEdgeExample.kind },
+            lineStyle: { type: 'string', example: routingEdgeExample.lineStyle },
+          },
+        },
+      },
+    },
+    paths: {
+      '/health': {
+        get: {
+          tags: ['系統'],
+          summary: '取得 system-monitor-backend 健康狀態',
+          responses: {
+            200: {
+              description: '已回傳服務健康狀態',
+              content: {
+                'application/json': {
+                  example: {
+                    status: 'ok',
+                    service: 'system-monitor-backend',
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      '/api/monitor/routing': {
+        get: {
+          tags: ['監控路由'],
+          summary: '取得指定設定檔的路由節點與連線',
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { name: 'profile', in: 'query', schema: { type: 'string' }, example: 'development' },
+            { name: 'hostname', in: 'query', schema: { type: 'string' }, example: 'localhost' },
+          ],
+          responses: {
+            200: {
+              description: '已回傳路由圖資料',
+              content: {
+                'application/json': {
+                  example: {
+                    profile: 'development',
+                    source: 'central_db',
+                    nodes: [routingNodeExample],
+                    edges: [routingEdgeExample],
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      '/api/monitor/vm-storage-targets': {
+        get: {
+          tags: ['監控儲存'],
+          summary: '取得 VM 儲存監控目標',
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { name: 'profile', in: 'query', schema: { type: 'string' }, example: 'development' },
+            { name: 'hostname', in: 'query', schema: { type: 'string' }, example: 'localhost' },
+          ],
+          responses: {
+            200: {
+              description: '已回傳 VM 儲存監控目標',
+              content: {
+                'application/json': {
+                  example: {
+                    profile: 'development',
+                    source: 'central_db',
+                    targets: [
+                      {
+                        id: 'dev-vm',
+                        label: '開發環境 VM',
+                        mode: 'local',
+                        host: 'localhost',
+                        path: '/',
+                      },
+                    ],
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      '/api/monitor/routing/sync': {
+        post: {
+          tags: ['監控路由'],
+          summary: '同步路由設定檔的節點與連線',
+          security: [{ bearerAuth: [] }],
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                example: {
+                  profile: 'development',
+                  prune: true,
+                  nodes: [routingNodeExample],
+                  edges: [routingEdgeExample],
+                },
+              },
+            },
+          },
+          responses: {
+            200: {
+              description: '路由設定檔已同步',
+              content: {
+                'application/json': {
+                  example: {
+                    ok: true,
+                    profile: 'development',
+                    nodes: 1,
+                    edges: 1,
+                    prune: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      '/api/monitor/routing/{profile}/nodes/{nodeId}': {
+        delete: {
+          tags: ['監控路由'],
+          summary: '刪除單一路由節點',
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { name: 'profile', in: 'path', required: true, schema: { type: 'string' }, example: 'development' },
+            { name: 'nodeId', in: 'path', required: true, schema: { type: 'string' }, example: 'login-backend' },
+          ],
+          responses: {
+            200: {
+              description: '路由節點已刪除',
+              content: {
+                'application/json': {
+                  example: { ok: true, profile: 'development', nodeId: 'login-backend', deleted: true },
+                },
+              },
+            },
+          },
+        },
+      },
+      '/api/monitor/routing/{profile}/edges/{edgeId}': {
+        delete: {
+          tags: ['監控路由'],
+          summary: '刪除單一路由連線',
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { name: 'profile', in: 'path', required: true, schema: { type: 'string' }, example: 'development' },
+            { name: 'edgeId', in: 'path', required: true, schema: { type: 'string' }, example: 'edge-001' },
+          ],
+          responses: {
+            200: {
+              description: '路由連線已刪除',
+              content: {
+                'application/json': {
+                  example: { ok: true, profile: 'development', edgeId: 'edge-001', deleted: true },
+                },
+              },
+            },
+          },
+        },
+      },
+      '/api/monitor/topology': {
+        get: {
+          tags: ['監控拓樸'],
+          summary: '執行拓樸健康檢查',
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { name: 'profile', in: 'query', schema: { type: 'string' }, example: 'development' },
+            { name: 'hostname', in: 'query', schema: { type: 'string' }, example: 'localhost' },
+          ],
+          responses: {
+            200: {
+              description: '已回傳拓樸健康檢查結果',
+              content: {
+                'application/json': {
+                  example: {
+                    checkedAt: '2026-03-26T10:00:00.000Z',
+                    profile: 'development',
+                    source: 'central_db',
+                    summary: { total: 1, healthy: 1, unhealthy: 0 },
+                    nodes: [{ ...routingNodeExample, status: 'healthy', latencyMs: 12, message: 'HTTP 200 正常' }],
+                    edges: [routingEdgeExample],
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      '/api/monitor/vm-storage': {
+        get: {
+          tags: ['監控儲存'],
+          summary: '檢查 VM 儲存健康狀態',
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { name: 'profile', in: 'query', schema: { type: 'string' }, example: 'development' },
+            { name: 'hostname', in: 'query', schema: { type: 'string' }, example: 'localhost' },
+          ],
+          responses: {
+            200: {
+              description: '已回傳 VM 儲存健康狀態',
+              content: {
+                'application/json': {
+                  example: {
+                    checkedAt: '2026-03-26T10:00:00.000Z',
+                    profile: 'development',
+                    source: 'central_db',
+                    thresholdRemainingPercent: 10,
+                    summary: { total: 1, healthy: 1, critical: 0, unknown: 0 },
+                    alerts: { persisted: true, logged: 0 },
+                    vms: [
+                      {
+                        id: 'dev-vm',
+                        label: '開發環境 VM',
+                        host: 'localhost',
+                        path: '/',
+                        status: 'healthy',
+                        message: '磁碟使用量正常',
+                      },
+                    ],
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      '/api/monitor/alerts': {
+        get: {
+          tags: ['監控稽核'],
+          summary: '列出已保存的監控警示',
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { name: 'profile', in: 'query', schema: { type: 'string' }, example: 'development' },
+            { name: 'limit', in: 'query', schema: { type: 'integer' }, example: 50 },
+          ],
+          responses: {
+            200: {
+              description: '已回傳監控警示',
+              content: {
+                'application/json': {
+                  example: {
+                    profile: 'development',
+                    count: 1,
+                    data: [
+                      {
+                        id: 'alert-001',
+                        severity: 'critical',
+                        event_type: 'VM_STORAGE_LOW',
+                        message: '剩餘空間低於門檻',
+                      },
+                    ],
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      '/api/monitor/login-logs': {
+        get: {
+          tags: ['監控稽核'],
+          summary: '取得 login-service-backend 的登入紀錄',
+          security: [{ bearerAuth: [] }],
+          responses: {
+            200: {
+              description: '已回傳登入紀錄',
+              content: {
+                'application/json': {
+                  example: {
+                    source: LOGIN_HISTORY_URL,
+                    data: {
+                      success: true,
+                      data: [
+                        {
+                          id: 'login-history-001',
+                          loginEmail: 'tenant.admin@gdc.example',
+                          companyCode: 'GDC',
+                          loginSuccess: true,
+                        },
+                      ],
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      '/api/monitor/activity-logs': {
+        get: {
+          tags: ['監控稽核'],
+          summary: '列出記憶體中的 system-monitor 活動紀錄',
+          security: [{ bearerAuth: [] }],
+          responses: {
+            200: {
+              description: '已回傳活動紀錄',
+              content: {
+                'application/json': {
+                  example: {
+                    count: 1,
+                    data: [
+                      {
+                        ts: '2026-03-26T10:00:00.000Z',
+                        type: 'system',
+                        message: '系統監控後端已啟動',
+                        detail: { port: PORT },
+                      },
+                    ],
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  };
+}
+
+const swaggerDocument = buildSwaggerDocument();
+app.get('/api/docs-json', (req, res) => res.json(swaggerDocument));
+app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument, { explorer: true }));
 
 const activityLogs = [];
 const MAX_ACTIVITY = 1000;
@@ -499,24 +889,67 @@ function buildDynamicTenantDbTargets(rows, hostname, displayBasePort) {
   return { nodes, edges };
 }
 
+async function getCentralEndpointSchemaSupport(client) {
+  const result = await client.query(`
+    SELECT column_name
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'tenant_db_endpoint'
+  `);
+
+  const columns = new Set(
+    (result.rows || [])
+      .map((row) => String(row.column_name || '').trim())
+      .filter(Boolean),
+  );
+
+  return {
+    endpointVariant: columns.has('tenant_id')
+      ? 'tenant_id'
+      : columns.has('tenant_code')
+        ? 'tenant_code'
+        : 'absent',
+  };
+}
+
 async function loadDynamicDevelopmentTenantDbTargets(hostname, displayBasePort) {
   try {
     return await withCentralDb(async (client) => {
-      const result = await client.query(`
-        SELECT
-          tr.company_code,
-          tr.tenant_seq,
-          tde.db_host,
-          tde.db_port,
-          tde.db_name
-        FROM tenant_db_endpoint tde
-        JOIN tenant_registry tr ON tr.company_code = tde.tenant_code
-        WHERE tde.status = 'active'
-          AND tde.is_deleted = FALSE
-          AND tr.status = 'active'
-          AND tr.is_deleted = FALSE
-        ORDER BY COALESCE(tr.tenant_seq, 9223372036854775807), tr.company_code
-      `);
+      const schemaSupport = await getCentralEndpointSchemaSupport(client);
+      if (schemaSupport.endpointVariant === 'absent') {
+        return null;
+      }
+
+      const result = schemaSupport.endpointVariant === 'tenant_id'
+        ? await client.query(`
+            SELECT
+              tr.company_code,
+              tr.tenant_seq,
+              tde.db_host,
+              tde.db_port,
+              tde.db_name
+            FROM tenant_db_endpoint tde
+            JOIN tenant_registry tr ON tr.id = tde.tenant_id
+            WHERE tde.status = 'active'
+              AND tde.is_deleted = FALSE
+              AND tr.status = 'active'
+              AND tr.is_deleted = FALSE
+            ORDER BY COALESCE(tr.tenant_seq, 9223372036854775807), tr.company_code
+          `)
+        : await client.query(`
+            SELECT
+              COALESCE(tr.company_code, tde.tenant_code) AS company_code,
+              tr.tenant_seq,
+              tde.db_host,
+              tde.db_port,
+              tde.db_name
+            FROM tenant_db_endpoint tde
+            LEFT JOIN tenant_registry tr ON tr.company_code = tde.tenant_code
+            WHERE tde.status = 'active'
+              AND tde.is_deleted = FALSE
+              AND (tr.id IS NULL OR (tr.status = 'active' AND tr.is_deleted = FALSE))
+            ORDER BY COALESCE(tr.tenant_seq, 9223372036854775807), COALESCE(tr.company_code, tde.tenant_code)
+          `);
 
       if (!result.rowCount) return null;
       const targets = buildDynamicTenantDbTargets(result.rows, hostname, displayBasePort);
@@ -1028,7 +1461,7 @@ function readNodeMeta(node, camelKey, snakeKey = camelKey) {
   return null;
 }
 
-function getNodeLabel(node, fallback = 'Unknown node') {
+function getNodeLabel(node, fallback = '未知節點') {
   const label = readNodeMeta(node, 'label');
   return label == null ? fallback : String(label).trim() || fallback;
 }
@@ -1064,13 +1497,13 @@ function getNodeStatusSummary(node) {
   if (status) parts.push(String(status));
   if (message) parts.push(String(message));
   if (Number.isFinite(latencyMs)) parts.push(`${latencyMs}ms`);
-  return parts.length > 0 ? parts.join(' / ') : 'N/A';
+  return parts.length > 0 ? parts.join(' / ') : '無資料';
 }
 
 function getEdgeKindLabel(kind) {
-  if (kind === 'auth') return 'Auth (JWT)';
-  if (kind === 'session') return 'Session (sid)';
-  return 'Business / Data Flow';
+  if (kind === 'auth') return '驗證（JWT）';
+  if (kind === 'session') return '工作階段（sid）';
+  return '業務／資料流';
 }
 
 function makeObservabilityItems({ sourceNode, targetNode, successSignal, failureSignal, sourceOfTruth }) {
@@ -1083,13 +1516,13 @@ function makeObservabilityItems({ sourceNode, targetNode, successSignal, failure
     items.push({ label, value: normalized });
   };
 
-  push('Source runtime', getNodeStatusSummary(sourceNode));
-  push('Target runtime', getNodeStatusSummary(targetNode));
-  push('Display target', getNodeDisplayTarget(targetNode));
-  push('Probe target', getNodeProbeTarget(targetNode));
-  push('Success signal', successSignal);
-  push('Failure signal', failureSignal);
-  push('Source of truth', sourceOfTruth);
+  push('來源執行狀態', getNodeStatusSummary(sourceNode));
+  push('目標執行狀態', getNodeStatusSummary(targetNode));
+  push('顯示目標', getNodeDisplayTarget(targetNode));
+  push('探測目標', getNodeProbeTarget(targetNode));
+  push('成功訊號', successSignal);
+  push('失敗訊號', failureSignal);
+  push('資料來源', sourceOfTruth);
   return items;
 }
 
@@ -1122,17 +1555,17 @@ function buildEdgeDetail(edge, sourceNode, targetNode) {
       edge,
       sourceNode,
       targetNode,
-      title: `${sourceLabel} authenticates via ${targetLabel}`,
-      summary: `${sourceLabel} delegates JWT validation to ${targetLabel} before protected operations continue.`,
+      title: `${sourceLabel} 經由 ${targetLabel} 進行驗證`,
+      summary: `${sourceLabel} 在受保護操作繼續前，會委派 ${targetLabel} 進行 JWT 驗證。`,
       steps: [
-        `${sourceLabel} extracts the bearer token or forwarded identity from the incoming request.`,
-        `${sourceLabel} invokes the shared auth validation path exposed by ${targetLabel}.`,
-        `${targetLabel} verifies signature, expiry, company code, and account role claims.`,
-        `${sourceLabel} continues only when the normalized identity context is accepted.`,
+        `${sourceLabel} 會從進入請求中取出 bearer token 或轉送的身分資訊。`,
+        `${sourceLabel} 會呼叫 ${targetLabel} 提供的共用驗證流程。`,
+        `${targetLabel} 會驗證簽章、到期時間、公司代碼與帳號角色 claims。`,
+        `${sourceLabel} 僅會在標準化身分內容通過後才繼續處理。`,
       ],
-      successSignal: 'Protected API calls continue after JWT validation returns a trusted identity context.',
-      failureSignal: '401, 403, timeout, or signature validation failure blocks the protected request path.',
-      sourceOfTruth: 'SSO auth validation flow',
+      successSignal: 'JWT 驗證回傳可信任的身分內容後，受保護 API 才會繼續執行。',
+      failureSignal: '若發生 401、403、逾時或簽章驗證失敗，受保護請求流程會被阻擋。',
+      sourceOfTruth: 'SSO 驗證流程',
     });
   }
 
@@ -1141,16 +1574,16 @@ function buildEdgeDetail(edge, sourceNode, targetNode) {
       edge,
       sourceNode,
       targetNode,
-      title: `${sourceLabel} checks session state in ${targetLabel}`,
-      summary: `${sourceLabel} verifies that the sid is still active before session-bound access continues.`,
+      title: `${sourceLabel} 在 ${targetLabel} 檢查工作階段狀態`,
+      summary: `${sourceLabel} 會先確認 sid 仍然有效，才繼續需要 session 的存取流程。`,
       steps: [
-        `${sourceLabel} extracts sid from cookie or normalized auth context.`,
-        `${sourceLabel} queries ${targetLabel} for key existence, TTL, and revocation state.`,
-        `Session metadata is mapped back to the current caller identity and access window.`,
-        `${sourceLabel} rejects expired, missing, or revoked sessions before serving data.`,
+        `${sourceLabel} 會從 cookie 或標準化驗證內容取出 sid。`,
+        `${sourceLabel} 會向 ${targetLabel} 查詢 key 是否存在、TTL 與撤銷狀態。`,
+        `Session 中繼資料會回映到當前呼叫者的身分與可存取期間。`,
+        `${sourceLabel} 會在回傳資料前拒絕已過期、缺失或已撤銷的 session。`,
       ],
-      successSignal: 'Redis returns an active sid with healthy latency and the request remains authorized.',
-      failureSignal: 'Missing key, TTL expiry, timeout, or connection refusal terminates session-bound access.',
+      successSignal: 'Redis 以健康延遲回傳有效 sid，請求得以維持授權狀態。',
+      failureSignal: '若 key 缺失、TTL 到期、逾時或連線遭拒，session 型存取會被終止。',
       sourceOfTruth: 'Redis session keyspace',
     });
   }
@@ -1160,17 +1593,17 @@ function buildEdgeDetail(edge, sourceNode, targetNode) {
       edge,
       sourceNode,
       targetNode,
-      title: `${sourceLabel} submits the login flow to ${targetLabel}`,
-      summary: 'Interactive sign-in enters the SSO control plane, where credentials, MFA, and session issuance are handled.',
+      title: `${sourceLabel} 將登入流程送往 ${targetLabel}`,
+      summary: '互動式登入會進入 SSO 控制平面，並在該處處理帳密、MFA 與工作階段簽發。',
       steps: [
-        `${sourceLabel} submits organization code, account, password, and any captcha or MFA inputs.`,
-        `${targetLabel} resolves company context and validates credentials against identity data.`,
-        `${targetLabel} issues JWT + sid and persists the session state for downstream validation.`,
-        `${sourceLabel} stores the auth result and redirects the user into the portal shell.`,
+        `${sourceLabel} 會送出組織代碼、帳號、密碼以及驗證碼或 MFA 輸入。`,
+        `${targetLabel} 會解析公司內容並根據身分資料驗證憑證。`,
+        `${targetLabel} 會簽發 JWT 與 sid，並保存 session 狀態供下游驗證使用。`,
+        `${sourceLabel} 會保存驗證結果並將使用者導向入口殼層。`,
       ],
-      successSignal: 'Login responds successfully and the user is redirected into the authenticated portal path.',
-      failureSignal: 'Credential rejection, MFA failure, timeout, or upstream error keeps the user at the sign-in step.',
-      sourceOfTruth: 'Central identity records and SSO login workflow',
+      successSignal: '登入成功回應後，使用者會被導向已驗證的入口流程。',
+      failureSignal: '若帳密被拒、MFA 失敗、逾時或上游錯誤，使用者會停留在登入步驟。',
+      sourceOfTruth: '中央身分資料與 SSO 登入流程',
     });
   }
 
@@ -1179,17 +1612,17 @@ function buildEdgeDetail(edge, sourceNode, targetNode) {
       edge,
       sourceNode,
       targetNode,
-      title: `${sourceLabel} validates the existing session with ${targetLabel}`,
-      summary: 'The portal shell checks whether the current JWT and sid still represent a live authenticated user.',
+      title: `${sourceLabel} 向 ${targetLabel} 驗證既有工作階段`,
+      summary: '入口殼層會檢查目前的 JWT 與 sid 是否仍代表有效的已登入使用者。',
       steps: [
-        `${sourceLabel} loads with an existing cookie or token context.`,
-        `${targetLabel} validates JWT claims and linked session state before shell access is granted.`,
-        `User identity and allowed application context are returned to the shell.`,
-        `${sourceLabel} unlocks the portal surface or redirects the browser back to login.`,
+        `${sourceLabel} 會帶著既有 cookie 或 token 內容載入。`,
+        `${targetLabel} 會在允許入口存取前驗證 JWT claims 與關聯 session 狀態。`,
+        `使用者身分與可用的應用程式內容會回傳給入口殼層。`,
+        `${sourceLabel} 會開啟入口畫面，或將瀏覽器導回登入頁。`,
       ],
-      successSignal: 'Portal shell remains open and app launchers render under the current identity.',
-      failureSignal: 'Expired token, revoked sid, timeout, or service outage returns the user to login.',
-      sourceOfTruth: 'SSO validate flow and Redis-backed session state',
+      successSignal: '入口殼層可維持開啟，並以目前身分正常顯示應用程式入口。',
+      failureSignal: '若 token 過期、sid 已撤銷、逾時或服務中斷，使用者會被導回登入。',
+      sourceOfTruth: 'SSO 驗證流程與 Redis session 狀態',
     });
   }
 
@@ -1198,17 +1631,17 @@ function buildEdgeDetail(edge, sourceNode, targetNode) {
       edge,
       sourceNode,
       targetNode,
-      title: `${sourceLabel} invokes business APIs on ${targetLabel}`,
-      summary: 'Tenant management frontend traffic enters protected service routes where auth, routing, and tenant operations are orchestrated.',
+      title: `${sourceLabel} 呼叫 ${targetLabel} 的業務 API`,
+      summary: '租戶管理前端流量會進入受保護的服務路由，在該處協調驗證、路由與租戶操作。',
       steps: [
-        `${sourceLabel} calls protected tenant-management routes exposed by ${targetLabel}.`,
-        `${targetLabel} validates auth and session dependencies before business work continues.`,
-        `${targetLabel} reads central routing or tenant data needed for the requested action.`,
-        `Structured business results are returned for frontend rendering and operator action.`,
+        `${sourceLabel} 會呼叫 ${targetLabel} 對外提供的受保護租戶管理路由。`,
+        `${targetLabel} 會先驗證驗證狀態與 session 依賴，再繼續業務流程。`,
+        `${targetLabel} 會讀取請求所需的中央路由或租戶資料。`,
+        `結構化的業務結果會回傳給前端顯示與操作使用。`,
       ],
-      successSignal: 'Frontend actions return expected data or mutation responses with healthy latency.',
-      failureSignal: 'Auth rejection, control-plane lookup failure, tenant DB error, or timeout breaks the business journey.',
-      sourceOfTruth: 'Tenant management API contract',
+      successSignal: '前端操作能以健康延遲取得預期資料或異動結果。',
+      failureSignal: '若驗證被拒、控制平面查詢失敗、租戶 DB 錯誤或逾時，業務流程會中斷。',
+      sourceOfTruth: '租戶管理 API 契約',
     });
   }
 
@@ -1217,17 +1650,17 @@ function buildEdgeDetail(edge, sourceNode, targetNode) {
       edge,
       sourceNode,
       targetNode,
-      title: `${sourceLabel} requests live telemetry from ${targetLabel}`,
-      summary: 'System Monitor FE retrieves topology, storage, and activity views from the monitoring backend.',
+      title: `${sourceLabel} 向 ${targetLabel} 取得即時監控資料`,
+      summary: 'System Monitor 前端會向監控後端取得拓樸、儲存與活動視圖。',
       steps: [
-        `${sourceLabel} requests the current topology, VM storage, login logs, and activity feeds.`,
-        `${targetLabel} fans out health probes and reads control-plane metadata for the selected profile.`,
-        `${targetLabel} aggregates results into a normalized runtime payload.`,
-        `${sourceLabel} renders the live architecture map, storage state, and activity timeline.`,
+        `${sourceLabel} 會請求目前的拓樸、VM 儲存、登入紀錄與活動資料流。`,
+        `${targetLabel} 會對所選設定檔展開健康探測並讀取控制平面中繼資料。`,
+        `${targetLabel} 會將結果彙整為標準化的執行期 payload。`,
+        `${sourceLabel} 會呈現即時架構圖、儲存狀態與活動時間軸。`,
       ],
-      successSignal: 'Topology and monitor panels refresh with current health state and timestamps.',
-      failureSignal: 'Frontend shows stale data, request errors, or empty panels when the monitoring path fails.',
-      sourceOfTruth: 'System monitor API payload',
+      successSignal: '拓樸與監控面板能依最新健康狀態與時間戳記刷新。',
+      failureSignal: '若監控路徑失敗，前端會出現資料過期、請求錯誤或空白面板。',
+      sourceOfTruth: '系統監控 API 回應內容',
     });
   }
 
@@ -1236,17 +1669,17 @@ function buildEdgeDetail(edge, sourceNode, targetNode) {
       edge,
       sourceNode,
       targetNode,
-      title: `${sourceLabel} persists and reads session state in ${targetLabel}`,
-      summary: 'The SSO control plane uses Redis as the live session authority for login, validate, logout, and revoke flows.',
+      title: `${sourceLabel} 在 ${targetLabel} 保存並讀取工作階段狀態`,
+      summary: 'SSO 控制平面會以 Redis 作為登入、驗證、登出與撤銷流程中的即時 session 權威來源。',
       steps: [
-        `${sourceLabel} computes the session key from sid and user context.`,
-        `${targetLabel} stores TTL, login metadata, and revocation state for the active session.`,
-        `${sourceLabel} reads or mutates the session record during validate, logout, and global logout flows.`,
-        `The resulting session state governs whether the user remains authenticated.`,
+        `${sourceLabel} 會依 sid 與使用者內容計算 session key。`,
+        `${targetLabel} 會為目前 session 保存 TTL、登入中繼資料與撤銷狀態。`,
+        `${sourceLabel} 會在驗證、登出與全域登出流程中讀取或更新 session 紀錄。`,
+        `最終的 session 狀態會決定使用者是否仍維持已登入。`,
       ],
-      successSignal: 'Session keys are readable and writable with healthy latency for auth lifecycle actions.',
-      failureSignal: 'Connection refusal, timeout, or missing session record prevents stable login validation.',
-      sourceOfTruth: 'Redis session records',
+      successSignal: '驗證生命週期相關操作可用健康延遲讀寫 session key。',
+      failureSignal: '若連線遭拒、逾時或缺少 session 紀錄，登入驗證將無法穩定運作。',
+      sourceOfTruth: 'Redis session 紀錄',
     });
   }
 
@@ -1255,17 +1688,17 @@ function buildEdgeDetail(edge, sourceNode, targetNode) {
       edge,
       sourceNode,
       targetNode,
-      title: `${sourceLabel} queries identity control data from ${targetLabel}`,
-      summary: 'Identity, MFA, and account policy checks rely on central control-plane data before an auth decision is returned.',
+      title: `${sourceLabel} 從 ${targetLabel} 查詢身分控制資料`,
+      summary: '在回傳驗證結果前，身分、MFA 與帳號政策檢查都依賴中央控制平面資料。',
       steps: [
-        `${sourceLabel} loads the user identity record and related policy metadata from ${targetLabel}.`,
-        `Password status, account type, MFA requirements, and tenant mapping are evaluated.`,
-        `${sourceLabel} decides whether to issue, challenge, or reject the login flow.`,
-        `Audit-relevant identity changes persist back into central control data.`,
+        `${sourceLabel} 會從 ${targetLabel} 載入使用者身分紀錄與相關政策中繼資料。`,
+        `系統會評估密碼狀態、帳號類型、MFA 要求與租戶對應。`,
+        `${sourceLabel} 會決定登入流程應簽發、挑戰或拒絕。`,
+        `與稽核相關的身分異動會回寫至中央控制資料。`,
       ],
-      successSignal: 'Identity reads complete and auth decisions are returned without degraded latency.',
-      failureSignal: 'Missing identity rows, DB failure, or timeout prevents correct login and MFA handling.',
-      sourceOfTruth: 'Central identity and control-plane tables',
+      successSignal: '身分資料可正常讀取，並在無明顯劣化延遲下回傳驗證決策。',
+      failureSignal: '若身分資料缺失、DB 故障或逾時，登入與 MFA 流程將無法正確處理。',
+      sourceOfTruth: '中央身分與控制平面資料表',
     });
   }
 
@@ -1274,17 +1707,17 @@ function buildEdgeDetail(edge, sourceNode, targetNode) {
       edge,
       sourceNode,
       targetNode,
-      title: `${sourceLabel} resolves tenant routing from ${targetLabel}`,
-      summary: 'Tenant management relies on central registry metadata to find the correct active tenant endpoint before executing tenant-scoped work.',
+      title: `${sourceLabel} 從 ${targetLabel} 解析租戶路由`,
+      summary: '租戶管理會依賴中央註冊與中繼資料，在執行租戶範圍工作前找出正確的有效租戶端點。',
       steps: [
-        `${sourceLabel} reads tenant registry and endpoint metadata from ${targetLabel}.`,
-        `Active tenant routing is resolved for the requested company or tenant sequence.`,
-        `Control-plane changes are written back into central metadata when routes or state change.`,
-        `Resolved endpoints are then used for downstream tenant database operations.`,
+        `${sourceLabel} 會從 ${targetLabel} 讀取租戶註冊與端點中繼資料。`,
+        `系統會為指定公司或租戶序號解析出有效的租戶路由。`,
+        `當路由或狀態變更時，控制平面異動會回寫至中央中繼資料。`,
+        `解析完成的端點會再用於下游租戶資料庫操作。`,
       ],
-      successSignal: 'Tenant routing resolves to an active endpoint and downstream tenant operations continue.',
-      failureSignal: 'Missing registry metadata, inactive routes, or DB timeout prevents tenant operations from being routed safely.',
-      sourceOfTruth: 'Central tenant registry and tenant_db_endpoint tables',
+      successSignal: '租戶路由可解析到有效端點，下游租戶操作得以繼續執行。',
+      failureSignal: '若註冊中繼資料缺失、路由未啟用或 DB 逾時，租戶操作將無法安全導向。',
+      sourceOfTruth: '中央 tenant_registry 與 tenant_db_endpoint 資料表',
     });
   }
 
@@ -1293,17 +1726,17 @@ function buildEdgeDetail(edge, sourceNode, targetNode) {
       edge,
       sourceNode,
       targetNode,
-      title: `${sourceLabel} reads topology metadata from ${targetLabel}`,
-      summary: 'System Monitor uses central control-plane records to turn raw checks into an environment-aware architecture map.',
+      title: `${sourceLabel} 從 ${targetLabel} 讀取拓樸中繼資料`,
+      summary: 'System Monitor 會使用中央控制平面紀錄，將原始檢查結果轉成具環境語意的架構地圖。',
       steps: [
-        `${sourceLabel} loads routing profiles, service metadata, and active tenant endpoint definitions.`,
-        `Topology source-of-truth is normalized into node and edge structures for the selected profile.`,
-        `Live probe results are joined with the routing metadata.`,
-        `The final payload drives topology, summaries, and operator-facing diagnostics.`,
+        `${sourceLabel} 會載入路由設定檔、服務中繼資料與有效租戶端點定義。`,
+        `系統會將拓樸資料來源標準化成所選設定檔的節點與連線結構。`,
+        `即時探測結果會與路由中繼資料合併。`,
+        `最終 payload 會用於拓樸畫面、摘要與操作人員診斷資訊。`,
       ],
-      successSignal: 'Runtime probe results are enriched with routing metadata and rendered coherently in the UI.',
-      failureSignal: 'Topology falls back to env defaults or becomes incomplete when control-plane metadata is unavailable.',
-      sourceOfTruth: 'Monitor routing profile and central control data',
+      successSignal: '執行期探測結果會結合路由中繼資料，並在 UI 中一致呈現。',
+      failureSignal: '若控制平面中繼資料不可用，拓樸會退回 env 預設值或出現不完整資訊。',
+      sourceOfTruth: '監控路由設定檔與中央控制資料',
     });
   }
 
@@ -1312,17 +1745,17 @@ function buildEdgeDetail(edge, sourceNode, targetNode) {
       edge,
       sourceNode,
       targetNode,
-      title: `${sourceLabel} executes tenant-scoped data flow against ${targetLabel}`,
-      summary: `${sourceLabel} uses the resolved active tenant endpoint to read or mutate business data inside ${targetLabel}.`,
+      title: `${sourceLabel} 對 ${targetLabel} 執行租戶範圍資料流程`,
+      summary: `${sourceLabel} 會使用已解析的有效租戶端點，在 ${targetLabel} 內讀取或異動業務資料。`,
       steps: [
-        `${sourceLabel} resolves the active tenant endpoint for the requested company or tenant.`,
-        `A tenant-scoped DB connection is opened to ${targetLabel}.`,
-        `Business queries or mutations run against tenant tables within the selected database.`,
-        `The service maps database results back into the response contract for upstream consumers.`,
+        `${sourceLabel} 會為指定公司或租戶解析出有效租戶端點。`,
+        `系統會對 ${targetLabel} 開啟租戶範圍的 DB 連線。`,
+        `業務查詢或異動會在選定資料庫中的租戶資料表上執行。`,
+        `服務會將資料庫結果轉回上游消費者所需的回應格式。`,
       ],
-      successSignal: 'Tenant queries connect successfully and business operations complete against the selected tenant DB.',
-      failureSignal: 'Route mismatch, TCP failure, DB timeout, or query error interrupts tenant-scoped operations.',
-      sourceOfTruth: 'Resolved tenant endpoint and tenant database state',
+      successSignal: '租戶查詢可成功連線，並在選定租戶 DB 上完成業務操作。',
+      failureSignal: '若路由錯配、TCP 失敗、DB 逾時或查詢錯誤，租戶範圍操作會被中斷。',
+      sourceOfTruth: '已解析租戶端點與租戶資料庫狀態',
     });
   }
 
@@ -1331,17 +1764,17 @@ function buildEdgeDetail(edge, sourceNode, targetNode) {
       edge,
       sourceNode,
       targetNode,
-      title: `${sourceLabel} checks service health via ${targetLabel}`,
-      summary: 'The monitor backend probes downstream service health to classify runtime availability and render operator status.',
+      title: `${sourceLabel} 經由 ${targetLabel} 檢查服務健康狀態`,
+      summary: '監控後端會探測下游服務健康狀態，以判定執行期可用性並呈現操作狀態。',
       steps: [
-        `${sourceLabel} calls the downstream health endpoint exposed by ${targetLabel}.`,
-        `Returned status codes and latency are normalized into a health verdict.`,
-        `Health results are merged into the monitor summary and topology status.`,
-        `Operators consume the runtime state to diagnose availability issues.`,
+        `${sourceLabel} 會呼叫 ${targetLabel} 對外提供的健康檢查端點。`,
+        `回傳的狀態碼與延遲會被標準化成健康判定結果。`,
+        `健康結果會整合進監控摘要與拓樸狀態。`,
+        `操作人員可依此執行期狀態診斷可用性問題。`,
       ],
-      successSignal: 'Health endpoint returns 200 with stable latency and the downstream service remains green.',
-      failureSignal: 'Timeout, connection refusal, or non-2xx health response marks the downstream service as degraded.',
-      sourceOfTruth: 'Downstream service health endpoint',
+      successSignal: '健康端點穩定回傳 200，且下游服務維持健康狀態。',
+      failureSignal: '若逾時、連線遭拒或健康端點回傳非 2xx，下游服務會被標示為異常。',
+      sourceOfTruth: '下游服務健康檢查端點',
     });
   }
 
@@ -1350,16 +1783,16 @@ function buildEdgeDetail(edge, sourceNode, targetNode) {
     sourceNode,
     targetNode,
     title: `${sourceLabel} -> ${targetLabel}`,
-    summary: `${sourceLabel} depends on ${targetLabel} for the runtime path labeled "${edge.label || edge.kind}".`,
+    summary: `${sourceLabel} 在標記為「${edge.label || edge.kind}」的執行期路徑上依賴 ${targetLabel}。`,
     steps: [
-      `${sourceLabel} initiates the request or connection toward ${targetLabel}.`,
-      `The target endpoint resolves and handles the operation identified by this edge.`,
-      `Runtime status and payload are returned to the upstream caller.`,
-      `The upstream flow continues only if the dependency remains healthy.`,
+      `${sourceLabel} 會先向 ${targetLabel} 發起請求或建立連線。`,
+      `目標端點會解析並處理此連線所代表的操作。`,
+      `執行期狀態與 payload 會回傳給上游呼叫端。`,
+      `只有在依賴維持健康時，上游流程才會繼續。`,
     ],
-    successSignal: 'The dependency remains reachable and the upstream runtime path completes successfully.',
-    failureSignal: 'Connectivity issues, timeout, or runtime errors interrupt the upstream path.',
-    sourceOfTruth: 'Current runtime dependency graph',
+    successSignal: '依賴保持可達，上游執行期路徑即可成功完成。',
+    failureSignal: '若發生連線問題、逾時或執行期錯誤，上游路徑會被中斷。',
+    sourceOfTruth: '目前執行期依賴圖',
   });
 }
 
@@ -2100,6 +2533,8 @@ app.get('/api/monitor/activity-logs', centralAdminOnly, (req, res) => {
 
 app.listen(PORT, () => {
   console.log(`[system-monitor-backend] listening on ${PORT}`);
+  console.log(`[system-monitor-backend] API docs available at http://localhost:${PORT}/api/docs`);
+  console.log(`[system-monitor-backend] OpenAPI JSON available at http://localhost:${PORT}/api/docs-json`);
   addActivity('system', 'System monitor backend started', { port: PORT });
   ensureMonitorRoutingTables()
     .then(async () => {

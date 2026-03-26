@@ -26,31 +26,31 @@ export class ControlPlaneService {
     return this.forward('GET', `/api/admin/tenant-db-endpoints${query}`, headers);
   }
 
-  getEndpoint(headers: HeaderMap, tenantCode: string) {
-    return this.forward('GET', `/api/admin/tenant-db-endpoints/${encodeURIComponent(tenantCode)}`, headers);
+  getEndpoint(headers: HeaderMap, tenantId: string) {
+    return this.forward('GET', `/api/admin/tenant-db-endpoints/${encodeURIComponent(tenantId)}`, headers);
   }
 
-  updateEndpoint(headers: HeaderMap, tenantCode: string, body: UpdateEndpointDto) {
+  updateEndpoint(headers: HeaderMap, tenantId: string, body: UpdateEndpointDto) {
     return this.forward(
       'PATCH',
-      `/api/admin/tenant-db-endpoints/${encodeURIComponent(tenantCode)}`,
+      `/api/admin/tenant-db-endpoints/${encodeURIComponent(tenantId)}`,
       headers,
       body,
     );
   }
 
-  activateEndpoint(headers: HeaderMap, tenantCode: string) {
-    return this.forward('POST', `/api/admin/tenant-db-endpoints/${encodeURIComponent(tenantCode)}/activate`, headers);
+  activateEndpoint(headers: HeaderMap, tenantId: string) {
+    return this.forward('POST', `/api/admin/tenant-db-endpoints/${encodeURIComponent(tenantId)}/activate`, headers);
   }
 
-  drainEndpoint(headers: HeaderMap, tenantCode: string) {
-    return this.forward('POST', `/api/admin/tenant-db-endpoints/${encodeURIComponent(tenantCode)}/drain`, headers);
+  drainEndpoint(headers: HeaderMap, tenantId: string) {
+    return this.forward('POST', `/api/admin/tenant-db-endpoints/${encodeURIComponent(tenantId)}/drain`, headers);
   }
 
-  testConnection(headers: HeaderMap, tenantCode: string, body?: { dbPassword?: string; credentialRef?: string }) {
+  testConnection(headers: HeaderMap, tenantId: string, body?: { dbPassword?: string; credentialRef?: string }) {
     return this.forward(
       'POST',
-      `/api/admin/tenant-db-endpoints/${encodeURIComponent(tenantCode)}/test-connection`,
+      `/api/admin/tenant-db-endpoints/${encodeURIComponent(tenantId)}/test-connection`,
       headers,
       body || {},
     );
@@ -58,8 +58,10 @@ export class ControlPlaneService {
 
   queryChangeLogs(headers: HeaderMap, query: QueryChangeLogsDto) {
     const params = new URLSearchParams();
+    const legacyQuery = query as QueryChangeLogsDto & { tenantCode?: string };
 
-    if (query.tenantCode) params.set('tenantCode', query.tenantCode);
+    if (query.tenantId) params.set('tenantId', query.tenantId);
+    if (legacyQuery.tenantCode) params.set('tenantCode', legacyQuery.tenantCode);
     if (query.from) params.set('from', query.from);
     if (query.to) params.set('to', query.to);
     if (query.page) params.set('page', String(query.page));
