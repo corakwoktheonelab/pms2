@@ -1,4 +1,36 @@
 (function(){
+  function buildSearchMap() {
+    const reg = window.AppRegistry;
+    const ids = Array.isArray(reg?.defaultOrder) ? reg.defaultOrder : [];
+    const aliases = {
+      clients: ["客戶", "customer", "customers", "clients"],
+      services: ["服務", "service", "services", "tenant management"],
+      "tenant-personal": ["個人", "個人資料", "profile", "my profile", "personal", "tenant personal"],
+      "login-history": ["登入紀錄", "login history", "history", "audit"],
+      "tenant-registration-form": ["註冊", "registration", "tenant registration", "register"],
+      "tenant-registry": ["租戶", "tenant", "registry"],
+      "tenant-user-approvals": ["審批", "approval", "approvals"],
+      "tenant-licenses": ["授權", "license", "licenses"],
+      "central-admin": ["中央", "系統管理", "admin", "central"],
+      "system-monitor": ["監控", "健康", "monitor", "health", "topology"],
+      settings: ["系統", "設定", "settings", "security", "display"],
+      LIMS: ["lims", "項目管理", "project"],
+      DailyReport: ["日報", "daily report", "report"],
+      PMSOperationPulse: ["案件圖表", "operation pulse", "pulse", "analytics"],
+      "ui-playground": ["ui", "playground", "design"],
+    };
+
+    return ids.map((id) => {
+      const title = String(reg?.getTitle?.(id) || reg?.apps?.[id]?.title || id).toLowerCase();
+      const badge = String(reg?.getBadge?.(id) || reg?.apps?.[id]?.badge || "").toLowerCase();
+      const extra = Array.isArray(aliases[id]) ? aliases[id] : [];
+      return {
+        id,
+        k: [title, badge, ...extra].map((value) => String(value || "").toLowerCase()).filter(Boolean),
+      };
+    });
+  }
+
   // init theme
   document.body.dataset.theme = window.StorageX.getTheme();
 
@@ -30,18 +62,11 @@
   });
 
   // global search
-  const searchMap = [
-    { k:["客戶","customer","clients"], id:"clients" },
-    { k:["服務","service","services"], id:"services" },
-    { k:["使用者","用户","user","users","account"], id:"users" },
-    { k:["中央","系統管理","admin","central"], id:"central-admin" },
-    { k:["監控","健康","monitor","health","topology"], id:"system-monitor" },
-    { k:["系統","設定","settings","security","display"], id:"settings" },
-  ];
   document.getElementById("globalSearch").addEventListener("keydown", (e)=>{
     if (e.key !== "Enter") return;
     const q = e.target.value.trim().toLowerCase();
     if (!q) return;
+    const searchMap = buildSearchMap();
     const hit = searchMap.find(x => x.k.some(k => q.includes(k)));
     if (hit){
       window.Windows.open(hit.id);

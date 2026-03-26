@@ -14,6 +14,9 @@ export interface TenantRegistrationData {
   // Contact Information
   contactPersonName: string;           // Required, 2-50 characters
   telephoneNumber: string;             // Required, international format
+  officePhone?: string;                // Optional, office direct line
+  officeExt?: string;                  // Optional, office extension
+  mobilePhone?: string;                // Optional, mobile contact number
   registeredAddress: string;           // Required, full address
   website?: string;                    // Optional, valid URL format
   

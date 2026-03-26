@@ -46,7 +46,9 @@ export class UpdateUserDto {
   phoneNumber?: string;
   status?: 'inactive' | 'suspended';
   departmentId?: string;
+  departmentIds?: string[];
   roleId?: string;
+  roleIds?: string[];
   roleName?: string;
 }
 
@@ -61,7 +63,11 @@ export class UserResponseDto {
   displayName?: string;
   status: string;
   role: string;
+  roleIds?: string[];
+  roleNames?: string[];
   department?: string;
+  departmentIds?: string[];
+  departmentNames?: string[];
   isActive?: boolean;
   createdAt: Date;
   updatedAt?: Date;

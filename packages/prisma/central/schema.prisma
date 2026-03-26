@@ -373,6 +373,9 @@ model TenantRegistry {
   contactPersonName String  @map("contact_person_name")
   contactPosition   String? @map("contact_position")
   telephoneNumber   String  @map("telephone_number")
+  officePhone       String? @map("office_phone")
+  officeExt         String? @map("office_ext")
+  mobilePhone       String? @map("mobile_phone")
   contactEmail      String? @map("contact_email")
   website           String? @map("website")
 
@@ -409,11 +412,7 @@ model TenantRegistry {
   databaseConnectionDetails Json?  @map("database_connection_details") @db.JsonB
   preferredLanguage         String @map("preferred_language")
 
-  tenantSeq  BigInt? @unique @map("tenant_seq")
-  dbName     String  @unique @map("db_name")
-  dbHost     String? @map("db_host")
-  dbUser     String? @map("db_user")
-  dbPassword String? @map("db_password")
+  tenantSeq BigInt? @unique @map("tenant_seq")
 
   connectionVerifiedAt DateTime? @map("connection_verified_at")
 
@@ -445,7 +444,6 @@ model TenantRegistry {
   licenses         TenantLicense[]             @relation("tenantregistry_licenses")
   migrations       TenantSchemaMigration[]     @relation("tenantregistry_migrations")
   dbProvision      TenantDbProvision?
-  dbConnections    TenantDbConnection[]        @relation("tenantregistry_db_connections")
   dbEndpoint       TenantDbEndpoint?           @relation("tenantregistry_db_endpoint")
 
   @@map("tenant_registry")
@@ -542,48 +540,8 @@ model TenantDbProvision {
   @@map("tenant_db_provision")
 }
 
-model TenantDbConnection {
-  id String @id @default(dbgenerated("gen_nano_id('tenant_db_connection')"))
-
-  tenantId    String @map("tenant_id")
-  companyCode String @map("company_code")
-
-  connectionName String @default("primary") @map("connection_name")
-
-  dbHost     String @map("db_host")
-  dbPort     Int    @default(5432) @map("db_port")
-  dbName     String @map("db_name")
-  dbUser     String @map("db_user")
-  dbPassword String @map("db_password")
-  dbSchema   String @default("public") @map("db_schema")
-
-  sslMode              DbSslMode     @default(require) @map("ssl_mode")
-  tlsMinVersion        TlsMinVersion @default(tlsv1_3) @map("tls_min_version")
-  tlsVerifyServerCert  Boolean       @default(true) @map("tls_verify_server_cert")
-  tlsServerName        String?       @map("tls_server_name")
-  tlsCaCertPem         String?       @map("tls_ca_cert_pem")
-  version              BigInt        @default(1)
-  connectionVerifiedAt DateTime?     @map("connection_verified_at") @db.Timestamptz
-
-  isActive  Boolean   @default(true) @map("is_active")
-  isDeleted Boolean   @default(false) @map("is_deleted")
-  createdBy String?   @map("created_by")
-  createdAt DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
-  updatedBy String?   @map("updated_by")
-  updatedAt DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
-  deletedBy String?   @map("deleted_by")
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
-
-  registry TenantRegistry @relation("tenantregistry_db_connections", fields: [tenantId], references: [id], onDelete: Cascade)
-
-  @@unique([companyCode, connectionName, isDeleted], map: "uq_tenant_db_connection_company_conn_deleted")
-  @@index([tenantId], map: "idx_tenant_db_connection_tenant_id")
-  @@index([companyCode, isActive, isDeleted], map: "idx_tenant_db_connection_company_active")
-  @@map("tenant_db_connection")
-}
-
 model TenantDbEndpoint {
-  tenantCode String @id @map("tenant_code") @db.VarChar(32)
+  tenantId String @id @map("tenant_id") @db.VarChar(100)
 
   dbHost        String  @map("db_host")
   dbPort        Int     @default(5432) @map("db_port")
@@ -611,7 +569,7 @@ model TenantDbEndpoint {
   deletedAt DateTime? @map("deleted_at") @db.Timestamptz
   isDeleted Boolean   @default(false) @map("is_deleted")
 
-  registry TenantRegistry @relation("tenantregistry_db_endpoint", fields: [tenantCode], references: [companyCode], onDelete: Cascade)
+  registry TenantRegistry @relation("tenantregistry_db_endpoint", fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@index([status, isDeleted], map: "idx_tenant_db_endpoint_status")
   @@index([updatedAt(sort: Desc)], map: "idx_tenant_db_endpoint_updated_at")
@@ -621,7 +579,7 @@ model TenantDbEndpoint {
 model TenantDbChangeLog {
   id String @id @default(dbgenerated("gen_nano_id('tenant_db_change_log')"))
 
-  tenantCode String   @map("tenant_code") @db.VarChar(32)
+  tenantId   String   @map("tenant_id") @db.VarChar(100)
   version    BigInt
   action     String
   changedBy  String?  @map("changed_by")
@@ -629,8 +587,119 @@ model TenantDbChangeLog {
   beforeData Json?    @map("before_data") @db.JsonB
   afterData  Json?    @map("after_data") @db.JsonB
 
-  @@index([tenantCode, changedAt(sort: Desc)], map: "idx_tenant_db_change_log_tenant_changed_at")
+  @@index([tenantId, changedAt(sort: Desc)], map: "idx_tenant_db_change_log_tenant_changed_at")
   @@map("tenant_db_change_log")
+}
+
+model MqMessageLog {
+  id String @id @default(dbgenerated("gen_nano_id('mq_message_log')"))
+
+  requestId     String  @unique @map("request_id")
+  correlationId String  @map("correlation_id")
+  causationId   String? @map("causation_id")
+
+  eventName    String @map("event_name")
+  eventVersion String @default("1") @map("event_version")
+  messageType  String @default("event") @map("message_type")
+
+  exchangeName String? @map("exchange_name")
+  routingKey   String? @map("routing_key")
+  queueName    String? @map("queue_name")
+
+  sourceService      String  @map("source_service")
+  targetService      String? @map("target_service")
+  producerInstance   String? @map("producer_instance")
+  consumerInstance   String? @map("consumer_instance")
+  tenantId           String? @map("tenant_id")
+  tenantCode         String? @map("tenant_code")
+  companyId          String? @map("company_id")
+  userId             String? @map("user_id")
+  businessObjectId   String? @map("business_object_id")
+  workflowInstanceId String? @map("workflow_instance_id")
+
+  requestPayload  Json? @map("request_payload") @db.JsonB
+  responsePayload Json? @map("response_payload") @db.JsonB
+  headers         Json  @default("{}") @map("headers") @db.JsonB
+
+  publishStatus String @default("pending") @map("publish_status")
+  processStatus String @default("pending") @map("process_status")
+  ackStatus     String @default("pending") @map("ack_status")
+
+  retryCount    Int @default(0) @map("retry_count")
+  maxRetryCount Int @default(5) @map("max_retry_count")
+
+  errorCode    String?   @map("error_code")
+  errorMessage String?   @map("error_message")
+  errorDetail  Json?     @map("error_detail") @db.JsonB
+  lastErrorAt  DateTime? @map("last_error_at") @db.Timestamptz
+
+  publishedAt     DateTime? @map("published_at") @db.Timestamptz
+  firstConsumedAt DateTime? @map("first_consumed_at") @db.Timestamptz
+  lastConsumedAt  DateTime? @map("last_consumed_at") @db.Timestamptz
+  completedAt     DateTime? @map("completed_at") @db.Timestamptz
+  expiresAt       DateTime? @map("expires_at") @db.Timestamptz
+
+  createdBy String?   @map("created_by")
+  createdAt DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
+  updatedBy String?   @map("updated_by")
+  updatedAt DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
+  deletedBy String?   @map("deleted_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  deliveryAttempts MqDeliveryAttempt[]
+
+  @@index([correlationId], map: "idx_mq_message_log_correlation_id")
+  @@index([processStatus, createdAt(sort: Desc)], map: "idx_mq_message_log_process_status_created_at")
+  @@index([tenantCode, createdAt(sort: Desc)], map: "idx_mq_message_log_tenant_code_created_at")
+  @@map("mq_message_log")
+}
+
+model MqDeliveryAttempt {
+  id String @id @default(dbgenerated("gen_nano_id('mq_delivery_attempt')"))
+
+  messageLogId String @map("message_log_id")
+  attemptNo    Int    @map("attempt_no")
+
+  queueName        String? @map("queue_name")
+  consumerService  String  @map("consumer_service")
+  consumerInstance String? @map("consumer_instance")
+  deliveryTag      String? @map("delivery_tag")
+  redelivered      Boolean @default(false)
+
+  startedAt  DateTime  @default(dbgenerated("now()")) @map("started_at") @db.Timestamptz
+  finishedAt DateTime? @map("finished_at") @db.Timestamptz
+
+  resultStatus String @default("processing") @map("result_status")
+  ackStatus    String @default("pending") @map("ack_status")
+
+  errorCode    String? @map("error_code")
+  errorMessage String? @map("error_message")
+  errorDetail  Json?   @map("error_detail") @db.JsonB
+
+  createdAt DateTime @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
+
+  messageLog MqMessageLog @relation(fields: [messageLogId], references: [id], onDelete: Cascade)
+
+  @@unique([messageLogId, attemptNo], map: "uq_mq_delivery_attempt")
+  @@index([messageLogId], map: "idx_mq_delivery_attempt_message_log_id")
+  @@index([consumerService, startedAt(sort: Desc)], map: "idx_mq_delivery_attempt_consumer_service_started_at")
+  @@map("mq_delivery_attempt")
+}
+
+model MqProcessedMessage {
+  id String @id @default(dbgenerated("gen_nano_id('mq_processed_message')"))
+
+  consumerService String   @map("consumer_service")
+  requestId       String   @map("request_id")
+  correlationId   String   @map("correlation_id")
+  processedAt     DateTime @default(dbgenerated("now()")) @map("processed_at") @db.Timestamptz
+  resultHash      String?  @map("result_hash")
+  status          String   @default("processed")
+  createdAt       DateTime @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
+
+  @@unique([consumerService, requestId], map: "uq_mq_processed_message")
+  @@map("mq_processed_message")
 }
 
 model CentralAuditLog {

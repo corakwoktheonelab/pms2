@@ -1,5 +1,5 @@
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '@os/prisma-tools/generated/central';
+import { PrismaClient } from '@os/prisma-tools/central';
 import * as bcrypt from 'bcrypt';
 
 const databaseUrl = process.env.CENTRAL_DATABASE_URL || process.env.DATABASE_URL;

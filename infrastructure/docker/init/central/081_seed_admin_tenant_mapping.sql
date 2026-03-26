@@ -1,8 +1,10 @@
 -- =============================================================
--- Seed local Docker admin tenant mapping
--- Purpose: reserve tenant_00001 for company_code ADMIN so the next
--- provider-managed registration starts at tenant_00002.
--- Safe to run multiple times.
+-- 081_seed_admin_tenant_mapping.sql (v2 - production safe)
+-- Purpose: Seed ADMIN tenant (tenant_00001)
+-- =============================================================
+
+-- =============================================================
+-- 081_seed_admin_tenant_mapping.sql (v3 - endpoint-only)
 -- =============================================================
 
 DO $$
@@ -10,8 +12,11 @@ DECLARE
   actor_id TEXT;
   admin_tenant_id TEXT;
 BEGIN
-  RAISE NOTICE '▶ Seeding ADMIN -> tenant_00001 tenant mapping';
+  RAISE NOTICE '▶ Seeding ADMIN -> tenant_00001 (endpoint-only mode)';
 
+  -- ===========================================================
+  -- Resolve actor
+  -- ===========================================================
   SELECT id INTO actor_id
   FROM central_user
   WHERE email = 'admin@hq.local'
@@ -34,21 +39,24 @@ BEGIN
     LIMIT 1;
   END IF;
 
+  IF actor_id IS NULL THEN
+    actor_id := 'system';
+  END IF;
+
+  -- ===========================================================
+  -- Find ADMIN tenant (STRICT)
+  -- ===========================================================
   SELECT id INTO admin_tenant_id
   FROM tenant_registry
   WHERE is_deleted = FALSE
-    AND (
-      UPPER(company_code) = 'ADMIN'
-      OR tenant_seq = 1
-      OR db_name = 'tenant_00001'
-      OR db_host = 'tenant_00001_db'
-    )
-  ORDER BY
-    CASE WHEN UPPER(company_code) = 'ADMIN' THEN 0 ELSE 1 END,
-    created_at ASC
+    AND UPPER(company_code) = 'ADMIN'
   LIMIT 1;
 
+  -- ===========================================================
+  -- INSERT / UPDATE tenant_registry (NO DB FIELDS)
+  -- ===========================================================
   IF admin_tenant_id IS NULL THEN
+
     admin_tenant_id := gen_nano_id('tenant_registry');
 
     INSERT INTO tenant_registry (
@@ -74,11 +82,6 @@ BEGIN
       db_ownership,
       pg_version,
       tenant_seq,
-      db_name,
-      db_host,
-      db_user,
-      db_password,
-      connection_verified_at,
       status,
       provisioned_at,
       created_by,
@@ -106,20 +109,16 @@ BEGIN
       'provider'::db_ownership_enum,
       '18',
       1,
-      'tenant_00001',
-      'tenant_00001_db',
-      'postgres',
-      'postgres',
-      NOW(),
       'active'::tenant_status_enum,
       NOW(),
       actor_id,
       actor_id
     );
+
   ELSE
+
     UPDATE tenant_registry
     SET
-      company_code = 'ADMIN',
       company_legal_name = 'HQ Internal Admin Workspace',
       company_local_name = 'HQ Internal Admin Workspace',
       primary_domain = 'admin.local',
@@ -139,12 +138,6 @@ BEGIN
       db_architecture = 'standard'::db_architecture_enum,
       db_ownership = 'provider'::db_ownership_enum,
       pg_version = '18',
-      tenant_seq = 1,
-      db_name = 'tenant_00001',
-      db_host = 'tenant_00001_db',
-      db_user = 'postgres',
-      db_password = 'postgres',
-      connection_verified_at = NOW(),
       status = 'active'::tenant_status_enum,
       provisioned_at = COALESCE(provisioned_at, NOW()),
       updated_by = actor_id,
@@ -153,8 +146,12 @@ BEGIN
       deleted_at = NULL,
       is_deleted = FALSE
     WHERE id = admin_tenant_id;
+
   END IF;
 
+  -- ===========================================================
+  -- Ensure tenant sequence
+  -- ===========================================================
   INSERT INTO id_sequence_tracker (table_name, current_seq, updated_at)
   VALUES ('tenant', 1, NOW())
   ON CONFLICT (table_name) DO NOTHING;
@@ -164,86 +161,11 @@ BEGIN
       updated_at = NOW()
   WHERE table_name = 'tenant';
 
-  INSERT INTO tenant_db_connection (
-    id,
-    tenant_id,
-    company_code,
-    connection_name,
-    db_host,
-    db_port,
-    db_name,
-    db_user,
-    db_password,
-    db_schema,
-    ssl_mode,
-    tls_min_version,
-    tls_verify_server_cert,
-    version,
-    connection_verified_at,
-    is_active,
-    is_deleted,
-    created_by,
-    created_at,
-    updated_by,
-    updated_at
-  ) VALUES (
-    gen_nano_id('tenant_db_connection'),
-    admin_tenant_id,
-    'ADMIN',
-    'primary',
-    'tenant_00001_db',
-    5432,
-    'tenant_00001',
-    'postgres',
-    'postgres',
-    'public',
-    'disable'::db_ssl_mode_enum,
-    'tlsv1_3'::tls_min_version_enum,
-    FALSE,
-    1,
-    NOW(),
-    TRUE,
-    FALSE,
-    actor_id,
-    NOW(),
-    actor_id,
-    NOW()
-  )
-  ON CONFLICT (company_code, connection_name, is_deleted) DO UPDATE
-  SET
-    tenant_id = EXCLUDED.tenant_id,
-    db_host = EXCLUDED.db_host,
-    db_port = EXCLUDED.db_port,
-    db_name = EXCLUDED.db_name,
-    db_user = EXCLUDED.db_user,
-    db_password = EXCLUDED.db_password,
-    db_schema = EXCLUDED.db_schema,
-    ssl_mode = EXCLUDED.ssl_mode,
-    tls_min_version = EXCLUDED.tls_min_version,
-    tls_verify_server_cert = EXCLUDED.tls_verify_server_cert,
-    connection_verified_at = EXCLUDED.connection_verified_at,
-    is_active = EXCLUDED.is_active,
-    updated_by = EXCLUDED.updated_by,
-    updated_at = NOW(),
-    version = CASE
-      WHEN tenant_db_connection.tenant_id IS DISTINCT FROM EXCLUDED.tenant_id
-        OR tenant_db_connection.db_host IS DISTINCT FROM EXCLUDED.db_host
-        OR tenant_db_connection.db_port IS DISTINCT FROM EXCLUDED.db_port
-        OR tenant_db_connection.db_name IS DISTINCT FROM EXCLUDED.db_name
-        OR tenant_db_connection.db_user IS DISTINCT FROM EXCLUDED.db_user
-        OR tenant_db_connection.db_password IS DISTINCT FROM EXCLUDED.db_password
-        OR tenant_db_connection.db_schema IS DISTINCT FROM EXCLUDED.db_schema
-        OR tenant_db_connection.ssl_mode IS DISTINCT FROM EXCLUDED.ssl_mode
-        OR tenant_db_connection.tls_min_version IS DISTINCT FROM EXCLUDED.tls_min_version
-        OR tenant_db_connection.tls_verify_server_cert IS DISTINCT FROM EXCLUDED.tls_verify_server_cert
-        OR tenant_db_connection.connection_verified_at IS DISTINCT FROM EXCLUDED.connection_verified_at
-        OR tenant_db_connection.is_active IS DISTINCT FROM EXCLUDED.is_active
-      THEN tenant_db_connection.version + 1
-      ELSE tenant_db_connection.version
-    END;
-
+  -- ===========================================================
+  -- Seed tenant_db_endpoint (ONLY SOURCE)
+  -- ===========================================================
   INSERT INTO tenant_db_endpoint (
-    tenant_code,
+    tenant_id,
     db_host,
     db_port,
     db_name,
@@ -264,12 +186,12 @@ BEGIN
     updated_by,
     is_deleted
   ) VALUES (
-    'ADMIN',
+    admin_tenant_id,
     'tenant_00001_db',
     5432,
     'tenant_00001',
     'postgres',
-    'postgres',
+    'postgres', -- ⚠ dev only
     'inline_encrypted',
     'disable'::db_ssl_mode_enum,
     'tlsv1_3'::tls_min_version_enum,
@@ -282,10 +204,10 @@ BEGIN
     NOW(),
     actor_id,
     NOW(),
-    COALESCE(actor_id, 'system'),
+    actor_id,
     FALSE
   )
-  ON CONFLICT (tenant_code) DO UPDATE
+  ON CONFLICT (tenant_id) DO UPDATE
   SET
     db_host = EXCLUDED.db_host,
     db_port = EXCLUDED.db_port,
@@ -310,18 +232,12 @@ BEGIN
         OR tenant_db_endpoint.db_name IS DISTINCT FROM EXCLUDED.db_name
         OR tenant_db_endpoint.db_user IS DISTINCT FROM EXCLUDED.db_user
         OR tenant_db_endpoint.db_password IS DISTINCT FROM EXCLUDED.db_password
-        OR tenant_db_endpoint.credential_ref IS DISTINCT FROM EXCLUDED.credential_ref
-        OR tenant_db_endpoint.ssl_mode IS DISTINCT FROM EXCLUDED.ssl_mode
-        OR tenant_db_endpoint.tls_min_version IS DISTINCT FROM EXCLUDED.tls_min_version
-        OR tenant_db_endpoint.tls_verify_server_cert IS DISTINCT FROM EXCLUDED.tls_verify_server_cert
-        OR tenant_db_endpoint.connect_timeout_ms IS DISTINCT FROM EXCLUDED.connect_timeout_ms
-        OR tenant_db_endpoint.pool_min IS DISTINCT FROM EXCLUDED.pool_min
-        OR tenant_db_endpoint.pool_max IS DISTINCT FROM EXCLUDED.pool_max
         OR tenant_db_endpoint.status IS DISTINCT FROM EXCLUDED.status
         OR tenant_db_endpoint.is_deleted IS DISTINCT FROM FALSE
-      THEN tenant_db_endpoint.version + 1
+      THEN COALESCE(tenant_db_endpoint.version, 1) + 1
       ELSE tenant_db_endpoint.version
     END;
 
-  RAISE NOTICE '✅ ADMIN tenant mapping seeded: ADMIN -> tenant_00001';
+  RAISE NOTICE '✅ ADMIN tenant seeded (endpoint-only mode)';
+
 END $$;

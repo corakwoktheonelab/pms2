@@ -2,11 +2,11 @@ import { Module } from '@nestjs/common';
 import { UsersController } from './users.controller';
 import { UsersService } from './users.service';
 import { PrismaModule } from '../prisma/prisma.module';
-import { ControlPlaneModule } from '../control-plane/control-plane.module';
 import { TenantAdminGuard } from '../auth/tenant-admin.guard';
+import { RabbitMQModule } from '../mq/rabbitmq.module';
 
 @Module({
-  imports: [PrismaModule, ControlPlaneModule],
+  imports: [PrismaModule, RabbitMQModule],
   controllers: [UsersController],
   providers: [UsersService, TenantAdminGuard],
   exports: [UsersService],

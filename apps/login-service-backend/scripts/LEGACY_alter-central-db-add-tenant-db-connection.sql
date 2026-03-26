@@ -3,6 +3,8 @@
 -- - Stores routable tenant DB endpoints
 -- - Stores TLS policy (target TLS v1.3)
 -- - Backfills from tenant_registry legacy db_* columns
+-- -- LEGACY - DO NOT USE
+-- replaced by tenant_db_endpoint (082)
 -- =============================================================
 
 DO $$

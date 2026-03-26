@@ -161,6 +161,38 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
     };
   }
 
+  private async getTenantDbEndpointCompat(tenantId: string): Promise<{
+    dbHost: string | null;
+    dbPort: number | null;
+    dbName: string | null;
+    dbUser: string | null;
+    dbPassword: string | null;
+  } | null> {
+    const rows = await this.prisma.$queryRaw<Array<{ row: any }>>`
+      SELECT to_jsonb(t) AS row
+      FROM tenant_db_endpoint t
+      WHERE t.tenant_id = ${tenantId}
+        AND COALESCE((to_jsonb(t)->>'is_deleted')::boolean, false) = false
+        AND COALESCE(to_jsonb(t)->>'status', '') = 'active'
+      ORDER BY COALESCE(
+        (to_jsonb(t)->>'updated_at')::timestamptz,
+        (to_jsonb(t)->>'created_at')::timestamptz
+      ) DESC NULLS LAST
+      LIMIT 1
+    `;
+
+    const raw = rows?.[0]?.row;
+    if (!raw) return null;
+
+    return {
+      dbHost: raw.db_host ?? raw.dbHost ?? null,
+      dbPort: this.normalizePort(raw.db_port ?? raw.dbPort ?? null),
+      dbName: raw.db_name ?? raw.dbName ?? null,
+      dbUser: raw.db_user ?? raw.dbUser ?? null,
+      dbPassword: raw.db_password ?? raw.dbPassword ?? null,
+    };
+  }
+
   private async getLatestApprovalRequestConnectionDetails(input: {
     tenantId: string;
     companyCode: string | null;
@@ -205,38 +237,50 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
     },
   ): Promise<DatabaseConnectionConfig> {
     const providerDetails = (tenant.databaseConnectionDetails ?? {}) as Record<string, any>;
+    const endpoint = await this.getTenantDbEndpointCompat(tenantId);
     const provision = await this.getTenantDbProvisionCompat(tenantId);
     const requestDetails = await this.getLatestApprovalRequestConnectionDetails({
       tenantId,
       companyCode: tenant.companyCode ?? null,
     });
 
+    const endpointHost = this.parseHostPort(endpoint?.dbHost ?? null);
     const providerHost = this.parseHostPort(providerDetails.host ?? providerDetails.dbHost ?? null);
     const requestHost = this.parseHostPort(requestDetails?.host ?? requestDetails?.dbHost ?? null);
     const provisionHost = this.parseHostPort(provision?.dbHost ?? null);
     const tenantHost = this.parseHostPort(tenant.dbHost ?? null);
 
     const host =
+      endpointHost.host ??
+      tenantHost.host ??
       providerHost.host ??
       requestHost.host ??
       provisionHost.host ??
-      tenantHost.host ??
       String(process.env.TENANT_DB_HOST ?? 'localhost');
 
     const port =
+      endpoint?.dbPort ??
       this.normalizePort(providerDetails.port ?? providerDetails.dbPort ?? null) ??
       this.normalizePort(requestDetails?.port ?? requestDetails?.dbPort ?? null) ??
-      provisionHost.port ??
       tenantHost.port ??
+      provisionHost.port ??
       this.normalizePort(process.env.TENANT_DB_PORT ?? null) ??
       5432;
 
     return {
       host,
       port,
-      databaseName: String(tenant.dbName ?? provision?.dbName ?? providerDetails.databaseName ?? requestDetails?.databaseName ?? ''),
+      databaseName: String(
+        endpoint?.dbName ??
+          tenant.dbName ??
+          provision?.dbName ??
+          providerDetails.databaseName ??
+          requestDetails?.databaseName ??
+          '',
+      ),
       username: String(
-        tenant.dbUser ??
+        endpoint?.dbUser ??
+          tenant.dbUser ??
           providerDetails.username ??
           providerDetails.user ??
           requestDetails?.username ??
@@ -246,7 +290,8 @@ export class DatabaseConnectionService implements IDatabaseManagementService {
           'postgres',
       ),
       password: String(
-        tenant.dbPassword ??
+        endpoint?.dbPassword ??
+          tenant.dbPassword ??
           providerDetails.password ??
           requestDetails?.password ??
           process.env.TENANT_DB_PASSWORD ??

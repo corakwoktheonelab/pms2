@@ -195,26 +195,26 @@ export default function TenantUserApprovalsPage() {
           body: JSON.stringify({
             reviewedBy: user.id,
             reviewedByEmail: user.email,
-            reviewComment: "Self-approved by central admin",
+            reviewComment: "Approved by central admin",
           }),
         },
       );
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data?.success) {
-        throw new Error(data?.message || `Failed to self-approve request (${res.status})`);
+        throw new Error(data?.message || `Failed to approve request (${res.status})`);
       }
 
       setApproveResult({
         requestId: data.requestId ?? requestId,
         credentialEmail: data.credentialEmail ?? data.email ?? "-",
-        message: data.message ?? "Tenant registration self-approval completed.",
+        message: data.message ?? "Tenant registration approval completed.",
         subscribedServices: Array.isArray(data?.subscribedServices) ? data.subscribedServices : [],
         dbName: data?.dbName ?? null,
         dbHost: data?.dbHost ?? null,
       });
       await loadRequests();
     } catch (e: any) {
-      setError(e?.message || "Failed to self-approve tenant registration");
+      setError(e?.message || "Failed to approve tenant registration");
     } finally {
       setActionLoadingById((prev) => ({ ...prev, [requestId]: false }));
     }
@@ -384,7 +384,7 @@ export default function TenantUserApprovalsPage() {
                           onClick={() => selfApproveTenantRegistration(request.id)}
                           disabled={actionLoading}
                         >
-                          {actionLoading ? "Processing..." : "Self Approve"}
+                          {actionLoading ? "Processing..." : "Approve"}
                         </button>
                       </div>
                     ) : request.requestType === "tenant_onboarding" ? (

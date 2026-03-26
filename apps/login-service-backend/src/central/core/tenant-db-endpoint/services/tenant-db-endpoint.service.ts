@@ -25,6 +25,7 @@ type Actor = {
 };
 
 type EndpointRow = {
+  tenant_id: string;
   tenant_code: string;
   db_host: string;
   db_port: number;
@@ -55,52 +56,62 @@ export class TenantDbEndpointService {
     const rows = status
       ? await this.prisma.$queryRaw<EndpointRow[]>`
           SELECT
-            tenant_code,
-            db_host,
-            db_port,
-            db_name,
-            db_user,
-            credential_ref,
-            ssl_mode,
-            tls_min_version,
-            tls_verify_server_cert,
-            tls_server_name,
-            ca_cert_ref,
-            connect_timeout_ms,
-            pool_min,
-            pool_max,
-            status,
-            version,
-            updated_at,
-            updated_by
-          FROM tenant_db_endpoint
-          WHERE is_deleted = FALSE
-            AND status = ${status}
-          ORDER BY tenant_code ASC
+            tde.tenant_id,
+            tr.company_code AS tenant_code,
+            tde.db_host,
+            tde.db_port,
+            tde.db_name,
+            tde.db_user,
+            tde.db_password,
+            tde.credential_ref,
+            tde.ssl_mode,
+            tde.tls_min_version,
+            tde.tls_verify_server_cert,
+            tde.tls_server_name,
+            tde.ca_cert_ref,
+            tde.tls_ca_cert_pem,
+            tde.connect_timeout_ms,
+            tde.pool_min,
+            tde.pool_max,
+            tde.status,
+            tde.version,
+            tde.updated_at,
+            tde.updated_by
+          FROM tenant_db_endpoint tde
+          JOIN tenant_registry tr ON tr.id = tde.tenant_id
+          WHERE tde.is_deleted = FALSE
+            AND tr.is_deleted = FALSE
+            AND tde.status = ${status}
+          ORDER BY tr.company_code ASC
         `
       : await this.prisma.$queryRaw<EndpointRow[]>`
           SELECT
-            tenant_code,
-            db_host,
-            db_port,
-            db_name,
-            db_user,
-            credential_ref,
-            ssl_mode,
-            tls_min_version,
-            tls_verify_server_cert,
-            tls_server_name,
-            ca_cert_ref,
-            connect_timeout_ms,
-            pool_min,
-            pool_max,
-            status,
-            version,
-            updated_at,
-            updated_by
-          FROM tenant_db_endpoint
-          WHERE is_deleted = FALSE
-          ORDER BY tenant_code ASC
+            tde.tenant_id,
+            tr.company_code AS tenant_code,
+            tde.db_host,
+            tde.db_port,
+            tde.db_name,
+            tde.db_user,
+            tde.db_password,
+            tde.credential_ref,
+            tde.ssl_mode,
+            tde.tls_min_version,
+            tde.tls_verify_server_cert,
+            tde.tls_server_name,
+            tde.ca_cert_ref,
+            tde.tls_ca_cert_pem,
+            tde.connect_timeout_ms,
+            tde.pool_min,
+            tde.pool_max,
+            tde.status,
+            tde.version,
+            tde.updated_at,
+            tde.updated_by
+          FROM tenant_db_endpoint tde
+          JOIN tenant_registry tr ON tr.id = tde.tenant_id
+          WHERE tde.is_deleted = FALSE
+            AND tr.is_deleted = FALSE
+          ORDER BY tr.company_code ASC
         `;
 
     return rows.map((row) => this.toPublicEndpoint(row));
@@ -155,7 +166,7 @@ export class TenantDbEndpointService {
         pool_min = ${merged.pool_min},
         pool_max = ${merged.pool_max},
         updated_by = ${this.resolveActor(actor)}
-      WHERE tenant_code = ${normalized}
+      WHERE tenant_id = ${current.tenant_id}
     `;
 
     const updated = await this.fetchEndpointOrThrow(normalized);
@@ -164,13 +175,14 @@ export class TenantDbEndpointService {
 
   async setStatus(tenantCode: string, status: EndpointStatus, actor: Actor) {
     const normalized = this.normalizeTenantCode(tenantCode);
+    const current = await this.fetchEndpointOrThrow(normalized);
 
     const changed = await this.prisma.$executeRaw`
       UPDATE tenant_db_endpoint
       SET
         status = ${status}::tenant_db_endpoint_status_enum,
         updated_by = ${this.resolveActor(actor)}
-      WHERE tenant_code = ${normalized}
+      WHERE tenant_id = ${current.tenant_id}
     `;
 
     if (!changed) {
@@ -233,7 +245,7 @@ export class TenantDbEndpointService {
         UPDATE tenant_db_endpoint
         SET
           updated_by = ${this.resolveActor(actor)}
-        WHERE tenant_code = ${normalized}
+        WHERE tenant_id = ${endpoint.tenant_id}
       `;
 
       return {
@@ -264,33 +276,39 @@ export class TenantDbEndpointService {
 
     if (query.tenantCode) {
       args.push(this.normalizeTenantCode(query.tenantCode));
-      clauses.push(`tenant_code = $${args.length}`);
+      clauses.push(`tr.company_code = $${args.length}`);
     }
     if (query.from) {
       args.push(new Date(query.from));
-      clauses.push(`changed_at >= $${args.length}`);
+      clauses.push(`tcl.changed_at >= $${args.length}`);
     }
     if (query.to) {
       args.push(new Date(query.to));
-      clauses.push(`changed_at <= $${args.length}`);
+      clauses.push(`tcl.changed_at <= $${args.length}`);
     }
 
     const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
 
-    const totalSql = `SELECT COUNT(*)::int AS total FROM tenant_db_change_log ${where}`;
+    const totalSql = `
+      SELECT COUNT(*)::int AS total
+      FROM tenant_db_change_log tcl
+      JOIN tenant_registry tr ON tr.id = tcl.tenant_id
+      ${where}
+    `;
     const listSql = `
       SELECT
-        id,
-        tenant_code,
-        version,
-        action,
-        changed_by,
-        changed_at,
-        before_data,
-        after_data
-      FROM tenant_db_change_log
+        tcl.id,
+        tr.company_code AS tenant_code,
+        tcl.version,
+        tcl.action,
+        tcl.changed_by,
+        tcl.changed_at,
+        tcl.before_data,
+        tcl.after_data
+      FROM tenant_db_change_log tcl
+      JOIN tenant_registry tr ON tr.id = tcl.tenant_id
       ${where}
-      ORDER BY changed_at DESC
+      ORDER BY tcl.changed_at DESC
       LIMIT $${args.length + 1}
       OFFSET $${args.length + 2}
     `;
@@ -319,29 +337,32 @@ export class TenantDbEndpointService {
     const normalized = this.normalizeTenantCode(tenantCode);
     const rows = await this.prisma.$queryRaw<EndpointRow[]>`
       SELECT
-        tenant_code,
-        db_host,
-        db_port,
-        db_name,
-        db_user,
-        db_password,
-        credential_ref,
-        ssl_mode,
-        tls_min_version,
-        tls_verify_server_cert,
-        tls_server_name,
-        ca_cert_ref,
-        tls_ca_cert_pem,
-        connect_timeout_ms,
-        pool_min,
-        pool_max,
-        status,
-        version,
-        updated_at,
-        updated_by
-      FROM tenant_db_endpoint
-      WHERE tenant_code = ${normalized}
-        AND is_deleted = FALSE
+        tde.tenant_id,
+        tr.company_code AS tenant_code,
+        tde.db_host,
+        tde.db_port,
+        tde.db_name,
+        tde.db_user,
+        tde.db_password,
+        tde.credential_ref,
+        tde.ssl_mode,
+        tde.tls_min_version,
+        tde.tls_verify_server_cert,
+        tde.tls_server_name,
+        tde.ca_cert_ref,
+        tde.tls_ca_cert_pem,
+        tde.connect_timeout_ms,
+        tde.pool_min,
+        tde.pool_max,
+        tde.status,
+        tde.version,
+        tde.updated_at,
+        tde.updated_by
+      FROM tenant_db_endpoint tde
+      JOIN tenant_registry tr ON tr.id = tde.tenant_id
+      WHERE tr.company_code = ${normalized}
+        AND tde.is_deleted = FALSE
+        AND tr.is_deleted = FALSE
       LIMIT 1
     `;
 

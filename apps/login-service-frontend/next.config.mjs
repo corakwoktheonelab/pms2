@@ -1,8 +1,15 @@
-import path from "path"
-import nextEnv from "@next/env"
+import fs from "node:fs"
+import path from "node:path"
+import process from "node:process"
 
-const { loadEnvConfig } = nextEnv
-loadEnvConfig(path.resolve(process.cwd(), "../.."))
+const repoRoot = path.resolve(process.cwd(), "../..")
+
+for (const envFile of [".env.local", ".env"]) {
+  const fullPath = path.join(repoRoot, envFile)
+  if (fs.existsSync(fullPath)) {
+    process.loadEnvFile(fullPath)
+  }
+}
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {

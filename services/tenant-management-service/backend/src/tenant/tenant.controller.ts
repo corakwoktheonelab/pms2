@@ -1,6 +1,23 @@
-import { Controller, Get, Headers, BadRequestException, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Headers,
+  BadRequestException,
+  UseGuards,
+  Body,
+  Post,
+  Req,
+} from '@nestjs/common';
 import { TenantService } from './tenant.service';
 import { TenantAdminGuard } from '../auth/tenant-admin.guard';
+import { CreateDepartmentDto, CreateRoleDto } from './dto/tenant.dto';
+
+type AuthenticatedRequest = {
+  user?: {
+    sub?: string;
+    email?: string;
+  };
+};
 
 @Controller('api/tenant')
 @UseGuards(TenantAdminGuard)
@@ -38,5 +55,37 @@ export class TenantController {
       throw new BadRequestException('x-company-code header is required');
     }
     return this.tenantService.getRoles(companyCode);
+  }
+
+  @Post('departments')
+  async createDepartment(
+    @Body() body: CreateDepartmentDto,
+    @Headers('x-company-code') companyCode: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    if (!companyCode) {
+      throw new BadRequestException('x-company-code header is required');
+    }
+    return this.tenantService.createDepartment(
+      companyCode,
+      body,
+      req.user?.sub || req.user?.email || 'system',
+    );
+  }
+
+  @Post('roles')
+  async createRole(
+    @Body() body: CreateRoleDto,
+    @Headers('x-company-code') companyCode: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    if (!companyCode) {
+      throw new BadRequestException('x-company-code header is required');
+    }
+    return this.tenantService.createRole(
+      companyCode,
+      body,
+      req.user?.sub || req.user?.email || 'system',
+    );
   }
 }

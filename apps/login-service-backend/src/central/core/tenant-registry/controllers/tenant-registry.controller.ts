@@ -5,6 +5,7 @@ import {
   Get,
   Logger,
   Param,
+  Patch,
   Post,
   Query,
   Req,
@@ -85,6 +86,34 @@ export class TenantRegistryController {
       companyCode,
       limit: Number.isFinite(parsedLimit) ? parsedLimit : 100,
     });
+  }
+
+  @Patch('tenants/:tenantId')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('central_admin')
+  async updateTenantRegistry(
+    @Req() req: AuthenticatedRequest,
+    @Param('tenantId') tenantId: string,
+    @Body()
+    body: {
+      companyLegalNameEn?: string;
+      companyLocalName?: string;
+      primaryDomainName?: string;
+      contactPersonName?: string;
+      contactPosition?: string | null;
+      telephoneNumber?: string;
+      officePhone?: string | null;
+      officeExt?: string | null;
+      mobilePhone?: string | null;
+      contactEmail?: string;
+      website?: string | null;
+      registrationPlan?: string;
+      subscriptionPeriod?: string;
+      numberOfAuthorizedAccounts?: number;
+      preferredLanguage?: string;
+    },
+  ) {
+    return this.service.updateTenantRegistryRecord(tenantId, body, req.user?.sub ?? null);
   }
 
   @Get('tenant-user-approvals')

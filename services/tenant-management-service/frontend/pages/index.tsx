@@ -65,6 +65,27 @@ function normalizeTenantCompanyCode(raw: string | null | undefined): string {
   return normalized;
 }
 
+function extractErrorMessage(error: any, fallback: string): string {
+  const responseMessage = error?.response?.data?.message;
+  if (Array.isArray(responseMessage) && responseMessage.length > 0) {
+    return responseMessage.join(', ');
+  }
+  if (typeof responseMessage === 'string' && responseMessage.trim()) {
+    return responseMessage;
+  }
+  if (typeof error?.response?.data?.error === 'string' && error.response.data.error.trim()) {
+    return error.response.data.error;
+  }
+  if (typeof error?.message === 'string' && error.message.trim()) {
+    return error.message;
+  }
+  return fallback;
+}
+
+function normalizeToken(value: string): string {
+  return value.trim().toLowerCase();
+}
+
 /* ── SVG icons (inline, no deps) ── */
 const Icon = {
   users: (
@@ -99,11 +120,30 @@ export default function Home() {
   const [roles, setRoles] = useState<Role[]>([]);
   const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  const [createMode, setCreateMode] = useState<'single' | 'batch'>('single');
   const [embedded, setEmbedded] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>('users');
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [currentUser, setCurrentUser] = useState<{ userId?: string; email?: string } | null>(null);
+  const [batchText, setBatchText] = useState('');
+  const [managingUserId, setManagingUserId] = useState<string | null>(null);
+  const [manageForm, setManageForm] = useState<{
+    fullName: string;
+    phoneNumber: string;
+    roleIds: string[];
+    departmentIds: string[];
+  }>({
+    fullName: '',
+    phoneNumber: '',
+    roleIds: [],
+    departmentIds: [],
+  });
+  const [savingUser, setSavingUser] = useState(false);
+  const [newDepartmentName, setNewDepartmentName] = useState('');
+  const [newDepartmentParentId, setNewDepartmentParentId] = useState('');
+  const [newRoleName, setNewRoleName] = useState('');
+  const [newRoleType, setNewRoleType] = useState<'system' | 'custom'>('custom');
 
   const [formData, setFormData] = useState<CreateUserPayload>({
     fullName: '',
@@ -152,16 +192,32 @@ export default function Home() {
 
     const handleMessage = (event: MessageEvent) => {
       if (!event.data || event.data.type !== 'theone:service') return;
-      if (event.data.action === 'auth' && event.data.payload?.companyCode) {
-        const payload = event.data.payload as JwtPayload;
-        if (isCentralAdminPayload(payload)) {
+      if (event.data.action === 'auth') {
+        const incoming = (event.data.payload || {}) as JwtPayload & { token?: string };
+        const incomingToken = typeof incoming.token === 'string' ? incoming.token.trim() : '';
+        const parsedPayload = incomingToken ? parseJwtPayload(incomingToken) : null;
+        const authPayload = parsedPayload || incoming;
+
+        if (incomingToken) {
+          localStorage.setItem('access_token', incomingToken);
+          localStorage.setItem('authToken', incomingToken);
+          sessionStorage.setItem('access_token', incomingToken);
+          setCurrentUser({
+            userId: authPayload?.sub || authPayload?.userId || undefined,
+            email: authPayload?.email || undefined,
+          });
+        }
+
+        if (isCentralAdminPayload(authPayload)) {
           window.location.replace('/central-admin');
           return;
         }
 
-        const normalizedMessageCode = normalizeTenantCompanyCode(payload.companyCode);
+        const normalizedMessageCode = normalizeTenantCompanyCode(authPayload?.companyCode);
         if (normalizedMessageCode) {
-          console.log('[Tenant Management] Received companyCode via postMessage:', payload.companyCode);
+          localStorage.setItem('company_code', normalizedMessageCode);
+          sessionStorage.setItem('company_code', normalizedMessageCode);
+          console.log('[Tenant Management] Received companyCode via postMessage:', normalizedMessageCode);
           setCompanyCodeState(normalizedMessageCode);
         }
       }
@@ -224,7 +280,96 @@ export default function Home() {
       await loadTenantData(companyCode);
     } catch (error) {
       console.error('Error creating user:', error);
-      setErrorMessage('Failed to create tenant user request.');
+      setErrorMessage(extractErrorMessage(error, 'Failed to create tenant user request.'));
+    }
+  };
+
+  const handleCreateBatchUsers = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage('');
+    setSuccessMessage('');
+
+    const lines = batchText
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+
+    if (lines.length === 0) {
+      setErrorMessage('Please paste at least one batch row.');
+      return;
+    }
+
+    const startIndex =
+      lines[0] && normalizeToken(lines[0]).includes('email') && normalizeToken(lines[0]).includes('name')
+        ? 1
+        : 0;
+
+    const users: CreateUserPayload[] = [];
+    const parseErrors: string[] = [];
+
+    for (let index = startIndex; index < lines.length; index++) {
+      const rowNumber = index + 1;
+      const [fullName = '', contactEmail = '', phoneNumber = '', roleToken = '', departmentToken = ''] = lines[index]
+        .split(',')
+        .map((part) => part.trim());
+
+      if (!fullName || !contactEmail) {
+        parseErrors.push(`Row ${rowNumber}: full name and email are required.`);
+        continue;
+      }
+
+      const role =
+        roles.find((item) => item.id === roleToken) ||
+        roles.find((item) => normalizeToken(item.roleName) === normalizeToken(roleToken));
+      const department =
+        departments.find((item) => item.id === departmentToken) ||
+        departments.find((item) => normalizeToken(item.departmentName) === normalizeToken(departmentToken));
+
+      if (roleToken && !role) {
+        parseErrors.push(`Row ${rowNumber}: role not found: ${roleToken}`);
+        continue;
+      }
+      if (departmentToken && !department) {
+        parseErrors.push(`Row ${rowNumber}: department not found: ${departmentToken}`);
+        continue;
+      }
+
+      users.push({
+        fullName,
+        contactEmail,
+        phoneNumber,
+        roleId: role?.id,
+        roleName: role?.roleName,
+        departmentId: department?.id,
+        requestSource: 'excel_import',
+      });
+    }
+
+    if (users.length === 0) {
+      setErrorMessage(parseErrors.join(' '));
+      return;
+    }
+
+    try {
+      const response = await usersAPI.createRequests({
+        requestSource: 'excel_import',
+        users,
+      });
+      setBatchText('');
+      setShowForm(false);
+      const createdCount = Number(response?.data?.count ?? users.length);
+      const failureCount = Number(response?.data?.failureCount ?? parseErrors.length);
+      setSuccessMessage(
+        `Created ${createdCount} tenant user request${createdCount !== 1 ? 's' : ''}` +
+          (failureCount > 0 ? `, with ${failureCount} row error${failureCount !== 1 ? 's' : ''}.` : '.'),
+      );
+      await loadTenantData(companyCode);
+    } catch (error) {
+      console.error('Error creating batch users:', error);
+      const parsePrefix = parseErrors.length > 0 ? `${parseErrors.join(' ')} ` : '';
+      setErrorMessage(
+        `${parsePrefix}${extractErrorMessage(error, 'Failed to create batch tenant user requests.')}`.trim(),
+      );
     }
   };
 
@@ -240,7 +385,7 @@ export default function Home() {
       await loadTenantData(companyCode);
     } catch (error) {
       console.error('Error self-approving user request:', error);
-      setErrorMessage('Failed to self-approve tenant user request.');
+      setErrorMessage(extractErrorMessage(error, 'Failed to self-approve tenant user request.'));
     }
   };
 
@@ -256,7 +401,7 @@ export default function Home() {
       await loadTenantData(companyCode);
     } catch (error) {
       console.error('Error activating user:', error);
-      setErrorMessage('Failed to activate tenant user.');
+      setErrorMessage(extractErrorMessage(error, 'Failed to activate tenant user.'));
     }
   };
 
@@ -272,7 +417,7 @@ export default function Home() {
       await loadTenantData(companyCode);
     } catch (error) {
       console.error('Error deactivating user:', error);
-      setErrorMessage('Failed to deactivate tenant user.');
+      setErrorMessage(extractErrorMessage(error, 'Failed to deactivate tenant user.'));
     }
   };
 
@@ -288,7 +433,7 @@ export default function Home() {
       await loadTenantData(companyCode);
     } catch (error) {
       console.error('Error suspending user:', error);
-      setErrorMessage('Failed to suspend tenant user.');
+      setErrorMessage(extractErrorMessage(error, 'Failed to suspend tenant user.'));
     }
   };
 
@@ -299,6 +444,95 @@ export default function Home() {
       loadTenantData(companyCode);
     } catch (error) {
       console.error('Error deleting user:', error);
+    }
+  };
+
+  const handleManageUser = async (userId: string) => {
+    setErrorMessage('');
+    setSuccessMessage('');
+    try {
+      const response = await usersAPI.getById(userId);
+      const user = response.data as User;
+      setManagingUserId(userId);
+      setManageForm({
+        fullName: user.fullName || '',
+        phoneNumber: user.phoneNumber || '',
+        roleIds: user.roleIds || [],
+        departmentIds: user.departmentIds || [],
+      });
+    } catch (error) {
+      console.error('Error loading user details:', error);
+      setErrorMessage(extractErrorMessage(error, 'Failed to load user details.'));
+    }
+  };
+
+  const toggleSelection = (
+    values: string[],
+    value: string,
+    setter: (next: string[]) => void,
+  ) => {
+    setter(values.includes(value) ? values.filter((item) => item !== value) : [...values, value]);
+  };
+
+  const handleSaveManagedUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!managingUserId) return;
+    setSavingUser(true);
+    setErrorMessage('');
+    setSuccessMessage('');
+    try {
+      await usersAPI.update(managingUserId, {
+        fullName: manageForm.fullName,
+        phoneNumber: manageForm.phoneNumber,
+        roleIds: manageForm.roleIds,
+        departmentIds: manageForm.departmentIds,
+      });
+      setSuccessMessage('User access assignments updated.');
+      setManagingUserId(null);
+      await loadTenantData(companyCode);
+    } catch (error) {
+      console.error('Error updating user assignments:', error);
+      setErrorMessage(extractErrorMessage(error, 'Failed to update user assignments.'));
+    } finally {
+      setSavingUser(false);
+    }
+  };
+
+  const handleCreateDepartment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage('');
+    setSuccessMessage('');
+    try {
+      await tenantAPI.createDepartment({
+        departmentName: newDepartmentName,
+        parentId: newDepartmentParentId || undefined,
+      });
+      setNewDepartmentName('');
+      setNewDepartmentParentId('');
+      setSuccessMessage('Department created.');
+      await loadTenantData(companyCode);
+    } catch (error) {
+      console.error('Error creating department:', error);
+      setErrorMessage(extractErrorMessage(error, 'Failed to create department.'));
+    }
+  };
+
+  const handleCreateRole = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage('');
+    setSuccessMessage('');
+    try {
+      await tenantAPI.createRole({
+        roleName: newRoleName,
+        roleType: newRoleType,
+      });
+      setNewRoleName('');
+      setNewRoleType('custom');
+      setSuccessMessage('Role created.');
+      await loadTenantData(companyCode);
+    } catch (error) {
+      console.error('Error creating role:', error);
+      setErrorMessage(extractErrorMessage(error, 'Failed to create role.'));
     }
   };
 
@@ -322,55 +556,98 @@ export default function Home() {
       </div>
 
       {showForm && (
-        <form onSubmit={handleCreateUser} className="to-card__body" style={{ background: 'var(--surface-2)', borderBottom: '1px solid var(--border)' }}>
-          <div className="to-row" style={{ flexWrap: 'wrap' }}>
-            <div className="to-field" style={{ minWidth: 200 }}>
-              <label className="to-label">Full Name *</label>
-              <input className="to-input" required value={formData.fullName}
-                onChange={(e) => setFormData({ ...formData, fullName: e.target.value })} />
-            </div>
-            <div className="to-field" style={{ minWidth: 220 }}>
-              <label className="to-label">Contact Email *</label>
-              <input className="to-input" type="email" required value={formData.contactEmail}
-                onChange={(e) => setFormData({ ...formData, contactEmail: e.target.value })} />
-            </div>
-            <div className="to-field" style={{ minWidth: 180 }}>
-              <label className="to-label">Phone Number</label>
-              <input className="to-input" value={formData.phoneNumber}
-                onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })} />
-            </div>
-          </div>
-          <div className="to-row" style={{ flexWrap: 'wrap' }}>
-            <div className="to-field" style={{ minWidth: 160 }}>
-              <label className="to-label">Role</label>
-              <select className="to-select" value={formData.roleId}
-                onChange={(e) => {
-                  const role = roles.find((item) => item.id === e.target.value);
-                  setFormData({
-                    ...formData,
-                    roleId: e.target.value,
-                    roleName: role?.roleName || '',
-                  });
-                }}>
-                <option value="">-- Select --</option>
-                {roles.map((role) => (<option key={role.id} value={role.id}>{role.roleName}</option>))}
-              </select>
-            </div>
-            <div className="to-field" style={{ minWidth: 200 }}>
-              <label className="to-label">Department</label>
-              <select className="to-select" value={formData.departmentId}
-                onChange={(e) => setFormData({ ...formData, departmentId: e.target.value })}>
-                <option value="">-- Select --</option>
-                {departments.map((d) => (<option key={d.id} value={d.id}>{d.departmentName}</option>))}
-              </select>
-            </div>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: 4 }}>
-            <button type="submit" className="to-btn" data-variant="primary">
-              {Icon.plus} Create Request
+        <div className="to-card__body" style={{ background: 'var(--surface-2)', borderBottom: '1px solid var(--border)' }}>
+          <div className="to-tabs" style={{ marginBottom: 'var(--s-3)' }}>
+            <button
+              className={`to-tab ${createMode === 'single' ? 'is-active' : ''}`}
+              onClick={() => setCreateMode('single')}
+              type="button"
+            >
+              Single Request
+            </button>
+            <button
+              className={`to-tab ${createMode === 'batch' ? 'is-active' : ''}`}
+              onClick={() => setCreateMode('batch')}
+              type="button"
+            >
+              Batch Insert
             </button>
           </div>
-        </form>
+
+          {createMode === 'single' ? (
+            <form onSubmit={handleCreateUser}>
+              <div className="to-row" style={{ flexWrap: 'wrap' }}>
+                <div className="to-field" style={{ minWidth: 200 }}>
+                  <label className="to-label">Full Name *</label>
+                  <input className="to-input" required value={formData.fullName}
+                    onChange={(e) => setFormData({ ...formData, fullName: e.target.value })} />
+                </div>
+                <div className="to-field" style={{ minWidth: 220 }}>
+                  <label className="to-label">Contact Email *</label>
+                  <input className="to-input" type="email" required value={formData.contactEmail}
+                    onChange={(e) => setFormData({ ...formData, contactEmail: e.target.value })} />
+                </div>
+                <div className="to-field" style={{ minWidth: 180 }}>
+                  <label className="to-label">Phone Number</label>
+                  <input className="to-input" value={formData.phoneNumber}
+                    onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })} />
+                </div>
+              </div>
+              <div className="to-row" style={{ flexWrap: 'wrap' }}>
+                <div className="to-field" style={{ minWidth: 160 }}>
+                  <label className="to-label">Role</label>
+                  <select className="to-select" value={formData.roleId}
+                    onChange={(e) => {
+                      const role = roles.find((item) => item.id === e.target.value);
+                      setFormData({
+                        ...formData,
+                        roleId: e.target.value,
+                        roleName: role?.roleName || '',
+                      });
+                    }}>
+                    <option value="">-- Select --</option>
+                    {roles.map((role) => (<option key={role.id} value={role.id}>{role.roleName}</option>))}
+                  </select>
+                </div>
+                <div className="to-field" style={{ minWidth: 200 }}>
+                  <label className="to-label">Department</label>
+                  <select className="to-select" value={formData.departmentId}
+                    onChange={(e) => setFormData({ ...formData, departmentId: e.target.value })}>
+                    <option value="">-- Select --</option>
+                    {departments.map((d) => (<option key={d.id} value={d.id}>{d.departmentName}</option>))}
+                  </select>
+                </div>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: 4 }}>
+                <button type="submit" className="to-btn" data-variant="primary">
+                  {Icon.plus} Create Request
+                </button>
+              </div>
+            </form>
+          ) : (
+            <form onSubmit={handleCreateBatchUsers}>
+              <div className="to-field">
+                <label className="to-label">Batch Rows</label>
+                <textarea
+                  className="to-input"
+                  rows={8}
+                  value={batchText}
+                  onChange={(e) => setBatchText(e.target.value)}
+                  placeholder={'Full Name, Email, Phone, Role, Department\nNorton Yuen, norton@example.com, 91234567, Engineer, Laboratory'}
+                  style={{ minHeight: 180, resize: 'vertical' }}
+                />
+                <p className="to-card__sub" style={{ marginTop: 8 }}>
+                  Use one row per user: <code>Full Name, Email, Phone, Role, Department</code>.
+                </p>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: 4 }}>
+                <button type="submit" className="to-btn" data-variant="primary">
+                  {Icon.plus} Create Batch Requests
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
       )}
 
       {errorMessage && (
@@ -382,6 +659,97 @@ export default function Home() {
         <div className="to-empty" style={{ color: 'var(--c-success)', borderBottom: '1px solid var(--border)' }}>
           {successMessage}
         </div>
+      )}
+
+      {managingUserId && (
+        <form
+          onSubmit={handleSaveManagedUser}
+          className="to-card__body"
+          style={{ background: 'var(--surface-2)', borderBottom: '1px solid var(--border)' }}
+        >
+          <div className="to-card__header" style={{ padding: 0, marginBottom: 12 }}>
+            <div>
+              <h4 className="to-card__title" style={{ marginBottom: 4 }}>Manage User Access</h4>
+              <p className="to-card__sub">Assign or revoke multiple roles and departments for this user.</p>
+            </div>
+            <button
+              type="button"
+              className="to-btn"
+              data-variant="ghost"
+              data-size="sm"
+              onClick={() => setManagingUserId(null)}
+            >
+              {Icon.x} Close
+            </button>
+          </div>
+
+          <div className="to-row" style={{ flexWrap: 'wrap' }}>
+            <div className="to-field" style={{ minWidth: 220 }}>
+              <label className="to-label">Full Name</label>
+              <input
+                className="to-input"
+                value={manageForm.fullName}
+                onChange={(e) => setManageForm((current) => ({ ...current, fullName: e.target.value }))}
+              />
+            </div>
+            <div className="to-field" style={{ minWidth: 220 }}>
+              <label className="to-label">Phone Number</label>
+              <input
+                className="to-input"
+                value={manageForm.phoneNumber}
+                onChange={(e) => setManageForm((current) => ({ ...current, phoneNumber: e.target.value }))}
+              />
+            </div>
+          </div>
+
+          <div className="to-row" style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
+            <div className="to-field" style={{ minWidth: 280 }}>
+              <label className="to-label">Assigned Roles</label>
+              <div style={{ display: 'grid', gap: 8 }}>
+                {roles.map((role) => (
+                  <label key={role.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <input
+                      type="checkbox"
+                      checked={manageForm.roleIds.includes(role.id)}
+                      onChange={() =>
+                        toggleSelection(manageForm.roleIds, role.id, (next) =>
+                          setManageForm((current) => ({ ...current, roleIds: next })),
+                        )
+                      }
+                    />
+                    <span>{role.roleName}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div className="to-field" style={{ minWidth: 280 }}>
+              <label className="to-label">Assigned Departments</label>
+              <div style={{ display: 'grid', gap: 8 }}>
+                {departments.map((department) => (
+                  <label key={department.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <input
+                      type="checkbox"
+                      checked={manageForm.departmentIds.includes(department.id)}
+                      onChange={() =>
+                        toggleSelection(manageForm.departmentIds, department.id, (next) =>
+                          setManageForm((current) => ({ ...current, departmentIds: next })),
+                        )
+                      }
+                    />
+                    <span>{department.departmentName}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: 4 }}>
+            <button type="submit" className="to-btn" data-variant="primary" disabled={savingUser}>
+              {savingUser ? 'Saving…' : 'Save Assignments'}
+            </button>
+          </div>
+        </form>
       )}
 
       <div className="to-card__body" style={{ borderBottom: '1px solid var(--border)' }}>
@@ -451,11 +819,19 @@ export default function Home() {
                 <tr key={u.id}>
                   <td style={{ fontWeight: 600 }}>{u.fullName || `${u.firstName || ''} ${u.lastName || ''}`.trim()}</td>
                   <td>{u.contactEmail || <span style={{ color: 'var(--text-2)' }}>—</span>}</td>
-                  <td><span className="to-badge" data-tone={roleBadgeTone(u.role)}>{u.role}</span></td>
-                  <td>{u.department || <span style={{ color: 'var(--text-2)' }}>—</span>}</td>
+                  <td>{u.roleNames?.join(', ') || u.role || <span style={{ color: 'var(--text-2)' }}>—</span>}</td>
+                  <td>{u.departmentNames?.join(', ') || u.department || <span style={{ color: 'var(--text-2)' }}>—</span>}</td>
                   <td><span className="to-badge" data-tone={statusTone(u.status)}>{u.status}</span></td>
                   <td>
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                      <button
+                        className="to-btn"
+                        data-variant="ghost"
+                        data-size="sm"
+                        onClick={() => handleManageUser(u.id)}
+                      >
+                        Manage Access
+                      </button>
                       {['invited', 'inactive', 'suspended'].includes(String(u.status || '').toLowerCase()) && (
                         <button
                           className="to-btn"
@@ -512,12 +888,50 @@ export default function Home() {
           <p className="to-card__sub">{departments.length} department{departments.length !== 1 ? 's' : ''}</p>
         </div>
       </div>
+      <form
+        onSubmit={handleCreateDepartment}
+        className="to-card__body"
+        style={{ background: 'var(--surface-2)', borderBottom: '1px solid var(--border)' }}
+      >
+        <div className="to-row" style={{ flexWrap: 'wrap' }}>
+          <div className="to-field" style={{ minWidth: 220 }}>
+            <label className="to-label">Department Name</label>
+            <input
+              className="to-input"
+              required
+              value={newDepartmentName}
+              onChange={(e) => setNewDepartmentName(e.target.value)}
+            />
+          </div>
+          <div className="to-field" style={{ minWidth: 220 }}>
+            <label className="to-label">Parent Department</label>
+            <select
+              className="to-select"
+              value={newDepartmentParentId}
+              onChange={(e) => setNewDepartmentParentId(e.target.value)}
+            >
+              <option value="">None</option>
+              {departments.map((department) => (
+                <option key={department.id} value={department.id}>
+                  {department.departmentName}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <button type="submit" className="to-btn" data-variant="primary">
+            {Icon.plus} Add Department
+          </button>
+        </div>
+      </form>
       {departments.length > 0 ? (
         <div className="to-table-wrap">
           <table className="to-table">
             <thead>
               <tr>
                 <th>Department Name</th>
+                <th>Parent</th>
                 <th>Status</th>
               </tr>
             </thead>
@@ -525,6 +939,7 @@ export default function Home() {
               {departments.map((d) => (
                 <tr key={d.id}>
                   <td style={{ fontWeight: 600 }}>{d.departmentName}</td>
+                  <td>{departments.find((parent) => parent.id === d.parentId)?.departmentName || '—'}</td>
                   <td><span className="to-badge" data-tone={statusTone(d.status)}>{d.status}</span></td>
                 </tr>
               ))}
@@ -545,6 +960,39 @@ export default function Home() {
           <p className="to-card__sub">{roles.length} role{roles.length !== 1 ? 's' : ''}</p>
         </div>
       </div>
+      <form
+        onSubmit={handleCreateRole}
+        className="to-card__body"
+        style={{ background: 'var(--surface-2)', borderBottom: '1px solid var(--border)' }}
+      >
+        <div className="to-row" style={{ flexWrap: 'wrap' }}>
+          <div className="to-field" style={{ minWidth: 240 }}>
+            <label className="to-label">Role Name</label>
+            <input
+              className="to-input"
+              required
+              value={newRoleName}
+              onChange={(e) => setNewRoleName(e.target.value)}
+            />
+          </div>
+          <div className="to-field" style={{ minWidth: 180 }}>
+            <label className="to-label">Role Type</label>
+            <select
+              className="to-select"
+              value={newRoleType}
+              onChange={(e) => setNewRoleType(e.target.value === 'system' ? 'system' : 'custom')}
+            >
+              <option value="custom">custom</option>
+              <option value="system">system</option>
+            </select>
+          </div>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <button type="submit" className="to-btn" data-variant="primary">
+            {Icon.plus} Add Role
+          </button>
+        </div>
+      </form>
       {roles.length > 0 ? (
         <div className="to-table-wrap">
           <table className="to-table">
@@ -585,6 +1033,14 @@ export default function Home() {
             <div className="to-stat">
               <p className="to-stat__label">Max Accounts</p>
               <p className="to-stat__value" data-color="accent">{settings.maxAccountNo}</p>
+            </div>
+            <div className="to-stat">
+              <p className="to-stat__label">Active Users</p>
+              <p className="to-stat__value" data-color="primary">{settings.activeUserCount ?? 0}</p>
+            </div>
+            <div className="to-stat">
+              <p className="to-stat__label">Remaining Active Quota</p>
+              <p className="to-stat__value" data-color="warn">{settings.remainingActiveQuota ?? settings.maxAccountNo}</p>
             </div>
             <div className="to-stat">
               <p className="to-stat__label">Timezone</p>
@@ -650,7 +1106,8 @@ export default function Home() {
         <div className="to-stat">
           <p className="to-stat__label">Active Users</p>
           <p className="to-stat__value" data-color="primary">
-            {users.filter((user) => user.isActive || user.status?.toLowerCase() === 'active').length}
+            {settings?.activeUserCount ??
+              users.filter((user) => user.isActive || user.status?.toLowerCase() === 'active').length}
           </p>
         </div>
         <div className="to-stat">
@@ -664,8 +1121,10 @@ export default function Home() {
           <p className="to-stat__value" data-color="primary">{departments.length}</p>
         </div>
         <div className="to-stat">
-          <p className="to-stat__label">Company</p>
-          <p className="to-stat__value">{companyCode}</p>
+          <p className="to-stat__label">Remaining Quota</p>
+          <p className="to-stat__value" data-color="warn">
+            {settings?.remainingActiveQuota ?? '—'}
+          </p>
         </div>
       </div>
 

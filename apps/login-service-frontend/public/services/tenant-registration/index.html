@@ -348,39 +348,83 @@
     // Check if user has already submitted (simulate with localStorage for demo)
     const hasSubmitted = localStorage.getItem('tenantRegistrationSubmitted') === 'true';
     
-    // Get user role from parent window or default to tenant_admin
+    // Resolve role from local auth or shell postMessage auth
     let userRole = 'tenant_admin';
-    try {
-      if (window.parent && window.parent !== window) {
-        // Try to get role from parent window
-        const parentAuth = window.parent.localStorage.getItem('userInfo');
-        if (parentAuth) {
-          const userInfo = JSON.parse(parentAuth);
-          userRole = userInfo.role || 'tenant_admin';
-        }
+
+    function readStoredUserRole() {
+      try {
+        const raw = localStorage.getItem('userInfo');
+        if (!raw) return null;
+        const userInfo = JSON.parse(raw);
+        return userInfo.role || null;
+      } catch (_) {
+        return null;
       }
-    } catch (e) {
-      console.log('Could not access parent window auth info');
     }
-    
-    // Update badge based on role
+
     const roleBadge = document.getElementById('roleBadge');
-    if (userRole === 'central_admin') {
-      roleBadge.textContent = 'Central Admin';
-      // For central admin, show management interface
-      showManagementInterface();
-    } else if (userRole === 'tenant_admin') {
-      roleBadge.textContent = 'Tenant Admin';
-      // For tenant admin, show form or submitted status
-      if (hasSubmitted) {
-        showSubmittedStatus();
+
+    function renderByRole() {
+      if (userRole === 'central_admin') {
+        roleBadge.textContent = 'Central Admin';
+        showManagementInterface();
+      } else if (userRole === 'tenant_admin') {
+        roleBadge.textContent = 'Tenant Admin';
+        if (hasSubmitted) {
+          showSubmittedStatus();
+        } else {
+          showRegistrationForm();
+        }
       } else {
-        showRegistrationForm();
+        roleBadge.textContent = 'Tenant User';
+        showAccessDenied();
       }
-    } else {
-      roleBadge.textContent = 'Tenant User';
-      // Tenant users might not have access to this form
-      showAccessDenied();
+    }
+
+    const storedRole = readStoredUserRole();
+    if (storedRole) {
+      userRole = storedRole;
+    }
+
+    window.addEventListener('message', (event) => {
+      const msg = event.data;
+      if (!msg || msg.type !== 'theone:service' || msg.action !== 'auth') {
+        return;
+      }
+
+      const payload = msg.payload && typeof msg.payload === 'object' ? msg.payload : {};
+      const nextRole = payload.role || payload.systemRole || payload.accountType || null;
+
+      if (payload.token) {
+        try {
+          localStorage.setItem('authToken', payload.token);
+        } catch (_) {}
+      }
+
+      if (Object.keys(payload).length > 0) {
+        try {
+          localStorage.setItem('userInfo', JSON.stringify(payload));
+        } catch (_) {}
+      }
+
+      if (nextRole) {
+        userRole = String(nextRole);
+      }
+
+      renderByRole();
+    });
+
+    renderByRole();
+
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage(
+        {
+          type: 'theone:shell',
+          action: 'auth:request',
+          payload: { appId: 'tenant-registration' }
+        },
+        '*'
+      );
     }
     
     function showRegistrationForm() {

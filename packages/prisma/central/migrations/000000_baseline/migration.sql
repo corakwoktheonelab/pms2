@@ -170,6 +170,9 @@ CREATE TABLE "tenant_registry" (
     "contact_person_name" TEXT,
     "contact_position" TEXT,
     "contact_phone_number" TEXT,
+    "office_phone" TEXT,
+    "office_ext" TEXT,
+    "mobile_phone" TEXT,
     "contact_email" TEXT,
     "company_website" TEXT,
     "plan" "tenant_plan_enum" NOT NULL,
@@ -372,4 +375,3 @@ ALTER TABLE "tenant_db_provision" ADD CONSTRAINT "tenant_db_provision_tenant_id_
 
 -- AddForeignKey
 ALTER TABLE "tenant_schema_migration" ADD CONSTRAINT "tenant_schema_migration_tenant_id_fkey" FOREIGN KEY ("tenant_id") REFERENCES "tenant_registry"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-

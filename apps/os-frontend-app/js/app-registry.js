@@ -59,6 +59,7 @@
 
   function canAccessService(svc) {
     if (!svc) return true;
+    if (svc.enabled === false || svc.hidden === true) return false;
 
     const token = localStorage.getItem("authToken") || localStorage.getItem("access_token");
     const payload = parseJwtPayload(token) || {};
@@ -114,6 +115,10 @@
 
       reg.defaultOrder.push(id);
     });
+
+    window.dispatchEvent(new CustomEvent("theone:apps-rebuilt", {
+      detail: { ids: reg.defaultOrder.slice() }
+    }));
   }
 
   // ✅ (re)attach methods every time, in case some script wiped them

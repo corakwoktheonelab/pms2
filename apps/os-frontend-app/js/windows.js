@@ -122,6 +122,19 @@ window.Windows = (function () {
     return null;
   }
 
+  function replyAuthToSource(sourceWin, appId) {
+    if (!sourceWin) return;
+
+    const payload = getAuthPayload();
+    const msg = { type: "theone:service", action: "auth", payload, appId: appId || null };
+
+    try {
+      sourceWin.postMessage(msg, "*");
+    } catch (e) {
+      console.warn("postMessage auth reply failed:", e);
+    }
+  }
+
   // ===== iframe auth bridging =====
   function postAuthToIframe(w, appId) {
     const iframe = w.querySelector("iframe.appFrame");
@@ -372,6 +385,11 @@ window.Windows = (function () {
 
     if (msg.action === "toast") {
       console.log("[toast]", msg.payload?.message || "");
+    }
+
+    if (msg.action === "auth:request") {
+      const requestedAppId = msg.payload?.appId || findAppIdByIframeSource(event.source);
+      replyAuthToSource(event.source, requestedAppId);
     }
 
     if (msg.action === "recent:add") {

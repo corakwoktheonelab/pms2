@@ -38,6 +38,8 @@ const defaultFormData = {
   contactPersonName: "",
   contactPosition: "",
   contactTelephone: "",
+  officeExt: "",
+  mobilePhone: "",
   contactEmail: "",
   registeredAddress: "",
   website: "",
@@ -58,10 +60,10 @@ const defaultFormData = {
   externalOther: false,
   externalOtherSpecify: "",
   pgOwnership: "provider",
-  pgVersion: "16",
+  pgVersion: "18",
   pgConnectionString: "",
   providerDbHost: "",
-  providerDbPort: "5432",
+  providerDbPort: "",
   providerDatabaseName: "",
   providerTenantSeq: "",
   pgOwnershipConfirmed: false,
@@ -103,15 +105,14 @@ function sanitizeHostInput(value: string): string {
 function getSystemAssignedProviderDbHost(): string {
   const envDefault = sanitizeHostInput(process.env.NEXT_PUBLIC_PROVIDER_DB_HOST_DEFAULT ?? "")
   if (envDefault) return envDefault
-
-  if (typeof window !== "undefined") {
-    const browserHost = String(window.location.hostname ?? "").trim().toLowerCase()
-    if (browserHost === "localhost" || browserHost === "127.0.0.1") {
-      return "host.docker.internal"
-    }
-  }
-
   return ""
+}
+
+function getSystemAssignedProviderDbPort(): string {
+  const raw = String(process.env.NEXT_PUBLIC_PROVIDER_DB_PORT_DEFAULT ?? "").trim()
+  if (!raw) return ""
+  const parsed = Number.parseInt(raw, 10)
+  return Number.isFinite(parsed) && parsed >= 1 && parsed <= 65535 ? String(parsed) : ""
 }
 
 function BilingualLabel({
@@ -157,6 +158,7 @@ export function TenantRegistrationForm() {
   const [submitError, setSubmitError] = useState("")
   const [formData, setFormData] = useState({ ...defaultFormData })
   const [systemAssignedProviderDbHost, setSystemAssignedProviderDbHost] = useState("")
+  const [systemAssignedProviderDbPort, setSystemAssignedProviderDbPort] = useState("")
   const requestIdFromQuery = searchParams.get("requestId")?.trim() || null
   const isEditEmailMode = searchParams.get("editEmail") === "1"
   const isCentralAdminEditMode = searchParams.get("edit") === "1" && user?.role === "central_admin"
@@ -197,10 +199,22 @@ export function TenantRegistrationForm() {
 
   useEffect(() => {
     const defaultHost = getSystemAssignedProviderDbHost()
-    if (!defaultHost) return
+    const defaultPort = getSystemAssignedProviderDbPort()
 
-    setSystemAssignedProviderDbHost(defaultHost)
-    setFormData((prev) => (prev.providerDbHost ? prev : { ...prev, providerDbHost: defaultHost }))
+    if (defaultHost) {
+      setSystemAssignedProviderDbHost(defaultHost)
+    }
+    if (defaultPort) {
+      setSystemAssignedProviderDbPort(defaultPort)
+    }
+
+    if (!defaultHost && !defaultPort) return
+
+    setFormData((prev) => ({
+      ...prev,
+      providerDbHost: prev.providerDbHost || defaultHost,
+      providerDbPort: prev.providerDbPort || defaultPort,
+    }))
   }, [])
 
   const normalizePlan = (value: unknown): "starter" | "professional" | "enterprise" => {
@@ -323,7 +337,9 @@ export function TenantRegistrationForm() {
           country: String(payload?.countryRegion ?? "TW"),
           contactPersonName: String(payload?.contactPersonName ?? ""),
           contactPosition: String(payload?.contactPosition ?? ""),
-          contactTelephone: String(payload?.telephoneNumber ?? ""),
+          contactTelephone: String(payload?.telephoneNumber ?? payload?.officePhone ?? payload?.office_phone ?? ""),
+          officeExt: String(payload?.officeExt ?? payload?.office_ext ?? ""),
+          mobilePhone: String(payload?.mobilePhone ?? payload?.mobile_phone ?? ""),
           contactEmail: String(payload?.contactEmail ?? ""),
           registeredAddress: String(payload?.registeredAddress ?? ""),
           website: String(payload?.website ?? ""),
@@ -337,10 +353,11 @@ export function TenantRegistrationForm() {
           sms: Boolean(additionalServices?.sampleManagementSystem),
           testSuite: Boolean(additionalServices?.testSuiteManagementSystem),
           pgOwnership: isSelfHosted ? "client" : "provider",
-          pgVersion: String(connectionDetails?.pgVersion ?? "16"),
+          pgVersion: String(connectionDetails?.pgVersion ?? "18"),
           pgConnectionString: String(connectionDetails?.connectionString ?? ""),
-          providerDbHost: sanitizeHostInput(String(connectionDetails?.host ?? "")) || prev.providerDbHost,
-          providerDbPort: String(connectionDetails?.port ?? "5432"),
+          providerDbHost:
+            sanitizeHostInput(String(connectionDetails?.host ?? connectionDetails?.dbHost ?? "")) || prev.providerDbHost,
+          providerDbPort: String(connectionDetails?.port ?? prev.providerDbPort ?? ""),
           providerDatabaseName: String(connectionDetails?.databaseName ?? connectionDetails?.dbName ?? ""),
           providerTenantSeq: String(connectionDetails?.tenantSeq ?? payload?.tenantSeq ?? ""),
           pgOwnershipConfirmed: true,
@@ -429,6 +446,9 @@ export function TenantRegistrationForm() {
       contactPersonName: formData.contactPersonName,
       contactPosition: formData.contactPosition || undefined,
       contactTelephone: formData.contactTelephone,
+      officePhone: formData.contactTelephone || undefined,
+      officeExt: formData.officeExt || undefined,
+      mobilePhone: formData.mobilePhone || undefined,
       contactEmail: formData.contactEmail,
       email: formData.contactEmail,
       registeredAddress: formData.registeredAddress,
@@ -903,6 +923,37 @@ export function TenantRegistrationForm() {
               </div>
             </div>
 
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <BilingualLabel
+                  primary={t("officeExt")}
+                  secondary={locale !== "en" ? "Office Extension" : undefined}
+                  htmlFor="officeExt"
+                />
+                <Input
+                  id="officeExt"
+                  value={formData.officeExt}
+                  onChange={(e) => handleChange("officeExt", e.target.value)}
+                  placeholder="123"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <BilingualLabel
+                  primary={t("mobilePhone")}
+                  secondary={locale !== "en" ? "Mobile Phone" : undefined}
+                  htmlFor="mobilePhone"
+                />
+                <Input
+                  id="mobilePhone"
+                  type="tel"
+                  value={formData.mobilePhone}
+                  onChange={(e) => handleChange("mobilePhone", e.target.value)}
+                  placeholder="+886-912-345-678"
+                />
+              </div>
+            </div>
+
             {/* Registered Address */}
             <div className="space-y-2">
               <BilingualLabel
@@ -1277,9 +1328,9 @@ export function TenantRegistrationForm() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="14">PostgreSQL 14</SelectItem>
-                        <SelectItem value="15">PostgreSQL 15</SelectItem>
                         <SelectItem value="16">PostgreSQL 16</SelectItem>
+                        <SelectItem value="17">PostgreSQL 17</SelectItem>
+                        <SelectItem value="18">PostgreSQL 18</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -1340,9 +1391,10 @@ export function TenantRegistrationForm() {
                             id="providerDbHost"
                             value={formData.providerDbHost}
                             onChange={(e) => handleChange("providerDbHost", e.target.value)}
-                            placeholder={systemAssignedProviderDbHost || "10.0.0.15"}
+                            placeholder={systemAssignedProviderDbHost || "10.14.1.19"}
                             required
                           />
+                          <p className="text-xs text-muted-foreground">{t("providerDbHostSelectionHint")}</p>
                           {systemAssignedProviderDbHost ? (
                             <p className="text-xs text-muted-foreground">
                               {t("providerDbHostDefaultHint").replace("{host}", systemAssignedProviderDbHost)}
@@ -1364,9 +1416,14 @@ export function TenantRegistrationForm() {
                             max={65535}
                             value={formData.providerDbPort}
                             onChange={(e) => handleChange("providerDbPort", e.target.value)}
-                            placeholder="5432"
+                            placeholder={systemAssignedProviderDbPort || "10002"}
                             required
                           />
+                          {systemAssignedProviderDbPort ? (
+                            <p className="text-xs text-muted-foreground">
+                              {t("providerDbPortDefaultHint").replace("{port}", systemAssignedProviderDbPort)}
+                            </p>
+                          ) : null}
                         </div>
                       </div>
 
@@ -1385,6 +1442,7 @@ export function TenantRegistrationForm() {
                           className="bg-muted/40"
                         />
                         <p className="text-xs text-muted-foreground">{t("providerDatabaseNameHint")}</p>
+                        <p className="text-xs text-muted-foreground">{t("providerValidationHint")}</p>
                       </div>
                     </>
                   )}

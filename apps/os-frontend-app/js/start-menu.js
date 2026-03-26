@@ -54,6 +54,8 @@ window.StartMenu = (function () {
 
       pinned.appendChild(item);
     });
+
+    syncSettingsShortcut();
   }
 
   function renderRightLists() {
@@ -119,6 +121,14 @@ window.StartMenu = (function () {
       alert(t("start.demoQuickCreate", "Demo: Quick create wizard"));
       show(false);
     });
+  }
+
+  function syncSettingsShortcut() {
+    const btn = $("#smSettingsBtn");
+    if (!btn) return;
+
+    const hasSettingsApp = Boolean(window.AppRegistry?.apps?.settings);
+    btn.style.display = hasSettingsApp ? "" : "none";
   }
 
   // Simple transient toast helper (non-blocking)
@@ -193,6 +203,12 @@ window.StartMenu = (function () {
     window.addEventListener("theone:lang", () => {
       renderPinned();
       if (menu?.classList.contains("show")) renderRightLists();
+    });
+
+    window.addEventListener("theone:apps-rebuilt", () => {
+      renderPinned();
+      if (menu?.classList.contains("show")) renderRightLists();
+      syncSettingsShortcut();
     });
   }
 
