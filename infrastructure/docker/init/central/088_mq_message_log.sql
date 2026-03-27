@@ -1,6 +1,10 @@
+/* 
+ * Migration Script: 088_mq_message_log.sql
+ * Description: Create mq.mq_message_log and related tables for enterprise MQ message logging, tracing, retry, and observability
+ */
 DO $$
 BEGIN
-  RAISE NOTICE '▶ Starting 086_mq_message_log_enterprise.sql';
+  RAISE NOTICE '▶ Starting 088_mq_message_log_enterprise.sql';
 END $$;
 
 CREATE SCHEMA IF NOT EXISTS mq;
@@ -55,69 +59,64 @@ END $$;
 -- Enterprise tracing / retry / ack / observability
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS mq.mq_message_log (
-  id TEXT PRIMARY KEY DEFAULT gen_nano_id('mq_message_log'),
+  id TEXT PRIMARY KEY,
 
   request_id TEXT NOT NULL UNIQUE,
   correlation_id TEXT NOT NULL,
-  causation_id TEXT NULL,
+  causation_id TEXT,
 
   event_name TEXT NOT NULL,
   event_version TEXT NOT NULL DEFAULT '1',
-  message_type TEXT NOT NULL DEFAULT 'event', -- event / command / reply
+  message_type TEXT NOT NULL DEFAULT 'event',
 
-  exchange_name TEXT NULL,
-  routing_key TEXT NULL,
-  queue_name TEXT NULL,
+  exchange_name TEXT,
+  routing_key TEXT,
+  queue_name TEXT,
 
   source_service TEXT NOT NULL,
-  target_service TEXT NULL,
-  producer_instance TEXT NULL,
-  consumer_instance TEXT NULL,
+  target_service TEXT,
+  producer_instance TEXT,
+  consumer_instance TEXT,
 
-  tenant_id TEXT NULL,
-  tenant_code TEXT NULL,
-  company_id TEXT NULL,
-  user_id TEXT NULL,
-  business_object_id TEXT NULL,
-  workflow_instance_id TEXT NULL,
+  tenant_id TEXT,
+  tenant_code TEXT,
+  company_id TEXT,
+  user_id TEXT,
+  business_object_id TEXT,
+  workflow_instance_id TEXT,
 
-  request_payload JSONB NULL,
-  response_payload JSONB NULL,
+  request_payload JSONB,
+  response_payload JSONB,
   headers JSONB NOT NULL DEFAULT '{}'::jsonb,
 
-  publish_status TEXT NOT NULL DEFAULT 'pending',   -- pending / published / failed
-  process_status TEXT NOT NULL DEFAULT 'pending',   -- pending / processing / succeeded / failed / dead_lettered / cancelled
-  ack_status TEXT NOT NULL DEFAULT 'pending',       -- pending / acked / nacked / requeued
+  publish_status TEXT NOT NULL DEFAULT 'pending',
+  process_status TEXT NOT NULL DEFAULT 'pending',
+  ack_status TEXT NOT NULL DEFAULT 'pending',
 
   retry_count INT NOT NULL DEFAULT 0,
   max_retry_count INT NOT NULL DEFAULT 5,
 
-  error_code TEXT NULL,
-  error_message TEXT NULL,
-  error_detail JSONB NULL,
-  last_error_at TIMESTAMPTZ NULL,
+  error_code TEXT,
+  error_message TEXT,
+  error_detail JSONB,
+  last_error_at TIMESTAMPTZ,
 
-  published_at TIMESTAMPTZ NULL,
-  first_consumed_at TIMESTAMPTZ NULL,
-  last_consumed_at TIMESTAMPTZ NULL,
-  completed_at TIMESTAMPTZ NULL,
-  expires_at TIMESTAMPTZ NULL,
+  published_at TIMESTAMPTZ,
+  first_consumed_at TIMESTAMPTZ,
+  last_consumed_at TIMESTAMPTZ,
+  completed_at TIMESTAMPTZ,
+  expires_at TIMESTAMPTZ,
 
-  created_by TEXT NULL,
+  created_by TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_by TEXT NULL,
+  updated_by TEXT,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  deleted_by TEXT NULL,
-  deleted_at TIMESTAMPTZ NULL,
+  deleted_by TEXT,
+  deleted_at TIMESTAMPTZ,
   is_deleted BOOLEAN NOT NULL DEFAULT FALSE
 );
 
-ALTER TABLE mq.mq_message_log
-  ADD COLUMN IF NOT EXISTS producer_instance TEXT NULL,
-  ADD COLUMN IF NOT EXISTS consumer_instance TEXT NULL,
-  ADD COLUMN IF NOT EXISTS company_id TEXT NULL,
-  ADD COLUMN IF NOT EXISTS workflow_instance_id TEXT NULL,
-  ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ NULL;
+
 
 COMMENT ON TABLE mq.mq_message_log IS
   'Enterprise MQ message ledger for tracing, retry, ack status, and observability';
@@ -351,13 +350,13 @@ BEGIN
       AND pg_function_is_visible(oid)
   ) THEN
     EXECUTE $fn$
-      CREATE FUNCTION public.set_updated_at()
-      RETURNS TRIGGER AS $BODY$
-      BEGIN
-        NEW.updated_at = NOW();
-        RETURN NEW;
-      END;
-      $BODY$ LANGUAGE plpgsql
+      CREATE OR REPLACE FUNCTION mq.set_updated_at()
+        RETURNS TRIGGER AS $$
+        BEGIN
+          NEW.updated_at = NOW();
+          RETURN NEW;
+        END;
+        $$ LANGUAGE plpgsql;
     $fn$;
   END IF;
 END $$;
@@ -371,5 +370,5 @@ EXECUTE FUNCTION public.set_updated_at();
 
 DO $$
 BEGIN
-  RAISE NOTICE '✓ 086_mq_message_log_enterprise.sql completed successfully';
+  RAISE NOTICE '✓ 088_mq_message_log_enterprise.sql completed successfully';
 END $$;

@@ -1,5 +1,5 @@
 -- =============================================================
--- 083_service_management_tables.sql
+-- 085_service_management_tables.sql
 -- Purpose:
 --   Add service management tables that exist in central.sql but are
 --   missing from older central DB variants such as lims_central_db.
@@ -11,7 +11,7 @@
 
 DO $$
 BEGIN
-  RAISE NOTICE '▶ Starting 083_service_management_tables.sql';
+  RAISE NOTICE '▶ Starting 085_service_management_tables.sql';
 END $$;
 
 BEGIN;
