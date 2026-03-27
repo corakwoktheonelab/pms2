@@ -3,7 +3,7 @@
   Auth Service
   - Handles user authentication, including login, MFA verification, and token generation.
 */
-import { Injectable, UnauthorizedException, ForbiddenException, HttpException, HttpStatus } from '@nestjs/common';
+import { Injectable, Logger, UnauthorizedException, ForbiddenException, HttpException, HttpStatus } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { randomUUID } from 'crypto';
 import { CentralPrismaService } from '../../../lib/prisma/central.prisma.service';
@@ -17,10 +17,26 @@ import { RabbitMQService } from "@/shared/mq/rabbitmq.service";
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
   private readonly MAX_FAILED_ATTEMPTS = 5;
   private readonly MAX_ID_RETRY_ATTEMPTS = 3;
   private readonly FORGOT_PASSWORD_SUCCESS_MESSAGE =
     'If the account exists, a password reset link has been sent to the registered email address.';
+  private readonly mqAuditExchange =
+    String(process.env.RABBITMQ_AUDIT_EXCHANGE || process.env.RABBITMQ_EXCHANGE || 'lims.topic').trim() ||
+    'lims.topic';
+  private readonly mqAuditLoginQueue =
+    String(process.env.RABBITMQ_AUDIT_LOGIN_QUEUE || 'q.audit.login').trim() ||
+    'q.audit.login';
+  private readonly mqAuditLoginConsumerService =
+    String(process.env.RABBITMQ_AUDIT_LOGIN_CONSUMER_SERVICE || 'system-monitor-service').trim() ||
+    'system-monitor-service';
+  private readonly mqProducerInstance =
+    String(process.env.HOSTNAME || '').trim() || `login-service-backend-${process.pid}`;
+  private readonly mqSourceService = 'login-service-backend';
+  private readonly mqMessageLogTable = `"mq"."mq_message_log"`;
+  private readonly mqOutboxTable = `"mq"."mq_outbox"`;
+  private readonly mqInboxTable = `"mq"."mq_inbox"`;
 
   constructor(
     private readonly prisma: CentralPrismaService,
@@ -110,6 +126,509 @@ export class AuthService {
         }
         throw error;
       }
+    }
+  }
+
+  private async resolveTenantId(companyCode: string): Promise<string | null> {
+    const normalizedCompanyCode = companyCode.trim().toUpperCase();
+    if (!normalizedCompanyCode) {
+      return null;
+    }
+
+    const tenant = await this.prisma.tenantRegistry.findUnique({
+      where: { companyCode: normalizedCompanyCode },
+      select: { id: true, isDeleted: true },
+    });
+
+    if (!tenant || tenant.isDeleted) {
+      return null;
+    }
+
+    return tenant.id;
+  }
+
+  private buildLoginSuccessMqHeaders(input: {
+    requestId: string;
+    correlationId: string;
+    companyCode: string;
+    accountType: string;
+  }) {
+    return {
+      'x-event-source': this.mqSourceService,
+      'x-target-service': this.mqAuditLoginConsumerService,
+      'x-request-id': input.requestId,
+      'x-correlation-id': input.correlationId,
+      'x-company-code': input.companyCode,
+      'x-account-type': input.accountType,
+    };
+  }
+
+  private buildLoginSuccessMqPayload(input: {
+    requestId: string;
+    correlationId: string;
+    loginId: string;
+    email: string;
+    companyCode: string;
+    accountType: string;
+    ipAddress: string;
+    userAgent: string;
+    occurredAt: Date;
+    ticketIssued: boolean;
+    mfaVerified: boolean;
+  }) {
+    return {
+      event: 'LOGIN_SUCCESS',
+      requestId: input.requestId,
+      correlationId: input.correlationId,
+      user: {
+        id: input.loginId,
+        email: input.email,
+        accountType: input.accountType,
+        companyCode: input.companyCode,
+      },
+      context: {
+        ipAddress: input.ipAddress,
+        userAgent: input.userAgent,
+        mfaVerified: input.mfaVerified,
+      },
+      metadata: {
+        service: this.mqSourceService,
+        timestamp: input.occurredAt.toISOString(),
+        routingKey: 'auth.login.success',
+        exchange: this.mqAuditExchange,
+        queue: this.mqAuditLoginQueue,
+        targetService: this.mqAuditLoginConsumerService,
+        ticketIssued: input.ticketIssued,
+      },
+    };
+  }
+
+  private async persistLoginSuccessMqArtifacts(input: {
+    requestId: string;
+    correlationId: string;
+    loginId: string;
+    email: string;
+    companyCode: string;
+    accountType: string;
+    ipAddress: string;
+    userAgent: string;
+    ticketIssued: boolean;
+    mfaVerified: boolean;
+  }): Promise<{
+    requestId: string;
+    correlationId: string;
+    routingKey: string;
+    headers: Record<string, unknown>;
+    payload: Record<string, unknown>;
+  }> {
+    const requestId = input.requestId;
+    const correlationId = input.correlationId;
+    const routingKey = 'auth.login.success';
+    const occurredAt = new Date();
+    const tenantId =
+      input.accountType === 'central_admin'
+        ? null
+        : await this.resolveTenantId(input.companyCode);
+    const headers = this.buildLoginSuccessMqHeaders({
+      requestId,
+      correlationId,
+      companyCode: input.companyCode,
+      accountType: input.accountType,
+    });
+    const payload = this.buildLoginSuccessMqPayload({
+      requestId,
+      correlationId,
+      loginId: input.loginId,
+      email: input.email,
+      companyCode: input.companyCode,
+      accountType: input.accountType,
+      ipAddress: input.ipAddress,
+      userAgent: input.userAgent,
+      occurredAt,
+      ticketIssued: input.ticketIssued,
+      mfaVerified: input.mfaVerified,
+    });
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRawUnsafe(
+        `
+          INSERT INTO ${this.mqMessageLogTable} (
+            request_id,
+            correlation_id,
+            event_name,
+            event_version,
+            message_type,
+            exchange_name,
+            routing_key,
+            queue_name,
+            source_service,
+            target_service,
+            producer_instance,
+            tenant_id,
+            tenant_code,
+            user_id,
+            business_object_id,
+            request_payload,
+            headers,
+            publish_status,
+            process_status,
+            ack_status,
+            is_deleted
+          )
+          VALUES (
+            $1,
+            $2,
+            $3,
+            '1',
+            'event',
+            $4,
+            $5,
+            $6,
+            $7,
+            $8,
+            $9,
+            $10,
+            $11,
+            $12,
+            $13,
+            $14::jsonb,
+            $15::jsonb,
+            'pending',
+            'pending',
+            'pending',
+            FALSE
+          )
+        `,
+        requestId,
+        correlationId,
+        routingKey,
+        this.mqAuditExchange,
+        routingKey,
+        this.mqAuditLoginQueue,
+        this.mqSourceService,
+        this.mqAuditLoginConsumerService,
+        this.mqProducerInstance,
+        tenantId,
+        input.companyCode,
+        input.loginId,
+        input.loginId,
+        JSON.stringify(payload),
+        JSON.stringify(headers),
+      );
+
+      await tx.$executeRawUnsafe(
+        `
+          INSERT INTO ${this.mqOutboxTable} (
+            request_id,
+            correlation_id,
+            event_name,
+            event_version,
+            message_type,
+            exchange_name,
+            routing_key,
+            queue_name,
+            source_service,
+            target_service,
+            producer_instance,
+            tenant_id,
+            tenant_code,
+            user_id,
+            business_object_id,
+            headers,
+            payload,
+            status,
+            is_deleted
+          )
+          VALUES (
+            $1,
+            $2,
+            $3,
+            '1',
+            'event',
+            $4,
+            $5,
+            $6,
+            $7,
+            $8,
+            $9,
+            $10,
+            $11,
+            $12,
+            $13,
+            $14::jsonb,
+            $15::jsonb,
+            'pending',
+            FALSE
+          )
+        `,
+        requestId,
+        correlationId,
+        routingKey,
+        this.mqAuditExchange,
+        routingKey,
+        this.mqAuditLoginQueue,
+        this.mqSourceService,
+        this.mqAuditLoginConsumerService,
+        this.mqProducerInstance,
+        tenantId,
+        input.companyCode,
+        input.loginId,
+        input.loginId,
+        JSON.stringify(headers),
+        JSON.stringify(payload),
+      );
+
+      await tx.$executeRawUnsafe(
+        `
+          INSERT INTO ${this.mqInboxTable} (
+            consumer_service,
+            consumer_instance,
+            request_id,
+            correlation_id,
+            event_name,
+            event_version,
+            message_type,
+            exchange_name,
+            routing_key,
+            queue_name,
+            source_service,
+            target_service,
+            tenant_id,
+            tenant_code,
+            user_id,
+            business_object_id,
+            headers,
+            request_payload,
+            process_status,
+            ack_status,
+            is_deleted
+          )
+          VALUES (
+            $1,
+            NULL,
+            $2,
+            $3,
+            $4,
+            '1',
+            'event',
+            $5,
+            $6,
+            $7,
+            $8,
+            $9,
+            $10,
+            $11,
+            $12,
+            $13,
+            $14::jsonb,
+            $15::jsonb,
+            'pending',
+            'pending',
+            FALSE
+          )
+        `,
+        this.mqAuditLoginConsumerService,
+        requestId,
+        correlationId,
+        routingKey,
+        this.mqAuditExchange,
+        routingKey,
+        this.mqAuditLoginQueue,
+        this.mqSourceService,
+        this.mqAuditLoginConsumerService,
+        tenantId,
+        input.companyCode,
+        input.loginId,
+        input.loginId,
+        JSON.stringify(headers),
+        JSON.stringify(payload),
+      );
+    });
+
+    return {
+      requestId,
+      correlationId,
+      routingKey,
+      headers,
+      payload,
+    };
+  }
+
+  private async markLoginSuccessMqPublished(requestId: string): Promise<void> {
+    const now = new Date();
+
+    await this.prisma.$transaction([
+      this.prisma.$executeRawUnsafe(
+        `
+          UPDATE ${this.mqMessageLogTable}
+          SET
+            publish_status = 'published',
+            published_at = $2,
+            error_code = NULL,
+            error_message = NULL,
+            error_detail = NULL,
+            last_error_at = NULL,
+            updated_at = $2
+          WHERE request_id = $1
+        `,
+        requestId,
+        now,
+      ),
+      this.prisma.$executeRawUnsafe(
+        `
+          UPDATE ${this.mqOutboxTable}
+          SET
+            status = 'published',
+            locked_at = NULL,
+            locked_by = NULL,
+            published_at = $2,
+            error_code = NULL,
+            error_message = NULL,
+            error_detail = NULL,
+            last_error_at = NULL,
+            updated_at = $2
+          WHERE request_id = $1
+        `,
+        requestId,
+        now,
+      ),
+    ]);
+  }
+
+  private async markLoginSuccessMqPublishFailed(
+    requestId: string,
+    error: unknown,
+  ): Promise<void> {
+    const now = new Date();
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    const errorDetail = {
+      message: errorMessage,
+      at: now.toISOString(),
+    };
+
+    await this.prisma.$transaction([
+      this.prisma.$executeRawUnsafe(
+        `
+          UPDATE ${this.mqMessageLogTable}
+          SET
+            publish_status = 'failed',
+            retry_count = retry_count + 1,
+            error_code = 'PUBLISH_FAILED',
+            error_message = $2,
+            error_detail = $3::jsonb,
+            last_error_at = $4,
+            updated_at = $4
+          WHERE request_id = $1
+        `,
+        requestId,
+        errorMessage,
+        JSON.stringify(errorDetail),
+        now,
+      ),
+      this.prisma.$executeRawUnsafe(
+        `
+          UPDATE ${this.mqOutboxTable}
+          SET
+            status = 'failed',
+            retry_count = retry_count + 1,
+            locked_at = NULL,
+            locked_by = NULL,
+            error_code = 'PUBLISH_FAILED',
+            error_message = $2,
+            error_detail = $3::jsonb,
+            last_error_at = $4,
+            updated_at = $4
+          WHERE request_id = $1
+        `,
+        requestId,
+        errorMessage,
+        JSON.stringify(errorDetail),
+        now,
+      ),
+      this.prisma.$executeRawUnsafe(
+        `
+          UPDATE ${this.mqInboxTable}
+          SET
+            process_status = 'failed',
+            error_code = 'PUBLISH_FAILED',
+            error_message = $3,
+            error_detail = $4::jsonb,
+            last_error_at = $5,
+            updated_at = $5
+          WHERE consumer_service = $1
+            AND request_id = $2
+        `,
+        this.mqAuditLoginConsumerService,
+        requestId,
+        errorMessage,
+        JSON.stringify(errorDetail),
+        now,
+      ),
+    ]);
+  }
+
+  private async emitSuccessfulLoginMqEvent(input: {
+    loginId: string;
+    email: string;
+    companyCode: string;
+    accountType: string;
+    ipAddress: string;
+    userAgent: string;
+    ticketIssued: boolean;
+    mfaVerified: boolean;
+  }): Promise<void> {
+    const requestId = await this.nextPostgresId('mq_req');
+    const correlationId = randomUUID();
+
+    let envelope:
+      | {
+          requestId: string;
+          correlationId: string;
+          routingKey: string;
+          headers: Record<string, unknown>;
+          payload: Record<string, unknown>;
+        }
+      | null = null;
+
+    try {
+      envelope = await this.persistLoginSuccessMqArtifacts({
+        ...input,
+        requestId,
+        correlationId,
+      });
+    } catch (error) {
+      this.logger.warn(
+        `Failed to persist login success MQ artifacts for ${input.loginId}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return;
+    }
+
+    try {
+      const published = await this.rabbitMQ.publish(envelope.routingKey, envelope.payload, {
+        messageId: envelope.requestId,
+        correlationId: envelope.correlationId,
+        type: 'LOGIN_SUCCESS',
+        timestamp: Date.now(),
+        headers: envelope.headers,
+      });
+
+      if (!published) {
+        throw new Error('RabbitMQ publish returned false');
+      }
+
+      await this.markLoginSuccessMqPublished(envelope.requestId);
+    } catch (error) {
+      try {
+        await this.markLoginSuccessMqPublishFailed(envelope.requestId, error);
+      } catch (markError) {
+        this.logger.warn(
+          `Failed to update login success MQ status for ${envelope.requestId}: ${markError instanceof Error ? markError.message : String(markError)}`,
+        );
+      }
+
+      this.logger.warn(
+        `Login success MQ publish failed for ${input.loginId}: ${error instanceof Error ? error.message : String(error)}`,
+      );
     }
   }
 
@@ -430,25 +949,16 @@ export class AuthService {
 
   const token = await this.createSessionToken(login, ipAddress, userAgent);
 
-  void this.rabbitMQ
-  .publish("auth.login.success", {
-    event: "LOGIN_SUCCESS",
-    user: {
-      id: login.id,
-      email: login.email,
-      accountType: login.accountType,
-      companyCode: login.companyCode,
-    },
-    context: {
-      ipAddress,
-      userAgent,
-    },
-    metadata: {
-      service: "login-service",
-      timestamp: new Date().toISOString(),
-    },
-  })
-  .catch((err) => console.error("MQ publish failed:", err));
+  await this.emitSuccessfulLoginMqEvent({
+    loginId: login.id,
+    email: login.email,
+    companyCode: login.companyCode,
+    accountType: login.accountType,
+    ipAddress,
+    userAgent,
+    ticketIssued: false,
+    mfaVerified: false,
+  });
 
 
   return {
@@ -498,6 +1008,26 @@ export class AuthService {
   });
 
   const token = await this.createSessionToken(login, ipAddress, userAgent);
+
+  await this.createCentralLoginHistory({
+    loginId: login.id,
+    attemptedCompanyCode: dto.companyCode.trim().toUpperCase(),
+    attemptedAccount: dto.email.trim().toLowerCase(),
+    success: true,
+    ipAddress,
+    userAgent,
+  });
+
+  await this.emitSuccessfulLoginMqEvent({
+    loginId: login.id,
+    email: login.email,
+    companyCode: login.companyCode,
+    accountType: login.accountType,
+    ipAddress,
+    userAgent,
+    ticketIssued: false,
+    mfaVerified: true,
+  });
 
   const passwordChangeRequired =
     login.mfaSkipReason === 'TEMP_PASSWORD' || login.mfaSkipReason === 'PASSWORD_SETUP_REQUIRED';

@@ -1,0 +1,87 @@
+@startuml
+title Central Login + Context Resolution (Final)
+
+actor User
+participant "Login UI" as UI
+participant "Central Auth API" as Auth
+database "Central DB" as CDB
+participant "MFA Service" as MFA
+participant "Tenant Resolver" as Resolver
+database "Tenant DB" as TDB
+
+== Login ==
+User -> UI : input email + password
+UI -> Auth : POST /auth/login
+
+Auth -> CDB : find central_user by email
+CDB --> Auth : central_user
+
+alt account not found
+  Auth --> UI : 401 invalid credentials
+  stop
+end
+
+Auth -> CDB : verify password
+alt password invalid
+  Auth -> CDB : insert login_log (FAILED)
+  alt failed >= 3 within 5 min
+    Auth -> CDB : lock account
+  end
+  Auth --> UI : 401 invalid credentials
+  stop
+end
+
+Auth -> CDB : insert login_log (SUCCESS)
+
+== Lock Check ==
+Auth -> CDB : check account status
+alt status = LOCKED and now - locked_at < 5 min
+  Auth --> UI : 423 account locked
+  stop
+else status = LOCKED and now - locked_at >= 5 min
+  Auth -> CDB : unlock account
+end
+
+== MFA Check ==
+Auth -> CDB : check last_successful_login_at
+alt first login or > 7 days
+  Auth -> MFA : send OTP
+  User -> MFA : submit OTP
+  MFA --> Auth : OTP valid
+  Auth -> CDB : update last_successful_login_at
+else MFA not required
+end
+
+== Context Resolution ==
+Auth -> Resolver : resolve context (role, tenant binding)
+
+alt role = CENTRAL_ADMIN
+  Resolver --> Auth : context = CENTRAL
+  Auth --> UI : redirect /central/dashboard
+  stop
+end
+
+alt role = TENANT_ADMIN or APPROVED_TENANT_USER
+  Resolver -> CDB : get tenant_id, tenant_db_conn
+  alt tenant not active
+    Resolver --> Auth : tenant suspended
+    Auth --> UI : 403 tenant disabled
+    stop
+  end
+
+  Resolver -> TDB : find tenant_user by central_user_id
+  alt tenant_user not found
+    Auth --> UI : 403 not onboarded
+    stop
+  end
+
+  alt tenant_user.status != ACTIVE
+    Auth --> UI : 403 tenant user inactive
+    stop
+  end
+
+  Resolver --> Auth : tenant context resolved
+  Auth --> UI : redirect /tenant/{tenant_id}/home
+end
+
+@enduml

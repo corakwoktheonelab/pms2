@@ -76,7 +76,11 @@ export class RabbitMQService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  async publish(routingKey: string, payload: unknown) {
+  async publish(
+    routingKey: string,
+    payload: unknown,
+    options: Options.Publish = {},
+  ) {
     const channel = await this.ensureChannel();
 
     const message = {
@@ -93,8 +97,10 @@ export class RabbitMQService implements OnModuleInit, OnModuleDestroy {
       {
         persistent: true,
         contentType: "application/json",
+        ...options,
         headers: {
           "x-event-source": "login-service-backend",
+          ...(options.headers || {}),
         },
       }
     );
