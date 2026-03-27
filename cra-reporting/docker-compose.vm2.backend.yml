@@ -1,0 +1,28 @@
+services:
+  cra-reporting-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: cra-reporting-backend
+    ports:
+      - "${BACKEND_PORT:-31005}:31005"
+    environment:
+      - PORT=31005
+      - DATABASE_URL=${DATABASE_URL:-postgresql://postgres:postgres@10.14.1.17:10000/central_db?sslmode=disable}
+      - JWT_SECRET=${JWT_SECRET:-replace_with_strong_secret}
+      - SSO_BACKEND_BASE_URL=${SSO_BACKEND_BASE_URL:-http://login-service-backend:39999}
+      - SERVICE_KEY=${SERVICE_KEY:-cra-reporting}
+      - SERVICE_SESSION_COOKIE_NAME=${SERVICE_SESSION_COOKIE_NAME:-svc_sid_cra_reporting}
+      - SERVICE_SESSION_COOKIE_MAX_AGE_SECONDS=${SERVICE_SESSION_COOKIE_MAX_AGE_SECONDS:-28800}
+      - SERVICE_SESSION_COOKIE_SECURE=${SERVICE_SESSION_COOKIE_SECURE:-false}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - default
+      - docker
+    restart: unless-stopped
+
+networks:
+  docker:
+    external: true
+    name: docker_default

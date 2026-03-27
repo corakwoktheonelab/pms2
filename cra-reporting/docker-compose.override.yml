@@ -1,0 +1,22 @@
+services:
+  cra-reporting-db:
+    image: postgres:16-alpine
+    container_name: cra-reporting-db
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: central_db
+    volumes:
+      - cra-pg-data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  cra-reporting-backend:
+    depends_on:
+      - cra-reporting-db
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@cra-reporting-db:5432/central_db?sslmode=disable
+
+volumes:
+  cra-pg-data:
