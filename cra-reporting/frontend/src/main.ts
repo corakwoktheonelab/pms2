@@ -51,6 +51,14 @@ if (!root) {
   throw new Error("Missing #app root");
 }
 
+function isEmbeddedInShellFrame() {
+  try {
+    return window.parent !== window;
+  } catch (_) {
+    return false;
+  }
+}
+
 root.addEventListener("click", (event) => {
   const target = event.target;
   if (!(target instanceof HTMLElement)) {
@@ -589,7 +597,7 @@ function render() {
 }
 
 function renderAuthShell(platform: PlatformSnapshot) {
-  const showLoginForm = platform.status === "login" || platform.status === "awaiting_ticket";
+  const showLoginForm = platform.status === "login" && !isEmbeddedInShellFrame();
   const tone = platform.status === "error" ? "rose" : showLoginForm ? "teal" : "navy";
   const label = platform.status === "error"
     ? "Connection issue"
@@ -617,14 +625,14 @@ function renderAuthShell(platform: PlatformSnapshot) {
         </p>
 
         ${showLoginForm ? `
-          <form id="loginForm" class="login-form" autocomplete="on">
+          <form id="loginForm" class="login-form" autocomplete="off" data-lpignore="true">
             <div class="form-field">
               <label for="loginEmail">Email</label>
-              <input id="loginEmail" name="email" type="email" required placeholder="your@email.com" autocomplete="email" />
+              <input id="loginEmail" name="cra_email" type="email" required placeholder="your@email.com" autocomplete="off" autocapitalize="off" spellcheck="false" />
             </div>
             <div class="form-field">
               <label for="loginPassword">Password</label>
-              <input id="loginPassword" name="password" type="password" required placeholder="Password" autocomplete="current-password" />
+              <input id="loginPassword" name="cra_password" type="password" required placeholder="Password" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" />
             </div>
             <p id="loginError" class="login-error" style="display:none;"></p>
             <button class="auth-action auth-action--primary" type="submit">Sign in</button>

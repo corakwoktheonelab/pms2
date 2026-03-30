@@ -38,6 +38,8 @@ const RABBITMQ_MAX_RETRIES = Number(process.env.RABBITMQ_MAX_RETRIES || 3);
 const RABBITMQ_PREFETCH = Number(process.env.RABBITMQ_PREFETCH || 10);
 const RABBITMQ_RECONNECT_MS = Number(process.env.RABBITMQ_RECONNECT_MS || 5000);
 const CENTRAL_AUDIT_CREATED_BY = 'system-monitor-backend';
+const MQ_CONSUMER_SERVICE = String(process.env.RABBITMQ_AUDIT_LOGIN_CONSUMER_SERVICE || 'system-monitor-service').trim() || 'system-monitor-service';
+const MQ_CONSUMER_INSTANCE = String(process.env.HOSTNAME || '').trim() || `system-monitor-backend-${process.pid}`;
 const execFileAsync = promisify(execFile);
 
 app.use(express.json({ limit: '1mb' }));
@@ -50,6 +52,7 @@ const activityLogs = [];
 const MAX_ACTIVITY = 1000;
 let centralAuditColumnsCache = null;
 const tenantIdCache = new Map();
+const mqTableCache = new Map();
 
 function addActivity(type, message, detail = null) {
   activityLogs.unshift({
@@ -214,62 +217,866 @@ function buildCentralAuditEntry(message, msg, routingKey) {
   };
 }
 
+async function writeCentralAuditLogCompatWithClient(client, input) {
+  const columns = await loadCentralAuditColumns(client);
+  if (!columns.size) return;
+
+  const tenantId = await resolveTenantIdByCompanyCode(client, input.companyCode);
+  const values = [];
+  const insertColumns = [];
+  const placeholders = [];
+
+  const push = (column, value, cast = '') => {
+    if (!columns.has(column)) return;
+    values.push(value);
+    insertColumns.push(column);
+    placeholders.push(`$${values.length}${cast ? `::${cast}` : ''}`);
+  };
+
+  const metadata = {
+    action: input.action,
+    entityType: input.entityType,
+    entityId: input.entityId || null,
+    workflowType: input.workflowType,
+    tableName: input.tableName,
+    recordId: input.recordId || null,
+    details: input.details || null,
+  };
+
+  push('tenant_id', tenantId);
+  push('user_id', input.userId || null);
+  push('action', input.action);
+  push('entity_type', input.entityType);
+  push('entity_id', input.entityId || null);
+  push('workflow_type', input.workflowType || 'authentication');
+  push('table_name', input.tableName || 'login');
+  push('record_id', input.recordId || null);
+  push('summary', input.summary || input.action);
+  push('event_type', input.action);
+  push('event_time', input.performedAt || new Date());
+  push('metadata', JSON.stringify(metadata), 'jsonb');
+  push('details', JSON.stringify(input.details || metadata), 'jsonb');
+  push('description', input.summary || input.action);
+  push('performed_by', input.performedBy || null);
+  push('performed_at', input.performedAt || new Date());
+  push('ip_address', input.ipAddress || null);
+  push('user_agent', input.userAgent || null);
+  push('session_id', input.sessionId || null);
+  push('created_by', input.createdBy || CENTRAL_AUDIT_CREATED_BY);
+  push('created_at', new Date());
+  push('is_deleted', false);
+
+  if (!insertColumns.length) return;
+
+  await client.query(`
+    INSERT INTO central_audit_logs (${insertColumns.join(', ')})
+    VALUES (${placeholders.join(', ')})
+  `, values);
+}
+
 async function writeCentralAuditLogCompat(input) {
   await withCentralDb(async (client) => {
-    const columns = await loadCentralAuditColumns(client);
-    if (!columns.size) return;
+    await writeCentralAuditLogCompatWithClient(client, input);
+  });
+}
 
-    const tenantId = await resolveTenantIdByCompanyCode(client, input.companyCode);
-    const values = [];
-    const insertColumns = [];
-    const placeholders = [];
+function quoteIdentifier(value) {
+  return `"${String(value || '').replace(/"/g, '""')}"`;
+}
 
-    const push = (column, value, cast = '') => {
-      if (!columns.has(column)) return;
-      values.push(value);
-      insertColumns.push(column);
-      placeholders.push(`$${values.length}${cast ? `::${cast}` : ''}`);
-    };
+async function resolveMqTable(client, tableName) {
+  if (mqTableCache.has(tableName)) return mqTableCache.get(tableName);
 
-    const metadata = {
-      action: input.action,
-      entityType: input.entityType,
-      entityId: input.entityId || null,
-      workflowType: input.workflowType,
-      tableName: input.tableName,
-      recordId: input.recordId || null,
-      details: input.details || null,
-    };
+  const result = await client.query(`
+    SELECT table_schema
+    FROM information_schema.tables
+    WHERE table_name = $1
+      AND table_schema IN ('mq', 'public')
+    ORDER BY CASE table_schema WHEN 'mq' THEN 0 ELSE 1 END
+    LIMIT 1
+  `, [tableName]);
 
-    push('tenant_id', tenantId);
-    push('user_id', input.userId || null);
-    push('action', input.action);
-    push('entity_type', input.entityType);
-    push('entity_id', input.entityId || null);
-    push('workflow_type', input.workflowType || 'authentication');
-    push('table_name', input.tableName || 'login');
-    push('record_id', input.recordId || null);
-    push('summary', input.summary || input.action);
-    push('event_type', input.action);
-    push('event_time', input.performedAt || new Date());
-    push('metadata', JSON.stringify(metadata), 'jsonb');
-    push('details', JSON.stringify(input.details || metadata), 'jsonb');
-    push('description', input.summary || input.action);
-    push('performed_by', input.performedBy || null);
-    push('performed_at', input.performedAt || new Date());
-    push('ip_address', input.ipAddress || null);
-    push('user_agent', input.userAgent || null);
-    push('session_id', input.sessionId || null);
-    push('created_by', input.createdBy || CENTRAL_AUDIT_CREATED_BY);
-    push('created_at', new Date());
-    push('is_deleted', false);
+  const schemaName = result.rows[0]?.table_schema || null;
+  const qualified = schemaName ? `${quoteIdentifier(schemaName)}.${quoteIdentifier(tableName)}` : null;
+  mqTableCache.set(tableName, qualified);
+  return qualified;
+}
 
-    if (!insertColumns.length) return;
+async function resolveMqLedgerTables(client) {
+  const [messageLog, inbox, deliveryAttempt, processedMessage] = await Promise.all([
+    resolveMqTable(client, 'mq_message_log'),
+    resolveMqTable(client, 'mq_inbox'),
+    resolveMqTable(client, 'mq_delivery_attempt'),
+    resolveMqTable(client, 'mq_processed_message'),
+  ]);
 
+  if (!messageLog || !inbox || !deliveryAttempt || !processedMessage) {
+    return null;
+  }
+
+  return { messageLog, inbox, deliveryAttempt, processedMessage };
+}
+
+function extractMqRequestId(message, msg, routingKey) {
+  const { envelope, payload } = unwrapRabbitMqEnvelope(message);
+  const candidates = [
+    payload?.requestId,
+    payload?.request_id,
+    envelope?.requestId,
+    envelope?.request_id,
+    msg?.properties?.messageId,
+    msg?.properties?.headers?.['x-request-id'],
+    msg?.properties?.correlationId,
+    payload?.correlationId,
+  ];
+
+  for (const candidate of candidates) {
+    const normalized = String(candidate || '').trim();
+    if (normalized) return normalized;
+  }
+
+  const hash = crypto
+    .createHash('sha256')
+    .update(JSON.stringify({ routingKey, envelope, payload }))
+    .digest('hex')
+    .slice(0, 24);
+  return `mq_recv_${hash}`;
+}
+
+function extractMqCorrelationId(message, msg, requestId) {
+  const { envelope, payload } = unwrapRabbitMqEnvelope(message);
+  const candidates = [
+    payload?.correlationId,
+    payload?.correlation_id,
+    envelope?.correlationId,
+    envelope?.correlation_id,
+    msg?.properties?.correlationId,
+    msg?.properties?.headers?.['x-correlation-id'],
+    requestId,
+  ];
+
+  for (const candidate of candidates) {
+    const normalized = String(candidate || '').trim();
+    if (normalized) return normalized;
+  }
+
+  return requestId;
+}
+
+function extractMqSourceService(message, msg) {
+  const { payload } = unwrapRabbitMqEnvelope(message);
+  const candidates = [
+    payload?.metadata?.service,
+    msg?.properties?.headers?.['x-event-source'],
+  ];
+
+  for (const candidate of candidates) {
+    const normalized = String(candidate || '').trim();
+    if (normalized) return normalized;
+  }
+
+  return 'unknown';
+}
+
+function readMqRetryCount(msg) {
+  const retryCount = Number(msg?.properties?.headers?.['x-retry-count'] || 0);
+  return Number.isFinite(retryCount) && retryCount >= 0 ? retryCount : 0;
+}
+
+function buildMqEnvelopeHeaders(message, msg, routingKey) {
+  const { envelope } = unwrapRabbitMqEnvelope(message);
+  return {
+    envelope: {
+      timestamp: envelope?.timestamp || null,
+      exchange: envelope?.exchange || null,
+      routingKey: envelope?.routingKey || null,
+      resolvedRoutingKey: routingKey,
+    },
+    amqp: {
+      messageId: msg?.properties?.messageId || null,
+      correlationId: msg?.properties?.correlationId || null,
+      type: msg?.properties?.type || null,
+      contentType: msg?.properties?.contentType || null,
+      headers: msg?.properties?.headers || {},
+      deliveryTag: msg?.fields?.deliveryTag ?? null,
+      redelivered: Boolean(msg?.fields?.redelivered),
+    },
+  };
+}
+
+function buildMqConsumerResultHash(message, routingKey) {
+  return crypto
+    .createHash('sha256')
+    .update(JSON.stringify({ routingKey, message }))
+    .digest('hex');
+}
+
+async function ensureMqMessageLogRecord(client, tables, context) {
+  const existing = await client.query(`
+    SELECT id
+    FROM ${tables.messageLog}
+    WHERE request_id = $1
+    LIMIT 1
+  `, [context.requestId]);
+
+  if (existing.rows[0]?.id) {
     await client.query(`
-      INSERT INTO central_audit_logs (${insertColumns.join(', ')})
-      VALUES (${placeholders.join(', ')})
-    `, values);
+      UPDATE ${tables.messageLog}
+      SET
+        consumer_instance = $2,
+        target_service = COALESCE(target_service, $3),
+        process_status = CASE
+          WHEN process_status IN ('pending', 'published', 'failed', 'dead_letter') THEN 'consumed'
+          ELSE process_status
+        END,
+        first_consumed_at = COALESCE(first_consumed_at, $4),
+        last_consumed_at = $4,
+        updated_at = $4
+      WHERE request_id = $1
+    `, [
+      context.requestId,
+      MQ_CONSUMER_INSTANCE,
+      MQ_CONSUMER_SERVICE,
+      context.occurredAt,
+    ]);
+
+    return existing.rows[0].id;
+  }
+
+  const inserted = await client.query(`
+    INSERT INTO ${tables.messageLog} (
+      id,
+      request_id,
+      correlation_id,
+      event_name,
+      event_version,
+      message_type,
+      exchange_name,
+      routing_key,
+      queue_name,
+      source_service,
+      target_service,
+      consumer_instance,
+      tenant_id,
+      tenant_code,
+      user_id,
+      business_object_id,
+      request_payload,
+      headers,
+      publish_status,
+      process_status,
+      ack_status,
+      first_consumed_at,
+      last_consumed_at,
+      created_by,
+      updated_by,
+      is_deleted
+    )
+    VALUES (
+      gen_nano_id('mq_msg'),
+      $1,
+      $2,
+      $3,
+      '1',
+      'event',
+      $4,
+      $5,
+      $6,
+      $7,
+      $8,
+      $9,
+      $10,
+      $11,
+      $12,
+      $13,
+      $14::jsonb,
+      $15::jsonb,
+      'published',
+      'consumed',
+      'pending',
+      $16,
+      $16,
+      $17,
+      $17,
+      FALSE
+    )
+    RETURNING id
+  `, [
+    context.requestId,
+    context.correlationId,
+    context.eventName,
+    context.exchangeName,
+    context.routingKey,
+    context.queueName,
+    context.sourceService,
+    MQ_CONSUMER_SERVICE,
+    MQ_CONSUMER_INSTANCE,
+    context.tenantId,
+    context.companyCode,
+    context.userId,
+    context.businessObjectId,
+    JSON.stringify(context.requestPayload),
+    JSON.stringify(context.headers),
+    context.occurredAt,
+    CENTRAL_AUDIT_CREATED_BY,
+  ]);
+
+  return inserted.rows[0]?.id || null;
+}
+
+async function upsertMqInboxOnReceive(client, tables, context) {
+  const result = await client.query(`
+    INSERT INTO ${tables.inbox} (
+      id,
+      consumer_service,
+      consumer_instance,
+      request_id,
+      correlation_id,
+      event_name,
+      event_version,
+      message_type,
+      exchange_name,
+      routing_key,
+      queue_name,
+      source_service,
+      target_service,
+      tenant_id,
+      tenant_code,
+      user_id,
+      business_object_id,
+      headers,
+      request_payload,
+      process_status,
+      ack_status,
+      retry_count,
+      first_received_at,
+      last_received_at,
+      error_code,
+      error_message,
+      error_detail,
+      last_error_at,
+      completed_at,
+      updated_by,
+      is_deleted
+    )
+    VALUES (
+      gen_nano_id('mq_inbox'),
+      $1,
+      $2,
+      $3,
+      $4,
+      $5,
+      '1',
+      'event',
+      $6,
+      $7,
+      $8,
+      $9,
+      $10,
+      $11,
+      $12,
+      $13,
+      $14,
+      $15::jsonb,
+      $16::jsonb,
+      'processing',
+      'pending',
+      $17,
+      $18,
+      $18,
+      NULL,
+      NULL,
+      NULL,
+      NULL,
+      NULL,
+      $19,
+      FALSE
+    )
+    ON CONFLICT (consumer_service, request_id)
+    DO UPDATE SET
+      consumer_instance = EXCLUDED.consumer_instance,
+      correlation_id = EXCLUDED.correlation_id,
+      event_name = EXCLUDED.event_name,
+      exchange_name = EXCLUDED.exchange_name,
+      routing_key = EXCLUDED.routing_key,
+      queue_name = EXCLUDED.queue_name,
+      source_service = EXCLUDED.source_service,
+      target_service = EXCLUDED.target_service,
+      tenant_id = EXCLUDED.tenant_id,
+      tenant_code = EXCLUDED.tenant_code,
+      user_id = EXCLUDED.user_id,
+      business_object_id = EXCLUDED.business_object_id,
+      headers = EXCLUDED.headers,
+      request_payload = EXCLUDED.request_payload,
+      process_status = 'processing',
+      ack_status = 'pending',
+      retry_count = EXCLUDED.retry_count,
+      last_received_at = EXCLUDED.last_received_at,
+      error_code = NULL,
+      error_message = NULL,
+      error_detail = NULL,
+      last_error_at = NULL,
+      completed_at = NULL,
+      updated_by = EXCLUDED.updated_by,
+      updated_at = NOW()
+    RETURNING id
+  `, [
+    MQ_CONSUMER_SERVICE,
+    MQ_CONSUMER_INSTANCE,
+    context.requestId,
+    context.correlationId,
+    context.eventName,
+    context.exchangeName,
+    context.routingKey,
+    context.queueName,
+    context.sourceService,
+    MQ_CONSUMER_SERVICE,
+    context.tenantId,
+    context.companyCode,
+    context.userId,
+    context.businessObjectId,
+    JSON.stringify(context.headers),
+    JSON.stringify(context.requestPayload),
+    context.retryCount,
+    context.occurredAt,
+    CENTRAL_AUDIT_CREATED_BY,
+  ]);
+
+  return result.rows[0]?.id || null;
+}
+
+async function insertMqDeliveryAttempt(client, tables, messageLogId, context) {
+  const nextAttempt = await client.query(`
+    SELECT COALESCE(MAX(attempt_no), 0) + 1 AS attempt_no
+    FROM ${tables.deliveryAttempt}
+    WHERE message_log_id = $1
+  `, [messageLogId]);
+
+  const attemptNo = Number(nextAttempt.rows[0]?.attempt_no || 1);
+  const inserted = await client.query(`
+    INSERT INTO ${tables.deliveryAttempt} (
+      id,
+      message_log_id,
+      attempt_no,
+      queue_name,
+      consumer_service,
+      consumer_instance,
+      delivery_tag,
+      redelivered,
+      started_at,
+      result_status,
+      ack_status
+    )
+    VALUES (
+      gen_nano_id('mq_attempt'),
+      $1,
+      $2,
+      $3,
+      $4,
+      $5,
+      $6,
+      $7,
+      $8,
+      'processing',
+      'pending'
+    )
+    RETURNING id, attempt_no
+  `, [
+    messageLogId,
+    attemptNo,
+    context.queueName,
+    MQ_CONSUMER_SERVICE,
+    MQ_CONSUMER_INSTANCE,
+    context.deliveryTag,
+    context.redelivered,
+    context.occurredAt,
+  ]);
+
+  return {
+    id: inserted.rows[0]?.id || null,
+    attemptNo: Number(inserted.rows[0]?.attempt_no || attemptNo),
+  };
+}
+
+async function insertMqProcessedMessage(client, tables, context) {
+  const inserted = await client.query(`
+    INSERT INTO ${tables.processedMessage} (
+      id,
+      consumer_service,
+      request_id,
+      correlation_id,
+      processed_at,
+      result_hash,
+      status,
+      created_at
+    )
+    VALUES (
+      gen_nano_id('mq_processed'),
+      $1,
+      $2,
+      $3,
+      $4,
+      $5,
+      'processed',
+      $4
+    )
+    ON CONFLICT (consumer_service, request_id) DO NOTHING
+    RETURNING id
+  `, [
+    MQ_CONSUMER_SERVICE,
+    context.requestId,
+    context.correlationId,
+    context.occurredAt,
+    context.resultHash,
+  ]);
+
+  return Boolean(inserted.rows[0]?.id);
+}
+
+async function markMqSuccess(client, tables, context) {
+  const responsePayload = JSON.stringify({
+    consumerService: MQ_CONSUMER_SERVICE,
+    duplicate: false,
+    auditAction: context.auditEntry.action,
+    processedAt: context.occurredAt.toISOString(),
+  });
+
+  await client.query(`
+    UPDATE ${tables.inbox}
+    SET
+      process_status = 'succeeded',
+      ack_status = 'acked',
+      response_payload = $3::jsonb,
+      completed_at = $4,
+      error_code = NULL,
+      error_message = NULL,
+      error_detail = NULL,
+      last_error_at = NULL,
+      updated_by = $5,
+      updated_at = $4
+    WHERE consumer_service = $1
+      AND request_id = $2
+  `, [
+    MQ_CONSUMER_SERVICE,
+    context.requestId,
+    responsePayload,
+    context.occurredAt,
+    CENTRAL_AUDIT_CREATED_BY,
+  ]);
+
+  await client.query(`
+    UPDATE ${tables.deliveryAttempt}
+    SET
+      result_status = 'succeeded',
+      ack_status = 'acked',
+      finished_at = $2,
+      error_code = NULL,
+      error_message = NULL,
+      error_detail = NULL
+    WHERE id = $1
+  `, [context.deliveryAttemptId, context.occurredAt]);
+
+  await client.query(`
+    UPDATE ${tables.messageLog}
+    SET
+      consumer_instance = $2,
+      process_status = 'processed',
+      ack_status = 'acked',
+      response_payload = $3::jsonb,
+      first_consumed_at = COALESCE(first_consumed_at, $4),
+      last_consumed_at = $4,
+      completed_at = $4,
+      error_code = NULL,
+      error_message = NULL,
+      error_detail = NULL,
+      last_error_at = NULL,
+      updated_at = $4
+    WHERE request_id = $1
+  `, [
+    context.requestId,
+    MQ_CONSUMER_INSTANCE,
+    responsePayload,
+    context.occurredAt,
+  ]);
+}
+
+async function markMqDuplicate(client, tables, context) {
+  const responsePayload = JSON.stringify({
+    consumerService: MQ_CONSUMER_SERVICE,
+    duplicate: true,
+    auditAction: context.auditEntry.action,
+    processedAt: context.occurredAt.toISOString(),
+  });
+
+  await client.query(`
+    UPDATE ${tables.inbox}
+    SET
+      process_status = 'ignored',
+      ack_status = 'acked',
+      response_payload = $3::jsonb,
+      completed_at = $4,
+      error_code = NULL,
+      error_message = NULL,
+      error_detail = NULL,
+      last_error_at = NULL,
+      updated_by = $5,
+      updated_at = $4
+    WHERE consumer_service = $1
+      AND request_id = $2
+  `, [
+    MQ_CONSUMER_SERVICE,
+    context.requestId,
+    responsePayload,
+    context.occurredAt,
+    CENTRAL_AUDIT_CREATED_BY,
+  ]);
+
+  await client.query(`
+    UPDATE ${tables.deliveryAttempt}
+    SET
+      result_status = 'succeeded',
+      ack_status = 'acked',
+      finished_at = $2,
+      error_code = NULL,
+      error_message = NULL,
+      error_detail = NULL
+    WHERE id = $1
+  `, [context.deliveryAttemptId, context.occurredAt]);
+
+  await client.query(`
+    UPDATE ${tables.messageLog}
+    SET
+      consumer_instance = $2,
+      process_status = 'processed',
+      ack_status = 'acked',
+      response_payload = $3::jsonb,
+      last_consumed_at = $4,
+      completed_at = COALESCE(completed_at, $4),
+      error_code = NULL,
+      error_message = NULL,
+      error_detail = NULL,
+      last_error_at = NULL,
+      updated_at = $4
+    WHERE request_id = $1
+  `, [
+    context.requestId,
+    MQ_CONSUMER_INSTANCE,
+    responsePayload,
+    context.occurredAt,
+  ]);
+}
+
+async function markMqFailure(client, tables, context, error) {
+  const currentRetryCount = context.retryCount;
+  const nextRetryCount = currentRetryCount + 1;
+  const exhausted = currentRetryCount >= RABBITMQ_MAX_RETRIES;
+  const inboxAckStatus = exhausted ? 'nacked' : 'requeued';
+  const attemptResultStatus = exhausted ? 'dead_lettered' : 'requeued';
+  const messageLogProcessStatus = exhausted ? 'dead_letter' : 'failed';
+  const errorMessage = error instanceof Error ? error.message : String(error);
+  const errorDetail = JSON.stringify({
+    message: errorMessage,
+    retryCount: nextRetryCount,
+    deadLettered: exhausted,
+    at: context.occurredAt.toISOString(),
+  });
+
+  await client.query(`
+    UPDATE ${tables.inbox}
+    SET
+      process_status = 'failed',
+      ack_status = $3,
+      retry_count = $4,
+      error_code = 'CONSUMER_FAILED',
+      error_message = $5,
+      error_detail = $6::jsonb,
+      last_error_at = $7,
+      updated_by = $8,
+      updated_at = $7
+    WHERE consumer_service = $1
+      AND request_id = $2
+  `, [
+    MQ_CONSUMER_SERVICE,
+    context.requestId,
+    inboxAckStatus,
+    nextRetryCount,
+    errorMessage,
+    errorDetail,
+    context.occurredAt,
+    CENTRAL_AUDIT_CREATED_BY,
+  ]);
+
+  await client.query(`
+    UPDATE ${tables.deliveryAttempt}
+    SET
+      result_status = $2,
+      ack_status = 'acked',
+      finished_at = $3,
+      error_code = 'CONSUMER_FAILED',
+      error_message = $4,
+      error_detail = $5::jsonb
+    WHERE id = $1
+  `, [
+    context.deliveryAttemptId,
+    attemptResultStatus,
+    context.occurredAt,
+    errorMessage,
+    errorDetail,
+  ]);
+
+  await client.query(`
+    UPDATE ${tables.messageLog}
+    SET
+      consumer_instance = $2,
+      process_status = $3,
+      ack_status = $4,
+      retry_count = GREATEST(retry_count, $5),
+      error_code = 'CONSUMER_FAILED',
+      error_message = $6,
+      error_detail = $7::jsonb,
+      last_error_at = $8,
+      last_consumed_at = $8,
+      updated_at = $8
+    WHERE request_id = $1
+  `, [
+    context.requestId,
+    MQ_CONSUMER_INSTANCE,
+    messageLogProcessStatus,
+    inboxAckStatus,
+    nextRetryCount,
+    errorMessage,
+    errorDetail,
+    context.occurredAt,
+  ]);
+}
+
+async function consumeRabbitMqAuditLoginEvent(event, msg) {
+  const routingKey = normalizeAuthRoutingKey(msg?.fields?.routingKey, event);
+  const summary = summarizeAuditLoginEvent(event, routingKey);
+  const auditEntry = buildCentralAuditEntry(event, msg, routingKey);
+  const { envelope, payload } = unwrapRabbitMqEnvelope(event);
+  const requestId = extractMqRequestId(event, msg, routingKey);
+  const correlationId = extractMqCorrelationId(event, msg, requestId);
+  const companyCode = extractAuthCompanyCode(payload);
+  const userId = extractAuthUserId(payload);
+  const account = extractAuthAccount(payload);
+  const occurredAt = new Date();
+  const sourceService = extractMqSourceService(event, msg);
+  const headers = buildMqEnvelopeHeaders(event, msg, routingKey);
+  const requestPayload = event;
+  const businessObjectId = userId || account;
+  const retryCount = readMqRetryCount(msg);
+  const deliveryTag = String(msg?.fields?.deliveryTag ?? '');
+  const redelivered = Boolean(msg?.fields?.redelivered);
+
+  const result = await withCentralDb(async (client) => {
+    const tables = await resolveMqLedgerTables(client);
+    if (!tables) {
+      await writeCentralAuditLogCompatWithClient(client, auditEntry);
+      return {
+        requestId,
+        duplicate: false,
+        mqLedgerEnabled: false,
+        summary,
+        auditEntry,
+        routingKey,
+      };
+    }
+
+    const tenantId = await resolveTenantIdByCompanyCode(client, companyCode);
+    const context = {
+      requestId,
+      correlationId,
+      eventName: routingKey,
+      exchangeName: envelope?.exchange || RABBITMQ_AUDIT_EXCHANGE,
+      routingKey,
+      queueName: RABBITMQ_AUDIT_LOGIN_QUEUE,
+      sourceService,
+      tenantId,
+      companyCode,
+      userId,
+      businessObjectId,
+      requestPayload,
+      headers,
+      occurredAt,
+      retryCount,
+      deliveryTag,
+      redelivered,
+      auditEntry,
+      resultHash: buildMqConsumerResultHash(event, routingKey),
+    };
+
+    let messageLogId = null;
+    let deliveryAttempt = { id: null, attemptNo: 0 };
+
+    await client.query('BEGIN');
+    try {
+      messageLogId = await ensureMqMessageLogRecord(client, tables, context);
+      deliveryAttempt = await insertMqDeliveryAttempt(client, tables, messageLogId, context);
+      await upsertMqInboxOnReceive(client, tables, context);
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    }
+
+    context.deliveryAttemptId = deliveryAttempt.id;
+    context.deliveryAttemptNo = deliveryAttempt.attemptNo;
+
+    await client.query('BEGIN');
+    try {
+      const insertedProcessed = await insertMqProcessedMessage(client, tables, context);
+      if (!insertedProcessed) {
+        await markMqDuplicate(client, tables, context);
+        await client.query('COMMIT');
+        return {
+          requestId,
+          duplicate: true,
+          mqLedgerEnabled: true,
+          summary,
+          auditEntry,
+          routingKey,
+        };
+      }
+
+      await writeCentralAuditLogCompatWithClient(client, auditEntry);
+      await markMqSuccess(client, tables, context);
+      await client.query('COMMIT');
+
+      return {
+        requestId,
+        duplicate: false,
+        mqLedgerEnabled: true,
+        summary,
+        auditEntry,
+        routingKey,
+      };
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+
+      try {
+        await client.query('BEGIN');
+        await markMqFailure(client, tables, context, error);
+        await client.query('COMMIT');
+      } catch (markError) {
+        await client.query('ROLLBACK').catch(() => undefined);
+        console.warn('[system-monitor] mark MQ failure failed:', markError.message || markError);
+      }
+
+      throw error;
+    }
+  });
+
+  addActivity('mq', result.summary.message, {
+    exchange: RABBITMQ_AUDIT_EXCHANGE,
+    queue: RABBITMQ_AUDIT_LOGIN_QUEUE,
+    routingKey: result.routingKey,
+    dlqQueue: RABBITMQ_AUDIT_LOGIN_DLQ,
+    auditAction: result.auditEntry.action,
+    requestId: result.requestId,
+    duplicate: result.duplicate,
+    mqLedgerEnabled: result.mqLedgerEnabled,
+    event,
   });
 }
 
@@ -286,19 +1093,17 @@ const rabbitMqAuditLoginConsumer = new RabbitMqConsumer({
   prefetch: RABBITMQ_PREFETCH,
   reconnectMs: RABBITMQ_RECONNECT_MS,
   onMessage: async (event, msg) => {
-    const routingKey = normalizeAuthRoutingKey(msg?.fields?.routingKey, event);
-    const summary = summarizeAuditLoginEvent(event, routingKey);
-    const auditEntry = buildCentralAuditEntry(event, msg, routingKey);
-
-    await writeCentralAuditLogCompat(auditEntry);
-    addActivity('mq', summary.message, {
-      exchange: RABBITMQ_AUDIT_EXCHANGE,
-      queue: RABBITMQ_AUDIT_LOGIN_QUEUE,
-      routingKey,
-      dlqQueue: RABBITMQ_AUDIT_LOGIN_DLQ,
-      auditAction: auditEntry.action,
-      event,
-    });
+    try {
+      await consumeRabbitMqAuditLoginEvent(event, msg);
+    } catch (error) {
+      addActivity('error', 'RabbitMQ auth login consumer failed', {
+        queue: RABBITMQ_AUDIT_LOGIN_QUEUE,
+        dlqQueue: RABBITMQ_AUDIT_LOGIN_DLQ,
+        error: error.message || String(error),
+        event,
+      });
+      throw error;
+    }
   },
   onStatus: (status, message, detail) => {
     const type = status === 'error' ? 'error' : 'mq';

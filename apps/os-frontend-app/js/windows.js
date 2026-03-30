@@ -10,6 +10,39 @@ window.Windows = (function () {
   const ALLOWED_ORIGINS = ["*"]; // demo 用 "*"
 
   // Auth context (你可以按需要擴充)
+  function getBrowserHost() {
+    try {
+      return window.top.location.hostname || window.location.hostname || "localhost";
+    } catch (_) {
+      return window.location.hostname || "localhost";
+    }
+  }
+
+  function getLoginBackendBaseUrl() {
+    var configuredPort = null;
+    try {
+      configuredPort =
+        (window.__getServicePort__ && window.__getServicePort__("login-backend")) ||
+        localStorage.getItem("theone_login_backend_port_v1");
+    } catch (_) {
+      configuredPort = null;
+    }
+
+    var portText = String(configuredPort == null ? "" : configuredPort).trim();
+    if (!/^\d+$/.test(portText)) return null;
+    return window.location.protocol + "//" + getBrowserHost() + ":" + portText;
+  }
+
+  function normalizeServiceKey(value) {
+    var normalized = String(value == null ? "" : value).trim().toLowerCase();
+    return normalized || null;
+  }
+
+  function normalizeAuthMode(value) {
+    var normalized = String(value == null ? "" : value).trim().toLowerCase();
+    return normalized || null;
+  }
+
   function decodeJwtPayload(token) {
     if (!token) return {};
     try {
@@ -24,7 +57,7 @@ window.Windows = (function () {
   }
 
   function getAuthPayload() {
-    const token = localStorage.getItem("access_token") || localStorage.getItem("authToken") || null;
+    const token = localStorage.getItem("authToken") || localStorage.getItem("access_token") || null;
     const claims = decodeJwtPayload(token);
     return {
       token,
@@ -34,6 +67,58 @@ window.Windows = (function () {
       systemRole: claims.systemRole || null,
       role: localStorage.getItem("role") || claims.systemRole || claims.accountType || null,
     };
+  }
+
+  async function requestServiceTicket(serviceKey, token) {
+    var normalizedServiceKey = normalizeServiceKey(serviceKey);
+    var normalizedToken = String(token || "").trim();
+    var backendBaseUrl = getLoginBackendBaseUrl();
+
+    if (!normalizedServiceKey || !normalizedToken || !backendBaseUrl) {
+      return null;
+    }
+
+    var response = await fetch(backendBaseUrl + "/api/auth/issue-ticket", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + normalizedToken,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        serviceKey: normalizedServiceKey
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error("Service ticket request failed with status " + response.status);
+    }
+
+    return response.json();
+  }
+
+  async function buildServiceAuthPayload(options) {
+    var payload = getAuthPayload();
+    var serviceKey = normalizeServiceKey(options && options.serviceKey);
+    var authMode = normalizeAuthMode(options && options.authMode);
+    var nextPayload = Object.assign({}, payload, {
+      serviceKey: serviceKey,
+      authMode: authMode
+    });
+
+    if (authMode === "sso-session-ticket" && serviceKey) {
+      try {
+        var ticketResponse = await requestServiceTicket(serviceKey, payload.token);
+        var ticket = String(ticketResponse && ticketResponse.ticket || "").trim();
+        if (ticket) {
+          nextPayload.ticket = ticket;
+          nextPayload.ticketExpiresInSeconds = Number(ticketResponse.expiresInSeconds || 0) || null;
+        }
+      } catch (error) {
+        console.warn("issue service ticket failed:", error);
+      }
+    }
+
+    return nextPayload;
   }
 
   function canAcceptOrigin(origin) {
@@ -122,10 +207,14 @@ window.Windows = (function () {
     return null;
   }
 
-  function replyAuthToSource(sourceWin, appId) {
+  async function replyAuthToSource(sourceWin, appId, requestPayload) {
     if (!sourceWin) return;
 
-    const payload = getAuthPayload();
+    const meta = appId ? state.openMap.get(appId) : null;
+    const payload = await buildServiceAuthPayload({
+      authMode: requestPayload?.authMode || meta?.app?.authMode || null,
+      serviceKey: requestPayload?.serviceKey || meta?.app?.serviceKey || appId || null,
+    });
     const msg = { type: "theone:service", action: "auth", payload, appId: appId || null };
 
     try {
@@ -136,15 +225,17 @@ window.Windows = (function () {
   }
 
   // ===== iframe auth bridging =====
-  function postAuthToIframe(w, appId) {
+  function postAuthToIframe(w, appId, app) {
     const iframe = w.querySelector("iframe.appFrame");
     if (!iframe) return;
 
-    const payload = getAuthPayload();
-    const msg = { type: "theone:service", action: "auth", payload, appId };
-
-    const send = () => {
+    const send = async () => {
       try {
+        const payload = await buildServiceAuthPayload({
+          authMode: app?.authMode || null,
+          serviceKey: app?.serviceKey || appId || null,
+        });
+        const msg = { type: "theone:service", action: "auth", payload, appId };
         iframe.contentWindow.postMessage(msg, "*");
       } catch (e) {
         console.warn("postMessage auth failed:", e);
@@ -230,7 +321,7 @@ window.Windows = (function () {
       }
     }
 
-    state.openMap.set(appId, { el: w, minimized: false, maximized: false });
+    state.openMap.set(appId, { el: w, minimized: false, maximized: false, app });
     addTask(appId, app.title);
 
     bindWindowBehavior(w);
@@ -238,7 +329,7 @@ window.Windows = (function () {
     pushRecent(appId);
 
     // ✅ Step 3: send auth context to iframe apps
-    postAuthToIframe(w, appId);
+    postAuthToIframe(w, appId, app);
   }
 
   function close(appId) {
@@ -389,7 +480,7 @@ window.Windows = (function () {
 
     if (msg.action === "auth:request") {
       const requestedAppId = msg.payload?.appId || findAppIdByIframeSource(event.source);
-      replyAuthToSource(event.source, requestedAppId);
+      void replyAuthToSource(event.source, requestedAppId, msg.payload || {});
     }
 
     if (msg.action === "recent:add") {

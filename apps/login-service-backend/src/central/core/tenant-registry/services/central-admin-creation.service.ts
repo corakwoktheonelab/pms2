@@ -705,23 +705,24 @@ constructor(
     return {
       ...incomingDetails,
       host:
-        this.getConfiguredProviderDbHost() ??
         this.normalizeHostValue(
           incomingDetails?.host ??
             incomingDetails?.dbHost ??
             incomingDetails?.ip ??
             payload?.providerDbHost ??
-            process.env.TENANT_DB_HOST,
-        ),
+            null,
+        ) ??
+        this.getConfiguredProviderDbHost() ??
+        this.normalizeHostValue(process.env.TENANT_DB_HOST),
       port:
-        this.getConfiguredProviderDbPort() ??
         this.normalizePort(
           incomingDetails?.port ??
             incomingDetails?.dbPort ??
             payload?.providerDbPort ??
-            process.env.TENANT_DB_PORT ??
-            5432,
-        ),
+            null,
+        ) ??
+        this.getConfiguredProviderDbPort() ??
+        this.normalizePort(process.env.TENANT_DB_PORT ?? 5432),
       databaseName:
         String(incomingDetails?.databaseName ?? incomingDetails?.dbName ?? reservedTenant?.dbName ?? '').trim() ||
         reservedTenant?.dbName ||

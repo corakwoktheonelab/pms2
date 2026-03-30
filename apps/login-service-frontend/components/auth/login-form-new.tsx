@@ -98,6 +98,12 @@ export function LoginForm() {
     refreshCaptcha();
   }, []);
 
+  useEffect(() => {
+    if (captcha.text) {
+      drawCaptcha(captcha.text);
+    }
+  }, [captcha.text]);
+
   // Cooldown timer effect
   useEffect(() => {
     if (cooldownUntil > Date.now()) {
@@ -371,7 +377,13 @@ export function LoginForm() {
           <h2 className="pms-login__heading">Sign In</h2>
           <p className="pms-login__hint">Enter your credentials to access your account</p>
 
-          <form className="pms-login__form" onSubmit={onSubmit} noValidate>
+          <form
+            className="pms-login__form"
+            onSubmit={onSubmit}
+            noValidate
+            autoComplete="off"
+            data-lpignore="true"
+          >
             {/* Organization Code */}
             <div className="to-field">
               <label className="to-label" htmlFor="orgCode">
@@ -380,7 +392,9 @@ export function LoginForm() {
               <input
                 id="orgCode"
                 className="to-input"
-                autoComplete="organization"
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
                 inputMode="latin"
                 placeholder="e.g., THEONE"
                 value={formData.organization}
@@ -398,7 +412,10 @@ export function LoginForm() {
                 id="email"
                 className="to-input"
                 type="email"
-                autoComplete="username"
+                name="pms_email"
+                autoComplete="off"
+                autoCapitalize="off"
+                spellCheck={false}
                 placeholder="name@company.com"
                 value={formData.account}
                 onChange={(e) => handleInputChange("account", e.target.value)}
@@ -416,8 +433,11 @@ export function LoginForm() {
                 <input
                   id="password"
                   className="to-input pms-login__passwordInput"
+                  name="pms_password"
                   type={showPassword ? "text" : "password"}
-                  autoComplete="current-password"
+                  autoComplete="new-password"
+                  data-lpignore="true"
+                  data-1p-ignore="true"
                   placeholder="••••••••"
                   value={formData.password}
                   onChange={(e) => handleInputChange("password", e.target.value)}

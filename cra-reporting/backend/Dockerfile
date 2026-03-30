@@ -1,13 +1,19 @@
 FROM node:20-alpine
 
-WORKDIR /app
+WORKDIR /workspace
 
-RUN apk add --no-cache openssl
+RUN apk add --no-cache bash openssl && corepack enable
 
-COPY package*.json ./
-RUN npm install
+COPY .env ./.env
+COPY packages/prisma ./packages/prisma
+COPY cra-reporting/backend/package*.json ./cra-reporting/backend/
 
-COPY . .
+RUN pnpm --dir ./packages/prisma install
+RUN cd cra-reporting/backend && npm install --legacy-peer-deps
+
+COPY cra-reporting/backend ./cra-reporting/backend
+
+WORKDIR /workspace/cra-reporting/backend
 
 RUN npm run build
 

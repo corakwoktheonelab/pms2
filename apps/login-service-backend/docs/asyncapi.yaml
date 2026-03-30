@@ -1,0 +1,387 @@
+asyncapi: '2.6.0'
+id: 'urn:theone:login-service-backend:mq-api'
+defaultContentType: application/json
+info:
+  title: Login Service Backend MQ API
+  version: '1.0.0'
+  description: |-
+    AsyncAPI contract for the current login audit and outbox publishing workflow.
+
+    The login-service-backend persists successful login audit events into:
+    - mq.mq_message_log
+    - mq.mq_outbox
+
+    MqOutboxPublisherService later claims pending rows and publishes them to RabbitMQ.
+    Failed login audit messages currently use the direct RabbitMQ publish path without the outbox table.
+  contact:
+    name: THE ONE Platform Team
+servers:
+  rabbitmq:
+    url: '{protocol}://{username}:{password}@{host}:{port}'
+    protocol: amqp
+    description: RabbitMQ broker used by login-service-backend.
+    variables:
+      protocol:
+        default: amqp
+        enum:
+          - amqp
+          - amqps
+      username:
+        default: admin
+      password:
+        default: admin123
+      host:
+        default: rabbitmq
+      port:
+        default: '5672'
+tags:
+  - name: auth
+    description: Login and authentication events.
+  - name: audit
+    description: Security and audit trail events.
+channels:
+  auth.login.success:
+    description: |-
+      Successful login audit event.
+
+      Workflow:
+      1. AuthService writes the message contract to mq.mq_message_log and mq.mq_outbox.
+      2. MqOutboxPublisherService claims the pending row.
+      3. RabbitMQService publishes the wrapped JSON payload to the topic exchange.
+      4. System monitor or another audit consumer reads the message from q.audit.login.
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: lims.topic
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+        queue:
+          name: q.audit.login
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+        bindingVersion: '0.3.0'
+    publish:
+      operationId: publishLoginSuccessAudit
+      summary: Publish a successful login audit event through the outbox workflow.
+      tags:
+        - name: auth
+        - name: audit
+      message:
+        $ref: '#/components/messages/LoginSuccessEnvelope'
+  auth.login.failed:
+    description: |-
+      Failed login audit event.
+
+      This is the current direct publish path used inside AuthService when login lookup or password
+      validation fails. It does not currently use mq.mq_outbox.
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: lims.topic
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+        bindingVersion: '0.3.0'
+    publish:
+      operationId: publishLoginFailureAudit
+      summary: Publish a failed login audit event directly to RabbitMQ.
+      tags:
+        - name: auth
+        - name: audit
+      message:
+        $ref: '#/components/messages/LoginFailureEnvelope'
+components:
+  messages:
+    LoginSuccessEnvelope:
+      name: LoginSuccessEnvelope
+      title: Successful login RabbitMQ envelope
+      summary: Wrapped by RabbitMQService.publishToExchange before leaving login-service-backend.
+      contentType: application/json
+      headers:
+        $ref: '#/components/schemas/AuditMessageHeaders'
+      payload:
+        $ref: '#/components/schemas/LoginSuccessEnvelopePayload'
+      examples:
+        - name: successfulLogin
+          summary: Successful login audit event
+          headers:
+            x-event-source: login-service-backend
+            x-target-service: system-monitor-service
+            x-request-id: mq_req_01HXYZABC1234567890
+            x-correlation-id: 0f4d1cc2-5b27-44c5-b4c3-02b2f03b1122
+            x-company-code: THEONE
+            x-account-type: central_admin
+          payload:
+            timestamp: '2026-03-27T12:34:56.789Z'
+            exchange: lims.topic
+            routingKey: auth.login.success
+            payload:
+              event: LOGIN_SUCCESS
+              requestId: mq_req_01HXYZABC1234567890
+              correlationId: 0f4d1cc2-5b27-44c5-b4c3-02b2f03b1122
+              user:
+                id: login_01HXYZABC1234567890
+                email: admin@hq.local
+                accountType: central_admin
+                companyCode: THEONE
+              context:
+                ipAddress: 127.0.0.1
+                userAgent: Mozilla/5.0
+                mfaVerified: false
+              metadata:
+                service: login-service-backend
+                timestamp: '2026-03-27T12:34:56.789Z'
+                routingKey: auth.login.success
+                exchange: lims.topic
+                queue: q.audit.login
+                targetService: system-monitor-service
+                ticketIssued: true
+    LoginFailureEnvelope:
+      name: LoginFailureEnvelope
+      title: Failed login RabbitMQ envelope
+      summary: Wrapped by RabbitMQService.publish when login validation fails.
+      contentType: application/json
+      headers:
+        $ref: '#/components/schemas/FailureAuditMessageHeaders'
+      payload:
+        $ref: '#/components/schemas/LoginFailureEnvelopePayload'
+      examples:
+        - name: failedLogin
+          summary: Failed login audit event
+          headers:
+            x-event-source: login-service-backend
+          payload:
+            timestamp: '2026-03-27T12:40:00.000Z'
+            exchange: lims.topic
+            routingKey: auth.login.failed
+            payload:
+              event: LOGIN_FAILED
+              email: admin@hq.local
+              companyCode: THEONE
+              reason: INVALID_PASSWORD
+              context:
+                ipAddress: 127.0.0.1
+                userAgent: Mozilla/5.0
+              metadata:
+                service: login-service
+                timestamp: '2026-03-27T12:40:00.000Z'
+  schemas:
+    AuditMessageHeaders:
+      type: object
+      additionalProperties: false
+      properties:
+        x-event-source:
+          type: string
+          example: login-service-backend
+        x-target-service:
+          type: string
+          example: system-monitor-service
+        x-request-id:
+          type: string
+          example: mq_req_01HXYZABC1234567890
+        x-correlation-id:
+          type: string
+          format: uuid
+        x-company-code:
+          type: string
+          example: THEONE
+        x-account-type:
+          type: string
+          example: central_admin
+      required:
+        - x-event-source
+        - x-target-service
+        - x-request-id
+        - x-correlation-id
+        - x-company-code
+        - x-account-type
+    FailureAuditMessageHeaders:
+      type: object
+      additionalProperties: true
+      properties:
+        x-event-source:
+          type: string
+          example: login-service-backend
+      required:
+        - x-event-source
+    LoginSuccessEnvelopePayload:
+      type: object
+      additionalProperties: false
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        exchange:
+          type: string
+          example: lims.topic
+        routingKey:
+          type: string
+          enum:
+            - auth.login.success
+        payload:
+          $ref: '#/components/schemas/LoginSuccessAuditPayload'
+      required:
+        - timestamp
+        - exchange
+        - routingKey
+        - payload
+    LoginFailureEnvelopePayload:
+      type: object
+      additionalProperties: false
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        exchange:
+          type: string
+          example: lims.topic
+        routingKey:
+          type: string
+          enum:
+            - auth.login.failed
+        payload:
+          $ref: '#/components/schemas/LoginFailureAuditPayload'
+      required:
+        - timestamp
+        - exchange
+        - routingKey
+        - payload
+    LoginSuccessAuditPayload:
+      type: object
+      additionalProperties: false
+      properties:
+        event:
+          type: string
+          enum:
+            - LOGIN_SUCCESS
+        requestId:
+          type: string
+        correlationId:
+          type: string
+          format: uuid
+        user:
+          type: object
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+            email:
+              type: string
+              format: email
+            accountType:
+              type: string
+            companyCode:
+              type: string
+          required:
+            - id
+            - email
+            - accountType
+            - companyCode
+        context:
+          type: object
+          additionalProperties: false
+          properties:
+            ipAddress:
+              type: string
+            userAgent:
+              type: string
+            mfaVerified:
+              type: boolean
+          required:
+            - ipAddress
+            - userAgent
+            - mfaVerified
+        metadata:
+          type: object
+          additionalProperties: false
+          properties:
+            service:
+              type: string
+              example: login-service-backend
+            timestamp:
+              type: string
+              format: date-time
+            routingKey:
+              type: string
+              enum:
+                - auth.login.success
+            exchange:
+              type: string
+              example: lims.topic
+            queue:
+              type: string
+              example: q.audit.login
+            targetService:
+              type: string
+              example: system-monitor-service
+            ticketIssued:
+              type: boolean
+          required:
+            - service
+            - timestamp
+            - routingKey
+            - exchange
+            - queue
+            - targetService
+            - ticketIssued
+      required:
+        - event
+        - requestId
+        - correlationId
+        - user
+        - context
+        - metadata
+    LoginFailureAuditPayload:
+      type: object
+      additionalProperties: false
+      properties:
+        event:
+          type: string
+          enum:
+            - LOGIN_FAILED
+        email:
+          type: string
+          format: email
+        companyCode:
+          type: string
+        reason:
+          type: string
+          example: INVALID_PASSWORD
+        context:
+          type: object
+          additionalProperties: false
+          properties:
+            ipAddress:
+              type: string
+            userAgent:
+              type: string
+          required:
+            - ipAddress
+            - userAgent
+        metadata:
+          type: object
+          additionalProperties: false
+          properties:
+            service:
+              type: string
+              example: login-service
+            timestamp:
+              type: string
+              format: date-time
+          required:
+            - service
+            - timestamp
+      required:
+        - event
+        - email
+        - companyCode
+        - reason
+        - context
+        - metadata

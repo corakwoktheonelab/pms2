@@ -15,6 +15,8 @@ import { MfaService } from './services/mfa.service';
 import { AccountSecurityService } from './services/account-security.service';
 import { AuthService } from './services/auth.service';
 import { AuthSessionService } from './services/auth-session.service';
+import { MqOutboxPublisherService } from './services/mq-outbox-publisher.service';
+import { ServiceTicketService } from './services/service-ticket.service';
 import { AuthController } from './controllers/auth.controller';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
@@ -71,7 +73,28 @@ import { RedisModule } from '../../shared/redis/redis.module';
     }),
   ],
   controllers: [AuthController],
-  providers: [PasswordService, MfaService, AccountSecurityService, AuthSessionService, AuthService, JwtAuthGuard, RolesGuard],
-  exports: [JwtModule, PasswordService, MfaService, AccountSecurityService, AuthSessionService, AuthService, JwtAuthGuard, RolesGuard],
+  providers: [
+    PasswordService,
+    MfaService,
+    AccountSecurityService,
+    AuthSessionService,
+    MqOutboxPublisherService,
+    ServiceTicketService,
+    AuthService,
+    JwtAuthGuard,
+    RolesGuard,
+  ],
+  exports: [
+    JwtModule,
+    PasswordService,
+    MfaService,
+    AccountSecurityService,
+    AuthSessionService,
+    MqOutboxPublisherService,
+    ServiceTicketService,
+    AuthService,
+    JwtAuthGuard,
+    RolesGuard,
+  ],
 })
 export class AuthModule {}

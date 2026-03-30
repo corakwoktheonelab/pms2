@@ -161,7 +161,7 @@ export default function Home() {
     const isEmbedded = window.self !== window.top;
     setEmbedded(isEmbedded);
 
-    const token = localStorage.getItem('access_token') || localStorage.getItem('authToken');
+    const token = localStorage.getItem('authToken') || localStorage.getItem('access_token');
     const payload = parseJwtPayload(token);
     setCurrentUser({
       userId: payload?.sub || payload?.userId || undefined,

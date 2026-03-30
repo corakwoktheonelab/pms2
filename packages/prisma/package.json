@@ -15,20 +15,27 @@
       "default": "./generated/tenant/index.js"
     }
   },
+   "typesVersions": {
+    "*": {
+      "central": ["generated/central/index.d.ts"],
+      "tenant": ["generated/tenant/index.d.ts"]
+    }
+  },
   "packageManager": "pnpm@10.18.3",
   "devDependencies": {
     "prisma": "7.4.2"
   },
   "scripts": {
     "prisma:format:central": "prisma format --config central/prisma.config.ts",
-    "prisma:generate:central": "prisma generate --config central/prisma.config.ts",
+    "prisma:generate:central": "prisma generate --config central/prisma.config.ts && pnpm install",
     "prisma:validate:central": "prisma validate --config central/prisma.config.ts",
     "prisma:migrate:central": "prisma migrate dev --config central/prisma.config.ts",
     "prisma:format:tenant": "prisma format --config tenant/prisma.config.ts",
-    "prisma:generate:tenant": "prisma generate --config tenant/prisma.config.ts",
+    "prisma:generate:tenant": "prisma generate --config tenant/prisma.config.ts && pnpm install",
     "prisma:validate:tenant": "prisma validate --config tenant/prisma.config.ts",
     "prisma:migrate:tenant": "prisma migrate dev --config tenant/prisma.config.ts",
     "prisma:studio:tenant": "prisma studio --config tenant/prisma.config.ts"
+   
   },
   "dependencies": {
     "@prisma/client": "7.4.2",

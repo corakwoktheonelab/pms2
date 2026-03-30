@@ -59,7 +59,7 @@ END $$;
 -- Enterprise tracing / retry / ack / observability
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS mq.mq_message_log (
-  id TEXT PRIMARY KEY,
+  id TEXT PRIMARY KEY DEFAULT gen_nano_id('mq_msg'),
 
   request_id TEXT NOT NULL UNIQUE,
   correlation_id TEXT NOT NULL,
@@ -116,6 +116,9 @@ CREATE TABLE IF NOT EXISTS mq.mq_message_log (
   is_deleted BOOLEAN NOT NULL DEFAULT FALSE
 );
 
+ALTER TABLE mq.mq_message_log
+  ALTER COLUMN id SET DEFAULT gen_nano_id('mq_msg');
+
 
 
 COMMENT ON TABLE mq.mq_message_log IS
@@ -135,7 +138,7 @@ COMMENT ON COLUMN mq.mq_message_log.causation_id IS
 -- One row per consume / retry attempt
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS mq.mq_delivery_attempt (
-  id TEXT PRIMARY KEY DEFAULT gen_nano_id('mq_delivery_attempt'),
+  id TEXT PRIMARY KEY DEFAULT gen_nano_id('mq_attempt'),
   message_log_id TEXT NOT NULL,
   attempt_no INT NOT NULL,
 
@@ -165,6 +168,9 @@ CREATE TABLE IF NOT EXISTS mq.mq_delivery_attempt (
 
   CONSTRAINT uq_mq_delivery_attempt UNIQUE (message_log_id, attempt_no)
 );
+
+ALTER TABLE mq.mq_delivery_attempt
+  ALTER COLUMN id SET DEFAULT gen_nano_id('mq_attempt');
 
 COMMENT ON TABLE mq.mq_delivery_attempt IS
   'Records each consumer delivery / retry attempt for a message';
@@ -210,7 +216,7 @@ END $$;
 -- Consumer idempotency guard
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS mq.mq_processed_message (
-  id TEXT PRIMARY KEY DEFAULT gen_nano_id('mq_processed_message'),
+  id TEXT PRIMARY KEY DEFAULT gen_nano_id('mq_processed'),
   consumer_service TEXT NOT NULL,
   request_id TEXT NOT NULL,
   correlation_id TEXT NOT NULL,
@@ -221,6 +227,9 @@ CREATE TABLE IF NOT EXISTS mq.mq_processed_message (
 
   CONSTRAINT uq_mq_processed_message UNIQUE (consumer_service, request_id)
 );
+
+ALTER TABLE mq.mq_processed_message
+  ALTER COLUMN id SET DEFAULT gen_nano_id('mq_processed');
 
 ALTER TABLE mq.mq_processed_message
   ADD COLUMN IF NOT EXISTS result_hash TEXT NULL,
@@ -341,25 +350,13 @@ CREATE INDEX IF NOT EXISTS idx_mq_message_log_failed_only
 -- ---------------------------------------------------------------------------
 -- updated_at trigger
 -- ---------------------------------------------------------------------------
-DO $$
+CREATE OR REPLACE FUNCTION public.set_updated_at()
+RETURNS TRIGGER AS $BODY$
 BEGIN
-  IF NOT EXISTS (
-    SELECT 1
-    FROM pg_proc
-    WHERE proname = 'set_updated_at'
-      AND pg_function_is_visible(oid)
-  ) THEN
-    EXECUTE $fn$
-      CREATE OR REPLACE FUNCTION mq.set_updated_at()
-        RETURNS TRIGGER AS $$
-        BEGIN
-          NEW.updated_at = NOW();
-          RETURN NEW;
-        END;
-        $$ LANGUAGE plpgsql;
-    $fn$;
-  END IF;
-END $$;
+  NEW.updated_at = NOW();
+  RETURN NEW;
+END;
+$BODY$ LANGUAGE plpgsql;
 
 DROP TRIGGER IF EXISTS trg_mq_message_log_set_updated_at ON mq.mq_message_log;
 

@@ -15,6 +15,6 @@ EXPOSE 41001
 
 ENV NODE_ENV=production
 ENV PORT=41001
-ENV NEXT_PUBLIC_BACKEND_URL=http://tenant-management-backend:31001
+ENV NEXT_PUBLIC_BACKEND_URL=
 
 CMD ["/app/entrypoint.sh"]

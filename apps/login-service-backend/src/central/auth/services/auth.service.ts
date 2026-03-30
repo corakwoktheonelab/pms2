@@ -11,9 +11,12 @@ import { PasswordService } from './password.service';
 import { MfaService } from './mfa.service';
 import { AccountSecurityService } from './account-security.service';
 import { AuthSessionService } from './auth-session.service';
+import { MqOutboxPublisherService } from './mq-outbox-publisher.service';
+import { ServiceTicketService } from './service-ticket.service';
 import { LoginDto, VerifyMfaDto, ResendMfaDto, ForgotPasswordDto } from '../dto';
 import { LoginResponse, AuthResponse, ResendResponse } from '../interfaces';
 import { RabbitMQService } from "@/shared/mq/rabbitmq.service";
+import { JwtPayload } from '../interfaces';
 
 @Injectable()
 export class AuthService {
@@ -36,7 +39,6 @@ export class AuthService {
   private readonly mqSourceService = 'login-service-backend';
   private readonly mqMessageLogTable = `"mq"."mq_message_log"`;
   private readonly mqOutboxTable = `"mq"."mq_outbox"`;
-  private readonly mqInboxTable = `"mq"."mq_inbox"`;
 
   constructor(
     private readonly prisma: CentralPrismaService,
@@ -45,6 +47,8 @@ export class AuthService {
     private readonly accountSecurity: AccountSecurityService,
     private readonly authSessionService: AuthSessionService,
     private readonly jwtService: JwtService,
+    private readonly mqOutboxPublisher: MqOutboxPublisherService,
+    private readonly serviceTicketService: ServiceTicketService,
     private readonly rabbitMQ: RabbitMQService,
   ) {}
 
@@ -85,14 +89,33 @@ export class AuthService {
 
   // Persistent PostgreSQL entities must use gen_nano_id().
   private async nextPostgresId(tableName: string): Promise<string> {
-    const rows = await this.prisma.$queryRaw<Array<{ id: string }>>`
-      SELECT gen_nano_id(${tableName}) AS id
-    `;
-    const id = rows[0]?.id;
-    if (!id) {
-      throw new Error(`Failed to generate ID for ${tableName}`);
+    for (let attempt = 1; attempt <= this.MAX_ID_RETRY_ATTEMPTS; attempt += 1) {
+      try {
+        const rows = await this.prisma.$queryRaw<Array<{ id: string }>>`
+          SELECT gen_nano_id(${tableName}) AS id
+        `;
+        const id = rows[0]?.id;
+        if (!id) {
+          throw new Error(`Failed to generate ID for ${tableName}`);
+        }
+        return id;
+      } catch (error: any) {
+        const rawCode = String(error?.meta?.code || error?.code || '').trim();
+        const rawMessage = String(error?.message || '').trim();
+        const trackerConflict =
+          rawCode === '23505' ||
+          rawMessage.includes('id_sequence_tracker_table_name_key') ||
+          rawMessage.includes('duplicate key value violates unique constraint');
+
+        if (!trackerConflict || attempt >= this.MAX_ID_RETRY_ATTEMPTS) {
+          throw error;
+        }
+
+        await new Promise((resolve) => setTimeout(resolve, attempt * 25));
+      }
     }
-    return id;
+
+    throw new Error(`Failed to generate ID for ${tableName}`);
   }
 
   private async createCentralLoginHistory(data: {
@@ -377,72 +400,6 @@ export class AuthService {
         JSON.stringify(headers),
         JSON.stringify(payload),
       );
-
-      await tx.$executeRawUnsafe(
-        `
-          INSERT INTO ${this.mqInboxTable} (
-            consumer_service,
-            consumer_instance,
-            request_id,
-            correlation_id,
-            event_name,
-            event_version,
-            message_type,
-            exchange_name,
-            routing_key,
-            queue_name,
-            source_service,
-            target_service,
-            tenant_id,
-            tenant_code,
-            user_id,
-            business_object_id,
-            headers,
-            request_payload,
-            process_status,
-            ack_status,
-            is_deleted
-          )
-          VALUES (
-            $1,
-            NULL,
-            $2,
-            $3,
-            $4,
-            '1',
-            'event',
-            $5,
-            $6,
-            $7,
-            $8,
-            $9,
-            $10,
-            $11,
-            $12,
-            $13,
-            $14::jsonb,
-            $15::jsonb,
-            'pending',
-            'pending',
-            FALSE
-          )
-        `,
-        this.mqAuditLoginConsumerService,
-        requestId,
-        correlationId,
-        routingKey,
-        this.mqAuditExchange,
-        routingKey,
-        this.mqAuditLoginQueue,
-        this.mqSourceService,
-        this.mqAuditLoginConsumerService,
-        tenantId,
-        input.companyCode,
-        input.loginId,
-        input.loginId,
-        JSON.stringify(headers),
-        JSON.stringify(payload),
-      );
     });
 
     return {
@@ -452,119 +409,6 @@ export class AuthService {
       headers,
       payload,
     };
-  }
-
-  private async markLoginSuccessMqPublished(requestId: string): Promise<void> {
-    const now = new Date();
-
-    await this.prisma.$transaction([
-      this.prisma.$executeRawUnsafe(
-        `
-          UPDATE ${this.mqMessageLogTable}
-          SET
-            publish_status = 'published',
-            published_at = $2,
-            error_code = NULL,
-            error_message = NULL,
-            error_detail = NULL,
-            last_error_at = NULL,
-            updated_at = $2
-          WHERE request_id = $1
-        `,
-        requestId,
-        now,
-      ),
-      this.prisma.$executeRawUnsafe(
-        `
-          UPDATE ${this.mqOutboxTable}
-          SET
-            status = 'published',
-            locked_at = NULL,
-            locked_by = NULL,
-            published_at = $2,
-            error_code = NULL,
-            error_message = NULL,
-            error_detail = NULL,
-            last_error_at = NULL,
-            updated_at = $2
-          WHERE request_id = $1
-        `,
-        requestId,
-        now,
-      ),
-    ]);
-  }
-
-  private async markLoginSuccessMqPublishFailed(
-    requestId: string,
-    error: unknown,
-  ): Promise<void> {
-    const now = new Date();
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    const errorDetail = {
-      message: errorMessage,
-      at: now.toISOString(),
-    };
-
-    await this.prisma.$transaction([
-      this.prisma.$executeRawUnsafe(
-        `
-          UPDATE ${this.mqMessageLogTable}
-          SET
-            publish_status = 'failed',
-            retry_count = retry_count + 1,
-            error_code = 'PUBLISH_FAILED',
-            error_message = $2,
-            error_detail = $3::jsonb,
-            last_error_at = $4,
-            updated_at = $4
-          WHERE request_id = $1
-        `,
-        requestId,
-        errorMessage,
-        JSON.stringify(errorDetail),
-        now,
-      ),
-      this.prisma.$executeRawUnsafe(
-        `
-          UPDATE ${this.mqOutboxTable}
-          SET
-            status = 'failed',
-            retry_count = retry_count + 1,
-            locked_at = NULL,
-            locked_by = NULL,
-            error_code = 'PUBLISH_FAILED',
-            error_message = $2,
-            error_detail = $3::jsonb,
-            last_error_at = $4,
-            updated_at = $4
-          WHERE request_id = $1
-        `,
-        requestId,
-        errorMessage,
-        JSON.stringify(errorDetail),
-        now,
-      ),
-      this.prisma.$executeRawUnsafe(
-        `
-          UPDATE ${this.mqInboxTable}
-          SET
-            process_status = 'failed',
-            error_code = 'PUBLISH_FAILED',
-            error_message = $3,
-            error_detail = $4::jsonb,
-            last_error_at = $5,
-            updated_at = $5
-          WHERE consumer_service = $1
-            AND request_id = $2
-        `,
-        this.mqAuditLoginConsumerService,
-        requestId,
-        errorMessage,
-        JSON.stringify(errorDetail),
-        now,
-      ),
-    ]);
   }
 
   private async emitSuccessfulLoginMqEvent(input: {
@@ -580,18 +424,8 @@ export class AuthService {
     const requestId = await this.nextPostgresId('mq_req');
     const correlationId = randomUUID();
 
-    let envelope:
-      | {
-          requestId: string;
-          correlationId: string;
-          routingKey: string;
-          headers: Record<string, unknown>;
-          payload: Record<string, unknown>;
-        }
-      | null = null;
-
     try {
-      envelope = await this.persistLoginSuccessMqArtifacts({
+      await this.persistLoginSuccessMqArtifacts({
         ...input,
         requestId,
         correlationId,
@@ -603,33 +437,7 @@ export class AuthService {
       return;
     }
 
-    try {
-      const published = await this.rabbitMQ.publish(envelope.routingKey, envelope.payload, {
-        messageId: envelope.requestId,
-        correlationId: envelope.correlationId,
-        type: 'LOGIN_SUCCESS',
-        timestamp: Date.now(),
-        headers: envelope.headers,
-      });
-
-      if (!published) {
-        throw new Error('RabbitMQ publish returned false');
-      }
-
-      await this.markLoginSuccessMqPublished(envelope.requestId);
-    } catch (error) {
-      try {
-        await this.markLoginSuccessMqPublishFailed(envelope.requestId, error);
-      } catch (markError) {
-        this.logger.warn(
-          `Failed to update login success MQ status for ${envelope.requestId}: ${markError instanceof Error ? markError.message : String(markError)}`,
-        );
-      }
-
-      this.logger.warn(
-        `Login success MQ publish failed for ${input.loginId}: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    }
+    void this.mqOutboxPublisher.processPendingOutboxBatch();
   }
 
   private async verifyAndUpgradePassword(loginId: string, plainPassword: string, storedHash: string): Promise<boolean> {
@@ -758,6 +566,129 @@ export class AuthService {
       companyCode: login.companyCode,
       accountType: login.accountType,
     });
+  }
+
+  private buildServiceSessionRole(accountType?: string | null) {
+    const normalized = String(accountType || '').trim().toLowerCase();
+    switch (normalized) {
+      case 'central_admin':
+        return {
+          displayRoleKey: 'admin',
+          roles: ['admin', 'user'],
+        };
+      case 'tenant_admin':
+        return {
+          displayRoleKey: 'tenant_admin',
+          roles: ['tenant_admin', 'user'],
+        };
+      case 'tenant_user':
+      default:
+        return {
+          displayRoleKey: 'tenant_user',
+          roles: ['user'],
+        };
+    }
+  }
+
+  private buildServiceSessionContext(input: {
+    serviceKey: string;
+    sid: string;
+    userId: string;
+    email: string;
+    companyCode: string;
+    accountType: string;
+    tenantId?: string | null;
+  }) {
+    const role = this.buildServiceSessionRole(input.accountType);
+
+    return {
+      contextVersion: 1,
+      user: {
+        id: input.userId,
+        email: input.email,
+        companyCode: input.companyCode,
+        accountType: input.accountType,
+      },
+      role: {
+        displayRoleKey: role.displayRoleKey,
+        tenantRoleName: null,
+        permissions: role.roles,
+      },
+      ui: {
+        locale: 'zh-Hant',
+        theme: 'light',
+        timezone: 'Asia/Taipei',
+      },
+      serviceContext: {
+        launcher: 'theone-os',
+        serviceKey: input.serviceKey,
+        sourceSessionId: input.sid,
+        tenantId: input.tenantId || null,
+      },
+    };
+  }
+
+  async issueServiceTicket(user: JwtPayload | undefined, serviceKey?: string | null) {
+    if (!user?.sid || !user?.sub || !user?.email || !user?.companyCode || !user?.accountType) {
+      throw new UnauthorizedException('Invalid session context');
+    }
+
+    const tenantId =
+      user.tenantId ||
+      (user.accountType === 'central_admin'
+        ? null
+        : await this.resolveTenantId(String(user.companyCode || '')));
+
+    const record = await this.serviceTicketService.issueTicket({
+      sid: user.sid,
+      userId: user.sub,
+      email: user.email,
+      companyCode: user.companyCode,
+      accountType: user.accountType,
+      tenantId: tenantId || null,
+      serviceKey: serviceKey || null,
+    });
+
+    return {
+      success: true,
+      ticket: record.ticket,
+      serviceKey: record.serviceKey,
+      expiresInSeconds: this.serviceTicketService.getTicketTtlSeconds(),
+    };
+  }
+
+  async exchangeServiceTicket(ticket: string, serviceKey: string) {
+    const record = await this.serviceTicketService.consumeTicket(ticket, serviceKey);
+    const role = this.buildServiceSessionRole(record.accountType);
+    const sessionToken = this.jwtService.sign({
+      sid: record.sid,
+      sub: record.userId,
+      email: record.email,
+      companyCode: record.companyCode,
+      accountType: record.accountType,
+      tenantId: record.tenantId || undefined,
+      displayRoleKey: role.displayRoleKey,
+      systemRole: role.displayRoleKey,
+      tenantRoleName: null,
+      roles: role.roles,
+      serviceKey: record.serviceKey || serviceKey,
+      tokenType: 'service-session',
+    });
+
+    return {
+      success: true,
+      sessionToken,
+      expiresInSeconds: 8 * 60 * 60,
+      context: this.buildServiceSessionContext({
+        serviceKey: record.serviceKey || String(serviceKey || '').trim().toLowerCase(),
+        sid: record.sid,
+        userId: record.userId,
+        email: record.email,
+        companyCode: record.companyCode,
+        accountType: record.accountType,
+        tenantId: record.tenantId,
+      }),
+    };
   }
 
 

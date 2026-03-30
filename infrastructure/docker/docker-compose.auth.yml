@@ -32,7 +32,7 @@ services:
       redis:
         condition: service_healthy
     env_file:
-      - ${OS_ENV_FILE:-../../.env}
+      - ${OS_ENV_FILE:-../../.env.local}
     environment:
       REDIS_HOST: os_auth_redis
       REDIS_PORT: "6379"
@@ -97,9 +97,55 @@ services:
       SYSTEM_MONITOR_FRONTEND_PORT: ${SYSTEM_MONITOR_FRONTEND_PORT:-41003}
       ADMIN_USER_BACKEND_PORT: ${ADMIN_USER_BACKEND_PORT:-31004}
       ADMIN_USER_FRONTEND_PORT: ${ADMIN_USER_FRONTEND_PORT:-41004}
+      CRA_REPORTING_BACKEND_PORT: ${CRA_REPORTING_BACKEND_PORT:-31005}
+      CRA_REPORTING_FRONTEND_PORT: ${CRA_REPORTING_FRONTEND_PORT:-41005}
       PGADMIN_PORT: ${PGADMIN_PORT:-5050}
     ports:
       - "${OS_FRONTEND_PORT:-40000}:80"
+    networks:
+      - pms-net
+
+  cra-reporting-backend:
+    build:
+      context: ../../
+      dockerfile: cra-reporting/backend/Dockerfile
+    container_name: os_auth_cra_reporting_backend
+    restart: unless-stopped
+    depends_on:
+      login-service-backend:
+        condition: service_started
+    environment:
+      PORT: 31005
+      DATABASE_URL: ${DATABASE_URL:-postgres://postgres:postgres@central_db:5432/central_db}
+      JWT_SECRET: ${JWT_SECRET:-replace_with_strong_secret}
+      SSO_BACKEND_BASE_URL: http://login-service-backend:5002
+      SERVICE_KEY: ${CRA_REPORTING_SERVICE_KEY:-cra-reporting}
+      SERVICE_SESSION_COOKIE_NAME: ${CRA_REPORTING_SERVICE_SESSION_COOKIE_NAME:-svc_sid_cra_reporting}
+      SERVICE_SESSION_COOKIE_MAX_AGE_SECONDS: ${SESSION_TTL_SECONDS:-28800}
+      SERVICE_SESSION_COOKIE_SECURE: ${CRA_REPORTING_SERVICE_SESSION_COOKIE_SECURE:-false}
+    ports:
+      - "${CRA_REPORTING_BACKEND_PORT:-31005}:31005"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - pms-net
+
+  cra-reporting-frontend:
+    build:
+      context: ../../cra-reporting/frontend
+      dockerfile: Dockerfile
+    container_name: os_auth_cra_reporting_frontend
+    restart: unless-stopped
+    depends_on:
+      cra-reporting-backend:
+        condition: service_started
+    environment:
+      PORT: 41005
+      BACKEND_URL: http://cra-reporting-backend:31005
+      OS_FRONTEND_PORT: ${OS_FRONTEND_PORT:-40000}
+      LOGIN_FRONTEND_PORT: ${LOGIN_FRONTEND_PORT:-49999}
+    ports:
+      - "${CRA_REPORTING_FRONTEND_PORT:-41005}:41005"
     networks:
       - pms-net
 

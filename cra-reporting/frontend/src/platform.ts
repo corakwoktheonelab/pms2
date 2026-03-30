@@ -1,6 +1,9 @@
 export type BootstrapStatus = "booting" | "awaiting_ticket" | "login" | "ready" | "error";
 export type PlatformTheme = "light" | "dark";
 
+const SERVICE_KEY = "cra-reporting";
+const SHELL_AUTH_REQUEST_TIMEOUT_MS = 4000;
+
 type RuntimeConfig = {
   backendUrl: string;
   loginUrl: string;
@@ -64,6 +67,7 @@ const allowedOrigins = getAllowedOrigins();
 let bootstrapPromise: Promise<void> | null = null;
 let changeListener: (() => void) | null = null;
 let messageBridgeBound = false;
+let shellAuthFallbackTimer: number | null = null;
 
 let snapshot: PlatformSnapshot = {
   detail: "Checking THE ONE service session...",
@@ -81,8 +85,8 @@ function getRuntimeConfig(): RuntimeConfig {
 
   return {
     backendUrl: String(config.backendUrl || `${fallbackProtocol}//${fallbackHost}`).replace(/\/$/, ""),
-    loginUrl: String(config.loginUrl || `${fallbackProtocol}//${fallbackHost}:49999/auth/login`),
-    osFrontendOrigin: String(config.osFrontendOrigin || `${fallbackProtocol}//${fallbackHost}:40000`).replace(/\/$/, "")
+    loginUrl: String(config.loginUrl || `${fallbackProtocol}//${fallbackHost}:4999/auth/login`),
+    osFrontendOrigin: String(config.osFrontendOrigin || `${fallbackProtocol}//${fallbackHost}:4000`).replace(/\/$/, "")
   };
 }
 
@@ -152,6 +156,66 @@ function normalizeErrorMessage(error: unknown) {
   return "Unable to establish the CRA service session right now.";
 }
 
+function isEmbeddedInShell() {
+  try {
+    return window.parent !== window;
+  } catch (_) {
+    return false;
+  }
+}
+
+function clearShellAuthFallbackTimer() {
+  if (shellAuthFallbackTimer !== null) {
+    window.clearTimeout(shellAuthFallbackTimer);
+    shellAuthFallbackTimer = null;
+  }
+}
+
+function requestShellAuth() {
+  if (!isEmbeddedInShell()) {
+    return false;
+  }
+
+  try {
+    window.parent.postMessage(
+      {
+        type: "theone:shell",
+        action: "auth:request",
+        payload: {
+          authMode: "sso-session-ticket",
+          serviceKey: SERVICE_KEY
+        }
+      },
+      "*"
+    );
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+function scheduleShellAuthFallback() {
+  clearShellAuthFallbackTimer();
+  shellAuthFallbackTimer = window.setTimeout(() => {
+    if (snapshot.status === "ready") {
+      return;
+    }
+
+    if (isEmbeddedInShell()) {
+      updateSnapshot({
+        detail: "THE ONE SSO ticket timed out. Retry session check to request a fresh CRA service ticket.",
+        status: "error"
+      });
+      return;
+    }
+
+    updateSnapshot({
+      detail: "Please sign in to access CRA Reporting.",
+      status: "login"
+    });
+  }, SHELL_AUTH_REQUEST_TIMEOUT_MS);
+}
+
 async function fetchJson<T>(path: string, init?: RequestInit) {
   const headers = new Headers(init?.headers || {});
   const controller = new AbortController();
@@ -217,6 +281,7 @@ async function resolveSessionAfterTicket(ticket: string) {
     return;
   }
 
+  clearShellAuthFallbackTimer();
   seenTickets.add(ticket);
   updateSnapshot({
     detail: "Establishing CRA service session...",
@@ -336,6 +401,15 @@ export function bootstrapServiceSession(onChange?: () => void) {
       await readSessionContext();
       return;
     } catch (error) {
+      if (requestShellAuth()) {
+        updateSnapshot({
+          detail: "Waiting for THE ONE to issue a CRA service ticket...",
+          status: "awaiting_ticket"
+        });
+        scheduleShellAuthFallback();
+        return;
+      }
+
       updateSnapshot({
         detail: "Please sign in to access CRA Reporting.",
         status: "login"

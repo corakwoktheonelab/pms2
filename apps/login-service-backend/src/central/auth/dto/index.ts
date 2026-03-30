@@ -5,3 +5,5 @@ export * from './forgot-password.dto';
 export * from './change-password.dto';
 export * from './resend-password-setup-link.dto';
 export * from './set-password-by-token.dto';
+export * from './issue-ticket.dto';
+export * from './exchange-ticket.dto';

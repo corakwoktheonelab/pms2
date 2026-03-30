@@ -38,7 +38,7 @@ export class CraReportingService {
     process.env.JWT_SECRET || 'replace_with_strong_secret';
 
   private readonly ssoBackendBaseUrl = (
-    process.env.SSO_BACKEND_BASE_URL || 'http://host.docker.internal:39999'
+    process.env.SSO_BACKEND_BASE_URL || 'http://host.docker.internal:3999'
   ).replace(/\/$/, '');
 
   private readonly serviceKey = String(

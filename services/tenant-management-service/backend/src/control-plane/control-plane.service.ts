@@ -9,6 +9,11 @@ import { QueryChangeLogsDto } from './dto/query-change-logs.dto';
 import { UpdateEndpointDto } from './dto/update-endpoint.dto';
 
 type HeaderMap = Record<string, string | undefined>;
+type RegistryTenant = {
+  id: string;
+  companyCode?: string | null;
+  tenantSeq?: number | null;
+};
 
 @Injectable()
 export class ControlPlaneService {
@@ -26,31 +31,52 @@ export class ControlPlaneService {
     return this.forward('GET', `/api/admin/tenant-db-endpoints${query}`, headers);
   }
 
-  getEndpoint(headers: HeaderMap, tenantCode: string) {
-    return this.forward('GET', `/api/admin/tenant-db-endpoints/${encodeURIComponent(tenantCode)}`, headers);
+  listRegistryTenants(
+    headers: HeaderMap,
+    query?: { status?: string; companyCode?: string; limit?: number },
+  ) {
+    const params = new URLSearchParams();
+    if (query?.status) params.set('status', query.status);
+    if (query?.companyCode) params.set('companyCode', query.companyCode);
+    if (query?.limit) params.set('limit', String(query.limit));
+    const suffix = params.toString() ? `?${params.toString()}` : '';
+    return this.forward('GET', `/api/services/tenant-registry/tenants${suffix}`, headers);
   }
 
-  updateEndpoint(headers: HeaderMap, tenantCode: string, body: UpdateEndpointDto) {
+  async getEndpoint(headers: HeaderMap, tenantRef: string) {
+    const tenantId = await this.resolveTenantId(headers, tenantRef);
+    return this.forward('GET', `/api/admin/tenant-db-endpoints/${encodeURIComponent(tenantId)}`, headers);
+  }
+
+  async updateEndpoint(headers: HeaderMap, tenantRef: string, body: UpdateEndpointDto) {
+    const tenantId = await this.resolveTenantId(headers, tenantRef);
     return this.forward(
       'PATCH',
-      `/api/admin/tenant-db-endpoints/${encodeURIComponent(tenantCode)}`,
+      `/api/admin/tenant-db-endpoints/${encodeURIComponent(tenantId)}`,
       headers,
       body,
     );
   }
 
-  activateEndpoint(headers: HeaderMap, tenantCode: string) {
-    return this.forward('POST', `/api/admin/tenant-db-endpoints/${encodeURIComponent(tenantCode)}/activate`, headers);
+  async activateEndpoint(headers: HeaderMap, tenantRef: string) {
+    const tenantId = await this.resolveTenantId(headers, tenantRef);
+    return this.forward('POST', `/api/admin/tenant-db-endpoints/${encodeURIComponent(tenantId)}/activate`, headers);
   }
 
-  drainEndpoint(headers: HeaderMap, tenantCode: string) {
-    return this.forward('POST', `/api/admin/tenant-db-endpoints/${encodeURIComponent(tenantCode)}/drain`, headers);
+  async drainEndpoint(headers: HeaderMap, tenantRef: string) {
+    const tenantId = await this.resolveTenantId(headers, tenantRef);
+    return this.forward('POST', `/api/admin/tenant-db-endpoints/${encodeURIComponent(tenantId)}/drain`, headers);
   }
 
-  testConnection(headers: HeaderMap, tenantCode: string, body?: { dbPassword?: string; credentialRef?: string }) {
+  async testConnection(
+    headers: HeaderMap,
+    tenantRef: string,
+    body?: { dbPassword?: string; credentialRef?: string },
+  ) {
+    const tenantId = await this.resolveTenantId(headers, tenantRef);
     return this.forward(
       'POST',
-      `/api/admin/tenant-db-endpoints/${encodeURIComponent(tenantCode)}/test-connection`,
+      `/api/admin/tenant-db-endpoints/${encodeURIComponent(tenantId)}/test-connection`,
       headers,
       body || {},
     );
@@ -59,7 +85,9 @@ export class ControlPlaneService {
   queryChangeLogs(headers: HeaderMap, query: QueryChangeLogsDto) {
     const params = new URLSearchParams();
 
-    if (query.tenantCode) params.set('tenantCode', query.tenantCode);
+    if (query.tenantId) params.set('tenantId', query.tenantId);
+    if (query.companyCode) params.set('tenantCode', query.companyCode);
+    else if (query.tenantCode) params.set('tenantCode', query.tenantCode);
     if (query.from) params.set('from', query.from);
     if (query.to) params.set('to', query.to);
     if (query.page) params.set('page', String(query.page));
@@ -175,6 +203,43 @@ export class ControlPlaneService {
       throw new UnauthorizedException('Authorization header is required');
     }
     return raw;
+  }
+
+  private async resolveTenantId(headers: HeaderMap, tenantRef: string): Promise<string> {
+    const normalizedRef = String(tenantRef || '').trim();
+    if (!normalizedRef) {
+      throw new UnauthorizedException('Tenant reference is required');
+    }
+
+    const tenantsPayload = await this.listRegistryTenants(headers, { limit: 500 });
+    const tenants = this.extractRegistryTenants(tenantsPayload);
+    const normalizedCode = normalizedRef.toUpperCase();
+    const matched = tenants.find((tenant) => {
+      if (tenant.id === normalizedRef) return true;
+      if (String(tenant.companyCode || '').trim().toUpperCase() === normalizedCode) return true;
+      const tenantSeq = Number(tenant.tenantSeq);
+      if (Number.isFinite(tenantSeq) && tenantSeq > 0) {
+        return normalizedRef.toLowerCase() === `tenant_${String(tenantSeq).padStart(5, '0')}`;
+      }
+      return false;
+    });
+
+    if (!matched) {
+      throw new UnauthorizedException(`Tenant not found: ${tenantRef}`);
+    }
+
+    return matched.id;
+  }
+
+  private extractRegistryTenants(payload: unknown): RegistryTenant[] {
+    const rows =
+      payload &&
+      typeof payload === 'object' &&
+      Array.isArray((payload as { tenants?: unknown[] }).tenants)
+        ? ((payload as { tenants: RegistryTenant[] }).tenants ?? [])
+        : [];
+
+    return rows.filter((row) => row && typeof row === 'object' && typeof row.id === 'string');
   }
 
   private parseJson(raw: string): unknown {

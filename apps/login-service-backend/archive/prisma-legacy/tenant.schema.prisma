@@ -4,6 +4,7 @@
 
 generator client {
   provider      = "prisma-client-js"
+  previewFeatures = ["multiSchema"]   // ❗ 必須
   output        = "../src/generated/tenant"
   binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
 }

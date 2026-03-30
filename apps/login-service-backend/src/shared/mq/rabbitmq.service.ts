@@ -81,17 +81,31 @@ export class RabbitMQService implements OnModuleInit, OnModuleDestroy {
     payload: unknown,
     options: Options.Publish = {},
   ) {
+    return this.publishToExchange(undefined, routingKey, payload, options);
+  }
+
+  async publishToExchange(
+    exchangeName: string | undefined,
+    routingKey: string,
+    payload: unknown,
+    options: Options.Publish = {},
+  ) {
     const channel = await this.ensureChannel();
+    const targetExchange = String(exchangeName || this.exchange).trim() || this.exchange;
+
+    await channel.assertExchange(targetExchange, "topic", {
+      durable: true,
+    });
 
     const message = {
       timestamp: new Date().toISOString(),
-      exchange: this.exchange,
+      exchange: targetExchange,
       routingKey,
       payload,
     };
 
     return channel.publish(
-      this.exchange,
+      targetExchange,
       routingKey,
       Buffer.from(JSON.stringify(message)),
       {

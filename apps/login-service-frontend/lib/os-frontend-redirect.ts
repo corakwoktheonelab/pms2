@@ -76,6 +76,8 @@ export function redirectToOsFrontend(input: OsFrontendRedirectInput): boolean {
     target.searchParams.set("loginBackendPort", loginBackendPort);
   }
 
-  window.location.assign(target.toString());
+  // Replace the login page in browser history so a successful sign-in
+  // does not bounce the user back to /auth/login on back navigation.
+  window.location.replace(target.toString());
   return true;
 }

@@ -325,7 +325,15 @@ export function TenantRegistrationForm() {
         const coreServices = payload?.coreServices ?? {}
         const additionalServices = payload?.additionalServices ?? {}
         const connectionDetails = payload?.databaseConnectionDetails ?? {}
-        const providerValidation = connectionDetails?.validationStatus ?? null
+        const providerValidation = connectionDetails?.validationStatus ?? connectionDetails?.providerChecks ?? null
+        const providerValidationPassed = Boolean(
+          !isSelfHosted &&
+            providerValidation &&
+            providerValidation.hostAccessible &&
+            providerValidation.portAvailable &&
+            providerValidation.databaseNameAvailable,
+        )
+        const connectionVerified = Boolean(connectionDetails?.connectionVerified ?? providerValidationPassed)
 
         setFormData((prev) => ({
           ...prev,
@@ -353,20 +361,43 @@ export function TenantRegistrationForm() {
           sms: Boolean(additionalServices?.sampleManagementSystem),
           testSuite: Boolean(additionalServices?.testSuiteManagementSystem),
           pgOwnership: isSelfHosted ? "client" : "provider",
-          pgVersion: String(connectionDetails?.pgVersion ?? "18"),
+          pgVersion: String(connectionDetails?.pgVersion ?? payload?.pgVersion ?? "18"),
           pgConnectionString: String(connectionDetails?.connectionString ?? ""),
           providerDbHost:
-            sanitizeHostInput(String(connectionDetails?.host ?? connectionDetails?.dbHost ?? "")) || prev.providerDbHost,
-          providerDbPort: String(connectionDetails?.port ?? prev.providerDbPort ?? ""),
-          providerDatabaseName: String(connectionDetails?.databaseName ?? connectionDetails?.dbName ?? ""),
-          providerTenantSeq: String(connectionDetails?.tenantSeq ?? payload?.tenantSeq ?? ""),
+            sanitizeHostInput(
+              String(
+                connectionDetails?.host ??
+                  connectionDetails?.dbHost ??
+                  payload?.providerDbHost ??
+                  payload?.dbHost ??
+                  "",
+              ),
+            ) || prev.providerDbHost,
+          providerDbPort: String(
+            connectionDetails?.port ??
+              connectionDetails?.dbPort ??
+              payload?.providerDbPort ??
+              payload?.dbPort ??
+              prev.providerDbPort ??
+              "",
+          ),
+          providerDatabaseName: String(
+            connectionDetails?.databaseName ??
+              connectionDetails?.dbName ??
+              payload?.providerDatabaseName ??
+              payload?.dbName ??
+              "",
+          ),
+          providerTenantSeq: String(
+            connectionDetails?.tenantSeq ?? payload?.providerTenantSeq ?? payload?.tenantSeq ?? "",
+          ),
           pgOwnershipConfirmed: true,
           pricingAcknowledged: true,
         }))
 
-        setConnectionTestStatus(connectionDetails?.connectionVerified ? "success" : "idle")
+        setConnectionTestStatus(connectionVerified ? "success" : "idle")
         setConnectionTestMessage(
-          connectionDetails?.connectionVerified
+          connectionVerified
             ? isSelfHosted
               ? t("connectionSuccess")
               : t("providerValidationSuccess")

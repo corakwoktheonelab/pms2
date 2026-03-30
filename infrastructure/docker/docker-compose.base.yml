@@ -6,7 +6,7 @@ services:
     container_name: os_auth_redis
     restart: unless-stopped
     env_file:
-      - ${OS_ENV_FILE:-../../.env}
+      - ${OS_ENV_FILE:-../../.env.local}
     command: ["sh", "-lc", "redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
     volumes:
       - redis_data:/data

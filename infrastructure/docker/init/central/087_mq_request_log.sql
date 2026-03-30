@@ -29,7 +29,7 @@ END $$;
 
 -- 3️⃣ Table（先建）
 CREATE TABLE IF NOT EXISTS mq.mq_request_log (
-  request_id TEXT PRIMARY KEY,
+  request_id TEXT PRIMARY KEY DEFAULT gen_nano_id('mq_req'),
 
   tenant_code TEXT,
   correlation_id TEXT,
@@ -48,6 +48,9 @@ CREATE TABLE IF NOT EXISTS mq.mq_request_log (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE mq.mq_request_log
+  ALTER COLUMN request_id SET DEFAULT gen_nano_id('mq_req');
 
 -- 4️⃣ Migration（safe column mapping🔥）
 DO $$

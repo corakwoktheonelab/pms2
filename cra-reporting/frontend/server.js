@@ -89,8 +89,8 @@ app.use("/api", createProxyMiddleware({
 app.get("/runtime-config.js", (req, res) => {
   const proto = req.get("x-forwarded-proto") || req.protocol;
   const backendUrl = getRequestOrigin(req);
-  const osFrontendOrigin = `${proto}://${req.hostname}:${Number(process.env.OS_FRONTEND_PORT || 40000)}`;
-  const loginUrl = `${proto}://${req.hostname}:${Number(process.env.LOGIN_FRONTEND_PORT || 49999)}/auth/login`;
+  const osFrontendOrigin = `${proto}://${req.hostname}:${Number(process.env.OS_FRONTEND_PORT || 4000)}`;
+  const loginUrl = `${proto}://${req.hostname}:${Number(process.env.LOGIN_FRONTEND_PORT || 4999)}/auth/login`;
 
   res.type("application/javascript").send(
     `window.__CRA_REPORTING_CONFIG__ = ${JSON.stringify({

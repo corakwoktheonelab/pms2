@@ -54,6 +54,12 @@
     "admin-user-frontend": {
       port: servicePort("ADMIN_USER_FRONTEND_PORT")
     },
+    "cra-reporting-backend": {
+      port: servicePort("CRA_REPORTING_BACKEND_PORT")
+    },
+    "cra-reporting-frontend": {
+      port: servicePort("CRA_REPORTING_FRONTEND_PORT")
+    },
     "pgadmin": {
       port: servicePort("PGADMIN_PORT")
     }

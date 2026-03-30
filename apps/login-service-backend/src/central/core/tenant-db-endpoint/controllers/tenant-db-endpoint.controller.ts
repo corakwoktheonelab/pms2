@@ -110,7 +110,7 @@ const tenantIdParamDescription =
 @ApiBearerAuth('JWT')
 @Controller('api/admin')
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('system_admin')
+@Roles('system_admin', 'central_admin')
 export class TenantDbEndpointController {
   constructor(private readonly service: TenantDbEndpointService) {}
 

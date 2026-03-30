@@ -50,12 +50,12 @@
     {
       "key": "OS_FRONTEND_PORT",
       "required": true,
-      "defaultValue": "40000"
+      "defaultValue": "4000"
     },
     {
       "key": "LOGIN_FRONTEND_PORT",
       "required": true,
-      "defaultValue": "49999"
+      "defaultValue": "4999"
     }
   ]
 }

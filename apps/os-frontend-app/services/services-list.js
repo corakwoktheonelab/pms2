@@ -239,7 +239,23 @@
 
     entry: "http://127.0.0.1:5500/services/analytics/ops-pulse.html",
     iconUrl: "services/dailyReport/icon.png",
-    kind: "legacy"
+    kind: "legacy",
+    // The legacy OperationPulse page is not present in this repo or runtime.
+    // Hide the launcher entry until a real frontend is wired back in.
+    enabled: false
+  },
+
+  {
+    id: "cra-reporting",
+    nameZh: "CRA 通報中心",
+    nameEn: "CRA Reporting",
+    badge: "CRA",
+    entry: U("cra-reporting-frontend", "/"),
+    iconUrl: "services/dailyReport/icon.png",
+    kind: "micro",
+    authMode: "sso-session-ticket",
+    serviceKey: "cra-reporting",
+    requiresCentralAdmin: true
   },
 
   {

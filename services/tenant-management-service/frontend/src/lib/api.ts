@@ -7,9 +7,39 @@ export const apiClient = axios.create({
   },
 });
 
+function isLikelyDockerServiceHost(hostname: string): boolean {
+  const host = hostname.trim().toLowerCase();
+  if (!host) return false;
+  if (host === 'localhost' || host === '127.0.0.1') return false;
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) return false;
+  return !host.includes('.');
+}
+
+function isBrowserReachableUrl(raw: string): boolean {
+  const value = raw.trim();
+  if (!value) return false;
+
+  try {
+    const parsed = new URL(value);
+    const host = parsed.hostname.trim().toLowerCase();
+
+    if (!host) return false;
+    if (typeof window === 'undefined') return true;
+    if (host === window.location.hostname.toLowerCase()) return true;
+    if (host === 'localhost' || host === '127.0.0.1') return true;
+    if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) return true;
+    if (isLikelyDockerServiceHost(host)) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function resolveRuntimeBaseUrl(): string {
+  const localDefault = 'http://localhost:3101';
+
   if (typeof window === 'undefined') {
-    return process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:31001';
+    return process.env.NEXT_PUBLIC_BACKEND_URL || localDefault;
   }
 
   const runtimeConfigUrl =
@@ -17,12 +47,12 @@ function resolveRuntimeBaseUrl(): string {
     typeof (window as any).__TENANT_MGMT_CONFIG__.backendUrl === 'string'
       ? String((window as any).__TENANT_MGMT_CONFIG__.backendUrl).trim()
       : '';
-  if (runtimeConfigUrl && !runtimeConfigUrl.includes('localhost') && !runtimeConfigUrl.includes('127.0.0.1')) {
+  if (isBrowserReachableUrl(runtimeConfigUrl)) {
     return runtimeConfigUrl;
   }
 
   const envUrl = String(process.env.NEXT_PUBLIC_BACKEND_URL || '').trim();
-  if (envUrl && !envUrl.includes('localhost') && !envUrl.includes('127.0.0.1')) {
+  if (isBrowserReachableUrl(envUrl)) {
     return envUrl;
   }
 
@@ -31,14 +61,14 @@ function resolveRuntimeBaseUrl(): string {
     return `${window.location.protocol}//10.14.1.21:31001`;
   }
 
-  return `${window.location.protocol}//${window.location.hostname}:31001`;
+  return `${window.location.protocol}//${window.location.hostname}:3101`;
 }
 
 apiClient.interceptors.request.use((config) => {
   config.baseURL = resolveRuntimeBaseUrl();
 
   if (typeof window !== 'undefined') {
-    const token = localStorage.getItem('access_token') || localStorage.getItem('authToken');
+    const token = localStorage.getItem('authToken') || localStorage.getItem('access_token');
     if (token) {
       config.headers = config.headers || {};
       config.headers.Authorization = `Bearer ${token}`;
@@ -81,10 +111,10 @@ export const tenantAPI = {
 
 export const centralAdminAPI = {
   listTenants: () => apiClient.get('/api/central-admin/tenants'),
-  getTenant: (tenantCode: string) => apiClient.get(`/api/central-admin/tenants/${tenantCode}`),
-  updateTenantConnection: (tenantCode: string, data: any) =>
-    apiClient.patch(`/api/central-admin/tenants/${tenantCode}/connection`, data),
-  testTenantConnection: (tenantCode: string, data: any = {}) =>
-    apiClient.post(`/api/central-admin/tenants/${tenantCode}/test-connection`, data),
-  listTenantUsers: (tenantCode: string) => apiClient.get(`/api/central-admin/tenants/${tenantCode}/users`),
+  getTenant: (tenantId: string) => apiClient.get(`/api/central-admin/tenants/${tenantId}`),
+  updateTenantConnection: (tenantId: string, data: any) =>
+    apiClient.patch(`/api/central-admin/tenants/${tenantId}/connection`, data),
+  testTenantConnection: (tenantId: string, data: any = {}) =>
+    apiClient.post(`/api/central-admin/tenants/${tenantId}/test-connection`, data),
+  listTenantUsers: (tenantId: string) => apiClient.get(`/api/central-admin/tenants/${tenantId}/users`),
 };
