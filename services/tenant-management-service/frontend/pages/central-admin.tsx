@@ -80,7 +80,7 @@ const I18N: Record<Lang, Dict> = {
     msgSaveSuccess: '已儲存並完成連線測試',
     endpointMissing: '尚未建立 tenant_db_endpoint',
     endpointMissingStatus: 'endpoint missing',
-    endpointMissingHint: '此租戶目前只有 registry 記錄為 active，尚未建立 tenant_db_endpoint 連線設定。',
+    endpointMissingHint: '此租戶目前只有 registry 記錄為 active，尚未建立 tenant_db_endpoint 連線設定。可直接在下方填寫並儲存來建立端點。',
   },
   en: {
     loading: 'Loading...',
@@ -119,7 +119,7 @@ const I18N: Record<Lang, Dict> = {
     msgSaveSuccess: 'Saved and tested successfully',
     endpointMissing: 'No tenant_db_endpoint record yet',
     endpointMissingStatus: 'endpoint missing',
-    endpointMissingHint: 'This tenant is active in the registry, but no tenant_db_endpoint connection record exists yet.',
+    endpointMissingHint: 'This tenant is active in the registry, but no tenant_db_endpoint connection record exists yet. Fill the fields below and save to create it.',
   },
   ja: {
     loading: '読み込み中...',
@@ -158,7 +158,7 @@ const I18N: Record<Lang, Dict> = {
     msgSaveSuccess: '保存と接続テストに成功しました',
     endpointMissing: 'tenant_db_endpoint が未作成です',
     endpointMissingStatus: 'endpoint missing',
-    endpointMissingHint: 'このテナントは registry では active ですが、tenant_db_endpoint 接続設定はまだありません。',
+    endpointMissingHint: 'このテナントは registry では active ですが、tenant_db_endpoint 接続設定はまだありません。下の項目を入力して保存すると作成できます。',
   },
   vi: {
     loading: 'Đang tải...',
@@ -197,7 +197,7 @@ const I18N: Record<Lang, Dict> = {
     msgSaveSuccess: 'Đã lưu và kiểm tra kết nối thành công',
     endpointMissing: 'Chưa có bản ghi tenant_db_endpoint',
     endpointMissingStatus: 'endpoint missing',
-    endpointMissingHint: 'Tenant này đang active trong registry nhưng chưa có bản ghi kết nối tenant_db_endpoint.',
+    endpointMissingHint: 'Tenant này đang active trong registry nhưng chưa có bản ghi kết nối tenant_db_endpoint. Có thể nhập thông tin bên dưới rồi lưu để tạo endpoint.',
   },
   hi: {
     loading: 'लोड हो रहा है...',
@@ -236,7 +236,7 @@ const I18N: Record<Lang, Dict> = {
     msgSaveSuccess: 'सेव और कनेक्शन टेस्ट सफल',
     endpointMissing: 'tenant_db_endpoint रिकॉर्ड अभी नहीं है',
     endpointMissingStatus: 'endpoint missing',
-    endpointMissingHint: 'यह टेनेंट registry में active है, लेकिन tenant_db_endpoint कनेक्शन रिकॉर्ड अभी बना नहीं है।',
+    endpointMissingHint: 'यह टेनेंट registry में active है, लेकिन tenant_db_endpoint कनेक्शन रिकॉर्ड अभी बना नहीं है। नीचे जानकारी भरकर सेव करने से endpoint बनाया जा सकता है।',
   },
 };
 
@@ -416,15 +416,16 @@ export default function CentralAdminPage() {
   };
 
   const onSave = async () => {
-    if (!selectedTenant?.tenantId || !selectedTenant.hasEndpoint) return;
+    if (!selectedTenant?.tenantId) return;
     setSaving(true);
     setMessage('');
     try {
+      const dbPort = Number.parseInt(form.dbPort, 10);
       await centralAdminAPI.updateTenantConnection(selectedTenant.tenantId, {
-        dbHost: form.dbHost,
-        dbPort: Number(form.dbPort),
-        dbName: form.dbName,
-        dbUser: form.dbUser,
+        dbHost: form.dbHost.trim() || undefined,
+        dbPort: Number.isFinite(dbPort) ? dbPort : undefined,
+        dbName: form.dbName.trim() || undefined,
+        dbUser: form.dbUser.trim() || undefined,
         dbPassword: form.dbPassword || undefined,
         status: form.status,
       });
@@ -564,7 +565,7 @@ export default function CentralAdminPage() {
                   className="to-input"
                   value={form.dbHost}
                   onChange={(e) => setForm({ ...form, dbHost: e.target.value })}
-                  disabled={!selectedTenant?.hasEndpoint}
+                  disabled={!selectedTenant?.tenantId}
                 />
               </div>
               <div className="to-field">
@@ -574,7 +575,7 @@ export default function CentralAdminPage() {
                   type="number"
                   value={form.dbPort}
                   onChange={(e) => setForm({ ...form, dbPort: e.target.value })}
-                  disabled={!selectedTenant?.hasEndpoint}
+                  disabled={!selectedTenant?.tenantId}
                 />
               </div>
               <div className="to-field">
@@ -583,7 +584,7 @@ export default function CentralAdminPage() {
                   className="to-input"
                   value={form.dbName}
                   onChange={(e) => setForm({ ...form, dbName: e.target.value })}
-                  disabled={!selectedTenant?.hasEndpoint}
+                  disabled={!selectedTenant?.tenantId}
                 />
               </div>
               <div className="to-field">
@@ -592,7 +593,7 @@ export default function CentralAdminPage() {
                   className="to-input"
                   value={form.dbUser}
                   onChange={(e) => setForm({ ...form, dbUser: e.target.value })}
-                  disabled={!selectedTenant?.hasEndpoint}
+                  disabled={!selectedTenant?.tenantId}
                 />
               </div>
               <div className="to-field central-admin-span-all">
@@ -602,7 +603,7 @@ export default function CentralAdminPage() {
                   type="password"
                   value={form.dbPassword}
                   onChange={(e) => setForm({ ...form, dbPassword: e.target.value })}
-                  disabled={!selectedTenant?.hasEndpoint}
+                  disabled={!selectedTenant?.tenantId}
                 />
                 <div className="to-hint">{text.dbPasswordHint}</div>
               </div>
@@ -612,7 +613,7 @@ export default function CentralAdminPage() {
                   className="to-select"
                   value={form.status}
                   onChange={(e) => setForm({ ...form, status: e.target.value as 'active' | 'draining' })}
-                  disabled={!selectedTenant?.hasEndpoint}
+                  disabled={!selectedTenant?.tenantId}
                 >
                   <option value="active">{text.statusActive}</option>
                   <option value="draining">{text.statusDraining}</option>
@@ -625,7 +626,7 @@ export default function CentralAdminPage() {
                 type="button"
                 className="to-btn"
                 data-variant="primary"
-                disabled={saving || !selectedTenant?.tenantId || !selectedTenant.hasEndpoint}
+                disabled={saving || !selectedTenant?.tenantId}
                 onClick={onSave}
               >
                 {saving ? text.saving : text.saveAndTest}

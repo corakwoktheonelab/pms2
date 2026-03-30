@@ -193,6 +193,38 @@ function withQuery(path: string, params: Record<string, string>): string {
   return search ? `${path}?${search}` : path;
 }
 
+function trimTrailingSlash(value: string): string {
+  return value.replace(/\/+$/, '');
+}
+
+function resolveTenantMgmtBaseUrls(port: number): string[] {
+  const configured = trimTrailingSlash(String(process.env.TENANT_MGMT_BASE_URL ?? '').trim());
+  return Array.from(
+    new Set(
+      [configured, `http://tenant-management-backend:${port}`, `http://localhost:${port}`].filter(Boolean),
+    ),
+  );
+}
+
+async function fetchTenantMgmtResource(baseUrls: string[], path: string): Promise<globalThis.Response> {
+  let lastError: unknown;
+
+  for (const baseUrl of baseUrls) {
+    const targetUrl = `${baseUrl}${path}`;
+    try {
+      const response = await fetch(targetUrl, { signal: AbortSignal.timeout(5000) });
+      if (response.ok) {
+        return response;
+      }
+      lastError = new Error(`Tenant management docs responded with ${response.status} for ${targetUrl}`);
+    } catch (error) {
+      lastError = error;
+    }
+  }
+
+  throw lastError instanceof Error ? lastError : new Error('Unable to reach tenant management docs');
+}
+
 function translateLoginSwaggerText(value: string, lang: DocsLang): string {
   if (lang === 'en') return value;
   return LOGIN_SWAGGER_ZH_TW[value] ?? value;
@@ -614,15 +646,16 @@ function buildAsyncApiViewerHtml(specPath: string, swaggerPath: string, lang: Do
 
 function buildDocsHubHtml(options: {
   loginDocsBasePath: string;
-  tenantMgmtBackendPort: number;
   systemMonitorDocsPath: string;
   asyncApiPath: string;
   lang: DocsLang;
   target: DocsTarget;
 }): string {
-  const { loginDocsBasePath, tenantMgmtBackendPort, systemMonitorDocsPath, asyncApiPath, lang, target } = options;
+  const { loginDocsBasePath, systemMonitorDocsPath, asyncApiPath, lang, target } = options;
   const text = getHubText(lang);
   const loginDocsPath = `${loginDocsBasePath}/${lang}`;
+  const selectorPath = lang === 'en' ? '/api/docs/en' : '/api/docs/zh-TW';
+  const tenantDocsPath = withQuery(selectorPath, { 'urls.primaryName': getSelectorDocName('tenant', lang) });
 
   return `<!DOCTYPE html>
 <html lang="${lang}">
@@ -818,7 +851,6 @@ function buildDocsHubHtml(options: {
     <script>
       const docsLang = ${JSON.stringify(lang)};
       const initialTarget = ${JSON.stringify(target)};
-      const tenantMgmtBackendPort = ${JSON.stringify(String(tenantMgmtBackendPort))};
       const languageSelect = document.getElementById('doc-language');
       const select = document.getElementById('doc-target');
       const frame = document.getElementById('docs-frame');
@@ -843,7 +875,7 @@ function buildDocsHubHtml(options: {
         },
         tenant: {
           label: ${JSON.stringify(text.targets.tenant)},
-          url: buildUrl(tenantMgmtBackendPort, ${JSON.stringify(`/api/docs/${lang}`)}, {}),
+          url: new URL(${JSON.stringify(tenantDocsPath)}, window.location.origin).toString(),
         },
         'system-monitor': {
           label: ${JSON.stringify(text.targets['system-monitor'])},
@@ -1407,6 +1439,8 @@ async function bootstrap() {
   const loginSwaggerPathZh = 'api/docs/login-service/zh-TW';
   const swaggerJsonPathEn = '/api/docs-json/en';
   const swaggerJsonPathZh = '/api/docs-json/zh-TW';
+  const tenantSwaggerJsonPathEn = '/api/docs-json/tenant/en';
+  const tenantSwaggerJsonPathZh = '/api/docs-json/tenant/zh-TW';
   const systemMonitorSwaggerJsonPathEn = '/api/docs-json/system-monitor/en';
   const systemMonitorSwaggerJsonPathZh = '/api/docs-json/system-monitor/zh-TW';
   const mqSwaggerJsonPathEn = '/api/docs-json/mq/en';
@@ -1416,6 +1450,7 @@ async function bootstrap() {
   const asyncApiYamlPath = '/api/asyncapi.yaml';
   const systemMonitorDocsPath = '/api/docs/system-monitor';
   const tenantMgmtBackendPort = Number(process.env.TENANT_MGMT_BACKEND_PORT ?? 31001);
+  const tenantMgmtBaseUrls = resolveTenantMgmtBaseUrls(tenantMgmtBackendPort);
   const systemMonitorBackendPort = Number(process.env.SYSTEM_MONITOR_BACKEND_PORT ?? 31003);
   const systemMonitorFrontendPort = Number(process.env.SYSTEM_MONITOR_FRONTEND_PORT ?? 41003);
   const port = Number(process.env.PORT ?? 5002);
@@ -1447,7 +1482,7 @@ async function bootstrap() {
   const docsSelectorUrlsEn = [
     { url: swaggerJsonPathEn, name: getSelectorDocName('login', 'en') },
     {
-      url: `http://localhost:${tenantMgmtBackendPort}/api/docs-json/en`,
+      url: tenantSwaggerJsonPathEn,
       name: getSelectorDocName('tenant', 'en'),
     },
     {
@@ -1463,7 +1498,7 @@ async function bootstrap() {
   const docsSelectorUrlsZh = [
     { url: swaggerJsonPathZh, name: getSelectorDocName('login', 'zh-TW') },
     {
-      url: `http://localhost:${tenantMgmtBackendPort}/api/docs-json/zh-TW`,
+      url: tenantSwaggerJsonPathZh,
       name: getSelectorDocName('tenant', 'zh-TW'),
     },
     {
@@ -1523,6 +1558,32 @@ async function bootstrap() {
   httpAdapter.get(swaggerJsonBasePath, (req: { query?: Record<string, unknown> }, res: Response) => {
     const lang = resolveDocsLang(req.query?.lang);
     res.redirect(`${swaggerJsonBasePath}/${lang}`);
+  });
+
+  httpAdapter.get(tenantSwaggerJsonPathEn, async (_req: unknown, res: Response) => {
+    try {
+      const upstream = await fetchTenantMgmtResource(tenantMgmtBaseUrls, '/api/docs-json/en');
+      res.type(upstream.headers.get('content-type') ?? 'application/json').send(await upstream.text());
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      res.status(502).json({
+        error: 'Failed to fetch tenant docs',
+        detail: message,
+      });
+    }
+  });
+
+  httpAdapter.get(tenantSwaggerJsonPathZh, async (_req: unknown, res: Response) => {
+    try {
+      const upstream = await fetchTenantMgmtResource(tenantMgmtBaseUrls, '/api/docs-json/zh-TW');
+      res.type(upstream.headers.get('content-type') ?? 'application/json').send(await upstream.text());
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      res.status(502).json({
+        error: 'Failed to fetch tenant docs',
+        detail: message,
+      });
+    }
   });
 
   httpAdapter.get(systemMonitorSwaggerJsonPathEn, (_req: unknown, res: Response) => {

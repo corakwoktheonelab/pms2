@@ -1865,10 +1865,7 @@ constructor(
       if (hasEnhancedTenantRegistrySchema) {
         const existingTenant =
           existingTenantId
-            ? await this.prisma.tenantRegistry.findUnique({
-                where: { id: existingTenantId },
-                select: { id: true, status: true },
-              })
+            ? await this.getTenantRegistryRowById(existingTenantId)
             : null;
         const statusToPersist =
           existingTenant?.status === 'active' ? 'active' : (provisioningStatus as 'active' | 'provisioning' | 'suspended' | 'terminated');
@@ -1952,22 +1949,25 @@ constructor(
           createdNewTenant = true;
         }
       } else if (existingTenantId) {
-        const existingTenant = await this.prisma.tenantRegistry.findUnique({
-          where: { id: existingTenantId },
-          select: {
-            id: true,
-            companyCode: true,
-            registrationPlan: true,
-            status: true,
-            createdBy: true,
-          },
-        });
+        const existingTenant = await this.getTenantRegistryRowById(existingTenantId);
         if (!existingTenant) {
           throw new InternalServerErrorException(
             `Tenant registry not found for pending registration submit: ${existingTenantId}`,
           );
         }
-        tenantReg = existingTenant;
+        tenantReg = {
+          id: existingTenant.id,
+          companyCode:
+            String(existingTenant.companyCode ?? '').trim().toUpperCase() ||
+            preparedNormalized.companyCode,
+          registrationPlan:
+            String(existingTenant.registrationPlan ?? '').trim() ||
+            preparedNormalized.registrationPlan,
+          status: String(existingTenant.status ?? '').trim() || String(provisioningStatus),
+          createdBy:
+            String(existingTenant.createdBy ?? '').trim() ||
+            (preparedNormalized.createdBy ?? null),
+        };
       } else {
         tenantReg = await this.createTenantRegistryLegacy(preparedNormalized, {
           host: persistedDbInfo.dbHost ?? 'localhost',
@@ -1982,6 +1982,21 @@ constructor(
       if (!tenantReg?.id) {
         throw new InternalServerErrorException('Failed to create or load tenant registry during registration submit');
       }
+
+      await this.updateTenantProvisioningDetails({
+        tenantId: tenantReg.id,
+        companyCode: preparedNormalized.companyCode,
+        databaseHostingType: preparedNormalized.databaseHostingType,
+        tenantSeq: persistedDbInfo.tenantSeq,
+        dbName: persistedDbInfo.dbName,
+        dbHost: persistedDbInfo.dbHost,
+        dbPort: persistedDbInfo.dbPort,
+        dbUser: persistedDbInfo.dbUser,
+        dbPassword: persistedDbInfo.dbPassword,
+        databaseConnectionDetails: persistedDbInfo.databaseConnectionDetails,
+        updatedBy: preparedNormalized.createdBy ?? null,
+        syncRoutingTables: false,
+      });
 
       const normalizedForLicense = {
         registrationPlan: this.normalizePlan(preparedNormalized.registrationPlan),
@@ -3262,9 +3277,13 @@ constructor(
       preferredLanguage: raw.preferred_language ?? raw.preferredLanguage ?? null,
       dbName: raw.db_name ?? raw.dbName ?? null,
       dbHost: raw.db_host ?? raw.dbHost ?? null,
+      dbPort: this.normalizePort(raw.db_port ?? raw.dbPort ?? null),
+      dbUser: raw.db_user ?? raw.dbUser ?? null,
+      dbPassword: raw.db_password ?? raw.dbPassword ?? null,
       status: raw.status ?? null,
       provisionedAt: raw.provisioned_at ?? raw.provisionedAt ?? null,
       createdAt: raw.created_at ?? raw.createdAt ?? null,
+      createdBy: raw.created_by ?? raw.createdBy ?? null,
       updatedAt: raw.updated_at ?? raw.updatedAt ?? null,
     };
   }
@@ -4708,6 +4727,7 @@ constructor(
     dbPassword: string | null;
     databaseConnectionDetails: Record<string, any>;
     updatedBy: string | null;
+    syncRoutingTables?: boolean;
   }): Promise<void> {
     const persistedRouting = this.normalizePersistedTenantRouting({
       databaseHostingType: input.databaseHostingType,
@@ -4772,16 +4792,18 @@ constructor(
       ...values,
     );
 
-    await this.syncTenantDbRoutingTables({
-      tenantId: input.tenantId,
-      companyCode: input.companyCode,
-      dbHost: persistedRouting.dbHost,
-      dbPort: persistedRouting.dbPort,
-      dbName: persistedRouting.dbName,
-      dbUser: persistedRouting.dbUser,
-      dbPassword: persistedRouting.dbPassword,
-      updatedBy: input.updatedBy,
-    });
+    if (input.syncRoutingTables !== false) {
+      await this.syncTenantDbRoutingTables({
+        tenantId: input.tenantId,
+        companyCode: input.companyCode,
+        dbHost: persistedRouting.dbHost,
+        dbPort: persistedRouting.dbPort,
+        dbName: persistedRouting.dbName,
+        dbUser: persistedRouting.dbUser,
+        dbPassword: persistedRouting.dbPassword,
+        updatedBy: input.updatedBy,
+      });
+    }
   }
 
   private async syncTenantDbRoutingTables(input: {
@@ -5118,14 +5140,66 @@ constructor(
       };
     }
 
+    const existingTenant = await this.getTenantRegistryRowById(input.tenantId);
+    const existingConnectionDetails =
+      (existingTenant?.databaseConnectionDetails as Record<string, any> | null) ?? null;
+    const seededProviderDbName =
+      tenantReservation?.dbName ||
+      parsedConnection.dbName ||
+      String(
+        existingConnectionDetails?.databaseName ??
+          existingConnectionDetails?.dbName ??
+          existingTenant?.dbName ??
+          '',
+      ).trim();
+    const providerRouting = this.normalizePersistedTenantRouting({
+      databaseHostingType: 'service-provider',
+      tenantSeq:
+        tenantReservation?.tenantSeq ??
+        parsedConnection.tenantSeq ??
+        this.normalizeTenantSequence(existingTenant?.tenantSeq ?? null),
+      dbName: seededProviderDbName,
+      dbHost:
+        parsedConnection.host ??
+        this.normalizeHostValue(
+          existingConnectionDetails?.host ??
+            existingConnectionDetails?.dbHost ??
+            existingTenant?.dbHost ??
+            null,
+        ),
+      dbPort:
+        this.normalizePort(
+          parsedConnection.port ??
+            existingConnectionDetails?.port ??
+            existingConnectionDetails?.dbPort ??
+            existingTenant?.dbPort ??
+            null,
+        ) ?? null,
+      dbUser:
+        parsedConnection.user ??
+        (String(
+          existingConnectionDetails?.username ??
+            existingConnectionDetails?.user ??
+            existingTenant?.dbUser ??
+            '',
+        ).trim() || null),
+      dbPassword:
+        parsedConnection.password ??
+        (String(existingConnectionDetails?.password ?? existingTenant?.dbPassword ?? '').trim() || null),
+      databaseConnectionDetails: {
+        ...(existingConnectionDetails ?? {}),
+        ...(input.payload?.databaseConnectionDetails ?? {}),
+      },
+    });
+
     const providerValidation = await this.dbConn.validateServiceProviderTarget({
-      host: String(parsedConnection.host ?? '').trim(),
-      port: this.normalizePort(parsedConnection.port ?? 5432),
-      databaseName: tenantReservation?.dbName ?? parsedConnection.dbName,
+      host: String(providerRouting.dbHost ?? '').trim(),
+      port: providerRouting.dbPort,
+      databaseName: providerRouting.dbName,
     });
     const canReuseExistingDatabase = await this.canReuseReservedServiceProviderDatabase({
       companyCode: input.companyCode,
-      databaseName: tenantReservation?.dbName ?? parsedConnection.dbName,
+      databaseName: providerRouting.dbName,
       validationResult: providerValidation,
     });
     if (!providerValidation.success && !canReuseExistingDatabase) {
@@ -5146,9 +5220,9 @@ constructor(
 
     const provisionedDatabase = await this.runAddTenantScript({
       companyCode: input.companyCode,
-      host: String(parsedConnection.host ?? '').trim(),
-      port: this.normalizePort(parsedConnection.port ?? 5432),
-      dbName: tenantReservation?.dbName ?? parsedConnection.dbName,
+      host: String(providerRouting.dbHost ?? '').trim(),
+      port: providerRouting.dbPort,
+      dbName: providerRouting.dbName,
       contactEmail: input.payload?.contactEmail ?? null,
       contactPersonName: input.tenantAdminSeed?.displayName ?? input.payload?.contactPersonName ?? null,
       tenantAdminCentralUserId: input.tenantAdminSeed?.centralUserId ?? null,
@@ -5162,7 +5236,7 @@ constructor(
       port: provisionedDatabase.port,
       databaseName: provisionedDatabase.dbName,
       username: provisionedDatabase.user,
-      password: provisionedDatabase.password,
+      password: provisionedDatabase.password ?? providerRouting.dbPassword,
       connectionString: provisionedDatabase.connectionString,
       pgVersion: input.payload?.databaseConnectionDetails?.pgVersion ?? null,
       connectionVerified: true,
@@ -5199,22 +5273,33 @@ constructor(
   private async activateTenantIfNeeded(tenantId: string, updatedBy: string | null): Promise<void> {
     if (!tenantId) return;
 
-    const tenant = await this.prisma.tenantRegistry.findUnique({
-      where: { id: tenantId },
-      select: { status: true },
-    });
+    const tenant = await this.getTenantRegistryRowById(tenantId);
 
     if (!tenant || tenant.status === 'active') {
       return;
     }
 
-    await this.prisma.tenantRegistry.update({
-      where: { id: tenantId },
-      data: {
-        status: 'active',
-        updatedBy: updatedBy ?? undefined,
-      },
-    });
+    const setFragments: string[] = ['status = $1::tenant_status_enum'];
+    const values: any[] = ['active'];
+
+    if (await this.hasColumn('tenant_registry', 'updated_by')) {
+      values.push(updatedBy ?? null);
+      setFragments.push(`updated_by = $${values.length}`);
+    }
+    if (await this.hasColumn('tenant_registry', 'updated_at')) {
+      values.push(new Date());
+      setFragments.push(`updated_at = $${values.length}`);
+    }
+
+    values.push(tenantId);
+    await this.prisma.$executeRawUnsafe(
+      `
+        UPDATE tenant_registry
+        SET ${setFragments.join(', ')}
+        WHERE id = $${values.length}
+      `,
+      ...values,
+    );
   }
 
   private async ensureTenantForApprovalRequest(request: any, reviewerId: string | null): Promise<string> {

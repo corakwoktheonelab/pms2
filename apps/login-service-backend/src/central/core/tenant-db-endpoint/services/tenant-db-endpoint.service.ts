@@ -48,6 +48,17 @@ type EndpointRow = {
   updated_by: string;
 };
 
+type RegistryEndpointSeed = {
+  tenantId: string;
+  tenantCode: string;
+  dbHost: string | null;
+  dbPort: number | null;
+  dbName: string | null;
+  dbUser: string | null;
+  dbPassword: string | null;
+  databaseConnectionDetails: Record<string, any> | null;
+};
+
 @Injectable()
 export class TenantDbEndpointService {
   constructor(private readonly prisma: CentralPrismaService) {}
@@ -124,49 +135,162 @@ export class TenantDbEndpointService {
 
   async updateEndpoint(tenantId: string, dto: UpdateTenantDbEndpointDto, actor: Actor) {
     const normalized = this.normalizeTenantId(tenantId);
-    const current = await this.fetchEndpointOrThrow(normalized);
+    const current = await this.fetchEndpoint(normalized);
+    const seed = current ? null : await this.fetchRegistryEndpointSeedOrThrow(normalized);
+
+    const seedDetails = (seed?.databaseConnectionDetails ?? {}) as Record<string, any>;
 
     const merged = {
-      ...current,
-      db_host: dto.dbHost ?? current.db_host,
-      db_port: dto.dbPort ?? current.db_port,
-      db_name: dto.dbName ?? current.db_name,
-      db_user: dto.dbUser ?? current.db_user,
-      db_password: dto.dbPassword ?? current.db_password,
-      credential_ref: dto.credentialRef ?? current.credential_ref,
-      ssl_mode: dto.sslMode ?? current.ssl_mode,
-      tls_min_version: dto.tlsMinVersion ?? current.tls_min_version,
-      tls_verify_server_cert: dto.tlsVerifyServerCert ?? current.tls_verify_server_cert,
-      tls_server_name: dto.tlsServerName ?? current.tls_server_name,
-      ca_cert_ref: dto.caCertRef ?? current.ca_cert_ref,
-      connect_timeout_ms: dto.connectTimeoutMs ?? current.connect_timeout_ms,
-      pool_min: dto.poolMin ?? current.pool_min,
-      pool_max: dto.poolMax ?? current.pool_max,
+      tenant_id: normalized,
+      db_host:
+        dto.dbHost ??
+        current?.db_host ??
+        this.firstNonEmptyString(seed?.dbHost, seedDetails.host, seedDetails.dbHost),
+      db_port:
+        dto.dbPort ??
+        current?.db_port ??
+        seed?.dbPort ??
+        this.normalizePort(seedDetails.port ?? seedDetails.dbPort) ??
+        5432,
+      db_name:
+        dto.dbName ??
+        current?.db_name ??
+        this.firstNonEmptyString(seed?.dbName, seedDetails.databaseName, seedDetails.dbName),
+      db_user:
+        dto.dbUser ??
+        current?.db_user ??
+        this.firstNonEmptyString(seed?.dbUser, seedDetails.username, seedDetails.user),
+      db_password:
+        dto.dbPassword ??
+        current?.db_password ??
+        this.firstNonEmptyString(seed?.dbPassword, seedDetails.password),
+      credential_ref:
+        dto.credentialRef ??
+        current?.credential_ref ??
+        this.firstNonEmptyString(seedDetails.credentialRef, seedDetails.credential_ref) ??
+        'inline_encrypted',
+      ssl_mode: this.normalizeSslMode(
+        dto.sslMode ??
+          current?.ssl_mode ??
+          this.firstNonEmptyString(seedDetails.sslMode, seedDetails.ssl_mode, 'disable') ??
+          'disable',
+      ),
+      tls_min_version: this.normalizeTlsMinVersion(
+        dto.tlsMinVersion ??
+          current?.tls_min_version ??
+          this.firstNonEmptyString(seedDetails.tlsMinVersion, seedDetails.tls_min_version, 'tlsv1_3') ??
+          'tlsv1_3',
+      ),
+      tls_verify_server_cert:
+        dto.tlsVerifyServerCert ??
+        current?.tls_verify_server_cert ??
+        Boolean(seedDetails.tlsVerifyServerCert ?? seedDetails.tls_verify_server_cert ?? false),
+      tls_server_name:
+        dto.tlsServerName ??
+        current?.tls_server_name ??
+        this.firstNonEmptyString(seedDetails.tlsServerName, seedDetails.tls_server_name),
+      ca_cert_ref:
+        dto.caCertRef ??
+        current?.ca_cert_ref ??
+        this.firstNonEmptyString(seedDetails.caCertRef, seedDetails.ca_cert_ref),
+      connect_timeout_ms:
+        dto.connectTimeoutMs ??
+        current?.connect_timeout_ms ??
+        this.normalizePositiveInt(seedDetails.connectTimeoutMs ?? seedDetails.connect_timeout_ms) ??
+        3000,
+      pool_min:
+        dto.poolMin ??
+        current?.pool_min ??
+        this.normalizePositiveInt(seedDetails.poolMin ?? seedDetails.pool_min) ??
+        1,
+      pool_max:
+        dto.poolMax ??
+        current?.pool_max ??
+        this.normalizePositiveInt(seedDetails.poolMax ?? seedDetails.pool_max) ??
+        20,
     };
 
+    if (!merged.db_host) {
+      throw new BadRequestException('Database host is required');
+    }
+    if (!merged.db_name) {
+      throw new BadRequestException('Database name is required');
+    }
+    if (!merged.db_user) {
+      throw new BadRequestException('Database username is required');
+    }
+    if (!merged.db_password && !String(merged.credential_ref ?? '').trim().startsWith('env:')) {
+      throw new BadRequestException('Database password is required');
+    }
     if (merged.pool_max < merged.pool_min) {
       throw new BadRequestException('poolMax must be greater than or equal to poolMin');
     }
 
     await this.prisma.$executeRaw`
-      UPDATE tenant_db_endpoint
+      INSERT INTO tenant_db_endpoint (
+        tenant_id,
+        db_host,
+        db_port,
+        db_name,
+        db_user,
+        db_password,
+        credential_ref,
+        ssl_mode,
+        tls_min_version,
+        tls_verify_server_cert,
+        tls_server_name,
+        ca_cert_ref,
+        connect_timeout_ms,
+        pool_min,
+        pool_max,
+        status,
+        created_by,
+        updated_by,
+        is_deleted,
+        deleted_at
+      )
+      VALUES (
+        ${merged.tenant_id},
+        ${merged.db_host},
+        ${merged.db_port},
+        ${merged.db_name},
+        ${merged.db_user},
+        ${merged.db_password},
+        ${merged.credential_ref},
+        ${merged.ssl_mode}::db_ssl_mode_enum,
+        ${merged.tls_min_version}::tls_min_version_enum,
+        ${merged.tls_verify_server_cert},
+        ${merged.tls_server_name},
+        ${merged.ca_cert_ref},
+        ${merged.connect_timeout_ms},
+        ${merged.pool_min},
+        ${merged.pool_max},
+        'active'::tenant_db_endpoint_status_enum,
+        ${this.resolveActor(actor)},
+        ${this.resolveActor(actor)},
+        false,
+        null
+      )
+      ON CONFLICT (tenant_id) DO UPDATE
       SET
-        db_host = ${merged.db_host},
-        db_port = ${merged.db_port},
-        db_name = ${merged.db_name},
-        db_user = ${merged.db_user},
-        db_password = ${merged.db_password},
-        credential_ref = ${merged.credential_ref},
-        ssl_mode = ${merged.ssl_mode}::db_ssl_mode_enum,
-        tls_min_version = ${merged.tls_min_version}::tls_min_version_enum,
-        tls_verify_server_cert = ${merged.tls_verify_server_cert},
-        tls_server_name = ${merged.tls_server_name},
-        ca_cert_ref = ${merged.ca_cert_ref},
-        connect_timeout_ms = ${merged.connect_timeout_ms},
-        pool_min = ${merged.pool_min},
-        pool_max = ${merged.pool_max},
-        updated_by = ${this.resolveActor(actor)}
-      WHERE tenant_id = ${current.tenant_id}
+        db_host = EXCLUDED.db_host,
+        db_port = EXCLUDED.db_port,
+        db_name = EXCLUDED.db_name,
+        db_user = EXCLUDED.db_user,
+        db_password = EXCLUDED.db_password,
+        credential_ref = EXCLUDED.credential_ref,
+        ssl_mode = EXCLUDED.ssl_mode,
+        tls_min_version = EXCLUDED.tls_min_version,
+        tls_verify_server_cert = EXCLUDED.tls_verify_server_cert,
+        tls_server_name = EXCLUDED.tls_server_name,
+        ca_cert_ref = EXCLUDED.ca_cert_ref,
+        connect_timeout_ms = EXCLUDED.connect_timeout_ms,
+        pool_min = EXCLUDED.pool_min,
+        pool_max = EXCLUDED.pool_max,
+        updated_by = EXCLUDED.updated_by,
+        updated_at = NOW(),
+        is_deleted = false,
+        deleted_at = null
     `;
 
     const updated = await this.fetchEndpointOrThrow(normalized);
@@ -344,7 +468,70 @@ export class TenantDbEndpointService {
     };
   }
 
-  private async fetchEndpointOrThrow(tenantId: string): Promise<EndpointRow> {
+  private normalizeJsonValue<T = any>(value: any): T | null {
+    if (value == null) return null;
+    if (typeof value === 'string') {
+      try {
+        return JSON.parse(value) as T;
+      } catch {
+        return value as T;
+      }
+    }
+    return value as T;
+  }
+
+  private normalizePort(value: unknown): number | null {
+    const parsed = Number.parseInt(String(value ?? '').trim(), 10);
+    return Number.isFinite(parsed) && parsed >= 1 && parsed <= 65535 ? parsed : null;
+  }
+
+  private normalizePositiveInt(value: unknown): number | null {
+    const parsed = Number.parseInt(String(value ?? '').trim(), 10);
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+  }
+
+  private firstNonEmptyString(...values: unknown[]): string | null {
+    for (const value of values) {
+      const normalized = String(value ?? '').trim();
+      if (normalized) {
+        return normalized;
+      }
+    }
+    return null;
+  }
+
+  private async fetchRegistryEndpointSeedOrThrow(tenantId: string): Promise<RegistryEndpointSeed> {
+    const normalized = this.normalizeTenantId(tenantId);
+    const rows = await this.prisma.$queryRaw<Array<{ row: any }>>`
+      SELECT to_jsonb(t) AS row
+      FROM tenant_registry t
+      WHERE t.id = ${normalized}
+        AND COALESCE((to_jsonb(t)->>'is_deleted')::boolean, false) = false
+      LIMIT 1
+    `;
+
+    const raw = rows?.[0]?.row;
+    if (!raw) {
+      throw new NotFoundException(`Tenant registry not found: ${normalized}`);
+    }
+
+    const details = this.normalizeJsonValue<Record<string, any>>(
+      raw.database_connection_details ?? raw.databaseConnectionDetails,
+    );
+
+    return {
+      tenantId: normalized,
+      tenantCode: String(raw.company_code ?? raw.companyCode ?? '').trim().toUpperCase(),
+      dbHost: this.firstNonEmptyString(raw.db_host, raw.dbHost),
+      dbPort: this.normalizePort(raw.db_port ?? raw.dbPort ?? null),
+      dbName: this.firstNonEmptyString(raw.db_name, raw.dbName),
+      dbUser: this.firstNonEmptyString(raw.db_user, raw.dbUser),
+      dbPassword: this.firstNonEmptyString(raw.db_password, raw.dbPassword),
+      databaseConnectionDetails: details,
+    };
+  }
+
+  private async fetchEndpoint(tenantId: string): Promise<EndpointRow | null> {
     const normalized = this.normalizeTenantId(tenantId);
     const rows = await this.prisma.$queryRaw<EndpointRow[]>`
       SELECT
@@ -377,11 +564,14 @@ export class TenantDbEndpointService {
       LIMIT 1
     `;
 
-    const row = rows[0];
-    if (!row) {
-      throw new NotFoundException(`Tenant DB endpoint not found: ${normalized}`);
-    }
+    return rows[0] ?? null;
+  }
 
+  private async fetchEndpointOrThrow(tenantId: string): Promise<EndpointRow> {
+    const row = await this.fetchEndpoint(tenantId);
+    if (!row) {
+      throw new NotFoundException(`Tenant DB endpoint not found: ${this.normalizeTenantId(tenantId)}`);
+    }
     return row;
   }
 

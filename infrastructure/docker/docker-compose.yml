@@ -131,6 +131,7 @@ services:
       REDIS_PORT: "6379"
       REDIS_REQUIRED: "true"
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-admin}:${RABBITMQ_DEFAULT_PASS:-admin123}@os_rabbitmq:5672/%2F
+      TENANT_MGMT_BASE_URL: http://tenant-management-backend:${TENANT_MGMT_BACKEND_PORT:-31001}
     command: ["npm", "run", "start:prod"]
     ports:
       - "${LOGIN_BACKEND_PORT:-39999}:5002"

@@ -17,6 +17,11 @@ type RegistryTenant = {
   numberOfAuthorizedAccounts: number | null;
   tenantSeq: number | null;
   status: string | null;
+  databaseConnectionDetails?: Record<string, any> | null;
+  dbHost?: string | null;
+  dbPort?: number | null;
+  dbName?: string | null;
+  dbUser?: string | null;
   createdAt: string | null;
   updatedAt: string | null;
 };
@@ -190,6 +195,43 @@ export class CentralAdminService {
     const tenantCode = String(tenant.companyCode || '').trim().toUpperCase();
     const companyName = tenant.companyLegalNameEn || tenant.companyLocalName || tenantCode || null;
     const tenantSeq = Number.isFinite(Number(tenant.tenantSeq)) ? Number(tenant.tenantSeq) : null;
+    const registryDetails =
+      tenant.databaseConnectionDetails && typeof tenant.databaseConnectionDetails === 'object'
+        ? tenant.databaseConnectionDetails
+        : {};
+    const fallbackDbHost =
+      String(
+        endpoint?.dbHost ??
+          tenant.dbHost ??
+          registryDetails.host ??
+          registryDetails.dbHost ??
+          '',
+      ).trim() || '';
+    const fallbackDbPortRaw =
+      endpoint?.dbPort ??
+      tenant.dbPort ??
+      registryDetails.port ??
+      registryDetails.dbPort ??
+      null;
+    const fallbackDbPort = Number.isFinite(Number(fallbackDbPortRaw))
+      ? Number(fallbackDbPortRaw)
+      : null;
+    const fallbackDbName =
+      String(
+        endpoint?.dbName ??
+          tenant.dbName ??
+          registryDetails.databaseName ??
+          registryDetails.dbName ??
+          '',
+      ).trim() || '';
+    const fallbackDbUser =
+      String(
+        endpoint?.dbUser ??
+          tenant.dbUser ??
+          registryDetails.username ??
+          registryDetails.user ??
+          '',
+      ).trim() || '';
 
     return {
       tenantId: tenant.id,
@@ -206,10 +248,10 @@ export class CentralAdminService {
       hasEndpoint: Boolean(endpoint),
       endpointStatus: endpoint?.status ?? null,
       status: endpoint?.status ?? null,
-      dbHost: endpoint?.dbHost ?? '',
-      dbPort: endpoint?.dbPort ?? null,
-      dbName: endpoint?.dbName ?? '',
-      dbUser: endpoint?.dbUser ?? '',
+      dbHost: fallbackDbHost,
+      dbPort: fallbackDbPort,
+      dbName: fallbackDbName,
+      dbUser: fallbackDbUser,
       userCount,
       createdAt: tenant.createdAt,
       updatedAt: endpoint?.updatedAt ?? tenant.updatedAt,
