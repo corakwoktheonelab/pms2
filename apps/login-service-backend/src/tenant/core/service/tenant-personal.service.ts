@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 
 import { UserContext } from '@/central/auth/interfaces/user-context.interface';
-import { CentralAdminCreationService } from '@/central/core/tenant-registry/services/central-admin-creation.service';
+import { CentralAdminCreationService } from '@/central/core/tenant-registry/services/central-admin.service';
 import { TenantDbRoutingService } from '@/lib/prisma/tenant-db-routing.service';
 import { TenantPrismaService } from '@/lib/prisma/tenant.prisma.service';
 

@@ -20,7 +20,7 @@ import { Module } from '@nestjs/common';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { DatabaseConnectionService } from './services/database-connection.service';
 import { DatabaseConnectionController } from './controllers/database-connection.controller';
-import { CentralAdminCreationService } from './services/central-admin-creation.service';
+import { CentralAdminCreationService } from './services/central-admin.service';
 import { PasswordService } from './services/password.service';
 import { ValidationService } from './services/validation.service';
 import { QuotaManagementService } from './services/quota-management.service';
@@ -29,7 +29,7 @@ import { TenantRegistryController } from './controllers/tenant-registry.controll
 import { CentralPrismaService } from '@/lib/prisma';
 import { AuthModule } from '../../auth/auth.module';
 import { TenantUserProvisionMqConsumer } from './services/tenant-user-provision-mq.consumer';
-
+import { MqOutboxService } from '@/mq-admin/mq-outbox.service';
 /**
  * Tenant Registry Module
  * 
@@ -68,6 +68,7 @@ import { TenantUserProvisionMqConsumer } from './services/tenant-user-provision-
     CompanyCodeValidationService,
     CentralPrismaService,
     TenantUserProvisionMqConsumer,
+    MqOutboxService,
   ],
   exports: [
     DatabaseConnectionService,

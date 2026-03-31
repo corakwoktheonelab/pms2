@@ -3,7 +3,7 @@ export * from './validation.service';
 export * from './password.service';
 export * from './database-connection.service';
 export * from './company-code-validation.service';
-export * from './central-admin-creation.service';
+export * from './central-admin.service';
 export * from './encryption.service';
 
 // Service interfaces

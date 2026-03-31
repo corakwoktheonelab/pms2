@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ValidationService } from './validation.service';
 import { DatabaseConnectionService } from './database-connection.service';
-import { CentralAdminCreationService } from './central-admin-creation.service';
+import { CentralAdminCreationService } from './central-admin.service';
 import { QuotaManagementService } from './quota-management.service';
 import { PasswordService } from './password.service';
 import { CompanyCodeValidationService } from './company-code-validation.service';

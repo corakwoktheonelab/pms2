@@ -26,7 +26,7 @@ import { Roles } from '../../../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../auth/guards/roles.guard';
 import { JwtPayload } from '../../../auth/interfaces';
-import { CentralAdminCreationService } from '../services/central-admin-creation.service';
+import { CentralAdminCreationService } from '../services/central-admin.service';
 
 type AuthenticatedRequest = {
   user?: JwtPayload;

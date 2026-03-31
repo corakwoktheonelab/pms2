@@ -1,3 +1,6 @@
+/* central-admin-creation.service.ts
+ * @description: 中央管理员创建服务，处理中央管理员用户的创建和相关操作
+ */
 import { Injectable, ConflictException, BadRequestException, InternalServerErrorException, Logger, NotFoundException } from '@nestjs/common';
 import { CentralPrismaService } from '../../../../lib/prisma/central.prisma.service';
 import { PasswordService } from './password.service';
@@ -15,6 +18,7 @@ import { promisify } from 'util';
 import { join } from 'path';
 import { existsSync } from 'fs';
 import { Client } from 'pg';
+import { MqOutboxService } from '@/mq-admin/mq-outbox.service';
 
 const execFileAsync = promisify(execFile);
 
@@ -39,6 +43,8 @@ constructor(
     private readonly passwordService: PasswordService,
     private readonly companyCodeValidation: CompanyCodeValidationService,
     private readonly mfaService: MfaService,
+    private readonly mqOutboxService: MqOutboxService,
+  
   ) {}
 
   
@@ -4156,207 +4162,96 @@ constructor(
     };
   }
 
-  async provisionTenantUserLogin(input: {
-    tenantId?: string;
-    companyCode?: string;
-    requestedBy?: string;
-    requestedByEmail?: string;
-    fullName?: string;
-    contactEmail?: string;
-    phoneNumber?: string;
-    roleAssignment?: string;
-    permissions?: string[];
-    notes?: string;
-    passwordOption?: 'auto' | 'manual';
-    manualPassword?: string;
-  }) {
-    const tenantContext = await this.resolveTenantContext({
-      tenantId: input?.tenantId ?? null,
-      companyCode: input?.companyCode ?? null,
-    });
-    const actorId = await this.resolveCentralUserIdFromActor({
-      actorId: input?.requestedBy ?? null,
-      actorEmail: input?.requestedByEmail ?? null,
-      actorCompanyCode: tenantContext.companyCode,
-    });
+  async createTenantAdminAndEnqueueProvision(input: {
+  tenantId: string;
+  companyCode: string;
+  requestedBy: string;
+  requestedByEmail?: string;
 
-    if (!actorId) {
-      throw new BadRequestException('Unable to resolve requestedBy central user');
-    }
+  fullName: string;
+  contactEmail: string;
+  phoneNumber?: string;
 
-    const fullName = String(input?.fullName ?? '').trim();
-    const contactEmail = String(input?.contactEmail ?? '').trim().toLowerCase();
-    const phoneNumber = String(input?.phoneNumber ?? '').trim();
-    const roleAssignment = this.normalizeTenantUserRole(input?.roleAssignment);
-    const permissions = this.normalizeTenantUserPermissions(input?.permissions);
-    const passwordOption =
-      String(input?.passwordOption ?? 'auto').toLowerCase() === 'manual' ? 'manual' : 'auto';
-    const manualPassword = input?.manualPassword ? String(input.manualPassword) : null;
+  roleAssignment?: string;
+  permissions?: string[];
+
+  passwordOption?: 'auto' | 'manual';
+  manualPassword?: string;
+
+  notes?: string;
+}) {
+  return await this.prisma.$transaction(async (tx) => {
+    // 🔹 1. normalize input
+    const fullName = input.fullName.trim();
+    const contactEmail = input.contactEmail.trim().toLowerCase();
 
     if (!fullName) throw new BadRequestException('fullName is required');
     if (!contactEmail) throw new BadRequestException('contactEmail is required');
 
-    let temporaryPassword: string;
-    if (passwordOption === 'manual' && manualPassword) {
-      const validation = this.passwordService.validatePasswordStrength(
-        manualPassword,
-        'tenant_user',
-      );
-      if (!validation.isValid) {
-        throw new BadRequestException(
-          validation.message || 'Manual password does not meet security requirements',
-        );
-      }
-      temporaryPassword = manualPassword;
-    } else {
-      temporaryPassword = this.passwordService.generateSecurePassword({
-        userRole: 'tenant_user',
-      }).password;
-    }
-
-    const existingLogin = await this.prisma.login.findFirst({
-      where: {
-        email: contactEmail,
-        companyCode: tenantContext.companyCode,
-      },
-    });
-
-    if (existingLogin) {
-      if (
-        existingLogin.accountType === 'tenant_user' &&
-        String(existingLogin.companyCode ?? '').toUpperCase() === tenantContext.companyCode
-      ) {
-        const passwordHash = await this.passwordService.hash(temporaryPassword);
-        const username = await this.generateUniqueUsername(
-          contactEmail,
-          tenantContext.companyCode,
-          50,
-        );
-        const existingCentralUser = await this.upsertCentralUserCompat({
-          companyCode: tenantContext.companyCode,
-          email: contactEmail,
-          username,
-          loginId: existingLogin.id,
-          displayName: fullName,
-          fullName,
-          phoneNumber,
-          roleCandidates: ['operator', 'tenant_user', 'admin', 'user'],
-          statusCandidates: ['active'],
-          tenantId: tenantContext.tenantId,
-          notes: JSON.stringify({
-            roleAssignment,
-            permissions,
-            source: 'tenant_user_activation',
-            note: input?.notes ?? null,
-          }),
-          createdBy: actorId,
-          updatedBy: actorId,
-        });
-
-        await this.prisma.login.update({
-          where: { id: existingLogin.id },
-          data: {
-            passwordHash,
-            status: 'active',
-            mfaSkip: false,
-            mfaSkipReason: 'PASSWORD_SETUP_REQUIRED',
-            mfaMethod: 'email',
-          },
-        });
-
-        const credential = await this.sendInitialCredentialEmail({
-          email: contactEmail,
-          loginId: existingLogin.id,
-          companyCode: tenantContext.companyCode,
-          accountType: 'tenant_user',
-        });
-
-        return {
-          success: true,
-          tenantId: tenantContext.tenantId,
-          companyCode: tenantContext.companyCode,
-          centralUserId: existingCentralUser.id,
-          loginId: existingLogin.id,
-          email: contactEmail,
-          credentialDelivery: credential.delivery,
-          credentialEmail: credential.maskedEmail,
-          fullName,
-          roleAssignment,
-          permissions,
-          alreadyProvisioned: true,
-          message:
-            'Tenant user login already exists. A one-time password setup link was emailed.',
-        };
-      }
-
-      throw new ConflictException(
-        `Login email already exists in company ${tenantContext.companyCode}: ${contactEmail}`,
-      );
-    }
-
-    const passwordHash = await this.passwordService.hash(temporaryPassword);
-    const username = await this.generateUniqueUsername(
-      contactEmail,
-      tenantContext.companyCode,
-      50,
-    );
-    const login = await this.prisma.login.create({
+    // 🔹 2. create central_user（tenant_admin）
+    const centralUser = await tx.centralUser.create({
       data: {
-        companyCode: tenantContext.companyCode,
-        accountType: 'tenant_user',
         email: contactEmail,
-        passwordHash,
+        displayName: fullName,
+        role: 'admin', // 🔥 tenant_admin
         status: 'active',
-        mfaSkip: false,
-        mfaSkipReason: 'PASSWORD_SETUP_REQUIRED',
-        mfaMethod: 'email',
-        createdBy: actorId,
+        createdBy: input.requestedBy,
       },
     });
-    const centralUser = await this.upsertCentralUserCompat({
-      companyCode: tenantContext.companyCode,
-      email: contactEmail,
-      username,
-      loginId: login.id,
-      displayName: fullName,
-      fullName,
-      phoneNumber,
-      roleCandidates: ['operator', 'tenant_user', 'admin', 'user'],
-      statusCandidates: ['active'],
-      tenantId: tenantContext.tenantId,
-      notes: JSON.stringify({
-        roleAssignment,
-        permissions,
-        source: 'tenant_user_activation',
-        note: input?.notes ?? null,
-      }),
-      createdBy: actorId,
-      updatedBy: actorId,
-    });
 
-    const credential = await this.sendInitialCredentialEmail({
-      email: contactEmail,
-      loginId: login.id,
-      companyCode: tenantContext.companyCode,
-      accountType: 'tenant_user',
+    // 🔹 3. build requestId
+    const requestId = `tenant_admin_provision_${Date.now()}_${Math.random()
+      .toString(36)
+      .slice(2, 8)}`;
+
+    // 🔹 4. enqueue OUTBOX（🔥核心）
+    await tx.mq_outbox.create({
+      data: {
+        id: requestId,
+        aggregateType: 'tenant_user',
+        aggregateId: centralUser.id,
+        eventType: 'tenant.admin.provision.requested',
+
+        payload: {
+          requestId,
+          tenantId: input.tenantId,
+          companyCode: input.companyCode,
+
+          requestedBy: input.requestedBy,
+          requestedByEmail: input.requestedByEmail ?? null,
+
+          fullName,
+          contactEmail,
+          phoneNumber: input.phoneNumber ?? null,
+
+          roleAssignment: 'tenant_admin', // 🔥 強制 admin
+          permissions: input.permissions ?? ['*'],
+
+          passwordOption: input.passwordOption ?? 'auto',
+          manualPassword:
+            input.passwordOption === 'manual' ? input.manualPassword ?? null : null,
+
+          notes: input.notes ?? null,
+          requestedAt: new Date().toISOString(),
+        },
+
+        status: 'pending',
+        retryCount: 0,
+
+        correlationId: requestId,
+        createdBy: input.requestedBy,
+      },
     });
 
     return {
       success: true,
-      tenantId: tenantContext.tenantId,
-      companyCode: tenantContext.companyCode,
+      requestId,
       centralUserId: centralUser.id,
-      loginId: login.id,
-      email: contactEmail,
-      credentialDelivery: credential.delivery,
-      credentialEmail: credential.maskedEmail,
-      fullName,
-      roleAssignment,
-      permissions,
-      alreadyProvisioned: false,
-      message: 'Tenant user account created. A one-time password setup link was sent by email.',
+      message: 'Tenant admin provisioning request queued (outbox)',
     };
-  }
+  });
+}
+
 
   async reviewTenantUserApprovalRequest(
     requestId: string,
@@ -4446,7 +4341,7 @@ constructor(
     if (!fullName) throw new BadRequestException('fullName is missing on approval request');
     if (!contactEmail) throw new BadRequestException('contactEmail is missing on approval request');
 
-    const provisioned = await this.provisionTenantUserLogin({
+    const provisioned = await this.createTenantAdminAndEnqueueProvision({
       tenantId,
       companyCode,
       requestedBy: reviewerId,
@@ -4459,7 +4354,68 @@ constructor(
       notes: decision?.reviewComment ?? null,
       passwordOption,
       manualPassword: passwordOption === 'manual' ? manualPassword ?? undefined : undefined,
+
+      const requestId = `tenant_user_provision_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+await this.enqueueTenantUserProvisionOutbox({
+  requestId,
+  correlationId: requestId,
+  tenantId,
+  companyCode,
+  userId: createdUser?.id ?? centralUserId ?? null,
+  requestedBy: requestedBy ?? null,
+  payload: {
+    requestId,
+    tenantId,
+    companyCode,
+    requestedBy: requestedBy ?? null,
+    requestedByEmail: requestedByEmail ?? null,
+    fullName,
+    contactEmail,
+    phoneNumber: phoneNumber ?? null,
+    roleAssignment: roleAssignment ?? 'tenant_user',
+    permissions: permissions ?? [],
+    notes: notes ?? null,
+    passwordOption: passwordOption ?? 'auto',
+    manualPassword: manualPassword ?? null,
+    requestedAt: new Date().toISOString(),
+  },
+});
+
     });
+
+  await this.prisma.$executeRawUnsafe(`
+  INSERT INTO mq.mq_outbox (
+    id,
+    request_id,
+    correlation_id,
+    event_name,
+    payload,
+    status,
+    retry_count,
+    created_at
+  )
+  VALUES (
+    gen_nano_id('mq_outbox'),
+    $1,
+    $2,
+    $3,
+    $4::jsonb,
+    'pending',
+    0,
+    NOW()
+  )
+`,
+  requestId,
+  requestId,
+  'tenant.user.provision.requested',
+  JSON.stringify({
+    tenantId,
+    companyCode,
+    userId: createdUser.id,
+    email: contactEmail,
+  })
+);
 
     await this.markApprovalRequestStatus(
       requestId,

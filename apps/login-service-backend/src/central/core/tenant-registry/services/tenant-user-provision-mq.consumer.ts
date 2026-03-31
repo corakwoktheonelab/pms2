@@ -14,8 +14,9 @@ import {
 } from '@nestjs/common';
 import { ConsumeMessage } from 'amqplib';
 import { RabbitMQService } from '@/shared/mq/rabbitmq.service';
-import { CentralAdminCreationService } from './central-admin-creation.service';
+
 import { CentralPrismaService } from '@/lib/prisma/central.prisma.service';
+import { AuthService } from '@/central/auth/services/auth.service';
 
 type TenantUserProvisionRequestMessage = {
   requestId?: string;
@@ -98,15 +99,16 @@ export class TenantUserProvisionMqConsumer implements OnModuleInit {
   private inboxTableAvailable: boolean | null = null;
   private readonly consumerServiceName = 'login-service-backend';
   private readonly consumerInstance = process.env.HOSTNAME || `login-service-${process.pid}`;
-
+  
   private readonly requestQueue =
     process.env.RABBITMQ_TENANT_USER_PROVISION_REQUEST_QUEUE ||
     'q.tenant.user.provision.request';
 
   constructor(
     private readonly rabbitMQ: RabbitMQService,
-    private readonly centralAdminCreationService: CentralAdminCreationService,
+
     private readonly prisma: CentralPrismaService,
+    private readonly authService: AuthService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -276,21 +278,25 @@ export class TenantUserProvisionMqConsumer implements OnModuleInit {
         return;
       }
 
-      const result =
-        await this.centralAdminCreationService.provisionTenantUserLogin({
-          tenantId: payload.tenantId,
-          companyCode: payload.companyCode,
-          requestedBy: payload.requestedBy,
-          requestedByEmail: payload.requestedByEmail,
-          fullName: payload.fullName,
-          contactEmail: payload.contactEmail,
-          phoneNumber: payload.phoneNumber,
-          roleAssignment: payload.roleAssignment,
-          permissions: payload.permissions,
-          notes: payload.notes,
-          passwordOption: payload.passwordOption,
-          manualPassword: payload.manualPassword,
-        });
+      const result = await this.authService.provisionTenantUserLogin({
+        tenantId: payload.tenantId,
+        companyCode: payload.companyCode,
+        requestedBy: payload.requestedBy,
+        requestedByEmail: payload.requestedByEmail,
+        fullName: payload.fullName,
+        contactEmail: payload.contactEmail,
+        phoneNumber: payload.phoneNumber,
+
+        roleAssignment:
+          payload.roleAssignment === 'tenant_admin'
+            ? 'tenant_admin'
+            : 'tenant_user',
+
+        permissions: payload.permissions,
+        notes: payload.notes,
+        passwordOption: payload.passwordOption,
+        manualPassword: payload.manualPassword,
+      });
 
       const response: TenantUserProvisionResponseMessage = {
         success: true,
