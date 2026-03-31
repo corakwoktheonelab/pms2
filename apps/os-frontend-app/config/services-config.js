@@ -30,6 +30,9 @@
     "os-frontend": {
       port: servicePort("OS_FRONTEND_PORT", parsePort(window.location.port))
     },
+    "cra-reporting": {
+      port: servicePort("CRA_REPORTING_FRONTEND_PORT", 41005)
+    },
     "tenant-mgmt-backend": {
       port: servicePort("TENANT_MGMT_BACKEND_PORT")
     },

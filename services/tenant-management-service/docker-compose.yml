@@ -10,7 +10,7 @@ services:
     environment:
       - PORT=31001
       - NODE_ENV=production
-      - CENTRAL_DATABASE_URL=${CENTRAL_DATABASE_URL:-postgresql://postgres:postgres@central_db:5432/central_db?sslmode=disable}
+      - CENTRAL_DATABASE_URL=${CENTRAL_DATABASE_URL:?Set CENTRAL_DATABASE_URL via .env.local or .env.uat}
       - CENTRAL_CONTROL_BASE_URL=${CENTRAL_CONTROL_BASE_URL:-http://login-service-backend:39999}
       - RABBITMQ_URL=${RABBITMQ_URL:-amqp://admin:admin123@rabbitmq:5672/%2F}
       - RABBITMQ_TENANT_USER_PROVISION_REQUEST_QUEUE=${RABBITMQ_TENANT_USER_PROVISION_REQUEST_QUEUE:-q.tenant.user.provision.request}

@@ -198,76 +198,31 @@ async function bootstrap() {
   });
 
   const swaggerConfig = new DocumentBuilder()
-    .setTitle('Tenant Management Backend API')
-    .setDescription('Tenant management, control-plane, and central admin backend API documentation.')
-    .setVersion('1.0.0')
+    .setTitle('租戶管理服務 API')
+    .setDescription(
+      '提供租戶設定、租戶使用者、控制平面與中央管理 API。中央資料表 tenant_db_endpoint 最新結構以 tenant_id 為主鍵，tenant_code 僅保留相容用途。',
+    )
+    .setVersion('1.0')
     .addBearerAuth(
       {
         type: 'http',
         scheme: 'bearer',
         bearerFormat: 'JWT',
-        description: 'Paste the JWT access token here.',
       },
       'JWT',
     )
     .build();
-
-  const swaggerDocumentEn = SwaggerModule.createDocument(app, swaggerConfig, {
-    deepScanRoutes: true,
-  });
-
-  const swaggerDocumentZh = buildTenantSwaggerDocument(swaggerDocumentEn, 'zh-TW');
-
-  const docsBasePath = '/api/docs';
-  const docsPathEn = 'api/docs/en';
-  const docsPathZh = 'api/docs/zh-TW';
-  const docsJsonBasePath = '/api/docs-json';
-  const docsJsonPathEn = '/api/docs-json/en';
-  const docsJsonPathZh = '/api/docs-json/zh-TW';
-
-  SwaggerModule.setup(docsPathEn, app, swaggerDocumentEn, {
-    jsonDocumentUrl: docsJsonPathEn,
-    customSiteTitle: 'Tenant Management Backend API Docs',
-    explorer: true,
-    swaggerOptions: {
-      persistAuthorization: true,
-      docExpansion: 'list',
-      tagsSorter: 'alpha',
-      operationsSorter: 'alpha',
-    },
-  });
-
-  SwaggerModule.setup(docsPathZh, app, swaggerDocumentZh, {
-    jsonDocumentUrl: docsJsonPathZh,
-    customSiteTitle: '租戶管理後端 API 文件',
-    explorer: true,
-    swaggerOptions: {
-      persistAuthorization: true,
-      docExpansion: 'list',
-      tagsSorter: 'alpha',
-      operationsSorter: 'alpha',
-    },
-  });
-
-  const httpAdapter = app.getHttpAdapter().getInstance();
-  httpAdapter.get(docsBasePath, (req: { query?: Record<string, unknown> }, res: Response) => {
-    const lang = resolveDocsLang(req.query?.lang);
-    res.redirect(lang === 'en' ? '/api/docs/en' : '/api/docs/zh-TW');
-  });
-
-  httpAdapter.get(docsJsonBasePath, (req: { query?: Record<string, unknown> }, res: Response) => {
-    const lang = resolveDocsLang(req.query?.lang);
-    res.redirect(lang === 'en' ? docsJsonPathEn : docsJsonPathZh);
+  const swaggerDocument = SwaggerModule.createDocument(app, swaggerConfig);
+  SwaggerModule.setup('api/docs', app, swaggerDocument, {
+    jsonDocumentUrl: 'api/docs-json',
   });
 
   const port = Number(process.env.PORT ?? 31001);
   await app.listen(port, '0.0.0.0');
 
   console.log(`✅ Tenant Management backend listening on http://0.0.0.0:${port}`);
-  console.log(`✅ Tenant docs available at http://0.0.0.0:${port}/api/docs/en`);
-  console.log(`✅ Tenant docs available at http://0.0.0.0:${port}/api/docs/zh-TW`);
-  console.log(`✅ Tenant OpenAPI JSON available at http://0.0.0.0:${port}/api/docs-json/en`);
-  console.log(`✅ Tenant OpenAPI JSON available at http://0.0.0.0:${port}/api/docs-json/zh-TW`);
+  console.log(`✅ API docs available at http://0.0.0.0:${port}/api/docs`);
+  console.log(`✅ OpenAPI JSON available at http://0.0.0.0:${port}/api/docs-json`);
 }
 
 bootstrap();

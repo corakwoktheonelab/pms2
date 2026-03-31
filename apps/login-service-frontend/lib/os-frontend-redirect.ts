@@ -1,5 +1,7 @@
 export type OsFrontendRedirectInput = {
   token?: string | null;
+  ticket?: string | null;
+  ticketServiceKey?: string | null;
   email?: string | null;
   companyCode?: string | null;
   loginFrontendPort?: string | null;
@@ -56,6 +58,13 @@ export function redirectToOsFrontend(input: OsFrontendRedirectInput): boolean {
 
   const target = new URL(resolveOsFrontendBaseUrl());
   target.searchParams.set("token", input.token);
+
+  if (input.ticket) {
+    target.searchParams.set("ticket", input.ticket);
+  }
+  if (input.ticketServiceKey) {
+    target.searchParams.set("ticketServiceKey", input.ticketServiceKey);
+  }
 
   if (input.email) {
     target.searchParams.set("email", input.email);

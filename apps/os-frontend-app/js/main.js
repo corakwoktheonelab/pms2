@@ -13,6 +13,7 @@
       "tenant-licenses": ["授權", "license", "licenses"],
       "central-admin": ["中央", "系統管理", "admin", "central"],
       "system-monitor": ["監控", "健康", "monitor", "health", "topology"],
+      "cra-reporting": ["cra", "reporting", "cra reporting", "通報", "通報中心"],
       settings: ["系統", "設定", "settings", "security", "display"],
       LIMS: ["lims", "項目管理", "project"],
       DailyReport: ["日報", "daily report", "report"],

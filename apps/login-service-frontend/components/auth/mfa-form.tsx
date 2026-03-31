@@ -143,12 +143,16 @@ export function OtpValidation({ onBack }: OtpValidationProps) {
 
       if (data.success) {
         const token = data.token || null;
+        const ticket = data.ticket || null;
         const companyCode = data.user?.companyCode || org;
         const loginEmail = data.user?.email || email;
 
         // Store authentication data
         if (token) {
           localStorage.setItem('authToken', token);
+        }
+        if (ticket) {
+          localStorage.setItem('theone_auth_ticket_v1', ticket);
         }
         
         if (data.user) {
@@ -168,6 +172,7 @@ export function OtpValidation({ onBack }: OtpValidationProps) {
         } else {
           const redirected = redirectToOsFrontend({
             token,
+            ticket,
             email: loginEmail,
             companyCode,
           });

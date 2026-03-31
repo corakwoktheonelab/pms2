@@ -14,9 +14,16 @@ import { AuthSessionService } from './auth-session.service';
 import { MqOutboxPublisherService } from './mq-outbox-publisher.service';
 import { ServiceTicketService } from './service-ticket.service';
 import { LoginDto, VerifyMfaDto, ResendMfaDto, ForgotPasswordDto } from '../dto';
-import { LoginResponse, AuthResponse, ResendResponse } from '../interfaces';
+import {
+  AuthResponse,
+  ExchangeTicketResponse,
+  JwtPayload,
+  LoginResponse,
+  ResendResponse,
+  ServiceTicketResponse,
+} from '../interfaces';
 import { RabbitMQService } from "@/shared/mq/rabbitmq.service";
-import { JwtPayload } from '../interfaces';
+
 
 @Injectable()
 export class AuthService {
@@ -46,9 +53,9 @@ export class AuthService {
     private readonly mfaService: MfaService,
     private readonly accountSecurity: AccountSecurityService,
     private readonly authSessionService: AuthSessionService,
+    private readonly serviceTicketService: ServiceTicketService,
     private readonly jwtService: JwtService,
     private readonly mqOutboxPublisher: MqOutboxPublisherService,
-    private readonly serviceTicketService: ServiceTicketService,
     private readonly rabbitMQ: RabbitMQService,
   ) {}
 
@@ -272,6 +279,8 @@ export class AuthService {
       mfaVerified: input.mfaVerified,
     });
 
+    
+
     await this.prisma.$transaction(async (tx) => {
       await tx.$executeRawUnsafe(
         `
@@ -411,6 +420,112 @@ export class AuthService {
     };
   }
 
+  private async emitFailedLoginMqEvent(input: {
+  email: string;
+  companyCode: string;
+  ipAddress: string;
+  userAgent: string;
+  reason: string;
+}) {
+  const requestId = await this.nextPostgresId('mq_req');
+  const correlationId = randomUUID();
+  const routingKey = 'auth.login.failed';
+
+  const payload = {
+    event: 'LOGIN_FAILED',
+    requestId,
+    correlationId,
+    user: {
+      email: input.email,
+      companyCode: input.companyCode,
+    },
+    context: {
+      ipAddress: input.ipAddress,
+      userAgent: input.userAgent,
+    },
+    metadata: {
+      service: this.mqSourceService,
+      timestamp: new Date().toISOString(),
+      routingKey,
+    },
+    reason: input.reason,
+  };
+
+  const headers = {
+    'x-event-source': this.mqSourceService,
+    'x-request-id': requestId,
+    'x-correlation-id': correlationId,
+  };
+
+  await this.prisma.$transaction(async (tx) => {
+    await tx.$executeRawUnsafe(
+      `
+      INSERT INTO ${this.mqMessageLogTable} (
+        request_id, correlation_id, event_name, event_version, message_type,
+        exchange_name, routing_key, queue_name,
+        source_service, target_service, producer_instance,
+        tenant_id, tenant_code, user_id, business_object_id,
+        request_payload, headers,
+        publish_status, process_status, ack_status, is_deleted
+      )
+      VALUES (
+        $1,$2,$3,'1','event',
+        $4,$5,$6,
+        $7,$8,$9,
+        NULL,$10,NULL,NULL,
+        $11::jsonb,$12::jsonb,
+        'pending','pending','pending',FALSE
+      )
+      `,
+      requestId,
+      correlationId,
+      routingKey,
+      this.mqAuditExchange,
+      routingKey,
+      this.mqAuditLoginQueue,
+      this.mqSourceService,
+      this.mqAuditLoginConsumerService,
+      this.mqProducerInstance,
+      input.companyCode,
+      JSON.stringify(payload),
+      JSON.stringify(headers),
+    );
+
+    await tx.$executeRawUnsafe(
+      `
+      INSERT INTO ${this.mqOutboxTable} (
+        request_id, correlation_id, event_name, event_version, message_type,
+        exchange_name, routing_key, queue_name,
+        source_service, target_service, producer_instance,
+        tenant_id, tenant_code, user_id, business_object_id,
+        headers, payload, status, is_deleted
+      )
+      VALUES (
+        $1,$2,$3,'1','event',
+        $4,$5,$6,
+        $7,$8,$9,
+        NULL,$10,NULL,NULL,
+        $11::jsonb,$12::jsonb,'pending',FALSE
+      )
+      `,
+      requestId,
+      correlationId,
+      routingKey,
+      this.mqAuditExchange,
+      routingKey,
+      this.mqAuditLoginQueue,
+      this.mqSourceService,
+      this.mqAuditLoginConsumerService,
+      this.mqProducerInstance,
+      input.companyCode,
+      JSON.stringify(headers),
+      JSON.stringify(payload),
+    );
+  });
+
+  void this.mqOutboxPublisher.processPendingOutboxBatch();
+}
+
   private async emitSuccessfulLoginMqEvent(input: {
     loginId: string;
     email: string;
@@ -536,37 +651,153 @@ export class AuthService {
   return { tenant, license };
 }
 
-  private async createSessionToken(
-    login: {
+  private normalizeServiceKey(serviceKey?: string | null): string | null {
+    const normalized = String(serviceKey || '').trim().toLowerCase();
+    return normalized || null;
+  }
+
+  private toServiceDisplayRole(accountType: string | null | undefined): 'admin' | 'user' {
+    return String(accountType || '').trim().toLowerCase() === 'central_admin'
+      ? 'admin'
+      : 'user';
+  }
+
+  private resolveSessionTtlSeconds(): number {
+    const explicit = Number(process.env.SESSION_TTL_SECONDS || '0');
+    if (Number.isFinite(explicit) && explicit > 0) {
+      return explicit;
+    }
+
+    const raw = String(process.env.JWT_EXPIRES_IN || '8h').trim().toLowerCase();
+    if (/^\d+$/.test(raw)) {
+      return Number(raw);
+    }
+
+    const match = raw.match(/^(\d+)([smhd])$/);
+    if (!match) {
+      return 8 * 60 * 60;
+    }
+
+    const amount = Number(match[1]);
+    switch (match[2]) {
+      case 's':
+        return amount;
+      case 'm':
+        return amount * 60;
+      case 'h':
+        return amount * 60 * 60;
+      case 'd':
+        return amount * 24 * 60 * 60;
+      default:
+        return 8 * 60 * 60;
+    }
+  }
+
+  private buildServiceSessionContext(
+    user: {
       id: string;
       email: string;
       companyCode: string;
       accountType: string;
+      tenantId?: string | null;
     },
-    ipAddress = 'unknown',
-    userAgent = 'unknown',
-  ): Promise<string> {
-    // Redis session keys must not advance PostgreSQL business sequences.
-    const sid = randomUUID();
+    serviceKey: string,
+  ) {
+    const displayRoleKey = this.toServiceDisplayRole(user.accountType);
+    const permissions = displayRoleKey === 'admin' ? ['admin', 'user'] : ['user'];
 
-    await this.authSessionService.createSession({
-      sid,
-      userId: login.id,
-      email: login.email,
-      companyCode: login.companyCode,
-      accountType: login.accountType,
-      ipAddress,
-      userAgent,
-    });
-
-    return this.jwtService.sign({
-      sid,
-      sub: login.id,
-      email: login.email,
-      companyCode: login.companyCode,
-      accountType: login.accountType,
-    });
+    return {
+      contextVersion: 1,
+      user: {
+        id: user.id,
+        email: user.email,
+        companyCode: user.companyCode,
+        accountType: user.accountType,
+      },
+      role: {
+        displayRoleKey,
+        tenantRoleName: null,
+        permissions,
+      },
+      serviceContext: {
+        accessModel: 'sso-session-ticket',
+        serviceKey,
+      },
+    };
   }
+
+  private buildServiceSessionPayload(
+    user: {
+      sid: string;
+      id: string;
+      email: string;
+      companyCode: string;
+      accountType: string;
+      tenantId?: string | null;
+    },
+    serviceKey: string,
+  ): JwtPayload {
+    const displayRoleKey = this.toServiceDisplayRole(user.accountType);
+
+    return {
+      sid: user.sid,
+      sub: user.id,
+      email: user.email,
+      companyCode: user.companyCode,
+      accountType: user.accountType,
+      displayRoleKey,
+      systemRole: displayRoleKey,
+      tenantRoleName: null,
+      roles: displayRoleKey === 'admin' ? ['admin', 'user'] : ['user'],
+      tenantId: user.tenantId || undefined,
+      serviceKey,
+    };
+  }
+
+  private async createSessionArtifacts(
+  login: {
+    id: string;
+    email: string;
+    companyCode: string;
+    accountType: string;
+  },
+  ipAddress = 'unknown',
+  userAgent = 'unknown',
+): Promise<{ token: string; ticket: string }> {
+
+  const sid = randomUUID();
+
+  await this.authSessionService.createSession({
+    sid,
+    userId: login.id,
+    email: login.email,
+    companyCode: login.companyCode,
+    accountType: login.accountType,
+    ipAddress,
+    userAgent,
+  });
+
+  const token = this.jwtService.sign({
+    sid,
+    sub: login.id,
+    email: login.email,
+    companyCode: login.companyCode,
+    accountType: login.accountType,
+  });
+
+  const issuedTicket = await this.serviceTicketService.issueTicket({
+    sid,
+    userId: login.id,
+    email: login.email,
+    companyCode: login.companyCode,
+    accountType: login.accountType,
+  });
+
+  return {
+    token,
+    ticket: issuedTicket.ticket,
+  };
+}
 
   private buildServiceSessionRole(accountType?: string | null) {
     const normalized = String(accountType || '').trim().toLowerCase();
@@ -657,40 +888,6 @@ export class AuthService {
     };
   }
 
-  async exchangeServiceTicket(ticket: string, serviceKey: string) {
-    const record = await this.serviceTicketService.consumeTicket(ticket, serviceKey);
-    const role = this.buildServiceSessionRole(record.accountType);
-    const sessionToken = this.jwtService.sign({
-      sid: record.sid,
-      sub: record.userId,
-      email: record.email,
-      companyCode: record.companyCode,
-      accountType: record.accountType,
-      tenantId: record.tenantId || undefined,
-      displayRoleKey: role.displayRoleKey,
-      systemRole: role.displayRoleKey,
-      tenantRoleName: null,
-      roles: role.roles,
-      serviceKey: record.serviceKey || serviceKey,
-      tokenType: 'service-session',
-    });
-
-    return {
-      success: true,
-      sessionToken,
-      expiresInSeconds: 8 * 60 * 60,
-      context: this.buildServiceSessionContext({
-        serviceKey: record.serviceKey || String(serviceKey || '').trim().toLowerCase(),
-        sid: record.sid,
-        userId: record.userId,
-        email: record.email,
-        companyCode: record.companyCode,
-        accountType: record.accountType,
-        tenantId: record.tenantId,
-      }),
-    };
-  }
-
 
   /**
    * Handle initial login request
@@ -716,29 +913,23 @@ export class AuthService {
   loginDto: LoginDto,
   ipAddress = 'unknown',
   userAgent = 'unknown',
-): Promise<LoginResponse> {
+  ): Promise<LoginResponse> {
 
-  const companyCode = loginDto.companyCode.trim().toUpperCase();
-  const account = loginDto.account.trim().toLowerCase();
+    const companyCode = loginDto.companyCode.trim().toUpperCase();
+    const account = loginDto.account.trim().toLowerCase();
 
   // 1️⃣ Find login (single source of truth)
-  const login = await this.findLoginByCompanyAndEmail(companyCode, account);
+    const login = await this.findLoginByCompanyAndEmail(companyCode, account);
 
-  if (!login) {
-    void this.rabbitMQ.publish("auth.login.failed", {
-      event: "LOGIN_FAILED",
-      email: account,
-      companyCode,
-      reason: "LOGIN_NOT_FOUND",
-      context: {
-        ipAddress,
-        userAgent,
-      },
-      metadata: {
-        service: "login-service",
-        timestamp: new Date().toISOString(),
-      },
-    }).catch((err) => console.error("MQ publish failed:", err));
+    //login not found - emit failed login event but do not reveal this to client for security
+    if (!login) {
+        await this.emitFailedLoginMqEvent({
+          email: account,
+          companyCode,
+          ipAddress,
+          userAgent,
+          reason: 'LOGIN_NOT_FOUND',
+        });
 
     await this.createCentralLoginHistory({
       loginId: null,
@@ -878,7 +1069,7 @@ export class AuthService {
     data: { lastLoginAt: new Date() },
   });
 
-  const token = await this.createSessionToken(login, ipAddress, userAgent);
+  const { token, ticket } = await this.createSessionArtifacts(login, ipAddress, userAgent);
 
   await this.emitSuccessfulLoginMqEvent({
     loginId: login.id,
@@ -897,6 +1088,7 @@ export class AuthService {
     mfaRequired: false,   // ✅ REQUIRED
     passwordChangeRequired,
     token,
+    ticket,
     redirectUrl: '/dashboard',
     user: {
       id: login.id,
@@ -938,7 +1130,7 @@ export class AuthService {
     data: { lastLoginAt: new Date() },
   });
 
-  const token = await this.createSessionToken(login, ipAddress, userAgent);
+  const { token, ticket } = await this.createSessionArtifacts(login, ipAddress, userAgent);
 
   await this.createCentralLoginHistory({
     loginId: login.id,
@@ -966,6 +1158,7 @@ export class AuthService {
   return {
     success: true,
     token,
+    ticket,
     passwordChangeRequired,
     redirectUrl: '/dashboard',
     user: {

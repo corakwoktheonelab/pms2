@@ -157,8 +157,10 @@ export default function ChangePasswordPage() {
 
       setSuccess("Password changed successfully. Redirecting...");
       setTimeout(() => {
+        const ticket = localStorage.getItem("theone_auth_ticket_v1");
         const redirected = redirectToOsFrontend({
           token,
+          ticket,
           email: normalizedEmail,
           companyCode: normalizedCompanyCode,
         });

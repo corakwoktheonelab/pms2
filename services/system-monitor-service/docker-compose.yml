@@ -10,7 +10,7 @@ services:
       - PORT=31003
       - JWT_SECRET=${JWT_SECRET:-replace_with_strong_secret}
       - LOGIN_HISTORY_URL=${LOGIN_HISTORY_URL:-http://host.docker.internal:39999/api/services/login-history?page=1&limit=50}
-      - CENTRAL_DATABASE_URL=${CENTRAL_DATABASE_URL:-postgresql://postgres:postgres@host.docker.internal:5433/central_db?sslmode=disable}
+      - CENTRAL_DATABASE_URL=${CENTRAL_DATABASE_URL:?Set CENTRAL_DATABASE_URL via .env.local or .env.uat}
       - MONITOR_PROFILE=${MONITOR_PROFILE:-development}
       - VM_STORAGE_TARGETS=${VM_STORAGE_TARGETS:-}
       - VM_STORAGE_LOCAL_PATH=${VM_STORAGE_LOCAL_PATH:-/}

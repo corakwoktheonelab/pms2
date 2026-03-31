@@ -1,15 +1,11 @@
-// auth.controller.ts
-/*  Auth Controller
-  - Manages authentication-related endpoints such as login, MFA verification, and token validation.
-*/
 import {
-  Controller,
-  Post,
   Body,
+  Controller,
+  Get,
   HttpCode,
   HttpStatus,
+  Post,
   Req,
-  Get,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -20,9 +16,10 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../guards/jwt-auth.guard';
-// Change from: import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
+import type { Request } from 'express';
+
 import { AuthService } from '../services/auth.service';
+import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import {
   ChangePasswordDto,
   ExchangeTicketDto,
@@ -34,8 +31,14 @@ import {
   ResendPasswordSetupLinkDto,
   SetPasswordByTokenDto,
 } from '../dto';
-import { JwtPayload, LoginResponse, AuthResponse, ResendResponse } from '../interfaces';
-import { Request } from 'express';
+import {
+  AuthResponse,
+  ExchangeTicketResponse,
+  JwtPayload,
+  LoginResponse,
+  ResendResponse,
+  ServiceTicketResponse,
+} from '../interfaces';
 
 const loginRequestExample = {
   companyCode: 'GDC',
@@ -48,6 +51,7 @@ const loginResponseExample = {
   mfaRequired: false,
   passwordChangeRequired: false,
   token: '<JWT_TOKEN>',
+  ticket: '<SERVICE_TICKET>',
   redirectUrl: '/dashboard',
   user: {
     id: 'login-001',
@@ -67,6 +71,7 @@ const verifyMfaRequestExample = {
 const verifyMfaResponseExample = {
   success: true,
   token: '<JWT_TOKEN>',
+  ticket: '<SERVICE_TICKET>',
   redirectUrl: '/dashboard',
   passwordChangeRequired: false,
   user: {
@@ -154,55 +159,30 @@ const issueTicketRequestExample = {
 
 const issueTicketResponseExample = {
   success: true,
-  ticket: '7d0eb9af-992b-4a98-b22d-c2bc04baef7d',
-  serviceKey: 'cra-reporting',
-  expiresInSeconds: 300,
+  ticket: '<SERVICE_TICKET>',
+  expiresAt: '2026-03-31T12:00:00.000Z',
 };
 
 const exchangeTicketRequestExample = {
-  ticket: '7d0eb9af-992b-4a98-b22d-c2bc04baef7d',
+  ticket: '<SERVICE_TICKET>',
   serviceKey: 'cra-reporting',
 };
 
 const exchangeTicketResponseExample = {
   success: true,
-  sessionToken: '<SERVICE_SESSION_JWT>',
-  expiresInSeconds: 28800,
-  context: {
-    contextVersion: 1,
-    user: {
-      id: 'login-001',
-      email: 'tenant.admin@gdc.example',
-      companyCode: 'GDC',
-      accountType: 'tenant_admin',
-    },
-    role: {
-      displayRoleKey: 'tenant_admin',
-      tenantRoleName: null,
-      permissions: ['tenant_user', 'user'],
-    },
-    ui: {
-      locale: 'zh-Hant',
-      theme: 'light',
-      timezone: 'Asia/Taipei',
-    },
-    serviceContext: {
-      launcher: 'theone-os',
-      serviceKey: 'cra-reporting',
-      sourceSessionId: 'session-001',
-    },
-  },
+  token: '<SERVICE_JWT>',
+  expiresAt: '2026-03-31T12:30:00.000Z',
 };
 
-@ApiTags('身份驗證')
+@ApiTags('Auth')
 @Controller('api/auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   private getClientIp(req: Request): string {
     return (
-      req.headers['x-forwarded-for'] as string ||
-      req.headers['x-real-ip'] as string ||
+      (req.headers['x-forwarded-for'] as string) ||
+      (req.headers['x-real-ip'] as string) ||
       req.socket.remoteAddress ||
       req.ip ||
       'unknown'
@@ -215,18 +195,22 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: '使用公司代碼、帳號與密碼登入' })
+  @ApiOperation({
+    summary: '登入',
+    description: '使用公司代碼、帳號與密碼登入系統。若帳號啟用 MFA，回應會要求後續驗證。',
+  })
   @ApiBody({
     type: LoginDto,
+    description: '登入請求資料。',
     examples: {
       standardLogin: {
-        summary: '租戶管理員登入請求',
+        summary: '租戶管理員登入範例',
         value: loginRequestExample,
       },
     },
   })
   @ApiOkResponse({
-    description: '回傳登入結果',
+    description: '成功回傳登入結果，或回傳需要 MFA 驗證的狀態。',
     schema: {
       example: loginResponseExample,
     },
@@ -239,9 +223,13 @@ export class AuthController {
 
   @Post('verify-mfa')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: '驗證電子郵件 MFA 驗證碼並發出工作階段權杖' })
+  @ApiOperation({
+    summary: '驗證 MFA',
+    description: '提交六位數 MFA 驗證碼，完成第二階段登入驗證。',
+  })
   @ApiBody({
     type: VerifyMfaDto,
+    description: 'MFA 驗證請求資料。',
     examples: {
       verifyMfa: {
         summary: '驗證一次性驗證碼',
@@ -250,12 +238,15 @@ export class AuthController {
     },
   })
   @ApiOkResponse({
-    description: '回傳 MFA 驗證結果',
+    description: '成功回傳 MFA 驗證結果與登入資訊。',
     schema: {
       example: verifyMfaResponseExample,
     },
   })
-  async verifyMfa(@Body() verifyMfaDto: VerifyMfaDto, @Req() req: Request): Promise<AuthResponse> {
+  async verifyMfa(
+    @Body() verifyMfaDto: VerifyMfaDto,
+    @Req() req: Request,
+  ): Promise<AuthResponse> {
     const ipAddress = this.getClientIp(req);
     const userAgent = this.getUserAgent(req);
     return this.authService.verifyMfa(verifyMfaDto, ipAddress, userAgent);
@@ -263,9 +254,13 @@ export class AuthController {
 
   @Post('resend-mfa')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: '重新寄送電子郵件 MFA 驗證碼' })
+  @ApiOperation({
+    summary: '重新寄送 MFA 驗證碼',
+    description: '重新寄送多因素驗證碼到使用者信箱。',
+  })
   @ApiBody({
     type: ResendMfaDto,
+    description: '重新寄送 MFA 驗證碼所需資料。',
     examples: {
       resendMfa: {
         summary: '重新寄送 MFA 驗證碼',
@@ -274,7 +269,7 @@ export class AuthController {
     },
   })
   @ApiOkResponse({
-    description: '回傳重寄 MFA 結果',
+    description: '已重新寄送 MFA 驗證碼。',
     schema: {
       example: resendResponseExample,
     },
@@ -285,18 +280,22 @@ export class AuthController {
 
   @Post('forgot-password')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: '申請密碼重設連結' })
+  @ApiOperation({
+    summary: '忘記密碼',
+    description: '送出忘記密碼請求，系統會寄送重設密碼通知給指定信箱。',
+  })
   @ApiBody({
     type: ForgotPasswordDto,
+    description: '忘記密碼請求資料。',
     examples: {
       forgotPassword: {
-        summary: '為既有帳號申請重設',
+        summary: '針對既有帳號申請重設密碼',
         value: forgotPasswordRequestExample,
       },
     },
   })
   @ApiOkResponse({
-    description: '已接受密碼重設申請',
+    description: '忘記密碼流程已啟動。',
     schema: {
       example: forgotPasswordResponseExample,
     },
@@ -309,9 +308,13 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth('JWT')
-  @ApiOperation({ summary: '已登入使用者變更密碼' })
+  @ApiOperation({
+    summary: '變更密碼',
+    description: '登入後使用目前密碼與新密碼進行密碼變更。',
+  })
   @ApiBody({
     type: ChangePasswordDto,
+    description: '變更密碼請求資料。',
     examples: {
       changePassword: {
         summary: '變更目前密碼',
@@ -320,39 +323,43 @@ export class AuthController {
     },
   })
   @ApiOkResponse({
-    description: '密碼已成功變更',
+    description: '密碼已成功更新。',
     schema: {
       example: changePasswordResponseExample,
     },
   })
-  @ApiUnauthorizedResponse({ description: 'JWT 無效，或目前密碼錯誤' })
+  @ApiUnauthorizedResponse({ description: 'JWT 無效、過期、未提供，或目前密碼錯誤。' })
   async changePassword(
-    @Req() req,
+    @Req() req: Request & { user?: JwtPayload },
     @Body() body: ChangePasswordDto,
   ) {
     return this.authService.changePassword(
       req.user?.sub,
-      body?.currentPassword,
-      body?.newPassword,
-      body?.email,
-      body?.companyCode,
+      body.currentPassword,
+      body.newPassword,
+      body.email,
+      body.companyCode,
     );
   }
 
   @Post('set-password-by-token')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: '使用一次性權杖設定初始密碼或重設密碼' })
+  @ApiOperation({
+    summary: '使用 Token 設定密碼',
+    description: '透過密碼設定或重設連結中的 token，設定新的登入密碼。',
+  })
   @ApiBody({
     type: SetPasswordByTokenDto,
+    description: '設定密碼請求資料。',
     examples: {
       setPasswordByToken: {
-        summary: '使用密碼設定權杖',
+        summary: '使用一次性 token 設定密碼',
         value: setPasswordByTokenRequestExample,
       },
     },
   })
   @ApiOkResponse({
-    description: '密碼設定完成',
+    description: '密碼已成功設定。',
     schema: {
       example: setPasswordByTokenResponseExample,
     },
@@ -363,18 +370,22 @@ export class AuthController {
 
   @Post('resend-password-setup-link')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: '重新寄送一次性密碼設定連結' })
+  @ApiOperation({
+    summary: '重新寄送密碼設定連結',
+    description: '依據既有 token 重新寄送密碼設定連結給使用者。',
+  })
   @ApiBody({
     type: ResendPasswordSetupLinkDto,
+    description: '重新寄送密碼設定連結請求資料。',
     examples: {
       resendPasswordSetupLink: {
-        summary: '以既有權杖重寄設定連結',
+        summary: '重新寄送密碼設定連結',
         value: resendPasswordSetupLinkRequestExample,
       },
     },
   })
   @ApiOkResponse({
-    description: '回傳重寄密碼設定連結結果',
+    description: '密碼設定連結已重新寄送。',
     schema: {
       example: resendResponseExample,
     },
@@ -383,18 +394,80 @@ export class AuthController {
     return this.authService.resendPasswordSetupLink(body.token);
   }
 
+  @Post('issue-ticket')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('JWT')
+  @ApiOperation({
+    summary: '簽發服務票證',
+    description: '用目前已驗證的中央登入工作階段簽發一次性服務票證，供微服務後續兌換服務工作階段。',
+  })
+  @ApiBody({
+    type: IssueTicketDto,
+    description: '簽發服務票證請求資料。',
+    examples: {
+      issueTicket: {
+        summary: '簽發 CRA Reporting 的服務票證',
+        value: issueTicketRequestExample,
+      },
+    },
+  })
+  @ApiOkResponse({
+    description: '已成功簽發一次性服務票證。',
+    schema: {
+      example: issueTicketResponseExample,
+    },
+  })
+  @ApiUnauthorizedResponse({ description: 'JWT 無效、過期或未提供。' })
+  issueTicket(
+    @Req() req: Request & { user?: JwtPayload },
+    @Body() body: IssueTicketDto,
+  ): Promise<ServiceTicketResponse> {
+    return this.authService.issueTicket(req.user, body.serviceKey);
+  }
+
+  @Post('exchange-ticket')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: '兌換服務票證',
+    description: '使用一次性服務票證與服務鍵，兌換成服務專用工作階段 JWT。',
+  })
+  @ApiBody({
+    type: ExchangeTicketDto,
+    description: '服務票證兌換請求資料。',
+    examples: {
+      exchangeTicket: {
+        summary: '將 CRA Reporting 票證兌換成服務工作階段',
+        value: exchangeTicketRequestExample,
+      },
+    },
+  })
+  @ApiOkResponse({
+    description: '已成功兌換服務票證。',
+    schema: {
+      example: exchangeTicketResponseExample,
+    },
+  })
+  @ApiUnauthorizedResponse({ description: '服務票證無效、已過期、已使用，或服務鍵不相符。' })
+  exchangeTicket(@Body() body: ExchangeTicketDto): Promise<ExchangeTicketResponse> {
+    return this.authService.exchangeTicket(body.ticket, body.serviceKey);
+  }
+
   @Post('logout')
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth('JWT')
-  @ApiOperation({ summary: '撤銷目前工作階段' })
+  @ApiOperation({
+    summary: '登出目前工作階段',
+    description: '使目前登入工作階段失效。',
+  })
   @ApiOkResponse({
-    description: '目前工作階段已撤銷',
+    description: '目前工作階段已登出。',
     schema: {
       example: logoutResponseExample,
     },
   })
-  @ApiUnauthorizedResponse({ description: 'JWT 缺失或無效' })
+  @ApiUnauthorizedResponse({ description: 'JWT 無效、過期或未提供。' })
   async logout(@Req() req: Request & { user?: JwtPayload }) {
     return this.authService.logout(req.user?.sid);
   }
@@ -403,14 +476,17 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth('JWT')
-  @ApiOperation({ summary: '撤銷目前使用者的所有工作階段' })
+  @ApiOperation({
+    summary: '登出所有工作階段',
+    description: '使目前使用者的所有登入工作階段全部失效。',
+  })
   @ApiOkResponse({
-    description: '已撤銷所有工作階段',
+    description: '所有工作階段已登出。',
     schema: {
       example: logoutAllResponseExample,
     },
   })
-  @ApiUnauthorizedResponse({ description: 'JWT 缺失或無效' })
+  @ApiUnauthorizedResponse({ description: 'JWT 無效、過期或未提供。' })
   async logoutAll(@Req() req: Request & { user?: JwtPayload }) {
     return this.authService.logoutAll(req.user?.sub);
   }
@@ -418,14 +494,17 @@ export class AuthController {
   @Get('validate')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('JWT')
-  @ApiOperation({ summary: '驗證目前 JWT 工作階段' })
+  @ApiOperation({
+    summary: '驗證 JWT',
+    description: '驗證目前 JWT 是否有效，並回傳解析後的使用者資訊。',
+  })
   @ApiOkResponse({
-    description: '回傳已驗證的 JWT payload',
+    description: 'JWT 有效，回傳使用者資訊。',
     schema: {
       example: validateResponseExample,
     },
   })
-  @ApiUnauthorizedResponse({ description: 'JWT 缺失或無效' })
+  @ApiUnauthorizedResponse({ description: 'JWT 無效、過期或未提供。' })
   validate(@Req() req: Request & { user?: JwtPayload }) {
     return {
       success: true,
@@ -433,53 +512,7 @@ export class AuthController {
     };
   }
 
-  @Post('issue-ticket')
-  @UseGuards(JwtAuthGuard)
-  @HttpCode(HttpStatus.OK)
-  @ApiBearerAuth('JWT')
-  @ApiOperation({ summary: '為微服務視窗簽發一次性 SSO 服務票證' })
-  @ApiBody({
-    type: IssueTicketDto,
-    examples: {
-      issueTicket: {
-        summary: '簽發 CRA Reporting 服務票證',
-        value: issueTicketRequestExample,
-      },
-    },
-  })
-  @ApiOkResponse({
-    description: '回傳一次性服務票證',
-    schema: {
-      example: issueTicketResponseExample,
-    },
-  })
-  @ApiUnauthorizedResponse({ description: 'JWT 缺失或無效' })
-  issueTicket(
-    @Req() req: Request & { user?: JwtPayload },
-    @Body() body: IssueTicketDto,
-  ) {
-    return this.authService.issueServiceTicket(req.user, body?.serviceKey);
-  }
+ 
 
-  @Post('exchange-ticket')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: '兌換一次性服務票證並建立微服務工作階段' })
-  @ApiBody({
-    type: ExchangeTicketDto,
-    examples: {
-      exchangeTicket: {
-        summary: '兌換 CRA Reporting 服務票證',
-        value: exchangeTicketRequestExample,
-      },
-    },
-  })
-  @ApiOkResponse({
-    description: '回傳微服務工作階段權杖',
-    schema: {
-      example: exchangeTicketResponseExample,
-    },
-  })
-  exchangeTicket(@Body() body: ExchangeTicketDto) {
-    return this.authService.exchangeServiceTicket(body.ticket, body.serviceKey);
-  }
+ 
 }

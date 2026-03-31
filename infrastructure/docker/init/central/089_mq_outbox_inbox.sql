@@ -1,6 +1,12 @@
+/*
+ * 089_mq_outbox_inbox.sql
+ *
+ * This migration creates the central MQ outbox and inbox tables for transactional message handling.
+ * It also moves existing tables to the new 'mq' schema if they exist.
+ */
 DO $$
 BEGIN
-  RAISE NOTICE '▶ Starting 087_mq_outbox_inbox.sql';
+  RAISE NOTICE '▶ Starting 089_mq_outbox_inbox.sql';
 END $$;
 
 CREATE SCHEMA IF NOT EXISTS mq;
@@ -41,7 +47,7 @@ END $$;
 -- Producer-side transactional outbox for central MQ commands/events.
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS mq.mq_outbox (
-  id TEXT PRIMARY KEY DEFAULT gen_nano_id('mq_outbox'),
+  id TEXT PRIMARY KEY DEFAULT public.gen_nano_id('mq_outbox'),
 
   request_id TEXT NOT NULL UNIQUE,
   correlation_id TEXT NOT NULL,
@@ -111,7 +117,7 @@ COMMENT ON TABLE mq.mq_outbox IS
 -- Consumer-side idempotency and processing ledger.
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS mq.mq_inbox (
-  id TEXT PRIMARY KEY DEFAULT gen_nano_id('mq_inbox'),
+  id TEXT PRIMARY KEY DEFAULT public.gen_nano_id('mq_inbox'),
 
   consumer_service TEXT NOT NULL,
   consumer_instance TEXT NULL,
@@ -176,39 +182,29 @@ COMMENT ON TABLE mq.mq_inbox IS
 -- ---------------------------------------------------------------------------
 -- updated_at trigger
 -- ---------------------------------------------------------------------------
-DO $$
+CREATE OR REPLACE FUNCTION mq.set_updated_at()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $fn$
 BEGIN
-  IF NOT EXISTS (
-    SELECT 1
-    FROM pg_proc
-    WHERE proname = 'set_updated_at'
-      AND pg_function_is_visible(oid)
-  ) THEN
-    EXECUTE $fn$
-      CREATE FUNCTION public.set_updated_at()
-      RETURNS TRIGGER AS $BODY$
-      BEGIN
-        NEW.updated_at = NOW();
-        RETURN NEW;
-      END;
-      $BODY$ LANGUAGE plpgsql
-    $fn$;
-  END IF;
-END $$;
+  NEW.updated_at = NOW();
+  RETURN NEW;
+END;
+$fn$;
 
 DROP TRIGGER IF EXISTS trg_mq_outbox_set_updated_at ON mq.mq_outbox;
 CREATE TRIGGER trg_mq_outbox_set_updated_at
 BEFORE UPDATE ON mq.mq_outbox
 FOR EACH ROW
-EXECUTE FUNCTION public.set_updated_at();
+EXECUTE FUNCTION mq.set_updated_at();
 
 DROP TRIGGER IF EXISTS trg_mq_inbox_set_updated_at ON mq.mq_inbox;
 CREATE TRIGGER trg_mq_inbox_set_updated_at
 BEFORE UPDATE ON mq.mq_inbox
 FOR EACH ROW
-EXECUTE FUNCTION public.set_updated_at();
+EXECUTE FUNCTION mq.set_updated_at();
 
 DO $$
 BEGIN
-  RAISE NOTICE '✓ 087_mq_outbox_inbox.sql completed successfully';
+  RAISE NOTICE '✓ 089_mq_outbox_inbox.sql completed successfully';
 END $$;

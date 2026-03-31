@@ -1,3 +1,20 @@
+/* tenant-db-endpoint.service.ts 
+ * purpose: 提供租戶資料庫連線端點的 CRUD 和測試連線功能，並記錄變更歷史。
+ * main features:
+ * - listEndpoints: 列出所有租戶資料庫連線端點，支援依狀態過濾。
+ * - getEndpoint: 根據 tenantId 或 tenantCode 取得特定租戶的資料庫連線資訊。
+ * - updateEndpoint: 更新租戶資料庫連線資訊，並記錄變更歷史。
+ * - setStatus: 設定租戶資料庫連線端點的狀態（active、draining、disabled）。
+ * - testConnection: 測試與租戶資料庫的連線是否成功，並回傳測試結果和相關資訊。
+ * - queryChangeLogs: 查詢租戶資料庫連線資訊的變更歷史紀錄，支援分頁和條件過濾。
+ * 
+ * implementation details:
+ * - 使用 Prisma 的 $queryRaw 和 $executeRaw 方法直接執行 SQL 查詢和命令，以便靈活處理複雜的查詢邏輯和變更紀錄。
+ * - 在更新資料庫連線資訊時，會將變更前後的資料以 JSON 格式記錄在 tenant_db_change_log 表中，以便追蹤歷史紀錄。
+ * - 提供了內部方法 resolveDbPassword 和 buildTlsOptions 來處理資料庫密碼的解析和 TLS 連線選項的建構。
+ * - 在測試連線時，會根據租戶資料庫端點的設定動態建構 PostgreSQL 客戶端的連線配置，並嘗試連線以驗證設定是否正確。
+ * - 在查詢變更歷史紀錄時，支援根據 tenantId、tenantCode、時間範圍等條件過濾，並提供分頁功能以便於瀏覽大量紀錄。
+ */
 import {
   BadRequestException,
   Injectable,
@@ -128,86 +145,35 @@ export class TenantDbEndpointService {
     return rows.map((row) => this.toPublicEndpoint(row));
   }
 
-  async getEndpoint(tenantId: string) {
-    const row = await this.fetchEndpointOrThrow(tenantId);
+  async getEndpoint(tenantRef: string) {
+    const row = await this.fetchEndpointOrThrow(tenantRef);
     return this.toPublicEndpoint(row);
   }
 
-  async updateEndpoint(tenantId: string, dto: UpdateTenantDbEndpointDto, actor: Actor) {
-    const normalized = this.normalizeTenantId(tenantId);
-    const current = await this.fetchEndpoint(normalized);
-    const seed = current ? null : await this.fetchRegistryEndpointSeedOrThrow(normalized);
-
-    const seedDetails = (seed?.databaseConnectionDetails ?? {}) as Record<string, any>;
+  async updateEndpoint(
+    tenantRef: string, 
+    dto: UpdateTenantDbEndpointDto, 
+    actor: Actor) {
+    const current = await this.fetchEndpointOrThrow(tenantRef);
 
     const merged = {
-      tenant_id: normalized,
-      db_host:
-        dto.dbHost ??
-        current?.db_host ??
-        this.firstNonEmptyString(seed?.dbHost, seedDetails.host, seedDetails.dbHost),
-      db_port:
-        dto.dbPort ??
-        current?.db_port ??
-        seed?.dbPort ??
-        this.normalizePort(seedDetails.port ?? seedDetails.dbPort) ??
-        5432,
-      db_name:
-        dto.dbName ??
-        current?.db_name ??
-        this.firstNonEmptyString(seed?.dbName, seedDetails.databaseName, seedDetails.dbName),
-      db_user:
-        dto.dbUser ??
-        current?.db_user ??
-        this.firstNonEmptyString(seed?.dbUser, seedDetails.username, seedDetails.user),
-      db_password:
-        dto.dbPassword ??
-        current?.db_password ??
-        this.firstNonEmptyString(seed?.dbPassword, seedDetails.password),
-      credential_ref:
-        dto.credentialRef ??
-        current?.credential_ref ??
-        this.firstNonEmptyString(seedDetails.credentialRef, seedDetails.credential_ref) ??
-        'inline_encrypted',
-      ssl_mode: this.normalizeSslMode(
-        dto.sslMode ??
-          current?.ssl_mode ??
-          this.firstNonEmptyString(seedDetails.sslMode, seedDetails.ssl_mode, 'disable') ??
-          'disable',
-      ),
-      tls_min_version: this.normalizeTlsMinVersion(
-        dto.tlsMinVersion ??
-          current?.tls_min_version ??
-          this.firstNonEmptyString(seedDetails.tlsMinVersion, seedDetails.tls_min_version, 'tlsv1_3') ??
-          'tlsv1_3',
-      ),
-      tls_verify_server_cert:
-        dto.tlsVerifyServerCert ??
-        current?.tls_verify_server_cert ??
-        Boolean(seedDetails.tlsVerifyServerCert ?? seedDetails.tls_verify_server_cert ?? false),
-      tls_server_name:
-        dto.tlsServerName ??
-        current?.tls_server_name ??
-        this.firstNonEmptyString(seedDetails.tlsServerName, seedDetails.tls_server_name),
-      ca_cert_ref:
-        dto.caCertRef ??
-        current?.ca_cert_ref ??
-        this.firstNonEmptyString(seedDetails.caCertRef, seedDetails.ca_cert_ref),
-      connect_timeout_ms:
-        dto.connectTimeoutMs ??
-        current?.connect_timeout_ms ??
-        this.normalizePositiveInt(seedDetails.connectTimeoutMs ?? seedDetails.connect_timeout_ms) ??
-        3000,
-      pool_min:
-        dto.poolMin ??
-        current?.pool_min ??
-        this.normalizePositiveInt(seedDetails.poolMin ?? seedDetails.pool_min) ??
-        1,
-      pool_max:
-        dto.poolMax ??
-        current?.pool_max ??
-        this.normalizePositiveInt(seedDetails.poolMax ?? seedDetails.pool_max) ??
-        20,
+    
+        tenant_id: current.tenant_id,
+        db_host: dto.dbHost ?? current.db_host,
+        db_port: dto.dbPort ?? current.db_port ?? 5432,
+        db_name: dto.dbName ?? current.db_name,
+        db_user: dto.dbUser ?? current.db_user,
+        db_password: dto.dbPassword ?? current.db_password,
+        credential_ref: dto.credentialRef ?? current.credential_ref ?? 'inline_encrypted',
+        ssl_mode: this.normalizeSslMode(dto.sslMode ?? current.ssl_mode ?? 'disable'),
+        tls_min_version: this.normalizeTlsMinVersion(dto.tlsMinVersion ?? current.tls_min_version ?? 'tlsv1_3'),
+        tls_verify_server_cert: dto.tlsVerifyServerCert ?? current.tls_verify_server_cert ?? false,
+        tls_server_name: dto.tlsServerName ?? current.tls_server_name,
+        ca_cert_ref: dto.caCertRef ?? current.ca_cert_ref,
+        connect_timeout_ms: dto.connectTimeoutMs ?? current.connect_timeout_ms ?? 3000,
+        pool_min: dto.poolMin ?? current.pool_min ?? 1,
+        pool_max: dto.poolMax ?? current.pool_max ?? 20,
+    
     };
 
     if (!merged.db_host) {
@@ -293,15 +259,12 @@ export class TenantDbEndpointService {
         deleted_at = null
     `;
 
-    const updated = await this.fetchEndpointOrThrow(normalized);
+    const updated = await this.fetchEndpointOrThrow(current.tenant_id);
     return this.toPublicEndpoint(updated);
   }
 
-
-  async setStatus(tenantId: string, status: EndpointStatus, actor: Actor) {
-    const normalized = this.normalizeTenantId(tenantId);
-
-    const current = await this.fetchEndpointOrThrow(normalized);
+  async setStatus(tenantRef: string, status: EndpointStatus, actor: Actor) {
+    const current = await this.fetchEndpointOrThrow(tenantRef);
 
     const changed = await this.prisma.$executeRaw`
       UPDATE tenant_db_endpoint
@@ -312,10 +275,10 @@ export class TenantDbEndpointService {
     `;
 
     if (!changed) {
-      throw new NotFoundException(`Tenant DB endpoint not found: ${normalized}`);
+      throw new NotFoundException(`Tenant DB endpoint not found: ${tenantRef}`);
     }
 
-    const updated = await this.fetchEndpointOrThrow(normalized);
+    const updated = await this.fetchEndpointOrThrow(current.tenant_id);
     return {
       tenantId: updated.tenant_id,
       tenantCode: updated.tenant_code,
@@ -326,15 +289,17 @@ export class TenantDbEndpointService {
     };
   }
 
-  async testConnection(tenantId: string, dto: TestTenantDbConnectionDto | undefined, actor: Actor) {
-    const normalized = this.normalizeTenantId(tenantId);
-    const endpoint = await this.fetchEndpointOrThrow(normalized);
+  async testConnection(
+    tenantRef: string,
+    dto: TestTenantDbConnectionDto | undefined,
+    actor: Actor,
+  ) {
+    const endpoint = await this.fetchEndpointOrThrow(tenantRef);
 
     const effectiveCredentialRef = dto?.credentialRef ?? endpoint.credential_ref;
     const effectivePassword = dto?.dbPassword ?? endpoint.db_password;
-
     const dbPassword = this.resolveDbPassword(
-      normalized,
+      endpoint.tenant_id,
       effectiveCredentialRef,
       effectivePassword,
     );
@@ -370,8 +335,7 @@ export class TenantDbEndpointService {
 
       await this.prisma.$executeRaw`
         UPDATE tenant_db_endpoint
-        SET
-          updated_by = ${this.resolveActor(actor)}
+        SET updated_by = ${this.resolveActor(actor)}
         WHERE tenant_id = ${endpoint.tenant_id}
       `;
 
@@ -468,72 +432,10 @@ export class TenantDbEndpointService {
     };
   }
 
-  private normalizeJsonValue<T = any>(value: any): T | null {
-    if (value == null) return null;
-    if (typeof value === 'string') {
-      try {
-        return JSON.parse(value) as T;
-      } catch {
-        return value as T;
-      }
-    }
-    return value as T;
-  }
+  private async fetchEndpointOrThrow(tenantRef: string): Promise<EndpointRow> {
+    const normalizedRef = this.normalizeTenantId(tenantRef);
 
-  private normalizePort(value: unknown): number | null {
-    const parsed = Number.parseInt(String(value ?? '').trim(), 10);
-    return Number.isFinite(parsed) && parsed >= 1 && parsed <= 65535 ? parsed : null;
-  }
-
-  private normalizePositiveInt(value: unknown): number | null {
-    const parsed = Number.parseInt(String(value ?? '').trim(), 10);
-    return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
-  }
-
-  private firstNonEmptyString(...values: unknown[]): string | null {
-    for (const value of values) {
-      const normalized = String(value ?? '').trim();
-      if (normalized) {
-        return normalized;
-      }
-    }
-    return null;
-  }
-
-  private async fetchRegistryEndpointSeedOrThrow(tenantId: string): Promise<RegistryEndpointSeed> {
-    const normalized = this.normalizeTenantId(tenantId);
-    const rows = await this.prisma.$queryRaw<Array<{ row: any }>>`
-      SELECT to_jsonb(t) AS row
-      FROM tenant_registry t
-      WHERE t.id = ${normalized}
-        AND COALESCE((to_jsonb(t)->>'is_deleted')::boolean, false) = false
-      LIMIT 1
-    `;
-
-    const raw = rows?.[0]?.row;
-    if (!raw) {
-      throw new NotFoundException(`Tenant registry not found: ${normalized}`);
-    }
-
-    const details = this.normalizeJsonValue<Record<string, any>>(
-      raw.database_connection_details ?? raw.databaseConnectionDetails,
-    );
-
-    return {
-      tenantId: normalized,
-      tenantCode: String(raw.company_code ?? raw.companyCode ?? '').trim().toUpperCase(),
-      dbHost: this.firstNonEmptyString(raw.db_host, raw.dbHost),
-      dbPort: this.normalizePort(raw.db_port ?? raw.dbPort ?? null),
-      dbName: this.firstNonEmptyString(raw.db_name, raw.dbName),
-      dbUser: this.firstNonEmptyString(raw.db_user, raw.dbUser),
-      dbPassword: this.firstNonEmptyString(raw.db_password, raw.dbPassword),
-      databaseConnectionDetails: details,
-    };
-  }
-
-  private async fetchEndpoint(tenantId: string): Promise<EndpointRow | null> {
-    const normalized = this.normalizeTenantId(tenantId);
-    const rows = await this.prisma.$queryRaw<EndpointRow[]>`
+    const rowsByTenantId = await this.prisma.$queryRaw<EndpointRow[]>`
       SELECT
         tde.tenant_id,
         tr.company_code AS tenant_code,
@@ -558,21 +460,63 @@ export class TenantDbEndpointService {
         tde.updated_by
       FROM tenant_db_endpoint tde
       JOIN tenant_registry tr ON tr.id = tde.tenant_id
-      WHERE tde.tenant_id = ${normalized}
+      WHERE tde.tenant_id = ${normalizedRef}
         AND tde.is_deleted = FALSE
         AND tr.is_deleted = FALSE
       LIMIT 1
     `;
 
-    return rows[0] ?? null;
-  }
-
-  private async fetchEndpointOrThrow(tenantId: string): Promise<EndpointRow> {
-    const row = await this.fetchEndpoint(tenantId);
-    if (!row) {
-      throw new NotFoundException(`Tenant DB endpoint not found: ${this.normalizeTenantId(tenantId)}`);
+    const rowByTenantId = rowsByTenantId[0];
+    if (rowByTenantId) {
+      return rowByTenantId;
     }
-    return row;
+
+    let normalizedCompanyCode: string | null = null;
+    try {
+      normalizedCompanyCode = this.normalizeTenantCode(tenantRef);
+    } catch {
+      normalizedCompanyCode = null;
+    }
+
+    if (normalizedCompanyCode) {
+      const rowsByTenantCode = await this.prisma.$queryRaw<EndpointRow[]>`
+        SELECT
+          tde.tenant_id,
+          tr.company_code AS tenant_code,
+          tde.db_host,
+          tde.db_port,
+          tde.db_name,
+          tde.db_user,
+          tde.db_password,
+          tde.credential_ref,
+          tde.ssl_mode,
+          tde.tls_min_version,
+          tde.tls_verify_server_cert,
+          tde.tls_server_name,
+          tde.ca_cert_ref,
+          tde.tls_ca_cert_pem,
+          tde.connect_timeout_ms,
+          tde.pool_min,
+          tde.pool_max,
+          tde.status,
+          tde.version,
+          tde.updated_at,
+          tde.updated_by
+        FROM tenant_db_endpoint tde
+        JOIN tenant_registry tr ON tr.id = tde.tenant_id
+        WHERE UPPER(tr.company_code) = ${normalizedCompanyCode}
+          AND tde.is_deleted = FALSE
+          AND tr.is_deleted = FALSE
+        LIMIT 1
+      `;
+
+      const rowByTenantCode = rowsByTenantCode[0];
+      if (rowByTenantCode) {
+        return rowByTenantCode;
+      }
+    }
+
+    throw new NotFoundException(`Tenant DB endpoint not found: ${normalizedRef}`);
   }
 
   private toPublicEndpoint(row: EndpointRow) {

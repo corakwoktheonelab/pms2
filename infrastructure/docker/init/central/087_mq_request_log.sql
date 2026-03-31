@@ -49,8 +49,8 @@ CREATE TABLE IF NOT EXISTS mq.mq_request_log (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-ALTER TABLE mq.mq_request_log
-  ALTER COLUMN request_id SET DEFAULT gen_nano_id('mq_req');
+ALTER TABLE IF EXISTS mq.mq_request_log
+  ALTER COLUMN request_id SET DEFAULT public.gen_nano_id('mq_req');
 
 -- 4️⃣ Migration（safe column mapping🔥）
 DO $$

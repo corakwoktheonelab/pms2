@@ -310,11 +310,15 @@ export function LoginForm() {
       // Login success
       if (data.success && !data.mfaRequired) {
         const token = data.token || null;
+        const ticket = data.ticket || null;
         const companyCode = data.user?.companyCode || formData.organization;
         const loginEmail = data.user?.email || formData.account;
 
         if (token) {
           localStorage.setItem("authToken", token);
+        }
+        if (ticket) {
+          localStorage.setItem("theone_auth_ticket_v1", ticket);
         }
 
         if (data.user) {
@@ -340,6 +344,7 @@ export function LoginForm() {
 
         const redirected = redirectToOsFrontend({
           token,
+          ticket,
           email: loginEmail,
           companyCode,
         });

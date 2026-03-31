@@ -11,9 +11,12 @@ export interface UserContext {
   sid?: string;
   companyCode?: string;
   accountType?: string;
+  displayRoleKey?: string;
   systemRole?: string | null;
+  tenantRoleName?: string | null;
   roles?: string[];
   tenantId?: string;
+  serviceKey?: string | null;
   redirectUrl?: string;
 }
 
@@ -24,9 +27,12 @@ export interface JwtPayload {
   companyCode?: string;
   accountType?: string;
   role?: UserRole | string;
+  displayRoleKey?: string;
   systemRole?: string | null;
+  tenantRoleName?: string | null;
   roles?: string[];
   tenantId?: string;
+  serviceKey?: string | null;
   iat?: number;          // Issued at
   exp?: number;          // Expiration
 }

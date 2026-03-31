@@ -116,6 +116,17 @@
   kind: "micro",
   allowedAccountTypes: ["tenant_admin", "tenant_user"]
 },
+{
+  id: "cra-reporting",
+  nameZh: "CRA 通報中心",
+  nameEn: "CRA Reporting",
+  badge: "CRA",
+  entry: U("cra-reporting", "/"),
+  iconUrl: "services/dailyReport/icon.png",
+  kind: "micro",
+  serviceKey: "cra-reporting",
+  authMode: "sso-session-ticket"
+},
 
   {
     id: "services",

@@ -49,6 +49,8 @@ yarn-error.log*
 
 # env files
 .env*
+!services/system-monitor-service/.env.example
+!services/system-monitor-service/.env.uat.vm2.example
 
 # vercel
 .vercel
@@ -57,6 +59,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 *.entity.ts
+*_data.sql
 
 _remote_snapshot/
 _merge_backup/

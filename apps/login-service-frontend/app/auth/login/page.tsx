@@ -1,7 +1,7 @@
 // app/auth/login/page.tsx
 /* Login Page */
 
-import { LoginForm } from "@/components/auth/login-form"
+import { LoginForm } from "@/components/auth/login-form-new"
 
 
 

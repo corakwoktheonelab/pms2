@@ -8,6 +8,9 @@ window.Windows = (function () {
   // ===== Config =====
   // 之後你拆 domain 時可以改成 allowlist，例如 ["https://admin.theonelims.com"]
   const ALLOWED_ORIGINS = ["*"]; // demo 用 "*"
+  const GENERIC_SERVICE_TICKET_KEY = "theone_auth_ticket_v1";
+  const SERVICE_TICKET_PREFIX = "theone_service_ticket_v1:";
+  const serviceTicketInflight = new Map();
 
   // Auth context (你可以按需要擴充)
   function getBrowserHost() {
@@ -228,6 +231,7 @@ window.Windows = (function () {
   function postAuthToIframe(w, appId, app) {
     const iframe = w.querySelector("iframe.appFrame");
     if (!iframe) return;
+    const payloadPromise = buildAuthPayload(appId);
 
     const send = async () => {
       try {
@@ -243,14 +247,22 @@ window.Windows = (function () {
     };
 
     // 1) 正常：等 iframe load
-    iframe.addEventListener("load", send);
+    iframe.addEventListener("load", () => {
+      void send();
+    });
 
     // 2) 保險：下一個 tick 再送一次（避免 miss load）
-    setTimeout(send, 0);
+    setTimeout(() => {
+      void send();
+    }, 0);
 
     // 3) 額外保險：延遲再送幾次（等 React hydration 完成）
-    setTimeout(send, 500);
-    setTimeout(send, 1500);
+    setTimeout(() => {
+      void send();
+    }, 500);
+    setTimeout(() => {
+      void send();
+    }, 1500);
 
     // Push current shell context on open so microservice can sync immediately.
     setTimeout(() => {
@@ -309,7 +321,7 @@ window.Windows = (function () {
     // ✅ Inject auth params (companyCode) into iframe src URL
     const iframe = w.querySelector("iframe.appFrame");
     if (iframe && app.kind === "micro") {
-      const authPayload = getAuthPayload();
+      const authPayload = getBaseAuthPayload();
       if (authPayload.companyCode) {
         try {
           const url = new URL(iframe.src, window.location.origin);

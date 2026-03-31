@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 
 import { ControlPlaneService } from '../control-plane/control-plane.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { UsersService } from '../users/users.service';
 import { UpdateTenantConnectionDto } from './dto/update-tenant-connection.dto';
 
@@ -41,6 +42,7 @@ type EndpointRecord = {
 export class CentralAdminService {
   constructor(
     private readonly controlPlaneService: ControlPlaneService,
+    private readonly prisma: PrismaService,
     private readonly usersService: UsersService,
   ) {}
 

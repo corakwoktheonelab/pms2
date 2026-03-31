@@ -100,8 +100,8 @@
         id,
         entry: s(svc.entry),
         kind: s(svc.kind) || "micro",
-        authMode: s(svc.authMode),
-        serviceKey: s(svc.serviceKey || svc.id),
+        authMode: s(svc.authMode).trim().toLowerCase() || null,
+        serviceKey: s(svc.serviceKey || svc.id).trim().toLowerCase() || null,
 
         titleKey,
         captionKey,

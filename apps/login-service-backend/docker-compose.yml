@@ -11,7 +11,7 @@ services:
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: central_db
+      POSTGRES_DB: ${CENTRAL_DB_NAME:?Set CENTRAL_DB_NAME via .env.local or .env.uat}
     volumes:
       - postgres_central_data:/var/lib/postgresql/data
       - ../docker/init/central:/docker-entrypoint-initdb.d
@@ -76,8 +76,8 @@ services:
       - "39998:39998"
     environment:
       - PORT=39998
-      - CENTRAL_DATABASE_URL=postgresql://postgres:postgres@postgres_central:5432/central_db
-      - DATABASE_URL=postgresql://postgres:postgres@postgres_central:5432/central_db
+      - CENTRAL_DATABASE_URL=${CENTRAL_DATABASE_URL:?Set CENTRAL_DATABASE_URL via .env.local or .env.uat}
+      - DATABASE_URL=${DATABASE_URL:?Set DATABASE_URL via .env.local or .env.uat}
       - TENANT_DATABASE_URL=postgresql://u_ectest:PK7ZDc2l5uEvjgVZVC0PBFEE@postgres_tenant_00001:5432/tenant_00001
       - JWT_SECRET=your_super_secret_jwt_key_change_this_in_production
       - JWT_EXPIRES_IN=8h

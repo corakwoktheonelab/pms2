@@ -58,6 +58,8 @@
         var LOGIN_URL = window.location.protocol + '//' + window.location.hostname + ':' + loginPort + '/auth/login';
         var VALIDATE_URL = window.location.protocol + '//' + window.location.hostname + ':' + backendPort + '/api/auth/validate';
         var LOGOUT_URL = window.location.protocol + '//' + window.location.hostname + ':' + backendPort + '/api/auth/logout';
+        var GENERIC_SERVICE_TICKET_KEY = 'theone_auth_ticket_v1';
+        var SERVICE_TICKET_PREFIX = 'theone_service_ticket_v1:';
 
         // Read token and email from URL params or localStorage and store token in localStorage as 'authToken'
         function getQueryParam(name){
@@ -65,7 +67,32 @@
           return params.get(name);
         }
 
+        function normalizeServiceKey(value) {
+          var normalized = String(value || '').trim().toLowerCase();
+          return normalized || null;
+        }
+
+        function scopedServiceTicketKey(serviceKey) {
+          var normalized = normalizeServiceKey(serviceKey);
+          return normalized ? SERVICE_TICKET_PREFIX + normalized : null;
+        }
+
+        function storeServiceTicket(ticket, serviceKey) {
+          var normalizedTicket = String(ticket || '').trim();
+          if (!normalizedTicket) return;
+          try {
+            var scopedKey = scopedServiceTicketKey(serviceKey);
+            if (scopedKey) {
+              localStorage.setItem(scopedKey, normalizedTicket);
+            } else {
+              localStorage.setItem(GENERIC_SERVICE_TICKET_KEY, normalizedTicket);
+            }
+          } catch (e) {}
+        }
+
         const tokenFromUrl = getQueryParam('token');
+        const ticketFromUrl = getQueryParam('ticket');
+        const ticketServiceKeyFromUrl = getQueryParam('ticketServiceKey');
         const emailFromUrl = getQueryParam('email');
         const companyCodeFromUrl = getQueryParam('companyCode');
         const loginFrontendPortFromUrl = getQueryParam('loginFrontendPort');
@@ -73,6 +100,9 @@
         if (tokenFromUrl) {
           try { localStorage.setItem('authToken', tokenFromUrl); } catch(e){}
           try { localStorage.setItem('access_token', tokenFromUrl); } catch(e){}
+        }
+        if (ticketFromUrl) {
+          storeServiceTicket(ticketFromUrl, ticketServiceKeyFromUrl);
         }
         if (emailFromUrl) {
           try { localStorage.setItem('authEmail', emailFromUrl); } catch(e){}
@@ -93,7 +123,7 @@
         }
 
         // Clean URL params after extracting token (keep URL clean)
-        if (tokenFromUrl || emailFromUrl || companyCodeFromUrl || loginFrontendPortFromUrl || loginBackendPortFromUrl) {
+        if (tokenFromUrl || ticketFromUrl || ticketServiceKeyFromUrl || emailFromUrl || companyCodeFromUrl || loginFrontendPortFromUrl || loginBackendPortFromUrl) {
           try {
             var cleanUrl = window.location.origin + window.location.pathname;
             window.history.replaceState({}, document.title, cleanUrl);
@@ -123,6 +153,13 @@
             localStorage.removeItem('access_token');
             localStorage.removeItem('authEmail');
             localStorage.removeItem('company_code');
+            localStorage.removeItem(GENERIC_SERVICE_TICKET_KEY);
+            for (var i = localStorage.length - 1; i >= 0; i -= 1) {
+              var key = localStorage.key(i);
+              if (key && key.indexOf(SERVICE_TICKET_PREFIX) === 0) {
+                localStorage.removeItem(key);
+              }
+            }
           } catch (e) {}
         }
 

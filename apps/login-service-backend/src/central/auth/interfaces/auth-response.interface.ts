@@ -5,6 +5,7 @@ export interface LoginResponse {
   message?: string;
   maskedEmail?: string;
   token?: string;
+  ticket?: string;
   redirectUrl?: string;
   user?: {
     id: string;
@@ -19,6 +20,7 @@ export interface LoginResponse {
 export interface AuthResponse {
   success: boolean;
   token: string;
+  ticket?: string;
   redirectUrl: string;
   passwordChangeRequired?: boolean;
   user: {
@@ -36,6 +38,37 @@ export interface ResendResponse {
   message: string;
   maskedEmail: string;
   expiresAt?: string;
+}
+
+export interface ServiceTicketResponse {
+  success: boolean;
+  ticket: string;
+  expiresInSeconds: number;
+  serviceKey: string | null;
+}
+
+export interface ExchangeTicketResponse {
+  success: boolean;
+  sessionToken: string;
+  expiresInSeconds: number;
+  context: {
+    contextVersion: number;
+    user: {
+      id: string;
+      email: string;
+      companyCode: string;
+      accountType: string;
+    };
+    role: {
+      displayRoleKey: string;
+      tenantRoleName: string | null;
+      permissions: string[];
+    };
+    serviceContext: {
+      accessModel: string;
+      serviceKey: string;
+    };
+  };
 }
 
 export interface ErrorResponse {

@@ -30,8 +30,7 @@ export class ControlPlaneService {
     const query = status ? `?status=${encodeURIComponent(status)}` : '';
     return this.forward('GET', `/api/admin/tenant-db-endpoints${query}`, headers);
   }
-
-  listRegistryTenants(
+    listRegistryTenants(
     headers: HeaderMap,
     query?: { status?: string; companyCode?: string; limit?: number },
   ) {
@@ -43,13 +42,11 @@ export class ControlPlaneService {
     return this.forward('GET', `/api/services/tenant-registry/tenants${suffix}`, headers);
   }
 
-  async getEndpoint(headers: HeaderMap, tenantRef: string) {
-    const tenantId = await this.resolveTenantId(headers, tenantRef);
+  async getEndpoint(headers: HeaderMap, tenantId: string) {
     return this.forward('GET', `/api/admin/tenant-db-endpoints/${encodeURIComponent(tenantId)}`, headers);
   }
 
-  async updateEndpoint(headers: HeaderMap, tenantRef: string, body: UpdateEndpointDto) {
-    const tenantId = await this.resolveTenantId(headers, tenantRef);
+  updateEndpoint(headers: HeaderMap, tenantId: string, body: UpdateEndpointDto) {
     return this.forward(
       'PATCH',
       `/api/admin/tenant-db-endpoints/${encodeURIComponent(tenantId)}`,
@@ -58,22 +55,15 @@ export class ControlPlaneService {
     );
   }
 
-  async activateEndpoint(headers: HeaderMap, tenantRef: string) {
-    const tenantId = await this.resolveTenantId(headers, tenantRef);
+  activateEndpoint(headers: HeaderMap, tenantId: string) {
     return this.forward('POST', `/api/admin/tenant-db-endpoints/${encodeURIComponent(tenantId)}/activate`, headers);
   }
 
-  async drainEndpoint(headers: HeaderMap, tenantRef: string) {
-    const tenantId = await this.resolveTenantId(headers, tenantRef);
+  drainEndpoint(headers: HeaderMap, tenantId: string) {
     return this.forward('POST', `/api/admin/tenant-db-endpoints/${encodeURIComponent(tenantId)}/drain`, headers);
   }
 
-  async testConnection(
-    headers: HeaderMap,
-    tenantRef: string,
-    body?: { dbPassword?: string; credentialRef?: string },
-  ) {
-    const tenantId = await this.resolveTenantId(headers, tenantRef);
+  testConnection(headers: HeaderMap, tenantId: string, body?: { dbPassword?: string; credentialRef?: string }) {
     return this.forward(
       'POST',
       `/api/admin/tenant-db-endpoints/${encodeURIComponent(tenantId)}/test-connection`,
@@ -84,10 +74,10 @@ export class ControlPlaneService {
 
   queryChangeLogs(headers: HeaderMap, query: QueryChangeLogsDto) {
     const params = new URLSearchParams();
+    const legacyQuery = query as QueryChangeLogsDto & { tenantCode?: string };
 
     if (query.tenantId) params.set('tenantId', query.tenantId);
-    if (query.companyCode) params.set('tenantCode', query.companyCode);
-    else if (query.tenantCode) params.set('tenantCode', query.tenantCode);
+    if (legacyQuery.tenantCode) params.set('tenantCode', legacyQuery.tenantCode);
     if (query.from) params.set('from', query.from);
     if (query.to) params.set('to', query.to);
     if (query.page) params.set('page', String(query.page));

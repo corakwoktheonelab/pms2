@@ -5,6 +5,8 @@ import { join } from 'path';
 import type { Response } from 'express';
 import { AppModule } from './app.module';
 
+
+
 function resolveCorsOrigins(): string[] {
   const configured = String(process.env.CORS_ORIGINS ?? '')
     .split(',')
@@ -1397,6 +1399,7 @@ function buildMqDocsOpenApiDocument(lang: DocsLang, backendPort: number): Record
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const corsOrigins = resolveCorsOrigins();
+  const docsCacheKey = String(Date.now());
 
   app.enableCors({
     origin: corsOrigins,
@@ -1407,21 +1410,13 @@ async function bootstrap() {
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle('PMS Backend API')
-    .setDescription(
-      [
-        'Internal API documentation for authentication, tenant, and central services.',
-        '',
-        '- [MQ AsyncAPI docs](/api/asyncapi)',
-        '- [MQ AsyncAPI YAML](/api/asyncapi.yaml)',
-      ].join('\n'),
-    )
+    .setDescription('Internal API documentation for authentication, tenant, and central services.')
     .setVersion('1.0.0')
     .addBearerAuth(
       {
         type: 'http',
         scheme: 'bearer',
         bearerFormat: 'JWT',
-        description: 'Paste the JWT access token here.',
       },
       'JWT',
     )
@@ -1454,6 +1449,27 @@ async function bootstrap() {
   const systemMonitorBackendPort = Number(process.env.SYSTEM_MONITOR_BACKEND_PORT ?? 31003);
   const systemMonitorFrontendPort = Number(process.env.SYSTEM_MONITOR_FRONTEND_PORT ?? 41003);
   const port = Number(process.env.PORT ?? 5002);
+
+  function resolvePublicBaseUrl(
+  explicit: string | undefined,
+  envPort: string | undefined,
+  fallbackPort: number,
+): string {
+  if (explicit) return explicit.replace(/\/+$/, '');
+  const port = envPort ?? fallbackPort;
+  return `http://localhost:${port}`;
+}
+
+function resolveInternalBaseUrl(
+  explicit: string | undefined,
+  serviceName: string,
+  envPort: string | undefined,
+  fallbackPort: number,
+): string {
+  if (explicit) return explicit.replace(/\/+$/, '');
+  const port = envPort ?? fallbackPort;
+  return `http://${serviceName}:${port}`;
+}
 
   SwaggerModule.setup(loginSwaggerPathEn, app, swaggerDocumentEn, {
     jsonDocumentUrl: swaggerJsonPathEn,

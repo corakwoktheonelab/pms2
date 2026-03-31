@@ -11,7 +11,7 @@ services:
     environment:
       PORT: ${TENANT_MGMT_BACKEND_PORT:-31001}
       JWT_SECRET: ${JWT_SECRET:-replace_with_strong_secret}
-      CENTRAL_DATABASE_URL: ${CENTRAL_DATABASE_URL:-postgres://postgres:postgres@central_db:5432/central_db}
+      CENTRAL_DATABASE_URL: ${CENTRAL_DATABASE_URL:?Set CENTRAL_DATABASE_URL via .env.local or .env.uat}
       CENTRAL_CONTROL_BASE_URL: http://login-service-backend:5002
       TENANT_DB_ALLOW_LEGACY_FALLBACK: "false"
       TENANT_DB_CLIENT_DRAIN_MS: ${TENANT_DB_CLIENT_DRAIN_MS:-30000}
