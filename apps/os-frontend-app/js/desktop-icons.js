@@ -20,10 +20,19 @@ window.DesktopIcons = (function () {
     return { x: gridX, y: gridY };
   }
 
+  function getGridColumns() {
+    const width = window.innerWidth || document.documentElement.clientWidth;
+    if (width >= 1700) return 6;
+    if (width >= 1400) return 5;
+    if (width >= 1100) return 4;
+    return 3;
+  }
+
   function defaultPosForIndex(i) {
     const grid = getGridStep();
-    const col = i % 5;
-    const row = Math.floor(i / 5);
+    const columns = getGridColumns();
+    const col = i % columns;
+    const row = Math.floor(i / columns);
     return { x: 8 + col * grid.x, y: 8 + row * grid.y };
   }
 
