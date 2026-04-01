@@ -368,7 +368,7 @@ export class AuthService {
             business_object_id,
             headers,
             payload,
-            status,
+            publish_status,
             is_deleted
           )
           VALUES (
@@ -498,7 +498,7 @@ export class AuthService {
         exchange_name, routing_key, queue_name,
         source_service, target_service, producer_instance,
         tenant_id, tenant_code, user_id, business_object_id,
-        headers, payload, status, is_deleted
+        headers, payload,publish_status, is_deleted
       )
       VALUES (
         $1,$2,$3,'1','event',
@@ -693,66 +693,7 @@ export class AuthService {
     }
   }
 
-  private buildServiceSessionContext(
-    user: {
-      id: string;
-      email: string;
-      companyCode: string;
-      accountType: string;
-      tenantId?: string | null;
-    },
-    serviceKey: string,
-  ) {
-    const displayRoleKey = this.toServiceDisplayRole(user.accountType);
-    const permissions = displayRoleKey === 'admin' ? ['admin', 'user'] : ['user'];
-
-    return {
-      contextVersion: 1,
-      user: {
-        id: user.id,
-        email: user.email,
-        companyCode: user.companyCode,
-        accountType: user.accountType,
-      },
-      role: {
-        displayRoleKey,
-        tenantRoleName: null,
-        permissions,
-      },
-      serviceContext: {
-        accessModel: 'sso-session-ticket',
-        serviceKey,
-      },
-    };
-  }
-
-  private buildServiceSessionPayload(
-    user: {
-      sid: string;
-      id: string;
-      email: string;
-      companyCode: string;
-      accountType: string;
-      tenantId?: string | null;
-    },
-    serviceKey: string,
-  ): JwtPayload {
-    const displayRoleKey = this.toServiceDisplayRole(user.accountType);
-
-    return {
-      sid: user.sid,
-      sub: user.id,
-      email: user.email,
-      companyCode: user.companyCode,
-      accountType: user.accountType,
-      displayRoleKey,
-      systemRole: displayRoleKey,
-      tenantRoleName: null,
-      roles: displayRoleKey === 'admin' ? ['admin', 'user'] : ['user'],
-      tenantId: user.tenantId || undefined,
-      serviceKey,
-    };
-  }
+ 
 
   private async createSessionArtifacts(
   login: {
@@ -821,72 +762,83 @@ export class AuthService {
     }
   }
 
-  private buildServiceSessionContext(input: {
-    serviceKey: string;
-    sid: string;
-    userId: string;
-    email: string;
-    companyCode: string;
-    accountType: string;
-    tenantId?: string | null;
-  }) {
-    const role = this.buildServiceSessionRole(input.accountType);
+ private buildServiceSessionContext(input: {
+  serviceKey: string;
+  sid: string;
+  userId: string;
+  email: string;
+  companyCode: string;
+  accountType: string;
+  tenantId?: string | null;
+}) {
+  return {
+    contextVersion: 1,
 
-    return {
-      contextVersion: 1,
-      user: {
-        id: input.userId,
-        email: input.email,
-        companyCode: input.companyCode,
-        accountType: input.accountType,
-      },
-      role: {
-        displayRoleKey: role.displayRoleKey,
-        tenantRoleName: null,
-        permissions: role.roles,
-      },
-      ui: {
-        locale: 'zh-Hant',
-        theme: 'light',
-        timezone: 'Asia/Taipei',
-      },
-      serviceContext: {
-        launcher: 'theone-os',
-        serviceKey: input.serviceKey,
-        sourceSessionId: input.sid,
-        tenantId: input.tenantId || null,
-      },
-    };
-  }
+    user: {
+      id: input.userId,
+      email: input.email,
+      companyCode: input.companyCode,
+      accountType: input.accountType,
+    },
 
-  async issueServiceTicket(user: JwtPayload | undefined, serviceKey?: string | null) {
-    if (!user?.sid || !user?.sub || !user?.email || !user?.companyCode || !user?.accountType) {
-      throw new UnauthorizedException('Invalid session context');
-    }
+    role: {
+      displayRoleKey: 'ADMIN',            // TODO: dynamic
+      tenantRoleName: null,               // TODO: tenant role
+      permissions: [],                    // TODO: RBAC
+    },
 
-    const tenantId =
-      user.tenantId ||
-      (user.accountType === 'central_admin'
-        ? null
-        : await this.resolveTenantId(String(user.companyCode || '')));
+    serviceContext: {
+      accessModel: 'SSO',
+      serviceKey: input.serviceKey,
+    },
+  };
+}
 
-    const record = await this.serviceTicketService.issueTicket({
-      sid: user.sid,
-      userId: user.sub,
-      email: user.email,
-      companyCode: user.companyCode,
-      accountType: user.accountType,
-      tenantId: tenantId || null,
-      serviceKey: serviceKey || null,
-    });
+async issueTicket(
+  user: any,
+  serviceKey: string,
+): Promise<ServiceTicketResponse> {
+  // TODO: replace with Redis / DB
+  const expiresInSeconds = 5 * 60;
+  return {
+    success: true,
+    ticket: `ticket_${Date.now()}`,
+    expiresInSeconds,
+    expiresAt: new Date(Date.now() + expiresInSeconds * 1000).toISOString(),
+    serviceKey,
+  };
+}
 
-    return {
-      success: true,
-      ticket: record.ticket,
-      serviceKey: record.serviceKey,
-      expiresInSeconds: this.serviceTicketService.getTicketTtlSeconds(),
-    };
-  }
+async exchangeTicket(
+  ticket: string,
+  serviceKey: string,
+): Promise<ExchangeTicketResponse> {
+
+  const ttl = 30 * 60; // 30分鐘
+  const ticketData = await this.serviceTicketService.consumeTicket(ticket);
+
+  // 👉 mock user（之後會由 ticket lookup）
+  const context = this.buildServiceSessionContext({
+  serviceKey,
+  sid: ticketData.sid,
+  userId: ticketData.userId,
+  email: ticketData.email,
+  companyCode: ticketData.companyCode,
+  accountType: ticketData.accountType,
+  tenantId: ticketData.tenantId,
+  });
+
+ return {
+    success: true,
+    sessionToken: this.jwtService.sign({
+      serviceKey,
+      ticket, // 🔥 用原本 ticket，不要重新 generate
+    }),
+    expiresInSeconds: ttl,
+    expiresAt: new Date(Date.now() + ttl * 1000).toISOString(),
+    context,   // ✅ 必須加
+  };
+}
 
 
   /**
@@ -913,15 +865,15 @@ export class AuthService {
   loginDto: LoginDto,
   ipAddress = 'unknown',
   userAgent = 'unknown',
-  ): Promise<LoginResponse> {
+): Promise<LoginResponse> {
 
-    const companyCode = loginDto.companyCode.trim().toUpperCase();
-    const account = loginDto.account.trim().toLowerCase();
+  const companyCode = loginDto.companyCode.trim().toUpperCase();
+  const account = loginDto.account.trim().toLowerCase();
 
   // 1️⃣ Find login (single source of truth)
-    const login = await this.findLoginByCompanyAndEmail(companyCode, account);
+  const login = await this.findLoginByCompanyAndEmail(companyCode, account);
 
-    //login not found - emit failed login event but do not reveal this to client for security
+    //login
     if (!login) {
         await this.emitFailedLoginMqEvent({
           email: account,
@@ -930,6 +882,9 @@ export class AuthService {
           userAgent,
           reason: 'LOGIN_NOT_FOUND',
         });
+
+       
+    
 
     await this.createCentralLoginHistory({
       loginId: null,
@@ -970,19 +925,12 @@ export class AuthService {
     const attemptState = await this.incrementFailedAttempts(login.id);
     const remainingAttempts = Math.max(0, this.MAX_FAILED_ATTEMPTS - attemptState.failedAttempts);
 
-    void this.rabbitMQ.publish("auth.login.failed", {
-      event: "LOGIN_FAILED",
+    await this.emitFailedLoginMqEvent({
       email: account,
       companyCode,
-      reason: "INVALID_PASSWORD",
-      context: {
-        ipAddress,
-        userAgent,
-      },
-      metadata: {
-        service: "login-service",
-        timestamp: new Date().toISOString(),
-      },
+      ipAddress,
+      userAgent,
+      reason: 'INVALID_CREDENTIAL',
     }).catch((err) => console.error("MQ publish failed:", err));
     await this.createCentralLoginHistory({
       loginId: login.id,

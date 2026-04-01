@@ -25,7 +25,7 @@ function getOrigin(url: string): string | null {
 }
 
 function resolveOsFrontendBaseUrl(): string {
-  const port = process.env.NEXT_PUBLIC_OS_FRONTEND_PORT?.trim() || "40000";
+  const port = process.env.NEXT_PUBLIC_OS_FRONTEND_PORT?.trim() || "4000";
   const fallbackUrl = `${window.location.protocol}//${window.location.hostname}:${port}`;
 
   const explicitUrl = process.env.NEXT_PUBLIC_OS_FRONTEND_URL?.trim();

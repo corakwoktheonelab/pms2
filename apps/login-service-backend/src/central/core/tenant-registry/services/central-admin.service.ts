@@ -18,7 +18,10 @@ import { promisify } from 'util';
 import { join } from 'path';
 import { existsSync } from 'fs';
 import { Client } from 'pg';
-import { MqOutboxService } from '@/mq-admin/mq-outbox.service';
+import {
+  ProvisionTenantUserAccountInput,
+  TenantUserProvisionService,
+} from './tenant-user-provision.service';
 
 const execFileAsync = promisify(execFile);
 
@@ -43,8 +46,7 @@ constructor(
     private readonly passwordService: PasswordService,
     private readonly companyCodeValidation: CompanyCodeValidationService,
     private readonly mfaService: MfaService,
-    private readonly mqOutboxService: MqOutboxService,
-  
+    private readonly tenantUserProvisionService: TenantUserProvisionService,
   ) {}
 
   
@@ -3766,6 +3768,190 @@ constructor(
     };
   }
 
+  async updatePendingRegistrationRequest(
+    requestId: string,
+    payload: Record<string, unknown>,
+    updatedBy: string | null,
+  ) {
+    const existingResponse = await this.getApprovalRequestById(requestId);
+    const existingRequest = existingResponse?.request;
+    if (!existingRequest) {
+      throw new NotFoundException(`Approval request not found: ${requestId}`);
+    }
+
+    const existingStatus = String(existingRequest.status ?? '').trim().toLowerCase();
+    if (existingStatus !== 'pending') {
+      throw new BadRequestException('Only pending tenant registration requests can be updated');
+    }
+
+    const existingPayload =
+      existingRequest.payload && typeof existingRequest.payload === 'object'
+        ? (existingRequest.payload as Record<string, any>)
+        : {};
+    const existingCompanyCode = String(
+      existingPayload.companyCode ?? existingRequest.companyCode ?? '',
+    )
+      .trim()
+      .toUpperCase();
+    if (!existingCompanyCode) {
+      throw new BadRequestException('Pending tenant registration request is missing company code');
+    }
+
+    const mergedPayload = {
+      ...existingPayload,
+      ...payload,
+      companyCode: payload?.companyCode ?? existingCompanyCode,
+    };
+    const normalized = this.normalizeSubmitPayload(mergedPayload);
+
+    if (normalized.companyCode !== existingCompanyCode) {
+      throw new BadRequestException(
+        'Company code cannot be changed after the registration request is created',
+      );
+    }
+
+    normalized.createdBy = await this.resolveCentralUserIdFromActor({
+      actorId: updatedBy ?? normalized.createdBy ?? null,
+      actorEmail: (payload as any)?.createdByEmail ?? null,
+      actorCompanyCode: existingCompanyCode,
+    });
+
+    await this.validation.validateCreate({
+      companyName: normalized.companyNameEn,
+      companyCode: existingCompanyCode,
+      email: normalized.contactEmail,
+    });
+
+    const existingTenantId =
+      String(existingRequest.tenantId ?? '').trim() ||
+      (await this.resolveExistingTenantIdByCompanyCode(existingCompanyCode));
+    const registryCentralUser = existingTenantId
+      ? await this.findTenantAdminCentralUser({
+          tenantId: existingTenantId,
+          companyCode: existingCompanyCode,
+        })
+      : null;
+    const pendingCentralUser = existingTenantId
+      ? await this.findTenantAdminCentralUser({
+          tenantId: existingTenantId,
+          companyCode: existingCompanyCode,
+          loginlessOnly: true,
+        })
+      : null;
+    const excludedCentralUserId =
+      pendingCentralUser?.id ?? registryCentralUser?.id ?? undefined;
+
+    const normalizedExistingContactEmail = String(
+      existingPayload.contactEmail ?? '',
+    )
+      .trim()
+      .toLowerCase();
+    if (
+      normalized.contactEmail &&
+      normalized.contactEmail !== normalizedExistingContactEmail
+    ) {
+      const emailValidation = await this.validation.validateEmail({
+        email: normalized.contactEmail,
+        companyCode: existingCompanyCode,
+        excludeUserId: excludedCentralUserId,
+      });
+      if (!emailValidation.isValid) {
+        throw new BadRequestException(emailValidation.message);
+      }
+      normalized.contactEmail = String(emailValidation.value ?? normalized.contactEmail)
+        .trim()
+        .toLowerCase();
+    }
+
+    const normalizedExistingTelephoneNumber = PhoneValidator.sanitize(
+      String(existingPayload.telephoneNumber ?? existingPayload.officePhone ?? '').trim(),
+    );
+    if (
+      normalized.telephoneNumber &&
+      PhoneValidator.sanitize(normalized.telephoneNumber) !== normalizedExistingTelephoneNumber
+    ) {
+      const phoneValidation = await this.validation.validatePhone({
+        phoneNumber: normalized.telephoneNumber,
+        excludeUserId: excludedCentralUserId,
+      });
+      if (!phoneValidation.isValid) {
+        throw new BadRequestException(phoneValidation.message);
+      }
+      normalized.telephoneNumber = String(phoneValidation.value ?? normalized.telephoneNumber).trim();
+    }
+
+    let preparedNormalized = normalized;
+    if (normalized.databaseHostingType === 'service-provider') {
+      const existingReservation = this.extractTenantSequenceReservation(existingPayload);
+      const persistedReservation = await this.findExistingTenantSequenceReservation({
+        tenantId: existingTenantId,
+        companyCode: existingCompanyCode,
+      });
+      const reservation = persistedReservation
+        ? { tenantSeq: persistedReservation.tenantSeq, dbName: persistedReservation.dbName }
+        : await this.resolveTenantSequenceReservation(existingPayload ?? normalized, {
+            consume: !existingReservation,
+            tenantId: existingTenantId,
+            companyCode: existingCompanyCode,
+          });
+      preparedNormalized = this.applyTenantSequenceReservation(normalized, reservation);
+    }
+
+    const baseRequestPayload = this.buildRegistrationRequestPayload(preparedNormalized);
+    const requestPayload = {
+      ...baseRequestPayload,
+      requestedAt: String(existingPayload.requestedAt ?? baseRequestPayload.requestedAt),
+      updatedAt: new Date().toISOString(),
+    };
+
+    let pendingArtifacts:
+      | {
+          tenant: { id: string };
+          license: any;
+          admin: { id: string; email: string } | null;
+          dbInfo: any;
+        }
+      | null = null;
+
+    try {
+      pendingArtifacts = await this.ensurePendingRegistrationArtifacts({
+        normalized,
+        preparedNormalized,
+        existingTenantId,
+      });
+
+      const updated = await this.updateRegistrationRequestPayload(requestId, requestPayload);
+      await this.attachTenantIdToApprovalRequest(updated.id, pendingArtifacts.tenant.id);
+
+      return {
+        success: true,
+        message:
+          'Pending tenant registration request updated successfully. Review remains pending with the latest registration details.',
+        registrationId: updated.id,
+        tenant: pendingArtifacts.tenant,
+        registrationRequest: {
+          id: updated.id,
+          tenantId: pendingArtifacts.tenant.id,
+          companyCode: existingCompanyCode,
+          status: 'pending',
+          payload: requestPayload,
+        },
+        license: pendingArtifacts.license,
+        admin: pendingArtifacts.admin,
+        dbInfo: pendingArtifacts.dbInfo,
+      };
+    } catch (error) {
+      if (!existingTenantId && pendingArtifacts?.tenant?.id) {
+        await this.rollbackPendingRegistrationArtifacts({
+          tenantId: pendingArtifacts.tenant.id,
+          companyCode: existingCompanyCode,
+          contactEmail: preparedNormalized.contactEmail,
+        });
+      }
+      throw error;
+    }
+  }
+
   async listTenantLicenses(limit?: number) {
     const parsedLimit = Number.parseInt(String(limit ?? 50), 10);
     const safeLimit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 200) : 50;
@@ -4162,96 +4348,9 @@ constructor(
     };
   }
 
-  async createTenantAdminAndEnqueueProvision(input: {
-  tenantId: string;
-  companyCode: string;
-  requestedBy: string;
-  requestedByEmail?: string;
-
-  fullName: string;
-  contactEmail: string;
-  phoneNumber?: string;
-
-  roleAssignment?: string;
-  permissions?: string[];
-
-  passwordOption?: 'auto' | 'manual';
-  manualPassword?: string;
-
-  notes?: string;
-}) {
-  return await this.prisma.$transaction(async (tx) => {
-    // 🔹 1. normalize input
-    const fullName = input.fullName.trim();
-    const contactEmail = input.contactEmail.trim().toLowerCase();
-
-    if (!fullName) throw new BadRequestException('fullName is required');
-    if (!contactEmail) throw new BadRequestException('contactEmail is required');
-
-    // 🔹 2. create central_user（tenant_admin）
-    const centralUser = await tx.centralUser.create({
-      data: {
-        email: contactEmail,
-        displayName: fullName,
-        role: 'admin', // 🔥 tenant_admin
-        status: 'active',
-        createdBy: input.requestedBy,
-      },
-    });
-
-    // 🔹 3. build requestId
-    const requestId = `tenant_admin_provision_${Date.now()}_${Math.random()
-      .toString(36)
-      .slice(2, 8)}`;
-
-    // 🔹 4. enqueue OUTBOX（🔥核心）
-    await tx.mq_outbox.create({
-      data: {
-        id: requestId,
-        aggregateType: 'tenant_user',
-        aggregateId: centralUser.id,
-        eventType: 'tenant.admin.provision.requested',
-
-        payload: {
-          requestId,
-          tenantId: input.tenantId,
-          companyCode: input.companyCode,
-
-          requestedBy: input.requestedBy,
-          requestedByEmail: input.requestedByEmail ?? null,
-
-          fullName,
-          contactEmail,
-          phoneNumber: input.phoneNumber ?? null,
-
-          roleAssignment: 'tenant_admin', // 🔥 強制 admin
-          permissions: input.permissions ?? ['*'],
-
-          passwordOption: input.passwordOption ?? 'auto',
-          manualPassword:
-            input.passwordOption === 'manual' ? input.manualPassword ?? null : null,
-
-          notes: input.notes ?? null,
-          requestedAt: new Date().toISOString(),
-        },
-
-        status: 'pending',
-        retryCount: 0,
-
-        correlationId: requestId,
-        createdBy: input.requestedBy,
-      },
-    });
-
-    return {
-      success: true,
-      requestId,
-      centralUserId: centralUser.id,
-      message: 'Tenant admin provisioning request queued (outbox)',
-    };
-  });
-}
-
+  async provisionTenantUserLogin(input: ProvisionTenantUserAccountInput) {
+    return this.tenantUserProvisionService.provisionTenantUserLogin(input);
+  }
 
   async reviewTenantUserApprovalRequest(
     requestId: string,
@@ -4341,7 +4440,7 @@ constructor(
     if (!fullName) throw new BadRequestException('fullName is missing on approval request');
     if (!contactEmail) throw new BadRequestException('contactEmail is missing on approval request');
 
-    const provisioned = await this.createTenantAdminAndEnqueueProvision({
+    const provisioned = await this.tenantUserProvisionService.provisionTenantUserAccount({
       tenantId,
       companyCode,
       requestedBy: reviewerId,
@@ -4351,71 +4450,10 @@ constructor(
       phoneNumber,
       roleAssignment,
       permissions,
-      notes: decision?.reviewComment ?? null,
+      notes: requestPayload?.notes ? String(requestPayload.notes) : null,
       passwordOption,
       manualPassword: passwordOption === 'manual' ? manualPassword ?? undefined : undefined,
-
-      const requestId = `tenant_user_provision_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-
-await this.enqueueTenantUserProvisionOutbox({
-  requestId,
-  correlationId: requestId,
-  tenantId,
-  companyCode,
-  userId: createdUser?.id ?? centralUserId ?? null,
-  requestedBy: requestedBy ?? null,
-  payload: {
-    requestId,
-    tenantId,
-    companyCode,
-    requestedBy: requestedBy ?? null,
-    requestedByEmail: requestedByEmail ?? null,
-    fullName,
-    contactEmail,
-    phoneNumber: phoneNumber ?? null,
-    roleAssignment: roleAssignment ?? 'tenant_user',
-    permissions: permissions ?? [],
-    notes: notes ?? null,
-    passwordOption: passwordOption ?? 'auto',
-    manualPassword: manualPassword ?? null,
-    requestedAt: new Date().toISOString(),
-  },
-});
-
     });
-
-  await this.prisma.$executeRawUnsafe(`
-  INSERT INTO mq.mq_outbox (
-    id,
-    request_id,
-    correlation_id,
-    event_name,
-    payload,
-    status,
-    retry_count,
-    created_at
-  )
-  VALUES (
-    gen_nano_id('mq_outbox'),
-    $1,
-    $2,
-    $3,
-    $4::jsonb,
-    'pending',
-    0,
-    NOW()
-  )
-`,
-  requestId,
-  requestId,
-  'tenant.user.provision.requested',
-  JSON.stringify({
-    tenantId,
-    companyCode,
-    userId: createdUser.id,
-    email: contactEmail,
-  })
-);
 
     await this.markApprovalRequestStatus(
       requestId,

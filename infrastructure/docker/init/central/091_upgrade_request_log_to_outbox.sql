@@ -15,7 +15,7 @@ INSERT INTO mq.mq_outbox (
   source_service,
   tenant_code,
   payload,
-  status,
+  publish_status,
   retry_count,
   created_at
 )

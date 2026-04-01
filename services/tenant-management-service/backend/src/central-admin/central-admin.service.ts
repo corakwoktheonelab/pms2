@@ -1,3 +1,7 @@
+/* central-admin.service.ts 
+ * Service layer for central administration functionalities, 
+ * including tenant management and connection handling.  
+ */
 import { Injectable, NotFoundException } from '@nestjs/common';
 
 import { ControlPlaneService } from '../control-plane/control-plane.service';

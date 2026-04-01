@@ -244,6 +244,17 @@ COMMENT ON TABLE mq.mq_processed_message IS
 -- ---------------------------------------------------------------------------
 -- Indexes
 -- ---------------------------------------------------------------------------
+-- mq_request_log indexes for common query patterns (by tenant, status, time)
+CREATE INDEX IF NOT EXISTS idx_mq_request_log_tenant_code
+  ON mq.mq_request_log (tenant_code);
+CREATE INDEX IF NOT EXISTS idx_mq_request_log_status
+  ON mq.mq_request_log (status); 
+CREATE INDEX IF NOT EXISTS idx_mq_request_log_created_at
+  ON mq.mq_request_log (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_mq_request_log_correlation_id
+  ON mq.mq_request_log (correlation_id);
+
+-- mq_message_log indexes for common query patterns (by tenant, status, event, source/target service, time)
 CREATE INDEX IF NOT EXISTS idx_mq_message_log_correlation_id
   ON mq.mq_message_log(correlation_id);
 
@@ -262,6 +273,10 @@ CREATE INDEX IF NOT EXISTS idx_mq_message_log_event_name_created_at
 CREATE INDEX IF NOT EXISTS idx_mq_message_log_source_service_created_at
   ON mq.mq_message_log(source_service, created_at DESC);
 
+CREATE INDEX IF NOT EXISTS idx_mq_message_log_target_service_created_at
+  ON mq.mq_message_log(target_service, created_at DESC);
+
+-- mq_delivery_attempt indexes for common query patterns (by message_log_id, consumer_service, time)
 CREATE INDEX IF NOT EXISTS idx_mq_delivery_attempt_message_log_id
   ON mq.mq_delivery_attempt(message_log_id);
 
@@ -274,6 +289,8 @@ CREATE INDEX IF NOT EXISTS idx_mq_processed_message_consumer_request
 CREATE INDEX IF NOT EXISTS idx_mq_message_log_failed_only
   ON mq.mq_message_log(created_at DESC)
   WHERE process_status = 'failed';
+
+ 
 
 -- ---------------------------------------------------------------------------
 -- updated_at trigger

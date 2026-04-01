@@ -27,6 +27,10 @@ import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../auth/guards/roles.guard';
 import { JwtPayload } from '../../../auth/interfaces';
 import { CentralAdminCreationService } from '../services/central-admin.service';
+import { TenantDatabaseProvisionService } from '../services/tenant-database-provision.service';
+import { TenantRegistrationApprovalService } from '../services/tenant-registration-approval.service';
+import { TenantRegistrationService } from '../services/tenant-registration.service';
+import { TenantProvisionSagaService } from '../saga/tenant-provision-saga.service';
 
 type AuthenticatedRequest = {
   user?: JwtPayload;
@@ -122,7 +126,13 @@ const updateTenantRegistryResponseExample = {
 export class TenantRegistryController {
   private readonly logger = new Logger(TenantRegistryController.name);
 
-  constructor(private readonly service: CentralAdminCreationService) {
+  constructor(
+    private readonly centralAdminService: CentralAdminCreationService,
+    private readonly tenantRegistrationService: TenantRegistrationService,
+    private readonly tenantRegistrationApprovalService: TenantRegistrationApprovalService,
+    private readonly tenantDatabaseProvisionService: TenantDatabaseProvisionService,
+    private readonly tenantProvisionSagaService: TenantProvisionSagaService,
+  ) {
     console.log('[INIT] TenantRegistryController initialized');
     this.logger.log('[INIT] TenantRegistryController initialized');
   }
@@ -142,7 +152,7 @@ export class TenantRegistryController {
     @Query('limit') limit?: string,
   ) {
     const parsedLimit = Number.parseInt(String(limit ?? 50), 10);
-    return this.service.listApprovalRequests({
+    return this.tenantRegistrationService.listApprovalRequests({
       status,
       companyCode,
       limit: Number.isFinite(parsedLimit) ? parsedLimit : 50,
@@ -164,7 +174,7 @@ export class TenantRegistryController {
     @Query('limit') limit?: string,
   ) {
     const parsedLimit = Number.parseInt(String(limit ?? 50), 10);
-    return this.service.listApprovalRequests({
+    return this.tenantRegistrationService.listApprovalRequests({
       status,
       companyCode,
       limit: Number.isFinite(parsedLimit) ? parsedLimit : 50,
@@ -179,7 +189,37 @@ export class TenantRegistryController {
   @ApiParam({ name: 'requestId', description: '租戶申請單 ID。', example: '7d4ec6f4-68af-4e66-8efe-d674756bc4ab' })
   @ApiOkResponse({ description: '成功回傳單筆租戶申請內容。' })
   async getApprovalRequest(@Param('requestId') requestId: string) {
-    return this.service.getApprovalRequestById(requestId);
+    return this.tenantRegistrationService.getApprovalRequestById(requestId);
+  }
+
+  @Patch('approval-requests/:requestId')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('central_admin')
+  @ApiBearerAuth('JWT')
+  @ApiOperation({
+    summary: '更新待審核租戶申請',
+    description: '中央管理員依申請單 ID 更新待審核中的租戶註冊申請內容。',
+  })
+  @ApiParam({ name: 'requestId', description: '租戶申請單 ID。', example: '7d4ec6f4-68af-4e66-8efe-d674756bc4ab' })
+  @ApiBody({
+    description: '待審核租戶註冊申請更新資料。',
+    schema: {
+      example: tenantRegistrationExample,
+    },
+  })
+  @ApiOkResponse({ description: '成功更新待審核租戶申請。' })
+  @ApiUnauthorizedResponse({ description: 'JWT 無效、過期或未提供。' })
+  @ApiForbiddenResponse({ description: '需要 central_admin 權限。' })
+  async updateApprovalRequest(
+    @Req() req: AuthenticatedRequest,
+    @Param('requestId') requestId: string,
+    @Body() body: Record<string, unknown>,
+  ) {
+    return this.tenantRegistrationService.updateApprovalRequest(
+      requestId,
+      body,
+      req.user?.sub ?? null,
+    );
   }
 
   @Post('database-validation')
@@ -203,7 +243,7 @@ export class TenantRegistryController {
   })
   @ApiOkResponse({ description: '成功回傳資料庫驗證結果。' })
   async validateDatabaseSetup(@Body() payload: any) {
-    return this.service.validateDatabaseSetup(payload);
+    return this.tenantDatabaseProvisionService.validateDatabaseSetup(payload);
   }
 
   @Get('licenses')
@@ -215,7 +255,9 @@ export class TenantRegistryController {
   @ApiQuery({ name: 'limit', required: false, description: '最多回傳筆數。', example: 50 })
   async listLicenses(@Query('limit') limit?: string) {
     const parsedLimit = Number.parseInt(String(limit ?? 50), 10);
-    return this.service.listTenantLicenses(Number.isFinite(parsedLimit) ? parsedLimit : 50);
+    return this.tenantRegistrationService.listTenantLicenses(
+      Number.isFinite(parsedLimit) ? parsedLimit : 50,
+    );
   }
 
   @Get('tenants')
@@ -233,7 +275,7 @@ export class TenantRegistryController {
     @Query('limit') limit?: string,
   ) {
     const parsedLimit = Number.parseInt(String(limit ?? 100), 10);
-    return this.service.listTenants({
+    return this.tenantRegistrationService.listTenants({
       status,
       companyCode,
       limit: Number.isFinite(parsedLimit) ? parsedLimit : 100,
@@ -289,7 +331,11 @@ export class TenantRegistryController {
       preferredLanguage?: string;
     },
   ) {
-    return this.service.updateTenantRegistryRecord(tenantId, body, req.user?.sub ?? null);
+    return this.tenantRegistrationService.updateTenantRegistryRecord(
+      tenantId,
+      body,
+      req.user?.sub ?? null,
+    );
   }
 
   @Get('tenant-user-approvals')
@@ -316,7 +362,7 @@ export class TenantRegistryController {
     @Query('limit') limit?: string,
   ) {
     const parsedLimit = Number.parseInt(String(limit ?? 100), 10);
-    return this.service.listTenantUserApprovalRequests({
+    return this.centralAdminService.listTenantUserApprovalRequests({
       status,
       companyCode,
       tenantId,
@@ -374,7 +420,7 @@ export class TenantRegistryController {
       throw new ForbiddenException('companyCode does not match authenticated tenant');
     }
 
-    return this.service.submitTenantUserCreationRequests({
+    return this.centralAdminService.submitTenantUserCreationRequests({
       ...body,
       companyCode: companyCodeFromJwt || body?.companyCode,
       requestedBy: user?.sub,
@@ -409,7 +455,7 @@ export class TenantRegistryController {
       reviewComment?: string;
     },
   ) {
-    return this.service.reviewTenantUserApprovalRequest(requestId, {
+    return this.tenantProvisionSagaService.reviewTenantUserApprovalRequest(requestId, {
       ...body,
       reviewedBy: req.user?.sub,
       reviewedByEmail: req.user?.email,
@@ -477,7 +523,7 @@ export class TenantRegistryController {
       throw new ForbiddenException('companyCode does not match authenticated tenant');
     }
 
-    return this.service.provisionTenantUserLogin({
+    return this.centralAdminService.provisionTenantUserLogin({
       ...body,
       companyCode:
         actorRole === 'tenant_admin' ? companyCodeFromJwt || body?.companyCode : body?.companyCode,
@@ -507,7 +553,7 @@ export class TenantRegistryController {
     @Param('requestId') requestId: string,
     @Body() body: { reviewedBy?: string; reviewedByEmail?: string; reviewComment?: string },
   ) {
-    return this.service.selfApproveRegistrationRequest(requestId, {
+    return this.tenantRegistrationApprovalService.selfApproveRegistrationRequest(requestId, {
       reviewedBy: body?.reviewedBy ?? null,
       reviewedByEmail: body?.reviewedByEmail ?? null,
       reviewComment: body?.reviewComment ?? null,
@@ -530,7 +576,7 @@ export class TenantRegistryController {
     this.logger.debug('[PAYLOAD]', payload);
     
     try {
-      const result = await this.service.submit(payload);
+      const result = await this.tenantRegistrationService.submit(payload);
       const registrationRef = result?.registrationRequest?.id ?? result?.tenant?.id ?? result?.license?.id;
       console.log('[SUCCESS] Tenant registration submitted', registrationRef);
       this.logger.log('[SUCCESS] Tenant registration submitted', registrationRef);

@@ -111,5 +111,24 @@ BEGIN
       'disabled'
     );
   END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'tenant_provision_saga_status_enum') THEN
+    CREATE TYPE tenant_provision_saga_status_enum AS ENUM (
+      'running',
+      'completed',
+      'failed',
+      'cancelled'
+    );
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'tenant_provision_saga_step_status_enum') THEN
+    CREATE TYPE tenant_provision_saga_step_status_enum AS ENUM (
+      'pending',
+      'processing',
+      'completed',
+      'failed',
+      'skipped'
+    );
+  END IF;
 END;
 $$;

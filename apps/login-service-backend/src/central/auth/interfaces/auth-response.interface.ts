@@ -44,6 +44,7 @@ export interface ServiceTicketResponse {
   success: boolean;
   ticket: string;
   expiresInSeconds: number;
+  expiresAt: string;
   serviceKey: string | null;
 }
 
@@ -51,6 +52,7 @@ export interface ExchangeTicketResponse {
   success: boolean;
   sessionToken: string;
   expiresInSeconds: number;
+  expiresAt: string;
   context: {
     contextVersion: number;
     user: {

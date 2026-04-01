@@ -152,6 +152,7 @@ export function TenantRegistrationForm() {
   const [submittedDate, setSubmittedDate] = useState<string>("")
   const [registrationId, setRegistrationId] = useState<string>("")
   const [submissionStatus, setSubmissionStatus] = useState<string>("pending")
+  const [submissionOutcome, setSubmissionOutcome] = useState<"submitted" | "updated">("submitted")
   const [loadedExistingRecord, setLoadedExistingRecord] = useState(false)
   const [isInitializing, setIsInitializing] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -163,6 +164,8 @@ export function TenantRegistrationForm() {
   const isEditEmailMode = searchParams.get("editEmail") === "1"
   const isCentralAdminEditMode = searchParams.get("edit") === "1" && user?.role === "central_admin"
   const isRequestEditMode = isEditEmailMode || isCentralAdminEditMode
+  const isApprovalRequestEditMode = isRequestEditMode && Boolean(requestIdFromQuery)
+  const isCompanyCodeLocked = isApprovalRequestEditMode && loadedExistingRecord
 
   const { t } = useTranslation(locale)
 
@@ -466,6 +469,7 @@ export function TenantRegistrationForm() {
 
     setIsSubmitting(true)
     const normalizedUsers = formData.numberOfUsers === "unlimited" ? "1000000" : formData.numberOfUsers
+    const token = typeof window !== "undefined" ? localStorage.getItem("authToken") : null
 
     const payload = {
       companyNameEn: formData.companyNameEn,
@@ -521,26 +525,54 @@ export function TenantRegistrationForm() {
     }
 
     try {
-      const response = await fetch("/api/services/tenant-registry", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      })
+      const response = await fetch(
+        isApprovalRequestEditMode
+          ? `/api/services/tenant-registry/approval-requests/${encodeURIComponent(requestIdFromQuery!)}`
+          : "/api/services/tenant-registry",
+        {
+          method: isApprovalRequestEditMode ? "PATCH" : "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify(payload),
+        },
+      )
 
       const data = await response.json().catch(() => null)
 
       if (!response.ok) {
-        throw new Error(data?.message || "Registration submission failed")
+        throw new Error(
+          data?.message ||
+            (isApprovalRequestEditMode
+              ? "Registration update failed"
+              : "Registration submission failed"),
+        )
       }
 
       const today = new Date().toISOString().split("T")[0]
-      setSubmittedDate(today)
-      setRegistrationId(data?.registrationRequest?.id ?? data?.tenant?.id ?? data?.license?.id ?? "")
-      setSubmissionStatus("pending")
+      if (isApprovalRequestEditMode) {
+        setSubmissionOutcome("updated")
+        setSubmittedDate((current) => current || today)
+      } else {
+        setSubmissionOutcome("submitted")
+        setSubmittedDate(today)
+      }
+      setRegistrationId(
+        data?.registrationRequest?.id ?? data?.registrationId ?? data?.tenant?.id ?? data?.license?.id ?? "",
+      )
+      setSubmissionStatus(
+        String(data?.registrationRequest?.status ?? data?.request?.status ?? "pending").toLowerCase(),
+      )
       setLoadedExistingRecord(true)
       setStep(3)
     } catch (error: any) {
-      setSubmitError(error?.message || "Registration submission failed")
+      setSubmitError(
+        error?.message ||
+          (isApprovalRequestEditMode
+            ? "Registration update failed"
+            : "Registration submission failed"),
+      )
     } finally {
       setIsSubmitting(false)
     }
@@ -717,6 +749,18 @@ export function TenantRegistrationForm() {
     },
   ]
   const isSelfHosted = formData.pgOwnership === "client"
+  const successTitle =
+    submissionOutcome === "updated" ? t("registrationUpdated") : t("registrationSubmitted")
+  const successSecondaryLabel =
+    submissionOutcome === "updated"
+      ? getSecondaryLabel("registrationUpdated")
+      : getSecondaryLabel("registrationSubmitted")
+  const successMessage =
+    submissionOutcome === "updated" ? t("updatedMessage") : t("submittedMessage")
+  const successSecondaryMessage =
+    submissionOutcome === "updated"
+      ? translations.en.updatedMessage
+      : translations.en.submittedMessage
 
   return (
     <Card className="w-full max-w-4xl mx-auto">
@@ -726,7 +770,13 @@ export function TenantRegistrationForm() {
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
               <Building2 className="h-5 w-5" />
             </div>
-            <CardTitle className="text-2xl">{step === 1 ? t("companyInformation") : step === 2 ? t("registrationPlan") : t("registrationSubmitted")}</CardTitle>
+            <CardTitle className="text-2xl">
+              {step === 1
+                ? t("companyInformation")
+                : step === 2
+                  ? t("registrationPlan")
+                  : successTitle}
+            </CardTitle>
           </div>
           <div className="flex items-center gap-2">
             <Globe className="h-4 w-4 text-muted-foreground" />
@@ -747,15 +797,15 @@ export function TenantRegistrationForm() {
       </CardHeader>
       <CardContent>
         {loadedExistingRecord && step !== 3 && (
-          <Alert variant="default" className="mb-4 border-blue-200 bg-blue-50">
-            <AlertDescription className="text-blue-700">
+            <Alert variant="default" className="mb-4 border-blue-200 bg-blue-50">
+              <AlertDescription className="text-blue-700">
               {isEditEmailMode
-                ? "Loaded pending request for email correction. Update the contact email and resubmit."
+                ? "Loaded pending request for email correction. Update the contact email and save changes."
                 : isCentralAdminEditMode
-                  ? "Loaded pending request for central-admin editing. Update the registration details and resubmit."
+                  ? "Loaded pending request for central-admin editing. Update the registration details and save changes."
                 : "Loaded your latest tenant registration request for review."}
-            </AlertDescription>
-          </Alert>
+              </AlertDescription>
+            </Alert>
         )}
         {step === 1 && (
           <form onSubmit={handleNext} className="space-y-6">
@@ -806,9 +856,12 @@ export function TenantRegistrationForm() {
                   onChange={(e) => handleChange("companyCode", e.target.value.toUpperCase())}
                   placeholder="ABCCORP"
                   maxLength={20}
+                  disabled={isCompanyCodeLocked}
                   required
                 />
-                <p className="text-xs text-muted-foreground">{t("companyCodeHint")}</p>
+                <p className="text-xs text-muted-foreground">
+                  {isCompanyCodeLocked ? t("companyCodeLockedHint") : t("companyCodeHint")}
+                </p>
               </div>
 
               <div className="space-y-2">
@@ -1574,10 +1627,10 @@ export function TenantRegistrationForm() {
                 {isSubmitting ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Submitting...
+                    {isApprovalRequestEditMode ? t("savingChanges") : "Submitting..."}
                   </>
                 ) : (
-                  t("submit")
+                  isApprovalRequestEditMode ? t("saveChanges") : t("submit")
                 )}
               </Button>
             </div>
@@ -1605,16 +1658,14 @@ export function TenantRegistrationForm() {
                   <CheckCircle2 className="h-6 w-6" />
                 </div>
                 <div>
-                  <h2 className="text-xl font-semibold">{t("registrationSubmitted")}</h2>
-                  {locale !== "en" && <p className="text-sm text-white/80">Registration Submitted</p>}
+                  <h2 className="text-xl font-semibold">{successTitle}</h2>
+                  {successSecondaryLabel && <p className="text-sm text-white/80">{successSecondaryLabel}</p>}
                 </div>
               </div>
-              <p className="text-white/90">{t("submittedMessage")}</p>
+              <p className="text-white/90">{successMessage}</p>
               {registrationId && <p className="mt-2 text-sm text-white/80">Registration ID: {registrationId}</p>}
               {locale !== "en" && (
-                <p className="text-sm text-white/70 mt-1">
-                  Your registration has been successfully submitted and is currently under review.
-                </p>
+                <p className="text-sm text-white/70 mt-1">{successSecondaryMessage}</p>
               )}
             </div>
 
@@ -1705,9 +1756,15 @@ export function TenantRegistrationForm() {
                   <Mail className="h-4 w-4" />
                 </div>
                 <div>
-                  <p className="font-medium text-[#dc2626]">{t("noActionRequired")}</p>
+                  <p className="font-medium text-[#dc2626]">
+                    {submissionOutcome === "updated" ? t("reviewContinues") : t("noActionRequired")}
+                  </p>
                   {locale !== "en" && (
-                    <p className="text-sm text-[#dc2626]/80">No further action is required at this time.</p>
+                    <p className="text-sm text-[#dc2626]/80">
+                      {submissionOutcome === "updated"
+                        ? "Central admin review will continue with the updated information."
+                        : "No further action is required at this time."}
+                    </p>
                   )}
                 </div>
               </div>

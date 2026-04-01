@@ -4,9 +4,9 @@
  * This schema defines models corresponding to the central database tables.
  */
 generator client {
-  provider        = "prisma-client-js"
-  previewFeatures = ["multiSchema"] // ❗ 必須
-  output          = "../generated/central"
+  provider = "prisma-client-js"
+
+  output = "../generated/central"
 
   binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
 }
@@ -162,6 +162,27 @@ enum TenantProvisionStatus {
   suspended
 
   @@map("tenant_provision_status_enum")
+  @@schema("public")
+}
+
+enum TenantProvisionSagaStatus {
+  running
+  completed
+  failed
+  cancelled
+
+  @@map("tenant_provision_saga_status_enum")
+  @@schema("public")
+}
+
+enum TenantProvisionSagaStepStatus {
+  pending
+  processing
+  completed
+  failed
+  skipped
+
+  @@map("tenant_provision_saga_step_status_enum")
   @@schema("public")
 }
 
@@ -583,6 +604,83 @@ model TenantDbProvision {
   @@schema("public")
 }
 
+model TenantProvisionSaga {
+  id String @id @default(dbgenerated("gen_nano_id('tenant_provision_saga')"))
+
+  sagaType    String  @map("saga_type") @db.VarChar(50)
+  requestId   String? @map("request_id")
+  tenantId    String? @map("tenant_id")
+  tenantCode  String? @map("tenant_code")
+  companyCode String? @map("company_code")
+
+  status      TenantProvisionSagaStatus @default(running)
+  currentStep String?                   @map("current_step") @db.VarChar(50)
+
+  contextPayload   Json?   @map("context_payload") @db.JsonB
+  lastErrorCode    String? @map("last_error_code")
+  lastErrorMessage String? @map("last_error_message")
+  retryCount       Int     @default(0) @map("retry_count")
+
+  startedAt   DateTime  @default(dbgenerated("now()")) @map("started_at") @db.Timestamptz
+  completedAt DateTime? @map("completed_at") @db.Timestamptz
+  failedAt    DateTime? @map("failed_at") @db.Timestamptz
+
+  createdBy String?   @map("created_by")
+  createdAt DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
+  updatedBy String?   @map("updated_by")
+  updatedAt DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
+  deletedBy String?   @map("deleted_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  steps TenantProvisionSagaStep[]
+
+  @@index([requestId])
+  @@index([tenantId])
+  @@index([tenantCode])
+  @@index([companyCode])
+  @@index([status])
+  @@map("tenant_provision_saga")
+  @@schema("public")
+}
+
+model TenantProvisionSagaStep {
+  id String @id @default(dbgenerated("gen_nano_id('tenant_provision_saga_step')"))
+
+  sagaId String @map("saga_id")
+
+  stepName String                        @map("step_name") @db.VarChar(50)
+  status   TenantProvisionSagaStepStatus @default(pending)
+
+  attemptCount   Int     @default(0) @map("attempt_count")
+  idempotencyKey String  @map("idempotency_key")
+  inputPayload   Json?   @map("input_payload") @db.JsonB
+  outputPayload  Json?   @map("output_payload") @db.JsonB
+  errorMessage   String? @map("error_message")
+
+  startedAt   DateTime? @map("started_at") @db.Timestamptz
+  completedAt DateTime? @map("completed_at") @db.Timestamptz
+  failedAt    DateTime? @map("failed_at") @db.Timestamptz
+
+  createdBy String?   @map("created_by")
+  createdAt DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
+  updatedBy String?   @map("updated_by")
+  updatedAt DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
+  deletedBy String?   @map("deleted_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  saga TenantProvisionSaga @relation(fields: [sagaId], references: [id], onDelete: Cascade)
+
+  @@unique([sagaId, stepName], map: "uq_tenant_provision_saga_step")
+  @@unique([idempotencyKey], map: "uq_tenant_provision_saga_step_idempotency")
+  @@index([sagaId], map: "idx_tenant_provision_saga_step_saga_id")
+  @@index([status], map: "idx_tenant_provision_saga_step_status")
+  @@index([stepName], map: "idx_tenant_provision_saga_step_name")
+  @@map("tenant_provision_saga_step")
+  @@schema("public")
+}
+
 model TenantDbEndpoint {
   tenantId String @id @map("tenant_id") @db.VarChar(100)
 
@@ -684,8 +782,7 @@ model CentralAuditLog {
 }
 
 model MqRequestLog {
-  id             String    @id @default(dbgenerated("gen_nano_id('mq_req')")) @db.VarChar(100)
-  requestId       String   @map("request_id")
+  requestId       String   @id @default(dbgenerated("gen_nano_id('mq_req')"))
   tenantCode      String?  @map("tenant_code")
   correlationId   String?  @map("correlation_id")
   topic           String?
@@ -707,7 +804,8 @@ model MqRequestLog {
 }
 
 model MqMessageLog {
-  requestId String @id @default(dbgenerated("gen_nano_id('mq_req')")) @map("request_id")
+  id                 String    @id @default(dbgenerated("gen_nano_id('mq_msg')"))
+  requestId          String    @map("request_id")
   correlationId      String    @map("correlation_id")
   causationId        String?   @map("causation_id")
   eventName          String    @map("event_name")
@@ -807,48 +905,58 @@ model MqProcessedMessage {
 }
 
 model MqOutbox {
-  id               String    @id @default(dbgenerated("gen_nano_id('mq_outbox')"))
-  requestId        String    @map("request_id")
-  correlationId    String    @map("correlation_id")
-  causationId      String?   @map("causation_id")
-  eventName        String    @map("event_name")
-  eventVersion     String    @default("1") @map("event_version")
-  messageType      String    @default("command") @map("message_type")
-  exchangeName     String?   @map("exchange_name")
-  routingKey       String?   @map("routing_key")
-  queueName        String?   @map("queue_name")
-  sourceService    String    @map("source_service")
-  targetService    String?   @map("target_service")
-  producerInstance String?   @map("producer_instance")
-  tenantId         String?   @map("tenant_id")
-  tenantCode       String?   @map("tenant_code")
-  companyId        String?   @map("company_id")
-  userId           String?   @map("user_id")
-  businessObjectId String?   @map("business_object_id")
-  headers          Json      @default("{}") @db.JsonB
-  payload          Json      @db.JsonB
-  status           String    @default("pending")
-  retryCount       Int       @default(0) @map("retry_count")
-  maxRetryCount    Int       @default(10) @map("max_retry_count")
-  availableAt      DateTime  @default(dbgenerated("now()")) @map("available_at") @db.Timestamptz
-  lockedAt         DateTime? @map("locked_at") @db.Timestamptz
-  lockedBy         String?   @map("locked_by")
-  publishedAt      DateTime? @map("published_at") @db.Timestamptz
-  lastErrorAt      DateTime? @map("last_error_at") @db.Timestamptz
-  errorCode        String?   @map("error_code")
-  errorMessage     String?   @map("error_message")
-  errorDetail      Json?     @map("error_detail") @db.JsonB
-  createdBy        String?   @map("created_by")
-  createdAt        DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
-  updatedBy        String?   @map("updated_by")
-  updatedAt        DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
-  deletedBy        String?   @map("deleted_by")
-  deletedAt        DateTime? @map("deleted_at") @db.Timestamptz
-  isDeleted        Boolean   @default(false) @map("is_deleted")
+  id String @id @default(dbgenerated("gen_nano_id('mq_outbox')"))
 
-  @@index([status, availableAt, createdAt], map: "idx_mq_outbox_status_available_at")
+  requestId     String  @map("request_id")
+  correlationId String  @map("correlation_id")
+  causationId   String? @map("causation_id")
+
+  eventName    String @map("event_name")
+  eventVersion String @default("1") @map("event_version")
+  messageType  String @default("command") @map("message_type")
+
+  exchangeName String? @map("exchange_name")
+  routingKey   String? @map("routing_key")
+  queueName    String? @map("queue_name")
+
+  sourceService    String  @map("source_service")
+  targetService    String? @map("target_service")
+  producerInstance String? @map("producer_instance")
+  tenantId         String? @map("tenant_id")
+  tenantCode       String? @map("tenant_code")
+  companyId        String? @map("company_id")
+  userId           String? @map("user_id")
+  businessObjectId String? @map("business_object_id")
+
+  headers Json @default("{}") @db.JsonB
+  payload Json @db.JsonB
+
+  publishStatus String @default("pending") @map("publish_status")
+  retryCount    Int    @default(0) @map("retry_count")
+  maxRetryCount Int    @default(10) @map("max_retry_count")
+
+  availableAt DateTime  @default(dbgenerated("now()")) @map("available_at") @db.Timestamptz
+  lockedAt    DateTime? @map("locked_at") @db.Timestamptz
+  lockedBy    String?   @map("locked_by")
+  publishedAt DateTime? @map("published_at") @db.Timestamptz
+
+  lastErrorAt  DateTime? @map("last_error_at") @db.Timestamptz
+  errorCode    String?   @map("error_code")
+  errorMessage String?   @map("error_message")
+  errorDetail  Json?     @map("error_detail") @db.JsonB
+
+  createdBy String?   @map("created_by")
+  createdAt DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
+  updatedBy String?   @map("updated_by")
+  updatedAt DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
+  deletedBy String?   @map("deleted_by")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  @@index([publishStatus, availableAt, createdAt], map: "idx_mq_outbox_status_available_at")
   @@index([correlationId], map: "idx_mq_outbox_correlation_id")
   @@index([tenantCode, createdAt(sort: Desc)], map: "idx_mq_outbox_tenant_code_created_at")
+  @@index([requestId], map: "idx_mq_outbox_request_id")
   @@map("mq_outbox")
   @@schema("mq")
 }
@@ -897,6 +1005,7 @@ model MqInbox {
   @@unique([consumerService, requestId], map: "uq_mq_inbox_consumer_request")
   @@index([processStatus, lastReceivedAt(sort: Desc)], map: "idx_mq_inbox_process_status_last_received_at")
   @@index([tenantCode, createdAt(sort: Desc)], map: "idx_mq_inbox_tenant_code_created_at")
+  @@index([requestId], map: "idx_mq_inbox_request_id")
   @@map("mq_inbox")
   @@schema("mq")
 }

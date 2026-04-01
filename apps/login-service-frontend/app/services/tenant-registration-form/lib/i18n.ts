@@ -17,6 +17,7 @@ export const translations = {
     companyNameZh: "Company Local Name",
     companyCode: "Company Code",
     companyCodeHint: "Used for system identification. Letters and numbers only.",
+    companyCodeLockedHint: "Company code is locked after the request is created.",
     ubn: "Business Account Number",
     ubnHint: "Enter your business registration number based on incorporation country.",
     ubnHintTw: "Taiwan companies: exactly 8 digits.",
@@ -161,9 +162,13 @@ export const translations = {
     nextPage: "Next",
     previous: "Previous",
     submit: "Submit Registration",
+    saveChanges: "Save Changes",
+    savingChanges: "Saving Changes...",
 
     // Result Page
     submittedMessage: "Your registration has been successfully submitted and is currently under review.",
+    registrationUpdated: "Registration Updated",
+    updatedMessage: "The pending registration request has been updated and remains under review.",
     currentStatus: "Current Status",
     status: "Status",
     pendingReview: "Pending Review",
@@ -174,6 +179,7 @@ export const translations = {
     nextStep3:
       "After approval, tenant admin account is created and a one-time set-password link is sent by email.",
     noActionRequired: "No further action is required at this time.",
+    reviewContinues: "Review continues with the updated information.",
     backToLogin: "Back to Login",
   },
   "zh-TW": {
@@ -187,6 +193,7 @@ export const translations = {
     companyNameZh: "公司本地名稱",
     companyCode: "公司代碼",
     companyCodeHint: "用於系統識別。僅限字母和數字。",
+    companyCodeLockedHint: "申請建立後，公司代碼將鎖定不可修改。",
     ubn: "統一編號",
     ubnHint: "請依註冊國家填寫商業登記號碼。",
     ubnHintTw: "台灣公司：必須為 8 位數字。",
@@ -330,9 +337,13 @@ export const translations = {
     nextPage: "下一步",
     previous: "上一步",
     submit: "提交註冊",
+    saveChanges: "儲存變更",
+    savingChanges: "儲存變更中...",
 
     // Result Page
     submittedMessage: "您的註冊已成功提交，目前正在審核中。",
+    registrationUpdated: "註冊資料已更新",
+    updatedMessage: "待審核的註冊申請已更新，審核流程會依最新資料繼續進行。",
     currentStatus: "目前狀態",
     status: "狀態",
     pendingReview: "審核中",
@@ -342,6 +353,7 @@ export const translations = {
     nextStep2: "若登入郵件已存在或資料不完整，系統會要求您修改後重新提交。",
     nextStep3: "核准後將建立 tenant_admin 帳號，並以電子郵件發送一次性設定密碼連結。",
     noActionRequired: "目前無需採取任何行動。",
+    reviewContinues: "審核會依更新後的資料繼續進行。",
     backToLogin: "返回登入",
   },
 }

@@ -25,6 +25,38 @@ function resolveCorsOrigins(): string[] {
   return Array.from(new Set([...configured, ...defaults]));
 }
 
+function createCorsOriginChecker(): (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => void {
+  return (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
+    // Allow requests with no origin (like mobile apps or curl requests)
+    if (!origin) {
+      callback(null, true);
+      return;
+    }
+
+    // Allow localhost and 127.0.0.1 with any port
+    if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
+      callback(null, true);
+      return;
+    }
+
+    // Allow common local network IPs
+    if (/^https?:\/\/(192\.168\.|10\.|172\.)(.*)$/.test(origin)) {
+      callback(null, true);
+      return;
+    }
+
+    // Check against configured origins
+    const allowedOrigins = resolveCorsOrigins();
+    if (allowedOrigins.includes(origin)) {
+      callback(null, true);
+      return;
+    }
+
+    // Deny by default
+    callback(null, false);
+  };
+}
+
 function resolveDocsFilePath(fileName: string): string {
   const candidates = [
     join(process.cwd(), 'docs', fileName),
@@ -1399,10 +1431,11 @@ function buildMqDocsOpenApiDocument(lang: DocsLang, backendPort: number): Record
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const corsOrigins = resolveCorsOrigins();
+  const corsOriginChecker = createCorsOriginChecker();
   const docsCacheKey = String(Date.now());
 
   app.enableCors({
-    origin: corsOrigins,
+    origin: corsOriginChecker,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
     allowedHeaders: ['Content-Type', 'Authorization'],
     credentials: true,
@@ -1494,6 +1527,19 @@ function resolveInternalBaseUrl(
       operationsSorter: 'alpha',
     },
   });
+
+  SwaggerModule.setup('/api/docs/en', app, swaggerDocumentEn, {
+  swaggerOptions: {
+    urls: [
+      { url: '/api/docs-json/en', name: 'login-service-backend' },
+      { url: '/api/docs-json/tenant/en', name: 'tenant-management-service/backend' },
+      { url: '/api/docs-json/system-monitor/en', name: 'system-monitor-service/backend' },
+      { url: '/api/docs-json/mq/en', name: 'MQ AsyncAPI docs' },
+    ],
+  },
+});
+
+
 
   const docsSelectorUrlsEn = [
     { url: swaggerJsonPathEn, name: getSelectorDocName('login', 'en') },

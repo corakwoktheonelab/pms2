@@ -1,6 +1,6 @@
 /*
-    tenant-user-provision-mq.consumer.ts
-    login-service-backend/src/central/core/tenant-registry/services/
+    tenant-user-provision.consumer.ts
+    login-service-backend/src/central/core/tenant-registry/consumers/
 
     RabbitMQ consumer for handling tenant user provisioning requests from the central admin creation service.
     Listens to a specific queue for incoming provisioning requests, processes them, and sends back responses.
@@ -16,44 +16,14 @@ import { ConsumeMessage } from 'amqplib';
 import { RabbitMQService } from '@/shared/mq/rabbitmq.service';
 
 import { CentralPrismaService } from '@/lib/prisma/central.prisma.service';
-import { AuthService } from '@/central/auth/services/auth.service';
+import {
+  TenantUserProvisionRequestedEvent,
+  TenantUserProvisionResultEvent,
+} from '../events';
+import { TenantUserProvisionService } from '../services/tenant-user-provision.service';
 
-type TenantUserProvisionRequestMessage = {
-  requestId?: string;
-  tenantId?: string;
-  companyCode?: string;
-  requestedBy?: string;
-  requestedByEmail?: string;
-  fullName?: string;
-  contactEmail?: string;
-  phoneNumber?: string;
-  roleAssignment?: string;
-  permissions?: string[];
-  notes?: string;
-  passwordOption?: 'auto' | 'manual';
-  manualPassword?: string;
-  requestedAt?: string;
-};
-
-type TenantUserProvisionResponseMessage = {
-  success: boolean;
-  requestId?: string | null;
-  companyCode?: string | null;
-  tenantId?: string | null;
-  centralUserId?: string | null;
-  loginId?: string | null;
-  email?: string | null;
-  credentialDelivery?: string | null;
-  credentialEmail?: string | null;
-  fullName?: string | null;
-  roleAssignment?: string | null;
-  permissions?: string[];
-  alreadyProvisioned?: boolean;
-  message?: string;
-  statusCode?: number;
-  error?: string;
-  completedAt?: string;
-};
+type TenantUserProvisionRequestMessage = TenantUserProvisionRequestedEvent;
+type TenantUserProvisionResponseMessage = TenantUserProvisionResultEvent;
 
 type NormalizedError = {
   statusCode: number;
@@ -91,8 +61,8 @@ type MqConsumerTable =
   | 'mq_inbox';
 
 @Injectable()
-export class TenantUserProvisionMqConsumer implements OnModuleInit {
-  private readonly logger = new Logger(TenantUserProvisionMqConsumer.name);
+export class TenantUserProvisionConsumer implements OnModuleInit {
+  private readonly logger = new Logger(TenantUserProvisionConsumer.name);
   private readonly mqTableCache = new Map<MqConsumerTable, string | null>();
   private requestLogTableAvailable: boolean | null = null;
   private enterpriseMqTablesAvailable: boolean | null = null;
@@ -108,7 +78,7 @@ export class TenantUserProvisionMqConsumer implements OnModuleInit {
     private readonly rabbitMQ: RabbitMQService,
 
     private readonly prisma: CentralPrismaService,
-    private readonly authService: AuthService,
+    private readonly tenantUserProvisionService: TenantUserProvisionService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -278,7 +248,7 @@ export class TenantUserProvisionMqConsumer implements OnModuleInit {
         return;
       }
 
-      const result = await this.authService.provisionTenantUserLogin({
+      const result = await this.tenantUserProvisionService.provisionTenantUserAccount({
         tenantId: payload.tenantId,
         companyCode: payload.companyCode,
         requestedBy: payload.requestedBy,

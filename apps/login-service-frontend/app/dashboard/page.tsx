@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 
 // Service interface
@@ -248,6 +248,21 @@ export default function DashboardPage() {
     startLeft: 0,
     startTop: 0,
   });
+  const openWindowsRef = useRef(openWindows);
+  const dragStateRef = useRef(dragState);
+  const zIndexRef = useRef(zIndex);
+
+  useEffect(() => {
+    openWindowsRef.current = openWindows;
+  }, [openWindows]);
+
+  useEffect(() => {
+    dragStateRef.current = dragState;
+  }, [dragState]);
+
+  useEffect(() => {
+    zIndexRef.current = zIndex;
+  }, [zIndex]);
 
   useEffect(() => {
     requireAuth();
@@ -317,12 +332,42 @@ export default function DashboardPage() {
     return colorMap[color] || "#3E4065";
   };
 
+  const getNextZIndex = () => {
+    const nextZIndex = zIndexRef.current + 1;
+    zIndexRef.current = nextZIndex;
+    setZIndex(nextZIndex);
+    return nextZIndex;
+  };
+
+  const stopDragging = () => {
+    const idleState = {
+      isDragging: false,
+      windowId: null,
+      startX: 0,
+      startY: 0,
+      startLeft: 0,
+      startTop: 0,
+    };
+    dragStateRef.current = idleState;
+    setDragState(idleState);
+  };
+
+  const bringWindowToFront = (windowId: string) => {
+    const nextZIndex = getNextZIndex();
+    setOpenWindows((prev) => {
+      const windowData = prev.get(windowId);
+      if (!windowData) return prev;
+
+      const nextMap = new Map(prev);
+      nextMap.set(windowId, { ...windowData, zIndex: nextZIndex });
+      return nextMap;
+    });
+  };
+
   const openService = (service: Service) => {
     // If already open, focus it
     if (openWindows.has(service.id)) {
-      const windowData = openWindows.get(service.id);
-      setZIndex(prev => prev + 1);
-      setOpenWindows(prev => new Map(prev.set(service.id, { ...windowData, zIndex: zIndex + 1 })));
+      bringWindowToFront(service.id);
       return;
     }
 
@@ -341,19 +386,26 @@ export default function DashboardPage() {
       color: service.color,
       url: service.entry,
       userRole: user?.role || 'tenant_user',
-      zIndex: zIndex + 1,
+      zIndex: getNextZIndex(),
       left: Math.max(24, 120 + Math.random() * 160),
       top: Math.max(24, 110 + Math.random() * 120),
       width: Math.min(980, window.innerWidth - 80),
       height: Math.min(620, window.innerHeight - 200),
     };
 
-    setZIndex(prev => prev + 1);
-    setOpenWindows(prev => new Map(prev.set(service.id, newWindow)));
+    setOpenWindows((prev) => {
+      const nextMap = new Map(prev);
+      nextMap.set(service.id, newWindow);
+      return nextMap;
+    });
   };
 
   const closeWindow = (serviceId: string) => {
-    setOpenWindows(prev => {
+    if (dragStateRef.current.windowId === serviceId) {
+      stopDragging();
+    }
+
+    setOpenWindows((prev) => {
       const newMap = new Map(prev);
       newMap.delete(serviceId);
       return newMap;
@@ -361,60 +413,69 @@ export default function DashboardPage() {
   };
 
   const handleMouseDown = (e: React.MouseEvent, windowId: string) => {
-    const windowData = openWindows.get(windowId);
+    if (e.button !== 0) return;
+
+    const target = e.target as HTMLElement | null;
+    if (target?.closest("[data-window-control='true']")) {
+      return;
+    }
+
+    const windowData = openWindowsRef.current.get(windowId);
     if (!windowData) return;
 
-    setDragState({
+    e.preventDefault();
+    const nextDragState = {
       isDragging: true,
       windowId,
       startX: e.clientX,
       startY: e.clientY,
       startLeft: windowData.left,
       startTop: windowData.top,
-    });
+    };
+    dragStateRef.current = nextDragState;
+    setDragState(nextDragState);
 
     // Bring window to front
-    setZIndex(prev => prev + 1);
-    setOpenWindows(prev => new Map(prev.set(windowId, { ...windowData, zIndex: zIndex + 1 })));
+    bringWindowToFront(windowId);
   };
 
   const handleMouseMove = (e: MouseEvent) => {
-    if (!dragState.isDragging || !dragState.windowId) return;
+    const activeDrag = dragStateRef.current;
+    if (!activeDrag.isDragging || !activeDrag.windowId) return;
 
-    const deltaX = e.clientX - dragState.startX;
-    const deltaY = e.clientY - dragState.startY;
-    const newLeft = Math.max(0, Math.min(window.innerWidth - 400, dragState.startLeft + deltaX));
-    const newTop = Math.max(0, Math.min(window.innerHeight - 300, dragState.startTop + deltaY));
+    const deltaX = e.clientX - activeDrag.startX;
+    const deltaY = e.clientY - activeDrag.startY;
+    const newLeft = Math.max(0, Math.min(window.innerWidth - 400, activeDrag.startLeft + deltaX));
+    const newTop = Math.max(0, Math.min(window.innerHeight - 300, activeDrag.startTop + deltaY));
 
-    const windowData = openWindows.get(dragState.windowId);
-    if (windowData) {
-      setOpenWindows(prev => new Map(prev.set(dragState.windowId!, {
+    setOpenWindows((prev) => {
+      const windowData = prev.get(activeDrag.windowId!);
+      if (!windowData) return prev;
+
+      const nextMap = new Map(prev);
+      nextMap.set(activeDrag.windowId!, {
         ...windowData,
         left: newLeft,
         top: newTop,
-      })));
-    }
+      });
+      return nextMap;
+    });
   };
 
   const handleMouseUp = () => {
-    setDragState({
-      isDragging: false,
-      windowId: null,
-      startX: 0,
-      startY: 0,
-      startLeft: 0,
-      startTop: 0,
-    });
+    stopDragging();
   };
 
   // Add global mouse event listeners for dragging
   useEffect(() => {
     if (dragState.isDragging) {
-      document.addEventListener('mousemove', handleMouseMove);
-      document.addEventListener('mouseup', handleMouseUp);
+      window.addEventListener('mousemove', handleMouseMove);
+      window.addEventListener('mouseup', handleMouseUp);
+      window.addEventListener('blur', handleMouseUp);
       return () => {
-        document.removeEventListener('mousemove', handleMouseMove);
-        document.removeEventListener('mouseup', handleMouseUp);
+        window.removeEventListener('mousemove', handleMouseMove);
+        window.removeEventListener('mouseup', handleMouseUp);
+        window.removeEventListener('blur', handleMouseUp);
       };
     }
   }, [dragState]);
@@ -460,32 +521,39 @@ export default function DashboardPage() {
       console.log(`Minimizing window ${windowId} to position: left=${finalLeft}, top=${finalTop}`);
       
       // Minimizing: store current dimensions and position, then minimize
-      setOpenWindows(prev => new Map(prev.set(windowId, {
-        ...windowData,
-        isMinimized: true,
-        originalWidth: windowData.width,
-        originalHeight: windowData.height,
-        originalLeft: windowData.left,
-        originalTop: windowData.top,
-        width: minimizedWidth,
-        height: minimizedHeight,
-        left: finalLeft,
-        top: finalTop,
-      })));
+      setOpenWindows((prev) => {
+        const nextMap = new Map(prev);
+        nextMap.set(windowId, {
+          ...windowData,
+          isMinimized: true,
+          originalWidth: windowData.width,
+          originalHeight: windowData.height,
+          originalLeft: windowData.left,
+          originalTop: windowData.top,
+          width: minimizedWidth,
+          height: minimizedHeight,
+          left: finalLeft,
+          top: finalTop,
+        });
+        return nextMap;
+      });
     } else {
       // Restoring: use stored original dimensions and bring to front
       console.log(`Restoring window ${windowId} and bringing to front`);
-      const newZIndex = zIndex + 1;
-      setZIndex(newZIndex);
-      setOpenWindows(prev => new Map(prev.set(windowId, {
-        ...windowData,
-        isMinimized: false,
-        width: windowData.originalWidth || 980,
-        height: windowData.originalHeight || 620,
-        left: windowData.originalLeft || 120,
-        top: windowData.originalTop || 110,
-        zIndex: newZIndex, // Bring to front
-      })));
+      const newZIndex = getNextZIndex();
+      setOpenWindows((prev) => {
+        const nextMap = new Map(prev);
+        nextMap.set(windowId, {
+          ...windowData,
+          isMinimized: false,
+          width: windowData.originalWidth || 980,
+          height: windowData.originalHeight || 620,
+          left: windowData.originalLeft || 120,
+          top: windowData.originalTop || 110,
+          zIndex: newZIndex, // Bring to front
+        });
+        return nextMap;
+      });
     }
   };
 
@@ -495,13 +563,17 @@ export default function DashboardPage() {
 
     const isMaximized = windowData.width === window.innerWidth - 48;
     
-    setOpenWindows(prev => new Map(prev.set(windowId, {
-      ...windowData,
-      left: isMaximized ? Math.max(24, 120 + Math.random() * 160) : 24,
-      top: isMaximized ? Math.max(24, 110 + Math.random() * 120) : 24,
-      width: isMaximized ? Math.min(980, window.innerWidth - 80) : window.innerWidth - 48,
-      height: isMaximized ? Math.min(620, window.innerHeight - 200) : window.innerHeight - 120,
-    })));
+    setOpenWindows((prev) => {
+      const nextMap = new Map(prev);
+      nextMap.set(windowId, {
+        ...windowData,
+        left: isMaximized ? Math.max(24, 120 + Math.random() * 160) : 24,
+        top: isMaximized ? Math.max(24, 110 + Math.random() * 120) : 24,
+        width: isMaximized ? Math.min(980, window.innerWidth - 80) : window.innerWidth - 48,
+        height: isMaximized ? Math.min(620, window.innerHeight - 200) : window.innerHeight - 120,
+      });
+      return nextMap;
+    });
   };
 
   if (isLoading || servicesLoading) {
@@ -603,9 +675,17 @@ export default function DashboardPage() {
                 height: `${windowData.height}px`,
                 zIndex: windowData.zIndex,
               }}
+              onMouseDown={(event) => {
+                const target = event.target as HTMLElement | null;
+                if (target?.closest("[data-window-header='true']")) {
+                  return;
+                }
+                bringWindowToFront(windowData.id);
+              }}
             >
               {/* Window Header */}
               <div 
+                data-window-header="true"
                 className="h-12 flex items-center justify-between px-3 border-b border-gray-200 bg-gradient-to-r from-teal-50 to-white/65 cursor-move select-none"
                 onMouseDown={(e) => handleMouseDown(e, windowData.id)}
               >
@@ -624,21 +704,39 @@ export default function DashboardPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <button 
-                    onClick={() => minimizeWindow(windowData.id)}
+                    type="button"
+                    data-window-control="true"
+                    onMouseDown={(event) => event.stopPropagation()}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      minimizeWindow(windowData.id);
+                    }}
                     className="w-8 h-7 rounded-lg border border-gray-300 bg-white/80 flex items-center justify-center hover:-translate-y-0.5 transition-transform"
                     title="Minimize"
                   >
                     —
                   </button>
                   <button 
-                    onClick={() => maximizeWindow(windowData.id)}
+                    type="button"
+                    data-window-control="true"
+                    onMouseDown={(event) => event.stopPropagation()}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      maximizeWindow(windowData.id);
+                    }}
                     className="w-8 h-7 rounded-lg border border-gray-300 bg-white/80 flex items-center justify-center hover:-translate-y-0.5 transition-transform"
                     title="Maximize/Restore"
                   >
                     ▢
                   </button>
                   <button 
-                    onClick={() => closeWindow(windowData.id)}
+                    type="button"
+                    data-window-control="true"
+                    onMouseDown={(event) => event.stopPropagation()}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      closeWindow(windowData.id);
+                    }}
                     className="w-8 h-7 rounded-lg border border-red-300 bg-white/80 flex items-center justify-center hover:bg-red-100 hover:-translate-y-0.5 transition-all"
                     title="Close"
                   >
@@ -651,7 +749,9 @@ export default function DashboardPage() {
               {!windowData.isMinimized && (
                 <div className="flex-1 bg-white/90 overflow-hidden">
                   <iframe
-                    className="w-full h-full border-none bg-white"
+                    className={`w-full h-full border-none bg-white ${
+                      dragState.isDragging && dragState.windowId === windowData.id ? 'pointer-events-none' : ''
+                    }`}
                     src={(() => {
                       // For external URLs, use them directly
                       if (windowData.url && windowData.url.startsWith('http')) {

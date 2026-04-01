@@ -49,7 +49,7 @@ END $$;
 CREATE TABLE IF NOT EXISTS mq.mq_outbox (
   id TEXT PRIMARY KEY DEFAULT public.gen_nano_id('mq_outbox'),
 
-  request_id TEXT NOT NULL UNIQUE,
+  request_id TEXT NOT NULL,
   correlation_id TEXT NOT NULL,
   causation_id TEXT NULL,
 
@@ -73,7 +73,7 @@ CREATE TABLE IF NOT EXISTS mq.mq_outbox (
   headers JSONB NOT NULL DEFAULT '{}'::jsonb,
   payload JSONB NOT NULL,
 
-  status TEXT NOT NULL DEFAULT 'pending', -- pending / publishing / published / failed / cancelled
+  publish_status TEXT NOT NULL DEFAULT 'pending', -- pending / publishing / published / failed / cancelled
   retry_count INT NOT NULL DEFAULT 0,
   max_retry_count INT NOT NULL DEFAULT 10,
 
@@ -96,8 +96,14 @@ CREATE TABLE IF NOT EXISTS mq.mq_outbox (
   is_deleted BOOLEAN NOT NULL DEFAULT FALSE
 );
 
-CREATE INDEX IF NOT EXISTS idx_mq_outbox_status_available_at
-  ON mq.mq_outbox(status, available_at, created_at);
+CREATE INDEX IF NOT EXISTS  idx_mq_outbox_request_id
+  ON mq.mq_outbox(request_id);
+
+DROP INDEX IF EXISTS mq.idx_mq_outbox_status_available_at;
+
+CREATE INDEX IF NOT EXISTS idx_mq_outbox_polling
+ON mq.mq_outbox (publish_status, available_at, created_at)
+WHERE publish_status IN ('pending', 'failed');
 
 CREATE INDEX IF NOT EXISTS idx_mq_outbox_correlation_id
   ON mq.mq_outbox(correlation_id);
@@ -105,9 +111,8 @@ CREATE INDEX IF NOT EXISTS idx_mq_outbox_correlation_id
 CREATE INDEX IF NOT EXISTS idx_mq_outbox_tenant_code_created_at
   ON mq.mq_outbox(tenant_code, created_at DESC);
 
-CREATE INDEX IF NOT EXISTS idx_mq_outbox_pending_only
-  ON mq.mq_outbox(available_at, created_at)
-  WHERE status IN ('pending', 'failed');
+DROP INDEX IF  EXISTS idx_mq_outbox_pending_only;
+ 
 
 COMMENT ON TABLE mq.mq_outbox IS
   'Central producer-side transactional outbox for MQ messages.';
@@ -170,6 +175,11 @@ CREATE TABLE IF NOT EXISTS mq.mq_inbox (
   CONSTRAINT uq_mq_inbox_consumer_request UNIQUE (consumer_service, request_id)
 );
 
+
+CREATE INDEX IF NOT EXISTS idx_mq_inbox_request_id
+  ON mq.mq_inbox(request_id);
+
+
 CREATE INDEX IF NOT EXISTS idx_mq_inbox_process_status_last_received_at
   ON mq.mq_inbox(process_status, last_received_at DESC);
 
@@ -208,3 +218,67 @@ DO $$
 BEGIN
   RAISE NOTICE '✓ 089_mq_outbox_inbox.sql completed successfully';
 END $$;
+
+-- 1️⃣ Rename column: status → publish_status（安全版）
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = 'mq'
+      AND table_name = 'mq_outbox'
+      AND column_name = 'status'
+  )
+  AND NOT EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = 'mq'
+      AND table_name = 'mq_outbox'
+      AND column_name = 'publish_status'
+  )
+  THEN
+    ALTER TABLE mq.mq_outbox
+      RENAME COLUMN status TO publish_status;
+  END IF;
+END $$;
+
+-- 2️⃣ 確保 publish_status 存在（防止新 DB）
+ALTER TABLE mq.mq_outbox
+  ADD COLUMN IF NOT EXISTS publish_status TEXT;
+
+-- 3️⃣ 設定 default（如果未設定）
+ALTER TABLE mq.mq_outbox
+  ALTER COLUMN publish_status SET DEFAULT 'pending';
+
+-- 4️⃣ backfill（舊資料）
+UPDATE mq.mq_outbox
+SET publish_status = 'pending'
+WHERE publish_status IS NULL;
+
+-- ============================================
+-- 5️⃣ INDEX 調整
+-- ============================================
+
+-- 刪除舊 index（如果存在）
+DROP INDEX IF EXISTS mq.idx_mq_outbox_status_available_at;
+
+-- 建立新 polling index（最重要🔥）
+CREATE INDEX IF NOT EXISTS idx_mq_outbox_polling
+ON mq.mq_outbox (publish_status, available_at, created_at)
+WHERE publish_status IN ('pending', 'failed');
+
+-- request_id index（保留）
+CREATE INDEX IF NOT EXISTS idx_mq_outbox_request_id
+ON mq.mq_outbox(request_id);
+
+-- correlation index（保留）
+CREATE INDEX IF NOT EXISTS idx_mq_outbox_correlation_id
+ON mq.mq_outbox(correlation_id);
+
+-- tenant timeline（保留）
+CREATE INDEX IF NOT EXISTS idx_mq_outbox_tenant_code_created_at
+ON mq.mq_outbox(tenant_code, created_at DESC);
+
+-- ============================================
+-- DONE
+-- ============================================

@@ -105,8 +105,8 @@ export class MqOutboxPublisherService implements OnModuleInit, OnModuleDestroy {
           WHERE is_deleted = FALSE
             AND retry_count < max_retry_count
             AND (
-              (status IN ('pending', 'failed') AND available_at <= NOW())
-              OR (status = 'publishing' AND (locked_at IS NULL OR locked_at < $2))
+              (publish_status IN ('pending', 'failed') AND available_at <= NOW())
+              OR (publish_status = 'publishing' AND (locked_at IS NULL OR locked_at < $2))
             )
           ORDER BY available_at ASC, created_at ASC
           LIMIT $1
@@ -114,7 +114,7 @@ export class MqOutboxPublisherService implements OnModuleInit, OnModuleDestroy {
         )
         UPDATE ${this.mqOutboxTable} outbox
         SET
-          status = 'publishing',
+          publish_status = 'publishing',
           locked_at = NOW(),
           locked_by = $3,
           updated_at = NOW()
@@ -186,7 +186,7 @@ export class MqOutboxPublisherService implements OnModuleInit, OnModuleDestroy {
         `
           UPDATE ${this.mqOutboxTable}
           SET
-            status = 'published',
+            publish_status = 'published',
             locked_at = NULL,
             locked_by = NULL,
             published_at = $2,
@@ -243,7 +243,7 @@ export class MqOutboxPublisherService implements OnModuleInit, OnModuleDestroy {
         `
           UPDATE ${this.mqOutboxTable}
           SET
-            status = $2,
+            publish_status = $2,
             retry_count = retry_count + 1,
             available_at = $3,
             locked_at = NULL,

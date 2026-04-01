@@ -231,7 +231,6 @@ window.Windows = (function () {
   function postAuthToIframe(w, appId, app) {
     const iframe = w.querySelector("iframe.appFrame");
     if (!iframe) return;
-    const payloadPromise = buildAuthPayload(appId);
 
     const send = async () => {
       try {
@@ -321,7 +320,7 @@ window.Windows = (function () {
     // ✅ Inject auth params (companyCode) into iframe src URL
     const iframe = w.querySelector("iframe.appFrame");
     if (iframe && app.kind === "micro") {
-      const authPayload = getBaseAuthPayload();
+      const authPayload = getAuthPayload();
       if (authPayload.companyCode) {
         try {
           const url = new URL(iframe.src, window.location.origin);

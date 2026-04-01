@@ -28,8 +28,13 @@ import { CompanyCodeValidationService } from './services/company-code-validation
 import { TenantRegistryController } from './controllers/tenant-registry.controller';
 import { CentralPrismaService } from '@/lib/prisma';
 import { AuthModule } from '../../auth/auth.module';
-import { TenantUserProvisionMqConsumer } from './services/tenant-user-provision-mq.consumer';
-import { MqOutboxService } from '@/mq-admin/mq-outbox.service';
+import { TenantUserProvisionConsumer } from './consumers/tenant-user-provision.consumer';
+import { TenantUserProvisionService } from './services/tenant-user-provision.service';
+import { TenantRegistrationService } from './services/tenant-registration.service';
+import { TenantRegistrationApprovalService } from './services/tenant-registration-approval.service';
+import { TenantDatabaseProvisionService } from './services/tenant-database-provision.service';
+import { TenantProvisionSagaService } from './saga/tenant-provision-saga.service';
+import { TenantProvisionSagaRepository } from './saga/tenant-provision-saga.repository';
 /**
  * Tenant Registry Module
  * 
@@ -66,9 +71,14 @@ import { MqOutboxService } from '@/mq-admin/mq-outbox.service';
     ValidationService,
     QuotaManagementService,
     CompanyCodeValidationService,
+    TenantUserProvisionService,
+    TenantRegistrationService,
+    TenantRegistrationApprovalService,
+    TenantDatabaseProvisionService,
+    TenantProvisionSagaService,
+    TenantProvisionSagaRepository,
     CentralPrismaService,
-    TenantUserProvisionMqConsumer,
-    MqOutboxService,
+    TenantUserProvisionConsumer,
   ],
   exports: [
     DatabaseConnectionService,
@@ -77,6 +87,12 @@ import { MqOutboxService } from '@/mq-admin/mq-outbox.service';
     ValidationService,
     QuotaManagementService,
     CompanyCodeValidationService,
+    TenantUserProvisionService,
+    TenantRegistrationService,
+    TenantRegistrationApprovalService,
+    TenantDatabaseProvisionService,
+    TenantProvisionSagaService,
+    TenantProvisionSagaRepository,
   ],
 })
 export class TenantRegistryModule {}

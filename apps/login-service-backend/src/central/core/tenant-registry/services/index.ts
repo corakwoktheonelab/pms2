@@ -4,6 +4,10 @@ export * from './password.service';
 export * from './database-connection.service';
 export * from './company-code-validation.service';
 export * from './central-admin.service';
+export * from './tenant-user-provision.service';
+export * from './tenant-registration.service';
+export * from './tenant-registration-approval.service';
+export * from './tenant-database-provision.service';
 export * from './encryption.service';
 
 // Service interfaces

@@ -1,3 +1,6 @@
+/* auth.controller.ts 
+ * Controller for handling authentication-related requests.
+ */
 import {
   Body,
   Controller,

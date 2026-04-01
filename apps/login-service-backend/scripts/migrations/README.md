@@ -2,8 +2,8 @@ Migration usage:
 
 - Files in this folder are incremental patches for existing databases.
 - They are not the source of truth for a fresh install. Fresh installs should use:
-  - `docker/init/central/*.sql`
-  - `scripts/init-central-db.sql`
+  - `infrastructure/docker/init/central/*.sql`
+  - `apps/login-service-backend/scripts/init-central-db.sql`
 - Apply only the specific migration that matches the schema/data gap you need to fix.
 
 Active migrations:
@@ -21,6 +21,8 @@ Active migrations:
 - `012-rollback-central-table-names-to-singular.sql`
 - `013-rollback-tenant-table-names-to-singular.sql`
 - `014-central-user-schema-alignment.sql`
+- `015-tenant-registry-office-mobile-phone.sql`
+- `016-tenant-provision-saga.sql`
 
 Archived migrations:
 

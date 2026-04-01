@@ -1,3 +1,7 @@
+/* central-mq-message-log.service.ts
+  * Service for logging MQ messages and managing producer-side outbox in the central database.
+ */
+
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient as CentralPrismaClient } from '@os/prisma-tools/central';
@@ -297,7 +301,7 @@ export class CentralMqMessageLogService implements OnModuleDestroy {
           business_object_id,
           headers,
           payload,
-          status,
+          publish_status,
           retry_count,
           max_retry_count,
           available_at,
@@ -352,34 +356,34 @@ export class CentralMqMessageLogService implements OnModuleDestroy {
           headers = EXCLUDED.headers,
           payload = EXCLUDED.payload,
           max_retry_count = EXCLUDED.max_retry_count,
-          status = CASE
-            WHEN mo.status = 'published' THEN mo.status
+          publish_status = CASE
+            WHEN mo.publish_status = 'published' THEN mo.publish_status
             ELSE 'pending'
           END,
           available_at = CASE
-            WHEN mo.status = 'published' THEN mo.available_at
+            WHEN mo.publish_status = 'published' THEN mo.available_at
             ELSE NOW()
           END,
           locked_at = NULL,
           locked_by = NULL,
           published_at = CASE
-            WHEN mo.status = 'published' THEN mo.published_at
+            WHEN mo.publish_status = 'published' THEN mo.published_at
             ELSE NULL
           END,
           error_code = CASE
-            WHEN mo.status = 'published' THEN mo.error_code
+            WHEN mo.publish_status = 'published' THEN mo.error_code
             ELSE NULL
           END,
           error_message = CASE
-            WHEN mo.status = 'published' THEN mo.error_message
+            WHEN mo.publish_status = 'published' THEN mo.error_message
             ELSE NULL
           END,
           error_detail = CASE
-            WHEN mo.status = 'published' THEN mo.error_detail
+            WHEN mo.publish_status = 'published' THEN mo.error_detail
             ELSE NULL
           END,
           last_error_at = CASE
-            WHEN mo.status = 'published' THEN mo.last_error_at
+            WHEN mo.publish_status = 'published' THEN mo.last_error_at
             ELSE NULL
           END,
           updated_at = NOW(),
@@ -439,7 +443,7 @@ export class CentralMqMessageLogService implements OnModuleDestroy {
           SELECT id
           FROM ${mqOutboxTable}
           WHERE is_deleted = FALSE
-            AND status IN ('pending', 'failed')
+            AND publish_status IN ('pending', 'failed')
             AND retry_count < max_retry_count
             AND available_at <= NOW()
             AND (locked_at IS NULL OR locked_at < $2::timestamptz)
@@ -450,7 +454,7 @@ export class CentralMqMessageLogService implements OnModuleDestroy {
         )
         UPDATE ${mqOutboxTable} AS o
         SET
-          status = 'publishing',
+          publish_status = 'publishing',
           locked_at = NOW(),
           locked_by = $4,
           updated_at = NOW()
@@ -492,7 +496,7 @@ export class CentralMqMessageLogService implements OnModuleDestroy {
         `
           UPDATE ${mqOutboxTable}
           SET
-            status = 'published',
+            publish_status = 'published',
             published_at = COALESCE(published_at, NOW()),
             locked_at = NULL,
             locked_by = NULL,
@@ -528,7 +532,7 @@ export class CentralMqMessageLogService implements OnModuleDestroy {
         `
           UPDATE ${mqOutboxTable}
           SET
-            status = 'failed',
+            publish_status = 'failed',
             retry_count = retry_count + 1,
             available_at = COALESCE($5::timestamptz, NOW()),
             locked_at = NULL,
