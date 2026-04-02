@@ -293,8 +293,8 @@ async lockSaga(
         create: {
           sagaId: input.sagaId,
           stepName: input.stepName,
-          status: TenantProvisionSagaStepStatus.pending,
-          attemptCount: 0,
+          status: TenantProvisionSagaStepStatus.processing,
+          attemptCount: 1,
           idempotencyKey: this.buildIdempotencyKey(
             input.sagaId,
             input.stepName,
@@ -305,7 +305,7 @@ async lockSaga(
           updatedBy: input.performedBy ?? null,
         },
         update: {
-          status: TenantProvisionSagaStepStatus.pending,
+          status: TenantProvisionSagaStepStatus.processing,
           attemptCount: { increment: 1 },
           inputPayload: stepInputPayload,
           errorMessage: null,

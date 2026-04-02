@@ -71,3 +71,4 @@ CREATE INDEX IF NOT EXISTS idx_tenant_provision_saga_step_status
 
 CREATE INDEX IF NOT EXISTS idx_tenant_provision_saga_step_name
   ON public.tenant_provision_saga_step(step_name);
+

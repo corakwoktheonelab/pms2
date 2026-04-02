@@ -13,26 +13,25 @@ export class TenantDatabaseProvisionConsumer {
     private readonly sagaService: TenantProvisionSagaService,
   ) {}
 
-  
-  async handle(event: any) {
-  const { correlationId: sagaId, tenantId, tenantCode, companyCode } = event;
+async handle(event: any) {
+  const {
+    correlationId: sagaId,
+    tenantId,
+    tenantCode,
+    companyCode,
+    eventName,
+  } = event;
 
-  // 1️⃣ MQ idempotency
-  const exists = await this.prisma.mqInbox.findUnique({
-    where: {
-      consumerService_requestId: {
-        consumerService: 'db-provision',
-        requestId: event.requestId,
-      },
-    },
-  });
+  const requestId = event.sagaId; // ✅ 用 sagaId 做 idempotency key
 
-  if (exists) return;
+  // 1️⃣ Try claim（🔥最重要）
+  const claimed = await this.tryClaim(requestId, eventName, sagaId);
+  if (!claimed) return;
 
   // 2️⃣ Step guard
   const state = await this.sagaService.getSagaState(sagaId);
 
-  if (state?.currentStep !== 'database_provision') {
+  if (!state || state?.currentStep !== 'database_provision') {
     return;
   }
 
@@ -47,29 +46,11 @@ export class TenantDatabaseProvisionConsumer {
       { tenantId },
     );
 
-    // 5️⃣ mark processed（idempotent）
-    await this.prisma.mqInbox.upsert({
-      where: {
-        consumerService_requestId: {
-          consumerService: 'db-provision',
-          requestId: event.requestId,
-        },
-      },
-      create: {
-        consumerService: 'db-provision',
-        requestId: event.requestId,
-        correlationId: event.correlationId,
-        eventName: event.eventName,
-      },
-      update: {},
-    });
+    // 5️⃣ mark processed
+    await this.markProcessed(requestId);
 
   } catch (err) {
-    const latest = await this.sagaService.getSagaState(sagaId);
-
-    if (latest?.currentStep !== 'database_provision') {
-      return;
-    }
+    await this.markFailed(requestId, err);
 
     await this.sagaService.handleStepFailure(
       sagaId,
@@ -78,26 +59,67 @@ export class TenantDatabaseProvisionConsumer {
     );
   }
 }
-  private async createDatabase(tenantCode: string) {
-    // TODO: call infra / docker / RDS API
-  }
-
-  private async markProcessed(event: any) {
-    await this.prisma.mqInbox.upsert({
-      where: {
-        consumerService_requestId: {
-          consumerService: 'db-provision',
-          requestId: event.requestId,
-        },
-      },
-      create: {
+private async markFailed(requestId: string, err: any) {
+  await this.prisma.mqInbox.update({
+    where: {
+      consumerService_requestId: {
         consumerService: 'db-provision',
-        requestId: event.requestId,
-        correlationId: event.correlationId,
-        eventName: event.eventName,
+        requestId,
       },
-      update: {},
+    },
+    data: {
+      processStatus: 'failed',
+      errorMessage: String(err),
+    },
+  });
+}
+
+  // 🔥 claim instead of check-then-insert
+
+
+private async markProcessed(requestId: string) {
+  await this.prisma.mqInbox.update({
+    where: {
+      consumerService_requestId: {
+        consumerService: 'db-provision',
+        requestId,
+      },
+    },
+    data: {
+      processStatus: 'processed',
+      ackStatus: 'ACKED', // optional
+      updatedAt: new Date(),
+    },
+  });
+}
+
+private async tryClaim(
+  requestId: string,
+  eventName: string,
+  correlationId: string,
+): Promise<boolean> {
+  try {
+    await this.prisma.mqInbox.create({
+      data: {
+        consumerService: 'db-provision',
+        requestId,
+        eventName,
+        correlationId,
+        processStatus: 'processing',
+        updatedAt: new Date(),
+      },
     });
+
+    return true;
+  } catch (err) {
+    if (err.code === 'P2002') {
+    return false; // duplicate
   }
-  
+  throw err; // 真 error 要爆
+  }
+}
+  private async createDatabase(tenantCode: string) {
+    // TODO: infra API / docker / RDS
+    console.log(`Provisioning DB for ${tenantCode}`);
+  }
 }

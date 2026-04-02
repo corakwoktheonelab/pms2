@@ -1,3 +1,9 @@
+/* tenant-registry.service.ts 
+ * tenant registry service acts as the facade for tenant-related operations, 
+ * orchestrating between tenant registration and database provisioning 
+ * services. It provides a unified interface for handling tenant onboarding
+ * processes, ensuring separation of concerns and modularity in the codebase.
+ */
 import { Injectable, Logger } from '@nestjs/common';
 import { TenantDatabaseProvisionService } from './tenant-database-provision.service';
 import { TenantRegistrationService } from './tenant-registration.service';

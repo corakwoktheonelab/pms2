@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@os/prisma-tools/central';
 import { CentralPrismaService } from '@/lib/prisma/central.prisma.service';
-import { CentralAdminCreationService } from '../services/central-admin.service';
+import { CentralAdminCreationService } from '../services/central-admin-creation.service';
 import { TenantProvisionSagaRepository } from './tenant-provision-saga.repository';
 
 @Injectable()
@@ -364,7 +364,26 @@ async listSagas(filter?: { status?: string }) {
       },
       tx, // 🔥 VERY IMPORTANT
     );
+    const MAX_RETRY = 3;
+
+    if ((state.retryCount ?? 0) < MAX_RETRY) {
+      // 🔥 retry → 再發 MQ
+      await tx.mqOutbox.create({
+        data: {
+          requestId: randomUUID(),
+          correlationId: sagaId,
+          eventName: this.mapStepToEvent(stepName),
+          sourceService: 'tenant-provision-saga',
+          tenantId: state.tenantId,
+          tenantCode: state.tenantCode,
+          payload: this.toJsonInput(state.contextPayload),
+        },
+      });
+    } else {
+      // 🔥 DLQ / mark failed
+    }
   });
+  
 }
   
 

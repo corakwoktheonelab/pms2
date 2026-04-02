@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { CentralAdminCreationService } from './central-admin.service';
+import { CentralAdminCreationService } from './central-admin-creation.service';
 
 @Injectable()
 export class TenantDatabaseProvisionService {

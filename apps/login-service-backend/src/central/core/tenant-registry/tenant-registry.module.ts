@@ -20,7 +20,7 @@ import { Module } from '@nestjs/common';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { DatabaseConnectionService } from './services/database-connection.service';
 import { DatabaseConnectionController } from './controllers/database-connection.controller';
-import { CentralAdminCreationService } from './services/central-admin.service';
+import { CentralAdminCreationService } from './services/central-admin-creation.service';
 import { PasswordService } from './services/password.service';
 import { ValidationService } from './services/validation.service';
 import { QuotaManagementService } from './services/quota-management.service';

@@ -26,7 +26,7 @@ import { Roles } from '../../../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../auth/guards/roles.guard';
 import { JwtPayload } from '../../../auth/interfaces';
-import { CentralAdminCreationService } from '../services/central-admin.service';
+import { CentralAdminCreationService } from '../services/central-admin-creation.service';
 import { TenantDatabaseProvisionService } from '../services/tenant-database-provision.service';
 import { TenantRegistrationApprovalService } from '../services/tenant-registration-approval.service';
 import { TenantRegistrationService } from '../services/tenant-registration.service';

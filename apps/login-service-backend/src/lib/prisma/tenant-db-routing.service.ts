@@ -125,6 +125,7 @@ export class TenantDbRoutingService implements OnModuleInit, OnModuleDestroy {
 
   async resolvePrimaryConnection(companyCode: string): Promise<TenantDbClientConfig> {
     const normalizedCode = this.normalizeCompanyCode(companyCode);
+    this.logger.warn(`Resolving DB for companyCode=${companyCode}`);
     if (!normalizedCode) {
       throw new NotFoundException('Tenant company code is required');
     }

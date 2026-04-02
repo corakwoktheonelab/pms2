@@ -11,6 +11,12 @@
 
     "prisma:format:tenant": "prisma format --schema=packages/prisma/tenant/schema.prisma",
     "prisma:generate:tenant": "prisma generate --schema=packages/prisma/tenant/schema.prisma",
+    
+    "prisma:check": "pnpm prisma:check:central && pnpm prisma:check:tenant",
+
+    "prisma:check:central": "prisma validate --schema=packages/prisma/central/schema.prisma && prisma generate --schema=packages/prisma/central/schema.prisma",
+
+    "prisma:check:tenant": "prisma validate --schema=packages/prisma/tenant/schema.prisma && prisma generate --schema=packages/prisma/tenant/schema.prisma",
 
     "docker:up": "pnpm docker:up:all",
     "docker:up:all": "docker compose --env-file ${WORKSPACE_ENV_FILE:-.env.local} -f infrastructure/docker/docker-compose.base.yml -f infrastructure/docker/docker-compose.auth.yml -f infrastructure/docker/docker-compose.tenant.yml -f infrastructure/docker/docker-compose.monitor.yml up -d --build",

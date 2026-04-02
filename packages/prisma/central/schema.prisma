@@ -681,6 +681,8 @@ model TenantProvisionSagaStep {
   @@schema("public")
 }
 
+
+
 model TenantDbEndpoint {
   tenantId String @id @map("tenant_id") @db.VarChar(100)
 
@@ -708,6 +710,7 @@ model TenantDbEndpoint {
   updatedAt DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
   updatedBy String    @default("system") @map("updated_by")
   deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+  deletedBy String?   @map("deleted_by")
   isDeleted Boolean   @default(false) @map("is_deleted")
 
   registry TenantRegistry @relation("tenantregistry_db_endpoint", fields: [tenantId], references: [id], onDelete: Cascade)
@@ -780,6 +783,8 @@ model CentralAuditLog {
   @@map("central_audit_logs")
   @@schema("public")
 }
+
+
 
 model MqRequestLog {
   requestId       String   @id @default(dbgenerated("gen_nano_id('mq_req')"))

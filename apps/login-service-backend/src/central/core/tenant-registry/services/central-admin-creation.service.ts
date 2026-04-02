@@ -1458,6 +1458,7 @@ constructor(
     return normalized || 'Tenant Admin';
   }
 
+  
   private async findTenantAdminCentralUserProfileCompat(input: {
     tenantId: string;
     companyCode: string;
@@ -5482,377 +5483,69 @@ constructor(
     await this.markApprovalRequestStatus(requestId, 'approved', reviewerId, comment);
   }
 
-  async selfApproveRegistrationRequest(
-    requestId: string,
-    options?: { reviewedBy?: string | null; reviewedByEmail?: string | null; reviewComment?: string | null },
-  ) {
-    const rows = await this.prisma.$queryRaw<Array<{ row: any }>>`
-      SELECT to_jsonb(t) AS row
-      FROM tenant_user_approval_request t
-      WHERE t.id = ${requestId}
-      LIMIT 1
-    `;
-
-    if (!rows?.length) {
-      throw new NotFoundException(`Approval request not found: ${requestId}`);
-    }
-
-    const request = rows[0].row ?? {};
-    const requestStatus = String(request?.status ?? '').toLowerCase();
-    if (requestStatus !== 'pending') {
-      throw new BadRequestException(`Approval request ${requestId} is not pending (current: ${requestStatus})`);
-    }
-
-    const payload = request?.payload ?? {};
-    const companyCode = String(request?.company_code ?? request?.companyCode ?? payload?.companyCode ?? '').trim().toUpperCase();
-    const databaseHostingType = this.normalizeDatabaseHostingType(payload);
-    const tenantReservation =
-      databaseHostingType === 'service-provider'
-        ? await this.resolveTenantSequenceReservation(payload, {
-            consume: true,
-            tenantId: request?.tenant_id ?? request?.tenantId ?? null,
-            companyCode,
-          })
-        : null;
-    const preparedPayload = this.applyTenantSequenceReservation(payload, tenantReservation);
-    const contactEmail = String(payload?.contactEmail ?? '').trim().toLowerCase();
-    const contactPersonName = String(payload?.contactPersonName ?? 'Tenant Admin').trim();
-    const telephoneNumber = String(payload?.telephoneNumber ?? '+10000000000').trim();
-    const reviewerId = await this.resolveCentralUserIdFromActor({
-      actorId: options?.reviewedBy ?? (request?.requested_by ?? request?.requestedBy ?? null),
-      actorEmail: options?.reviewedByEmail ?? null,
-      actorCompanyCode: companyCode || null,
+ async selfApproveRegistrationRequest(
+  requestId: string,
+  options?: {
+    reviewedBy?: string;
+    reviewedByEmail?: string;
+    reviewComment?: string;
+  },
+) {
+  return this.prisma.$transaction(async (tx) => {
+    // 1️⃣ 找 request
+    const request = await tx.tenantRegistrationRequest.findUnique({
+      where: { id: requestId },
     });
-    if (!reviewerId) {
-      throw new BadRequestException('Unable to resolve reviewedBy central user');
+
+    if (!request) {
+      throw new Error('Request not found');
     }
 
-    if (!companyCode) throw new BadRequestException('Approval request payload missing company code');
-    if (!contactEmail) throw new BadRequestException('Approval request payload missing contact email');
+    if (request.status !== 'PENDING') {
+      throw new Error('Request already processed');
+    }
 
-    const normalizedForLicense = {
-      registrationPlan: this.normalizePlan(preparedPayload?.registrationPlan),
-      numberOfAuthorizedAccounts: this.normalizeAuthorizedAccounts(preparedPayload?.numberOfAuthorizedAccounts),
-      coreServices: preparedPayload?.coreServices ?? {},
-      additionalServices: preparedPayload?.additionalServices ?? {},
-      subscriptionPeriod: String(preparedPayload?.subscriptionPeriod ?? '1'),
-      createdBy: reviewerId,
-    };
-
-    const existingLogin = await this.prisma.login.findFirst({
-      where: {
-        email: contactEmail,
-        companyCode,
+    // 2️⃣ 更新 request → APPROVED
+    await tx.tenantRegistrationRequest.update({
+      where: { id: requestId },
+      data: {
+        status: 'APPROVED',
+        reviewedAt: new Date(),
+        reviewedBy: options?.reviewedBy,
+        reviewComment: options?.reviewComment,
       },
     });
-    if (existingLogin) {
-      if (
-        existingLogin.accountType === 'tenant_admin' &&
-        String(existingLogin.companyCode ?? '').toUpperCase() === companyCode
-      ) {
-        const existingTenantId = await this.ensureTenantForApprovalRequest(
-          {
-            ...request,
-            payload: preparedPayload,
-          },
-          reviewerId,
-        );
-        await this.attachTenantIdToApprovalRequest(requestId, existingTenantId);
-        const existingUsername = await this.generateUniqueUsername(contactEmail, companyCode, 50);
-        const existingCentralUser = await this.upsertCentralUserCompat({
-          companyCode,
-          email: contactEmail,
-          username: existingUsername,
-          loginId: existingLogin.id,
-          displayName: contactPersonName,
-          fullName: contactPersonName,
-          phoneNumber: telephoneNumber,
-          roleCandidates: ['admin', 'tenant_admin', 'superadmin', 'operator'],
-          statusCandidates: ['active'],
-          tenantId: existingTenantId,
-          createdBy: reviewerId,
-          updatedBy: reviewerId,
-        });
-        const existingTenantAdminSeed = this.buildTenantAdminSeedContext({
-          contactEmail,
-          contactPersonName,
-          telephoneNumber,
-          centralUserId: existingCentralUser.id,
-          username: existingUsername,
-        });
-        const provisionedDb = await this.provisionTenantDatabaseForApproval({
-          tenantId: existingTenantId,
-          companyCode,
-          payload: preparedPayload,
-          reviewerId,
-          tenantAdminSeed: existingTenantAdminSeed,
-        });
-        await this.ensureSchemaMigrationForTenant(existingTenantId, companyCode, reviewerId);
-        const validationResult = await this.dbConn.validateDatabaseStructure(existingTenantId);
-        if (!validationResult.success) {
-          throw new InternalServerErrorException(validationResult.errorDetails ?? validationResult.message);
-        }
-        await this.syncTenantAdminToTenantDatabase({
-          host: String(provisionedDb.dbHost ?? provisionedDb.databaseConnectionDetails?.host ?? 'localhost'),
-          port: Number(
-            provisionedDb.dbPort ??
-              provisionedDb.databaseConnectionDetails?.port ??
-              this.normalizePort(process.env.TENANT_DB_PORT ?? 5432),
-          ),
-          dbName: provisionedDb.dbName,
-          username: String(
-            provisionedDb.dbUser ??
-              provisionedDb.databaseConnectionDetails?.username ??
-              provisionedDb.databaseConnectionDetails?.user ??
-              'postgres',
-          ),
-          password: String(
-            provisionedDb.dbPassword ??
-              provisionedDb.databaseConnectionDetails?.password ??
-              process.env.TENANT_DB_PASSWORD ??
-              'postgres',
-          ),
-          centralUserId: existingCentralUser.id,
-          email: existingTenantAdminSeed.email,
-          displayName: existingTenantAdminSeed.displayName,
-          firstName: existingTenantAdminSeed.firstName,
-          lastName: existingTenantAdminSeed.lastName,
-          phoneNumber: existingTenantAdminSeed.phoneNumber,
-          usernameAlias: existingTenantAdminSeed.username,
-        });
-        const existingLicense = await this.createTenantLicense(existingTenantId, normalizedForLicense);
-        if (!existingLicense?.id) {
-          throw new InternalServerErrorException('Failed to create tenant license during approval');
-        }
-        await this.upsertTenantDbProvisionCompat({
-          tenantId: existingTenantId,
-          companyCode,
-          dbName: provisionedDb.dbName,
-          dbHost: provisionedDb.dbHost,
-          executedBy: reviewerId,
-        });
 
-        const reissuedPassword = this.passwordService.generateSecurePassword({ userRole: 'tenant_admin' }).password;
-        const reissuedPasswordHash = await this.passwordService.hash(reissuedPassword);
-        await this.prisma.login.update({
-          where: { id: existingLogin.id },
-          data: {
-            passwordHash: reissuedPasswordHash,
-            status: 'active',
-            mfaSkip: false,
-            mfaSkipReason: 'PASSWORD_SETUP_REQUIRED',
-            mfaMethod: 'email',
-          },
-        });
-        const credential = await this.sendInitialCredentialEmail({
-          email: contactEmail,
-          loginId: existingLogin.id,
-          companyCode,
-          accountType: 'tenant_admin',
-        });
-
-        await this.markApprovalRequestApproved(
-          requestId,
-          reviewerId,
-          options?.reviewComment ?? 'Auto-approved: tenant admin login already exists (credentials reissued)',
-        );
-        return {
-          success: true,
-          requestId,
-          tenantId: existingTenantId,
-          companyCode,
-          centralUserId: existingCentralUser.id,
-          loginId: existingLogin.id,
-          email: contactEmail,
-          credentialDelivery: credential.delivery,
-          credentialEmail: credential.maskedEmail,
-          alreadyProvisioned: true,
-          dbName: provisionedDb.dbName,
-          dbHost: provisionedDb.dbHost,
-          subscribedServices: this.getSelectedServiceLabels(preparedPayload),
-          message: 'Tenant admin account already exists. A one-time password setup link was emailed.',
-        };
-      }
-      throw new ConflictException(`Login email already exists in company ${companyCode}: ${contactEmail}`);
-    }
-
-    const tenantId = await this.ensureTenantForApprovalRequest(
-      {
-        ...request,
-        payload: preparedPayload,
+    // 3️⃣ 建立 tenant registry（只做 metadata，不做 provisioning）
+    const tenant = await tx.tenantRegistry.create({
+      data: {
+        tenantCode: request.tenantCode,
+        companyCode: request.companyCode,
+        name: request.companyName,
+        status: 'PROVISIONING', // 🚨 重點
       },
-      reviewerId,
-    );
-    await this.attachTenantIdToApprovalRequest(requestId, tenantId);
+    });
 
-    const tempPassword = this.passwordService.generateSecurePassword({ userRole: 'tenant_admin' }).password;
-    const passwordHash = await this.passwordService.hash(tempPassword);
-    const username = await this.generateUniqueUsername(contactEmail, companyCode, 50);
-    let login: { id: string };
-    try {
-      login = await this.prisma.login.create({
-        data: {
-          companyCode,
-          accountType: 'tenant_admin',
-          email: contactEmail,
-          passwordHash,
-          status: 'active',
-          mfaSkip: false,
-          mfaSkipReason: 'PASSWORD_SETUP_REQUIRED',
-          mfaMethod: 'email',
-          createdBy: reviewerId,
+    // 4️⃣ 寫 MQ outbox（🔥核心）
+    await tx.mqOutbox.create({
+      data: {
+        topic: 'tenant.provision.requested',
+        payload: {
+          correlationId: tenant.id,
+          tenantId: tenant.id,
+          tenantCode: tenant.tenantCode,
+          companyCode: tenant.companyCode,
         },
-        select: { id: true },
-      });
-    } catch (error: any) {
-      if (error?.code !== 'P2002') {
-        throw error;
-      }
-
-      const existingSameCompany = await this.prisma.login.findFirst({
-        where: { companyCode, email: contactEmail },
-        select: { id: true, accountType: true },
-      });
-      if (!existingSameCompany?.id) {
-        throw new ConflictException(
-          `Login email already exists under a different company: ${contactEmail}. Ensure login uniqueness migration is applied.`,
-        );
-      }
-      if (existingSameCompany.accountType !== 'tenant_admin') {
-        throw new ConflictException(
-          `Login email already exists in company ${companyCode} with different account type: ${contactEmail}`,
-        );
-      }
-
-      login = await this.prisma.login.update({
-        where: { id: existingSameCompany.id },
-        data: {
-          passwordHash,
-          status: 'active',
-          mfaSkip: false,
-          mfaSkipReason: 'PASSWORD_SETUP_REQUIRED',
-          mfaMethod: 'email',
-        },
-        select: { id: true },
-      });
-    }
-    const centralUser = await this.upsertCentralUserCompat({
-      companyCode,
-      email: contactEmail,
-      username,
-      loginId: login.id,
-      displayName: contactPersonName,
-      fullName: contactPersonName,
-      phoneNumber: telephoneNumber,
-      roleCandidates: ['admin', 'tenant_admin', 'superadmin', 'operator'],
-      statusCandidates: ['active'],
-      tenantId,
-      createdBy: reviewerId,
-      updatedBy: reviewerId,
+        status: 'pending',
+      },
     });
-    const tenantAdminSeed = this.buildTenantAdminSeedContext({
-      contactEmail,
-      contactPersonName,
-      telephoneNumber,
-      centralUserId: centralUser.id,
-      username,
-    });
-    const provisionedDb = await this.provisionTenantDatabaseForApproval({
-      tenantId,
-      companyCode,
-      payload: preparedPayload,
-      reviewerId,
-      tenantAdminSeed,
-    });
-    await this.ensureSchemaMigrationForTenant(tenantId, companyCode, reviewerId);
-    const validationResult = await this.dbConn.validateDatabaseStructure(tenantId);
-    if (!validationResult.success) {
-      throw new InternalServerErrorException(validationResult.errorDetails ?? validationResult.message);
-    }
-    await this.syncTenantAdminToTenantDatabase({
-      host: String(provisionedDb.dbHost ?? provisionedDb.databaseConnectionDetails?.host ?? 'localhost'),
-      port: Number(
-        provisionedDb.dbPort ??
-          provisionedDb.databaseConnectionDetails?.port ??
-          this.normalizePort(process.env.TENANT_DB_PORT ?? 5432),
-      ),
-      dbName: provisionedDb.dbName,
-      username: String(
-        provisionedDb.dbUser ??
-          provisionedDb.databaseConnectionDetails?.username ??
-          provisionedDb.databaseConnectionDetails?.user ??
-          'postgres',
-      ),
-      password: String(
-        provisionedDb.dbPassword ??
-          provisionedDb.databaseConnectionDetails?.password ??
-          process.env.TENANT_DB_PASSWORD ??
-          'postgres',
-      ),
-      centralUserId: centralUser.id,
-      email: tenantAdminSeed.email,
-      displayName: tenantAdminSeed.displayName,
-      firstName: tenantAdminSeed.firstName,
-      lastName: tenantAdminSeed.lastName,
-      phoneNumber: tenantAdminSeed.phoneNumber,
-      usernameAlias: tenantAdminSeed.username,
-    });
-
-    const createdLicense = await this.createTenantLicense(tenantId, normalizedForLicense);
-    if (!createdLicense?.id) {
-      throw new InternalServerErrorException('Failed to create tenant license during approval');
-    }
-    await this.upsertTenantDbProvisionCompat({
-      tenantId,
-      companyCode,
-      dbName: provisionedDb.dbName,
-      dbHost: provisionedDb.dbHost,
-      executedBy: reviewerId,
-    });
-
-    await this.markApprovalRequestApproved(
-      requestId,
-      reviewerId,
-      options?.reviewComment ?? 'Self-approved and tenant admin account provisioned',
-    );
-
-    let credentialDelivery: 'email' | 'failed' = 'email';
-    let credentialEmail: string | null = null;
-    try {
-      const credential = await this.sendInitialCredentialEmail({
-        email: contactEmail,
-        loginId: login.id,
-        companyCode,
-        accountType: 'tenant_admin',
-      });
-      credentialEmail = credential.maskedEmail;
-    } catch (emailError: any) {
-      credentialDelivery = 'failed';
-      this.logger.error(
-        `[SELF-APPROVE] Tenant admin login created but credential email failed for ${contactEmail}: ${emailError?.message ?? emailError}`,
-      );
-    }
 
     return {
       success: true,
-      requestId,
-      tenantId,
-      licenseId: createdLicense.id,
-      centralUserId: centralUser.id,
-      loginId: login.id,
-      companyCode,
-      email: contactEmail,
-      dbName: provisionedDb.dbName,
-      dbHost: provisionedDb.dbHost,
-      credentialDelivery,
-      credentialEmail,
-      subscribedServices: this.getSelectedServiceLabels(preparedPayload),
-      message:
-        credentialDelivery === 'email'
-          ? 'Approval completed. Tenant admin account created and a one-time password setup link was sent by email.'
-          : 'Approval completed. Tenant admin account created, but credential email delivery failed. Please resend from auth tools.',
+      tenantId: tenant.id,
     };
-  }
+  });
+}
 
   async submit(payload: any) {
     const normalized = this.normalizeSubmitPayload(payload);
