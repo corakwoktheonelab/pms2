@@ -3,13 +3,23 @@ FROM node:20-alpine
 WORKDIR /workspace
 
 RUN apk add --no-cache openssl && corepack enable
+ENV NPM_CONFIG_AUDIT=false
+ENV NPM_CONFIG_FUND=false
+ENV NPM_CONFIG_UPDATE_NOTIFIER=false
+ENV NPM_CONFIG_FETCH_RETRIES=5
+ENV NPM_CONFIG_FETCH_RETRY_FACTOR=2
+ENV NPM_CONFIG_FETCH_RETRY_MINTIMEOUT=20000
+ENV NPM_CONFIG_FETCH_RETRY_MAXTIMEOUT=120000
+RUN pnpm config set store-dir /pnpm/store
 
 COPY .env ./.env
 COPY packages/prisma/package.json ./packages/prisma/package.json
 COPY services/tenant-management-service/backend/package*.json ./services/tenant-management-service/backend/
 
-RUN pnpm --dir ./packages/prisma install
-RUN cd services/tenant-management-service/backend && npm install
+RUN --mount=type=cache,target=/pnpm/store \
+    pnpm --dir ./packages/prisma install
+RUN --mount=type=cache,target=/root/.npm \
+    cd services/tenant-management-service/backend && npm install
 
 COPY packages/prisma ./packages/prisma
 COPY services/tenant-management-service/backend ./services/tenant-management-service/backend

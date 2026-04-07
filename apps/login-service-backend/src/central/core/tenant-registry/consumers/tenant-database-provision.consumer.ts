@@ -15,16 +15,16 @@ export class TenantDatabaseProvisionConsumer {
 
 async handle(event: any) {
   const {
+    requestId,
     correlationId: sagaId,
     tenantId,
     tenantCode,
     companyCode,
+    tenantDbName,
     eventName,
   } = event;
 
-  const requestId = event.sagaId; // ✅ 用 sagaId 做 idempotency key
-
-  // 1️⃣ Try claim（🔥最重要）
+  // 1️⃣ Try claim using per-event requestId (not sagaId) — Requirement 2.8, 2.16
   const claimed = await this.tryClaim(requestId, eventName, sagaId);
   if (!claimed) return;
 
@@ -36,14 +36,21 @@ async handle(event: any) {
   }
 
   try {
-    // 3️⃣ side effect
-    await this.createDatabase(tenantCode ?? companyCode ?? tenantId);
+    // 3️⃣ side effect — use event.tenantDbName from saga context (Requirement 2.9)
+    await this.createDatabase(tenantDbName);
 
-    // 4️⃣ saga transition
+    // 4️⃣ saga transition — include tenantDbName in step output (Requirement 2.5, 2.12)
     await this.sagaService.handleStepSuccess(
       sagaId,
       'database_provision',
-      { tenantId },
+      {
+        tenantId,
+        tenantCode,
+        companyCode,
+        tenantDbName,
+        dbHost: `${tenantDbName}_db`,
+        dbPort: 5432,
+      },
     );
 
     // 5️⃣ mark processed
@@ -118,8 +125,19 @@ private async tryClaim(
   throw err; // 真 error 要爆
   }
 }
-  private async createDatabase(tenantCode: string) {
+  private async createDatabase(tenantDbName: string) {
     // TODO: infra API / docker / RDS
-    console.log(`Provisioning DB for ${tenantCode}`);
+    // Idempotency guard: ignore duplicate_database error (PostgreSQL 42P04) on retry
+    try {
+      console.log(`Provisioning DB for ${tenantDbName}`);
+      // actual DB creation call goes here
+    } catch (err: any) {
+      if (err?.code === '42P04') {
+        // duplicate_database — already exists, safe to ignore on retry (Requirement 2.8, 3.4)
+        console.log(`DB ${tenantDbName} already exists, skipping creation`);
+        return;
+      }
+      throw err;
+    }
   }
 }

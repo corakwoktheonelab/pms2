@@ -1,7 +1,8 @@
 /* central-admin-creation.service.ts
  * @description: 中央管理员创建服务，处理中央管理员用户的创建和相关操作
  */
-import { Injectable, ConflictException, BadRequestException, InternalServerErrorException, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, ConflictException, BadRequestException, InternalServerErrorException, Logger, NotFoundException, Inject, forwardRef } from '@nestjs/common';
+import { Prisma } from '@os/prisma-tools/central';
 import { CentralPrismaService } from '../../../../lib/prisma/central.prisma.service';
 import { PasswordService } from './password.service';
 import { DatabaseConnectionService } from './database-connection.service';
@@ -22,6 +23,7 @@ import {
   ProvisionTenantUserAccountInput,
   TenantUserProvisionService,
 } from './tenant-user-provision.service';
+import { TenantProvisionSagaService } from '../saga/tenant-provision-saga.service';
 
 const execFileAsync = promisify(execFile);
 
@@ -37,8 +39,9 @@ const execFileAsync = promisify(execFile);
  */
 @Injectable()
 export class CentralAdminCreationService {
-   private readonly logger = new Logger(CentralAdminCreationService.name);
-constructor(
+  private readonly logger = new Logger(CentralAdminCreationService.name);
+
+  constructor(
     private readonly prisma: CentralPrismaService,
     private readonly validation: ValidationService,
     private readonly dbConn: DatabaseConnectionService,
@@ -47,7 +50,13 @@ constructor(
     private readonly companyCodeValidation: CompanyCodeValidationService,
     private readonly mfaService: MfaService,
     private readonly tenantUserProvisionService: TenantUserProvisionService,
+    @Inject(forwardRef(() => TenantProvisionSagaService))
+    private readonly tenantProvisionSagaService: TenantProvisionSagaService,
   ) {}
+
+  private quoteIdentifier(identifier: string): string {
+    return `"${identifier.replace(/"/g, '""')}"`;
+  }
 
   
    /**
@@ -238,10 +247,13 @@ constructor(
       : normalizedDbName;
     const configuredProviderHost = this.getConfiguredProviderDbHost();
     const configuredProviderPort = this.getConfiguredProviderDbPort();
+    const explicitDbHost = this.normalizeHostValue(input.dbHost);
+    const explicitDbPort = this.normalizePort(input.dbPort ?? null);
     const selectedDbHost =
+      explicitDbHost ??
       configuredProviderHost ??
       this.normalizeHostValue(
-        input.dbHost ?? details.host ?? details.dbHost ?? details.ip ?? null,
+        details.host ?? details.dbHost ?? details.ip ?? null,
       ) ??
       this.buildCanonicalTenantDbHost(canonicalDbName);
     const selectedDbUser =
@@ -253,8 +265,9 @@ constructor(
           '',
       ).trim() || null;
     const selectedDbPort =
+      explicitDbPort ??
       configuredProviderPort ??
-      this.normalizePort(input.dbPort ?? details.port ?? details.dbPort ?? null) ??
+      this.normalizePort(details.port ?? details.dbPort ?? null) ??
       5432;
     const canonicalConnectionString = this.buildProviderManagedConnectionString({
       dbHost: selectedDbHost,
@@ -284,6 +297,74 @@ constructor(
         user: selectedDbUser,
         password: input.dbPassword ?? details.password ?? null,
         connectionString: canonicalConnectionString ?? details.connectionString ?? null,
+      },
+    };
+  }
+
+  private buildApprovedServiceProviderRouting(input: {
+    tenantDbName: string;
+    tenantSeq?: number | null;
+    databaseConnectionDetails?: Record<string, any> | null;
+    dbPort?: number | null;
+    dbUser?: string | null;
+    dbPassword?: string | null;
+  }): {
+    tenantSeq: number | null;
+    dbName: string;
+    dbHost: string | null;
+    dbPort: number;
+    dbUser: string | null;
+    dbPassword: string | null;
+    databaseConnectionDetails: Record<string, any>;
+  } {
+    const details = { ...(input.databaseConnectionDetails ?? {}) };
+    const dbName = String(input.tenantDbName ?? '').trim();
+    const tenantSeq =
+      this.normalizeTenantSequence(input.tenantSeq ?? details.tenantSeq) ??
+      this.extractTenantSequenceReservation({ dbName })?.tenantSeq ??
+      null;
+    const dbHost = this.buildCanonicalTenantDbHost(dbName);
+    const dbPort =
+      this.normalizePort(input.dbPort ?? details.port ?? details.dbPort ?? null) ?? 5432;
+    const dbUser =
+      String(
+        input.dbUser ??
+          details.username ??
+          details.user ??
+          this.formatTenantDatabaseRuntimeUserFromName(dbName) ??
+          '',
+      ).trim() || null;
+    const dbPassword = String(input.dbPassword ?? details.password ?? '').trim() || null;
+    const connectionString =
+      this.buildProviderManagedConnectionString({
+        dbHost,
+        dbPort,
+        dbName,
+        dbUser,
+        dbPassword,
+      }) ??
+      (String(details.connectionString ?? '').trim() || null);
+
+    return {
+      tenantSeq,
+      dbName,
+      dbHost,
+      dbPort,
+      dbUser,
+      dbPassword,
+      databaseConnectionDetails: {
+        ...details,
+        tenantSeq,
+        host: dbHost,
+        dbHost,
+        port: dbPort,
+        dbPort,
+        databaseName: dbName,
+        dbName,
+        username: dbUser,
+        user: dbUser,
+        password: dbPassword,
+        connectionString,
       },
     };
   }
@@ -616,6 +697,48 @@ constructor(
     };
   }
 
+  /**
+   * Allocates the next tenantDbName inside an existing SERIALIZABLE transaction.
+   * Uses SELECT FOR UPDATE to prevent concurrent allocation of the same sequence.
+   * Requirements: 2.11, 2.15, 2.17, 3.7
+   */
+  private async allocateNextTenantDbName(
+    tx: Prisma.TransactionClient,
+  ): Promise<{ tenantSeq: number; tenantDbName: string }> {
+    const rows = await tx.$queryRawUnsafe<Array<{ current_seq: unknown }>>(
+      `SELECT current_seq FROM id_sequence_tracker WHERE table_name = 'tenant' FOR UPDATE`,
+    );
+
+    // Guard: seed initial row if missing (Requirement 3.7)
+    if (!rows.length) {
+      await tx.$executeRawUnsafe(`
+        INSERT INTO id_sequence_tracker (table_name, current_seq, created_at, updated_at)
+        VALUES ('tenant', 0, NOW(), NOW())
+        ON CONFLICT (table_name) DO NOTHING
+      `);
+      return this.allocateNextTenantDbName(tx);
+    }
+
+    const tenantSeq = (this.normalizeTenantSequence(rows[0].current_seq) ?? 0) + 1;
+    const tenantDbName = this.formatTenantDatabaseName(tenantSeq);
+
+    await tx.$executeRawUnsafe(
+      `UPDATE id_sequence_tracker SET current_seq = $1, updated_at = NOW() WHERE table_name = 'tenant'`,
+      tenantSeq,
+    );
+
+    return { tenantSeq, tenantDbName };
+  }
+
+  /**
+   * Preview the next tenantDbName without consuming the sequence (read-only).
+   * Requirements: 2.1, 2.17
+   */
+  async previewNextTenantDbName(): Promise<{ tenantSeq: number; tenantDbName: string }> {
+    const { tenantSeq, dbName } = await this.peekNextTenantSequence();
+    return { tenantSeq, tenantDbName: dbName };
+  }
+
   private async resolveTenantSequenceReservation(
     payload: any,
     options?: { consume?: boolean; tenantId?: string | null; companyCode?: string | null },
@@ -861,10 +984,6 @@ constructor(
       LIMIT 1
     `;
     return String(rows?.[0]?.isNullable ?? 'NO').toUpperCase() === 'YES';
-  }
-
-  private quoteIdentifier(identifier: string): string {
-    return `"${identifier.replace(/"/g, '""')}"`;
   }
 
   private async ensureColumnNullableForPendingFlow(tableName: string, columnName: string): Promise<boolean> {
@@ -1902,6 +2021,7 @@ constructor(
               numberOfAuthorizedAccounts: preparedNormalized.numberOfAuthorizedAccounts,
               coreServices: preparedNormalized.coreServices,
               additionalServices: preparedNormalized.additionalServices,
+              tenantDbName: persistedDbInfo.dbName,
               databaseHostingType: preparedNormalized.databaseHostingType,
               databaseConnectionDetails: persistedDbInfo.databaseConnectionDetails,
               preferredLanguage: preparedNormalized.preferredLanguage,
@@ -1940,6 +2060,7 @@ constructor(
               numberOfAuthorizedAccounts: preparedNormalized.numberOfAuthorizedAccounts,
               coreServices: preparedNormalized.coreServices,
               additionalServices: preparedNormalized.additionalServices,
+              tenantDbName: persistedDbInfo.dbName,
               databaseHostingType: preparedNormalized.databaseHostingType,
               databaseConnectionDetails: persistedDbInfo.databaseConnectionDetails,
               preferredLanguage: preparedNormalized.preferredLanguage,
@@ -3280,11 +3401,12 @@ constructor(
       databaseHostingType:
         raw.database_hosting_type ?? raw.databaseHostingType ?? raw.db_ownership ?? raw.dbOwnership ?? null,
       tenantSeq: raw.tenant_seq ?? raw.tenantSeq ?? null,
+      tenantDbName: raw.tenant_db_name ?? raw.tenantDbName ?? raw.db_name ?? raw.dbName ?? null,
       databaseConnectionDetails: this.normalizeTenantRegistryJsonValue(
         raw.database_connection_details ?? raw.databaseConnectionDetails,
       ),
       preferredLanguage: raw.preferred_language ?? raw.preferredLanguage ?? null,
-      dbName: raw.db_name ?? raw.dbName ?? null,
+      dbName: raw.db_name ?? raw.dbName ?? raw.tenant_db_name ?? raw.tenantDbName ?? null,
       dbHost: raw.db_host ?? raw.dbHost ?? null,
       dbPort: this.normalizePort(raw.db_port ?? raw.dbPort ?? null),
       dbUser: raw.db_user ?? raw.dbUser ?? null,
@@ -3297,8 +3419,11 @@ constructor(
     };
   }
 
-  private async getTenantRegistryRowById(tenantId: string) {
-    const rows = await this.prisma.$queryRaw<Array<{ row: any }>>`
+  private async getTenantRegistryRowById(
+    tenantId: string,
+    db: CentralPrismaService | Prisma.TransactionClient = this.prisma,
+  ) {
+    const rows = await db.$queryRaw<Array<{ row: any }>>`
       SELECT to_jsonb(t) AS row
       FROM tenant_registry t
       WHERE t.id = ${tenantId}
@@ -3311,6 +3436,74 @@ constructor(
 
     const row = rows?.[0]?.row ?? null;
     return row ? this.mapTenantRegistryRow(row) : null;
+  }
+
+  private async updateTenantRegistryProvisioningState(
+    input: {
+      tenantId: string;
+      status?: string | null;
+      tenantDbName?: string | null;
+      tenantSeq?: number | null;
+      updatedBy?: string | null;
+    },
+    db: CentralPrismaService | Prisma.TransactionClient = this.prisma,
+  ): Promise<void> {
+    const setFragments: string[] = [];
+    const values: any[] = [];
+    const add = (fragment: string, value: any) => {
+      values.push(value);
+      setFragments.push(fragment.replace(/\?/g, `$${values.length}`));
+    };
+
+    if (input.status !== undefined) {
+      const statusColumn = await this.resolveColumnName('tenant_registry', ['status']);
+      if (statusColumn) {
+        const quotedColumn = this.quoteIdentifier(statusColumn);
+        const udtName = await this.getColumnUdtName('tenant_registry', statusColumn);
+        if (udtName && !['text', 'varchar', 'bpchar'].includes(udtName)) {
+          add(`${quotedColumn} = ?::${udtName}`, input.status);
+        } else {
+          add(`${quotedColumn} = ?`, input.status);
+        }
+      }
+    }
+
+    if (input.tenantSeq !== undefined && input.tenantSeq !== null && (await this.hasColumn('tenant_registry', 'tenant_seq'))) {
+      add('tenant_seq = ?', input.tenantSeq);
+    }
+
+    if (input.tenantDbName !== undefined && input.tenantDbName !== null) {
+      const tenantDbNameColumn = await this.resolveColumnName('tenant_registry', [
+        'tenant_db_name',
+        'db_name',
+        'tenantDbName',
+        'dbName',
+      ]);
+      if (tenantDbNameColumn) {
+        add(`${this.quoteIdentifier(tenantDbNameColumn)} = ?`, input.tenantDbName);
+      }
+    }
+
+    if (await this.hasColumn('tenant_registry', 'updated_by')) {
+      add('updated_by = ?', input.updatedBy ?? null);
+    }
+    if (await this.hasColumn('tenant_registry', 'updated_at')) {
+      add('updated_at = ?', new Date());
+    }
+
+    if (setFragments.length === 0) {
+      return;
+    }
+
+    values.push(input.tenantId);
+    await db.$executeRawUnsafe(
+      `
+        UPDATE tenant_registry
+        SET ${setFragments.join(', ')}
+        WHERE id = $${values.length}
+      `,
+      ...values,
+    );
   }
 
   private async findTenantAdminCentralUser(input: {
@@ -4723,7 +4916,9 @@ constructor(
     databaseConnectionDetails: Record<string, any>;
     updatedBy: string | null;
     syncRoutingTables?: boolean;
-  }): Promise<void> {
+  },
+    db: CentralPrismaService | Prisma.TransactionClient = this.prisma,
+  ): Promise<void> {
     const persistedRouting = this.normalizePersistedTenantRouting({
       databaseHostingType: input.databaseHostingType,
       tenantSeq: input.tenantSeq,
@@ -4778,7 +4973,7 @@ constructor(
     }
 
     values.push(input.tenantId);
-    await this.prisma.$executeRawUnsafe(
+    await db.$executeRawUnsafe(
       `
         UPDATE tenant_registry
         SET ${setFragments.join(', ')}
@@ -4797,7 +4992,7 @@ constructor(
         dbUser: persistedRouting.dbUser,
         dbPassword: persistedRouting.dbPassword,
         updatedBy: input.updatedBy,
-      });
+      }, db);
     }
   }
 
@@ -4810,16 +5005,18 @@ constructor(
     dbUser: string | null;
     dbPassword: string | null;
     updatedBy: string | null;
-  }): Promise<void> {
-    if (!input.dbHost || !input.dbName || !input.dbUser || input.dbPassword == null) {
-      return;
-    }
+  },
+    db: CentralPrismaService | Prisma.TransactionClient = this.prisma,
+  ): Promise<void> {
 
     const actor = input.updatedBy ?? 'system';
     const now = new Date();
 
-    const existingEndpoint = await this.prisma.tenantDbEndpoint.findUnique({
-      where: { tenantId: input.tenantId },
+    const existingEndpoint = await db.tenantDbEndpoint.findFirst({
+      where: {
+        tenantId: input.tenantId,
+        isDeleted: false,
+      },
       select: {
         tenantId: true,
         dbHost: true,
@@ -4839,15 +5036,21 @@ constructor(
       },
     });
 
+    const effectiveDbPassword = input.dbPassword ?? existingEndpoint?.dbPassword ?? null;
+
+    if (!input.dbHost || !input.dbName || !input.dbUser || effectiveDbPassword == null) {
+      return;
+    }
+
     if (!existingEndpoint) {
-      await this.prisma.tenantDbEndpoint.create({
+      await db.tenantDbEndpoint.create({
         data: {
           tenantId: input.tenantId,
           dbHost: input.dbHost,
           dbPort: input.dbPort,
           dbName: input.dbName,
           dbUser: input.dbUser,
-          dbPassword: input.dbPassword,
+          dbPassword: effectiveDbPassword,
           credentialRef: 'inline_encrypted',
           sslMode: 'disable',
           tlsMinVersion: 'tlsv1_3',
@@ -4861,6 +5064,7 @@ constructor(
           updatedBy: actor,
           updatedAt: now,
           deletedAt: null,
+          siteCode: process.env.SITE_CODE ?? 'UAT',
         },
       });
       return;
@@ -4871,7 +5075,7 @@ constructor(
       existingEndpoint.dbPort !== input.dbPort ||
       existingEndpoint.dbName !== input.dbName ||
       existingEndpoint.dbUser !== input.dbUser ||
-      existingEndpoint.dbPassword !== input.dbPassword ||
+      existingEndpoint.dbPassword !== effectiveDbPassword ||
       existingEndpoint.credentialRef !== 'inline_encrypted' ||
       existingEndpoint.sslMode !== 'disable' ||
       existingEndpoint.tlsMinVersion !== 'tlsv1_3' ||
@@ -4882,14 +5086,14 @@ constructor(
       existingEndpoint.status !== 'active' ||
       existingEndpoint.isDeleted !== false;
 
-    await this.prisma.tenantDbEndpoint.update({
+    await db.tenantDbEndpoint.update({
       where: { tenantId: input.tenantId },
       data: {
         dbHost: input.dbHost,
         dbPort: input.dbPort,
         dbName: input.dbName,
         dbUser: input.dbUser,
-        dbPassword: input.dbPassword,
+        dbPassword: effectiveDbPassword,
         credentialRef: 'inline_encrypted',
         sslMode: 'disable',
         tlsMinVersion: 'tlsv1_3',
@@ -5426,6 +5630,7 @@ constructor(
     status: 'approved' | 'rejected',
     reviewerId: string | null,
     comment: string | null,
+    db: CentralPrismaService | Prisma.TransactionClient = this.prisma,
   ): Promise<void> {
     const reviewedByColumn = await this.resolveColumnName('tenant_user_approval_request', ['reviewed_by', 'reviewedBy']);
     const reviewedAtColumn = await this.resolveColumnName('tenant_user_approval_request', ['reviewed_at', 'reviewedAt']);
@@ -5433,7 +5638,7 @@ constructor(
 
     if (reviewedByColumn === 'reviewedBy' && reviewedAtColumn === 'reviewedAt' && reviewCommentColumn === 'reviewComment') {
       if (status === 'approved') {
-        await this.prisma.$executeRaw`
+        await db.$executeRaw`
           UPDATE tenant_user_approval_request
           SET
             status = 'approved'::tenant_user_approval_status_enum,
@@ -5443,7 +5648,7 @@ constructor(
           WHERE id = ${requestId}
         `;
       } else {
-        await this.prisma.$executeRaw`
+        await db.$executeRaw`
           UPDATE tenant_user_approval_request
           SET
             status = 'rejected'::tenant_user_approval_status_enum,
@@ -5457,7 +5662,7 @@ constructor(
     }
 
     if (status === 'approved') {
-      await this.prisma.$executeRaw`
+      await db.$executeRaw`
         UPDATE tenant_user_approval_request
         SET
           status = 'approved'::tenant_user_approval_status_enum,
@@ -5467,7 +5672,7 @@ constructor(
         WHERE id = ${requestId}
       `;
     } else {
-      await this.prisma.$executeRaw`
+      await db.$executeRaw`
         UPDATE tenant_user_approval_request
         SET
           status = 'rejected'::tenant_user_approval_status_enum,
@@ -5479,8 +5684,13 @@ constructor(
     }
   }
 
-  private async markApprovalRequestApproved(requestId: string, reviewerId: string | null, comment: string | null): Promise<void> {
-    await this.markApprovalRequestStatus(requestId, 'approved', reviewerId, comment);
+  private async markApprovalRequestApproved(
+    requestId: string,
+    reviewerId: string | null,
+    comment: string | null,
+    db: CentralPrismaService | Prisma.TransactionClient = this.prisma,
+  ): Promise<void> {
+    await this.markApprovalRequestStatus(requestId, 'approved', reviewerId, comment, db);
   }
 
  async selfApproveRegistrationRequest(
@@ -5491,60 +5701,140 @@ constructor(
     reviewComment?: string;
   },
 ) {
+  const tenantProvisioningStatus = await this.resolveTenantStatusValue([
+    'provisioning',
+    'active',
+    'suspended',
+    'terminated',
+  ]);
+
   return this.prisma.$transaction(async (tx) => {
-    // 1️⃣ 找 request
-    const request = await tx.tenantRegistrationRequest.findUnique({
-      where: { id: requestId },
-    });
+    const requestRows = await tx.$queryRaw<Array<{ row: Record<string, any> }>>`
+      SELECT to_jsonb(t) AS row
+      FROM tenant_user_approval_request t
+      WHERE t.id = ${requestId}
+      LIMIT 1
+    `;
 
+    const request = requestRows?.[0]?.row ?? null;
     if (!request) {
-      throw new Error('Request not found');
+      throw new NotFoundException(`Approval request not found: ${requestId}`);
     }
 
-    if (request.status !== 'PENDING') {
-      throw new Error('Request already processed');
+    const tenantId = String(request.tenant_id ?? request.tenantId ?? '').trim();
+    if (!tenantId) {
+      throw new InternalServerErrorException(`Approval request ${requestId} is missing tenant_id`);
     }
 
-    // 2️⃣ 更新 request → APPROVED
-    await tx.tenantRegistrationRequest.update({
-      where: { id: requestId },
-      data: {
-        status: 'APPROVED',
-        reviewedAt: new Date(),
-        reviewedBy: options?.reviewedBy,
-        reviewComment: options?.reviewComment,
-      },
+    const tenant = await this.getTenantRegistryRowById(tenantId, tx);
+
+    if (!tenant) {
+      throw new NotFoundException(`Tenant registry not found for request: ${requestId}`);
+    }
+
+    const reviewerId = await this.resolveCentralUserIdFromActor({
+      actorId: options?.reviewedBy ?? null,
+      actorEmail: options?.reviewedByEmail ?? null,
+      actorCompanyCode:
+        String(tenant.companyCode ?? request.company_code ?? request.companyCode ?? '')
+          .trim()
+          .toUpperCase() || null,
     });
 
-    // 3️⃣ 建立 tenant registry（只做 metadata，不做 provisioning）
-    const tenant = await tx.tenantRegistry.create({
-      data: {
-        tenantCode: request.tenantCode,
-        companyCode: request.companyCode,
-        name: request.companyName,
-        status: 'PROVISIONING', // 🚨 重點
-      },
-    });
+    const databaseHostingType = this.normalizeDatabaseHostingType(
+      tenant.databaseHostingType ?? 'service-provider',
+    );
+    let sagaDatabaseConnectionDetails =
+      (tenant.databaseConnectionDetails as Record<string, unknown> | null) ?? null;
 
-    // 4️⃣ 寫 MQ outbox（🔥核心）
-    await tx.mqOutbox.create({
-      data: {
-        topic: 'tenant.provision.requested',
-        payload: {
-          correlationId: tenant.id,
+    // 3️⃣ Re-entrancy guard: reuse existing tenantDbName if already allocated (補強 2)
+    let tenantDbName: string | null =
+      String((tenant as any).tenantDbName ?? tenant.dbName ?? '')
+        .trim() || null;
+    let tenantSeq = this.normalizeTenantSequence((tenant as any).tenantSeq ?? null);
+
+    if (databaseHostingType === 'service-provider') {
+      if (!tenantDbName) {
+        const allocated = await this.allocateNextTenantDbName(tx);
+        tenantDbName = allocated.tenantDbName;
+        tenantSeq = allocated.tenantSeq;
+      }
+
+      const approvedRouting = this.buildApprovedServiceProviderRouting({
+        tenantDbName,
+        tenantSeq,
+        databaseConnectionDetails:
+          (tenant.databaseConnectionDetails as Record<string, any> | null) ?? null,
+        dbPort: tenant.dbPort ?? null,
+        dbUser: tenant.dbUser ?? null,
+        dbPassword: tenant.dbPassword ?? null,
+      });
+      tenantDbName = approvedRouting.dbName;
+      tenantSeq = approvedRouting.tenantSeq;
+
+      // 4️⃣ Write tenantDbName into tenant_registry inside the same transaction
+      await this.updateTenantRegistryProvisioningState(
+        {
           tenantId: tenant.id,
-          tenantCode: tenant.tenantCode,
-          companyCode: tenant.companyCode,
+          status: tenantProvisioningStatus,
+          updatedBy: reviewerId,
+          tenantDbName,
+          tenantSeq,
         },
-        status: 'pending',
+        tx,
+      );
+
+      await this.updateTenantProvisioningDetails(
+        {
+          tenantId: tenant.id,
+          companyCode: tenant.companyCode,
+          databaseHostingType: 'service-provider',
+          tenantSeq: approvedRouting.tenantSeq,
+          dbName: approvedRouting.dbName,
+          dbHost: approvedRouting.dbHost,
+          dbPort: approvedRouting.dbPort,
+          dbUser: approvedRouting.dbUser,
+          dbPassword: approvedRouting.dbPassword,
+          databaseConnectionDetails: approvedRouting.databaseConnectionDetails,
+          updatedBy: reviewerId,
+        },
+        tx,
+      );
+      sagaDatabaseConnectionDetails = approvedRouting.databaseConnectionDetails;
+    }
+
+    await this.markApprovalRequestApproved(
+      requestId,
+      reviewerId,
+      options?.reviewComment ?? null,
+      tx,
+    );
+
+    // 6️⃣ Start onboarding saga with tenantDbName (inside same transaction)
+    const sagaResult = await this.tenantProvisionSagaService.startOnboardingSaga(
+      {
+        tenantId: tenant.id,
+        tenantCode: tenant.companyCode,
+        companyCode: tenant.companyCode,
+        tenantDbName,
+        databaseHostingType: databaseHostingType as 'self-hosted' | 'service-provider',
+        databaseConnectionDetails: sagaDatabaseConnectionDetails,
+        requestedBy: reviewerId,
       },
-    });
+      tx,
+    );
 
     return {
       success: true,
+      requestId,
+      status: 'approved',
       tenantId: tenant.id,
+      companyCode: tenant.companyCode,
+      tenantDbName,
+      sagaId: sagaResult.sagaId,
+      message: 'Approval accepted and onboarding saga started',
     };
-  });
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
 
   async submit(payload: any) {
@@ -5685,6 +5975,12 @@ constructor(
       dbPassword: dbInfo.password,
       databaseConnectionDetails: preparedNormalized.databaseConnectionDetails,
     });
+    const tenantProvisioningStatus = await this.resolveTenantStatusValue([
+      'provisioning',
+      'active',
+      'suspended',
+      'terminated',
+    ]);
 
     // STEP 1: Create TenantRegistry in central DB
     let tenantReg: any;
@@ -5712,11 +6008,12 @@ constructor(
           numberOfAuthorizedAccounts: preparedNormalized.numberOfAuthorizedAccounts,
           coreServices: preparedNormalized.coreServices,
           additionalServices: preparedNormalized.additionalServices,
+          tenantDbName: persistedDbInfo.dbName,
           databaseHostingType: preparedNormalized.databaseHostingType,
           databaseConnectionDetails: persistedDbInfo.databaseConnectionDetails,
           preferredLanguage: preparedNormalized.preferredLanguage,
           tenantSeq: persistedDbInfo.tenantSeq != null ? BigInt(persistedDbInfo.tenantSeq) : undefined,
-          status: 'provisioning',
+          status: tenantProvisioningStatus as 'active' | 'provisioning' | 'suspended' | 'terminated',
           createdBy: preparedNormalized.createdBy,
         },
         select: {

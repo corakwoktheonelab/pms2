@@ -2,7 +2,7 @@
   * This service manages the tenant provisioning saga, which orchestrates the multi-step process of onboarding a new tenant. It interacts with the TenantProvisionSagaRepository to persist saga state and checkpoints, and coordinates with other services and consumers to execute each step of the saga.
 */  
 import { randomUUID } from 'node:crypto';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Inject, forwardRef } from '@nestjs/common';
 import { Prisma } from '@os/prisma-tools/central';
 import { CentralPrismaService } from '@/lib/prisma/central.prisma.service';
 import { CentralAdminCreationService } from '../services/central-admin-creation.service';
@@ -12,6 +12,7 @@ import { TenantProvisionSagaRepository } from './tenant-provision-saga.repositor
 export class TenantProvisionSagaService {
   constructor(
     private readonly prisma: CentralPrismaService,
+    @Inject(forwardRef(() => CentralAdminCreationService))
     private readonly centralAdminService: CentralAdminCreationService,
     private readonly sagaRepository: TenantProvisionSagaRepository,
   ) {}
@@ -185,60 +186,87 @@ async listSagas(filter?: { status?: string }) {
     tenantId: string;
     tenantCode?: string | null;
     companyCode: string;
+    tenantDbName?: string | null;
     databaseHostingType?: 'self-hosted' | 'service-provider';
     databaseConnectionDetails?: Record<string, unknown> | null;
     requestedBy?: string | null;
-  }) {
+  }, tx?: Prisma.TransactionClient) {
     const sagaId = this.sagaRepository.createSagaId('tenant_onboarding');
     const tenantId = String(input.tenantId ?? '').trim();
     const tenantCode = String(input.tenantCode ?? '').trim() || null;
     const companyCode = String(input.companyCode ?? '').trim().toUpperCase();
     const requestedBy = String(input.requestedBy ?? '').trim() || null;
     const eventRequestId = randomUUID();
+    const db = tx ?? this.prisma;
+
+    const existingRunningSaga = await db.tenantProvisionSaga.findFirst({
+      where: {
+        sagaType: 'tenant_onboarding',
+        tenantId,
+        status: 'running',
+        isDeleted: false,
+      },
+      orderBy: {
+        startedAt: 'desc',
+      },
+      select: {
+        id: true,
+        status: true,
+        currentStep: true,
+      },
+    });
+
+    if (existingRunningSaga) {
+      return {
+        sagaId: existingRunningSaga.id,
+        status: String(existingRunningSaga.status),
+        currentStep: existingRunningSaga.currentStep,
+      };
+    }
+
     const payload = {
       requestId: eventRequestId,
       correlationId: sagaId,
       tenantId,
       tenantCode,
       companyCode,
+      tenantDbName: input.tenantDbName ?? null,
       databaseHostingType: input.databaseHostingType ?? 'service-provider',
       databaseConnectionDetails: input.databaseConnectionDetails ?? null,
       requestedBy,
     };
 
-    await this.prisma.$transaction(async (tx) => {
-      await this.sagaRepository.startStep(
-        {
-          sagaId,
-          sagaType: 'tenant_onboarding',
-          stepName: 'database_provision',
-          tableName: 'tenant_provision_saga',
-          entityType: 'tenant_onboarding',
-          entityId: tenantId,
-          recordId: tenantId,
-          requestId: eventRequestId,
-          tenantId,
-          tenantCode,
-          companyCode,
-          performedBy: requestedBy,
-          details: payload,
-        },
-        tx,
-      );
+    await this.sagaRepository.startStep(
+      {
+        sagaId,
+        sagaType: 'tenant_onboarding',
+        stepName: 'database_provision',
+        tableName: 'tenant_provision_saga',
+        entityType: 'tenant_onboarding',
+        entityId: tenantId,
+        recordId: tenantId,
+        requestId: eventRequestId,
+        tenantId,
+        tenantCode,
+        companyCode,
+        performedBy: requestedBy,
+        details: payload,
+      },
+      tx,
+    );
 
-      await tx.mqOutbox.create({
-        data: {
-          requestId: eventRequestId,
-          correlationId: sagaId,
-          eventName: 'tenant.database.provision.requested',
-          sourceService: 'tenant-provision-saga',
-          tenantId,
-          tenantCode: tenantCode ?? companyCode,
-          payload: this.toJsonInput(payload),
-          createdBy: requestedBy ?? 'system',
-          updatedBy: requestedBy ?? 'system',
-        },
-      });
+    await db.mqOutbox.create({
+      data: {
+        requestId: eventRequestId,
+        correlationId: sagaId,
+        eventName: 'tenant.database.provision.requested',
+        sourceService: 'tenant-provision-saga',
+        tenantId,
+        tenantCode: tenantCode ?? companyCode,
+        payload: this.toJsonInput(payload),
+        createdBy: requestedBy ?? 'system',
+        updatedBy: requestedBy ?? 'system',
+      },
     });
 
     return {
@@ -367,16 +395,19 @@ async listSagas(filter?: { status?: string }) {
     const MAX_RETRY = 3;
 
     if ((state.retryCount ?? 0) < MAX_RETRY) {
-      // 🔥 retry → 再發 MQ
+      // retry → re-send MQ event using buildNextStepPayload with mergedContext (carries tenantDbName)
+      const retryRequestId = randomUUID();
       await tx.mqOutbox.create({
         data: {
-          requestId: randomUUID(),
+          requestId: retryRequestId,
           correlationId: sagaId,
           eventName: this.mapStepToEvent(stepName),
           sourceService: 'tenant-provision-saga',
           tenantId: state.tenantId,
           tenantCode: state.tenantCode,
-          payload: this.toJsonInput(state.contextPayload),
+          payload: this.toJsonInput(
+            this.buildNextStepPayload(sagaId, retryRequestId, stepName, mergedContext),
+          ),
         },
       });
     } else {
@@ -508,6 +539,7 @@ async listSagas(filter?: { status?: string }) {
       tenantId: this.readString(context.tenantId),
       tenantCode: this.readString(context.tenantCode),
       companyCode: this.readString(context.companyCode),
+      tenantDbName: this.readString(context.tenantDbName),
       requestedBy: this.readString(context.requestedBy),
     };
 
@@ -516,7 +548,7 @@ async listSagas(filter?: { status?: string }) {
         return {
           requestId,
           ...basePayload,
-          dbName: this.readString(context.dbName),
+          dbName: this.readString(context.tenantDbName), // use tenantDbName, not context.dbName
           dbHost: this.readString(context.dbHost),
         };
       case 'tenant_admin_provision':
@@ -548,14 +580,25 @@ async listSagas(filter?: { status?: string }) {
   ): Record<string, unknown> {
     const stepOutputs = this.readRecord(currentContext?.stepOutputs) ?? {};
 
-    return {
-        ...(currentContext ?? {}),
-        lastCompletedStep: stepName,
-        stepOutputs: {
-          ...stepOutputs,
-          [stepName]: payload ?? null,
+    const merged: Record<string, unknown> = {
+      ...(currentContext ?? {}),
+      ...(payload ?? {}),
+      lastCompletedStep: stepName,
+      stepOutputs: {
+        ...stepOutputs,
+        [stepName]: payload ?? null,
       },
     };
+
+    // Protect critical fields — never let step output overwrite them
+    const PROTECTED_KEYS = ['tenantDbName', 'tenantId', 'tenantCode', 'companyCode'] as const;
+    for (const key of PROTECTED_KEYS) {
+      if (currentContext?.[key] != null) {
+        merged[key] = currentContext[key];
+      }
+    }
+
+    return merged;
   }
 
   private readRecord(value: unknown): Record<string, unknown> | null {

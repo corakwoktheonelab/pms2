@@ -1,3 +1,9 @@
+DO $$
+BEGIN
+  RAISE NOTICE '▶ Starting 092_upgrade_saga.sql';
+END $$;
+
+
 CREATE TABLE IF NOT EXISTS public.tenant_provision_saga (
   id VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('tenant_provision_saga'),
   saga_type VARCHAR(50) NOT NULL,
@@ -72,3 +78,16 @@ CREATE INDEX IF NOT EXISTS idx_tenant_provision_saga_step_status
 CREATE INDEX IF NOT EXISTS idx_tenant_provision_saga_step_name
   ON public.tenant_provision_saga_step(step_name);
 
+
+
+
+ALTER TABLE public.tenant_registry
+ADD COLUMN IF NOT EXISTS tenant_db_name VARCHAR(100);
+
+CREATE INDEX IF NOT EXISTS idx_tenant_registry_tenant_db_name
+ON public.tenant_registry(tenant_db_name);
+
+DO $$
+BEGIN
+  RAISE NOTICE '▶ END of 092_upgrade_saga.sql';
+END $$;

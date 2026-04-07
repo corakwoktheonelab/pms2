@@ -144,6 +144,12 @@ services:
     command: ["npm", "run", "start:prod"]
     ports:
       - "${LOGIN_BACKEND_PORT:-39999}:5002"
+    healthcheck:
+      test: ["CMD-SHELL", "wget --quiet --tries=1 --spider http://localhost:5002/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
     extra_hosts:
       - "host.docker.internal:host-gateway"
     networks:
@@ -163,7 +169,7 @@ services:
     restart: unless-stopped
     depends_on:
       login-service-backend:
-        condition: service_started
+        condition: service_healthy
     environment:
       BACKEND_URL: http://login-service-backend:5002
       INTERNAL_BACKEND_URL: http://login-service-backend:5002

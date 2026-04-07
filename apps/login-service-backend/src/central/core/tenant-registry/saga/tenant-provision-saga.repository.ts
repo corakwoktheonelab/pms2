@@ -508,32 +508,125 @@ async lockSaga(
     const description =
       `${input.sagaType}:${input.stepName}:${input.phase}` +
       (input.entityId ? ` (${input.entityId})` : '');
+    const details = {
+      sagaId: input.sagaId,
+      sagaType: input.sagaType,
+      stepName: input.stepName,
+      phase: input.phase,
+      requestId: input.requestId ?? null,
+      tenantCode: input.tenantCode ?? null,
+      companyCode: input.companyCode ?? null,
+      ...(input.details ?? {}),
+    };
 
-    await db.centralAuditLog.create({
-      data: {
-        tenantId: input.tenantId ?? null,
-        userId: input.performedBy ?? null,
-        action: `saga.${input.phase}`,
-        entityType: input.entityType,
-        entityId: input.entityId ?? input.sagaId,
-        workflowType: input.sagaType,
-        tableName: input.tableName,
-        recordId: input.recordId ?? input.entityId ?? input.requestId ?? null,
-        details: {
-          sagaId: input.sagaId,
-          sagaType: input.sagaType,
-          stepName: input.stepName,
-          phase: input.phase,
-          requestId: input.requestId ?? null,
-          tenantCode: input.tenantCode ?? null,
-          companyCode: input.companyCode ?? null,
-          ...(input.details ?? {}),
-        },
-        description,
-        performedBy: input.performedBy ?? null,
-        createdBy: input.performedBy ?? null,
-      },
-    });
+    const [
+      hasTenantId,
+      hasUserId,
+      hasAction,
+      hasEntityType,
+      hasEntityId,
+      hasWorkflowType,
+      hasTableName,
+      hasRecordId,
+      hasSummary,
+      hasEventType,
+      hasEventTime,
+      hasMetadata,
+      hasDetails,
+      hasDescription,
+      hasPerformedBy,
+      hasPerformedAt,
+      hasCreatedBy,
+      hasCreatedAt,
+      hasUpdatedBy,
+      hasUpdatedAt,
+      hasIsDeleted,
+    ] = await Promise.all([
+      this.hasColumn(db, 'central_audit_logs', 'tenant_id'),
+      this.hasColumn(db, 'central_audit_logs', 'user_id'),
+      this.hasColumn(db, 'central_audit_logs', 'action'),
+      this.hasColumn(db, 'central_audit_logs', 'entity_type'),
+      this.hasColumn(db, 'central_audit_logs', 'entity_id'),
+      this.hasColumn(db, 'central_audit_logs', 'workflow_type'),
+      this.hasColumn(db, 'central_audit_logs', 'table_name'),
+      this.hasColumn(db, 'central_audit_logs', 'record_id'),
+      this.hasColumn(db, 'central_audit_logs', 'summary'),
+      this.hasColumn(db, 'central_audit_logs', 'event_type'),
+      this.hasColumn(db, 'central_audit_logs', 'event_time'),
+      this.hasColumn(db, 'central_audit_logs', 'metadata'),
+      this.hasColumn(db, 'central_audit_logs', 'details'),
+      this.hasColumn(db, 'central_audit_logs', 'description'),
+      this.hasColumn(db, 'central_audit_logs', 'performed_by'),
+      this.hasColumn(db, 'central_audit_logs', 'performed_at'),
+      this.hasColumn(db, 'central_audit_logs', 'created_by'),
+      this.hasColumn(db, 'central_audit_logs', 'created_at'),
+      this.hasColumn(db, 'central_audit_logs', 'updated_by'),
+      this.hasColumn(db, 'central_audit_logs', 'updated_at'),
+      this.hasColumn(db, 'central_audit_logs', 'is_deleted'),
+    ]);
+
+    const metadata = {
+      table: input.tableName,
+      action: `saga.${input.phase}`,
+      entityType: input.entityType,
+      entityId: input.entityId ?? input.sagaId,
+      workflowType: input.sagaType,
+      details,
+    };
+
+    const columns: string[] = [];
+    const placeholders: string[] = [];
+    const values: unknown[] = [];
+    const pushValue = (column: string, value: unknown, cast?: string) => {
+      columns.push(column);
+      values.push(value);
+      placeholders.push(`$${values.length}${cast ? `::${cast}` : ''}`);
+    };
+
+    if (hasTenantId) pushValue('tenant_id', input.tenantId ?? null);
+    if (hasUserId) pushValue('user_id', input.performedBy ?? null);
+    if (hasAction) pushValue('action', `saga.${input.phase}`);
+    if (hasEntityType) pushValue('entity_type', input.entityType);
+    if (hasEntityId) pushValue('entity_id', input.entityId ?? input.sagaId);
+    if (hasWorkflowType) pushValue('workflow_type', input.sagaType);
+    if (hasTableName) pushValue('table_name', input.tableName);
+    if (hasRecordId) pushValue('record_id', input.recordId ?? input.entityId ?? input.requestId ?? null);
+    if (hasSummary) pushValue('summary', description);
+    if (hasEventType) pushValue('event_type', `SAGA_${String(input.phase).toUpperCase()}`);
+    if (hasEventTime) pushValue('event_time', new Date());
+    if (hasMetadata) pushValue('metadata', JSON.stringify(metadata), 'jsonb');
+    if (hasDetails) pushValue('details', JSON.stringify(details), 'jsonb');
+    if (hasDescription) pushValue('description', description);
+    if (hasPerformedBy) pushValue('performed_by', input.performedBy ?? null);
+    if (hasPerformedAt) pushValue('performed_at', new Date());
+    if (hasCreatedBy) pushValue('created_by', input.performedBy ?? null);
+    if (hasCreatedAt) pushValue('created_at', new Date());
+    if (hasUpdatedBy) pushValue('updated_by', input.performedBy ?? null);
+    if (hasUpdatedAt) pushValue('updated_at', new Date());
+    if (hasIsDeleted) pushValue('is_deleted', false);
+
+    if (columns.length === 0) {
+      return;
+    }
+
+    const sql = `
+      INSERT INTO central_audit_logs (${columns.join(', ')})
+      VALUES (${placeholders.join(', ')})
+    `;
+    await db.$executeRawUnsafe(sql, ...values);
+  }
+
+  private async hasColumn(db: DbClient, tableName: string, columnName: string): Promise<boolean> {
+    const rows = await db.$queryRaw<Array<{ exists: boolean }>>`
+      SELECT EXISTS (
+        SELECT 1
+        FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = ${tableName}
+          AND column_name = ${columnName}
+      ) AS "exists"
+    `;
+    return Boolean(rows?.[0]?.exists);
   }
 
   private async withTransaction<T>(
@@ -580,17 +673,23 @@ async lockSaga(
     base: Prisma.JsonValue | null | undefined,
     patch: Record<string, unknown> | null | undefined,
   ): Prisma.InputJsonValue | undefined {
-      const baseObj = this.asRecord(base) ?? {};
-      const patchObj = patch ?? {};
+    const baseObj = this.asRecord(base) ?? {};
+    const patchObj = patch ?? {};
 
-      const merged = { ...baseObj, ...patchObj };
+    const merged: Record<string, unknown> = { ...baseObj, ...patchObj };
 
-      // 👉 空 object → 不寫入（避免 JsonNull 問題）
-      if (Object.keys(merged).length === 0) {
-        return undefined;
+    // Protect critical fields — base values must not be overwritten by patch
+    const PROTECTED_KEYS = ['tenantDbName', 'tenantId', 'tenantCode', 'companyCode'] as const;
+    for (const key of PROTECTED_KEYS) {
+      if (baseObj[key] != null) {
+        merged[key] = baseObj[key];
       }
+    }
 
-      // 🔥 關鍵：cast 成 InputJsonValue
-      return merged as Prisma.InputJsonValue; 
+    if (Object.keys(merged).length === 0) {
+      return undefined;
+    }
+
+    return merged as Prisma.InputJsonValue;
   }
 }

@@ -181,6 +181,17 @@ export class TenantRegistryController {
     });
   }
 
+  @Get('approval-requests/:requestId/preview-db-name')
+  @ApiOperation({
+    summary: '預覽下一個 tenant DB 名稱（不消耗 sequence）',
+    description: '讀取 id_sequence_tracker 的下一個 sequence 值，回傳預覽用的 tenantDbName，不執行 UPDATE。',
+  })
+  @ApiParam({ name: 'requestId', description: '租戶申請單 ID。', example: '7d4ec6f4-68af-4e66-8efe-d674756bc4ab' })
+  @ApiOkResponse({ description: '成功回傳預覽 tenantDbName。', schema: { example: { tenantDbName: 'tenant_00003', tenantSeq: 3 } } })
+  async previewDbName(@Param('requestId') _requestId: string) {
+    return this.centralAdminService.previewNextTenantDbName();
+  }
+
   @Get('approval-requests/:requestId')
   @ApiOperation({
     summary: '查詢單筆租戶申請',

@@ -106,15 +106,57 @@ function errorCode(error: unknown): string | null {
   return null;
 }
 
+function errorName(error: unknown): string | null {
+  if (!error || typeof error !== "object") {
+    return null;
+  }
+
+  const err = error as { name?: unknown; cause?: unknown };
+  if (typeof err.name === "string") {
+    return err.name;
+  }
+
+  if (!err.cause || typeof err.cause !== "object") {
+    return null;
+  }
+
+  const cause = err.cause as { name?: unknown; errors?: unknown };
+  if (typeof cause.name === "string") {
+    return cause.name;
+  }
+
+  if (Array.isArray(cause.errors)) {
+    for (const nested of cause.errors) {
+      if (nested && typeof nested === "object" && typeof (nested as { name?: unknown }).name === "string") {
+        return (nested as { name: string }).name;
+      }
+    }
+  }
+
+  return null;
+}
+
 function isRetryableNetworkError(error: unknown): boolean {
   const code = errorCode(error);
   if (code && RETRYABLE_NETWORK_CODES.has(code)) {
     return true;
   }
 
+  const name = errorName(error);
+  if (name === "TimeoutError") {
+    return true;
+  }
+
   if (error instanceof TypeError) {
     const message = String(error.message || "").toLowerCase();
     return message.includes("fetch failed") || message.includes("network");
+  }
+
+  if (error instanceof Error) {
+    const message = String(error.message || "").toLowerCase();
+    if (message.includes("aborted due to timeout") || message.includes("timed out")) {
+      return true;
+    }
   }
 
   return false;

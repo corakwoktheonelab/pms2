@@ -16,7 +16,7 @@
     - Database connection testing and provisioning
     - ISO 27001 compliance features
 */
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { DatabaseConnectionService } from './services/database-connection.service';
 import { DatabaseConnectionController } from './controllers/database-connection.controller';

@@ -1687,6 +1687,10 @@ function resolveInternalBaseUrl(
       .send(buildAsyncApiViewerHtml(asyncApiYamlPath, `${loginSwaggerBasePath}/${lang}`, lang));
   });
 
+  httpAdapter.get('/health', (_req: unknown, res: Response) => {
+    res.json({ status: 'ok' });
+  });
+
   await app.listen(port);
 
   console.log(`✅ PMS backend listening on http://localhost:${port}`);

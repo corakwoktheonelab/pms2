@@ -374,13 +374,13 @@ model CentralLoginHistory {
 model TenantUserApprovalRequest {
   id String @id @default(dbgenerated("gen_nano_id('tenant_user_approval_request','central')"))
 
-  tenantId    String
+  tenantId    String @map("tenant_id")
   companyCode String @map("company_code")
 
   tenantUserId String @map("tenant_user_id")
 
-  requestedBy String
-  reviewedBy  String?
+  requestedBy String  @map("requested_by")
+  reviewedBy  String? @map("reviewed_by")
 
   payload Json
   status  TenantUserApprovalStatus @default(pending)
@@ -391,13 +391,13 @@ model TenantUserApprovalRequest {
   // Enhanced batch processing support
   batchId String? @map("batch_id")
 
-  createdBy String?
-  createdAt DateTime  @default(now())
-  updatedBy String?
-  updatedAt DateTime  @default(now())
-  deletedBy String?
-  deletedAt DateTime?
-  isDeleted Boolean   @default(false)
+  createdBy String?   @map("created_by")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedBy String?   @map("updated_by")
+  updatedAt DateTime  @default(now()) @map("updated_at")
+  deletedBy String?   @map("deleted_by")
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
 
   tenant    TenantRegistry @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   requester CentralUser    @relation("approval_requested_by", fields: [requestedBy], references: [id])
@@ -468,6 +468,7 @@ model TenantRegistry {
   // -------------------------------------------------------------------
   // Database / Provisioning - Enhanced for tenant-user-creation
   // -------------------------------------------------------------------
+  tenantDbName              String @map("tenant_db_name")
   databaseHostingType       String @map("database_hosting_type") // 'self-hosted' | 'service-provider'
   databaseConnectionDetails Json?  @map("database_connection_details") @db.JsonB
   preferredLanguage         String @map("preferred_language")
@@ -704,6 +705,8 @@ model TenantDbEndpoint {
   poolMax             Int                    @default(20) @map("pool_max")
   status              TenantDbEndpointStatus @default(active)
   version             BigInt                 @default(1)
+  siteCode String @default("UAT") @map("site_code")
+
 
   createdAt DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
   createdBy String?   @map("created_by")
