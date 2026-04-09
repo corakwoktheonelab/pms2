@@ -798,13 +798,23 @@ async issueTicket(
   user: any,
   serviceKey: string,
 ): Promise<ServiceTicketResponse> {
-  // TODO: replace with Redis / DB
-  const expiresInSeconds = 5 * 60;
+  const record = await this.serviceTicketService.issueTicket({
+    sid: String(user?.sid || user?.sub || ''),
+    userId: String(user?.sub || user?.userId || ''),
+    email: String(user?.email || ''),
+    companyCode: String(user?.companyCode || ''),
+    accountType: String(user?.accountType || ''),
+    tenantId: user?.tenantId || null,
+    serviceKey,
+  });
+
   return {
     success: true,
-    ticket: `ticket_${Date.now()}`,
-    expiresInSeconds,
-    expiresAt: new Date(Date.now() + expiresInSeconds * 1000).toISOString(),
+    ticket: record.ticket,
+    expiresInSeconds: this.serviceTicketService.getTicketTtlSeconds(),
+    expiresAt: new Date(
+      Date.now() + this.serviceTicketService.getTicketTtlSeconds() * 1000,
+    ).toISOString(),
     serviceKey,
   };
 }
