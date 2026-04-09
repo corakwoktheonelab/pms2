@@ -1,0 +1,181 @@
+name: UAT Deploy (OS)
+
+on:
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: "Deployment scope"
+        required: true
+        default: "sync_all_and_deploy_primary"
+        type: choice
+        options:
+          - sync_all_and_deploy_primary
+          - deploy_primary_only
+  push:
+    branches:
+      - uat
+    paths:
+      - ".gitea/workflows/uat-deploy.yml"
+      - "scripts/deploy-uat-safe.sh"
+      - ".env.uat"
+      - "apps/**"
+      - "packages/**"
+      - "services/**"
+      - "infrastructure/docker/**"
+      - "cra-reporting/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      DEPLOY_SCOPE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.scope || 'sync_all_and_deploy_primary' }}
+      SSH_USER: ${{ secrets.UAT_SSH_USER }}
+      SSH_PRIVATE_KEY: ${{ secrets.UAT_SSH_PRIVATE_KEY }}
+      PRIMARY_HOST: ${{ secrets.UAT_OS_PRIMARY_DEPLOY_HOST }}
+      DEPLOY_HOSTS: ${{ secrets.UAT_OS_DEPLOY_HOSTS }}
+      DEPLOY_PATH: ${{ secrets.UAT_OS_DEPLOY_PATH }}
+      MIN_FREE_PERCENT: ${{ secrets.UAT_MIN_FREE_PERCENT }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate deploy settings
+        run: |
+          set -euo pipefail
+
+          : "${SSH_USER:?Missing UAT_SSH_USER secret}"
+          : "${SSH_PRIVATE_KEY:?Missing UAT_SSH_PRIVATE_KEY secret}"
+          : "${PRIMARY_HOST:?Missing UAT_OS_PRIMARY_DEPLOY_HOST secret}"
+
+          if [ -z "${DEPLOY_PATH:-}" ]; then
+            DEPLOY_PATH="/home/theone/src/OS"
+            echo "DEPLOY_PATH=$DEPLOY_PATH" >> "$GITHUB_ENV"
+          fi
+
+          if [ -z "${MIN_FREE_PERCENT:-}" ]; then
+            MIN_FREE_PERCENT="15"
+            echo "MIN_FREE_PERCENT=$MIN_FREE_PERCENT" >> "$GITHUB_ENV"
+          fi
+
+      - name: Setup SSH key
+        run: |
+          set -euo pipefail
+
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+
+          hosts_csv="$DEPLOY_HOSTS"
+          if [ "$DEPLOY_SCOPE" = "deploy_primary_only" ] || [ -z "${hosts_csv:-}" ]; then
+            hosts_csv="$PRIMARY_HOST"
+          fi
+
+          IFS=',' read -ra hosts <<< "$hosts_csv"
+          for host in "${hosts[@]}"; do
+            host="$(echo "$host" | xargs)"
+            [ -z "$host" ] && continue
+            ssh-keyscan -H "$host" >> ~/.ssh/known_hosts
+          done
+
+      - name: Preflight disk check on target hosts
+        run: |
+          set -euo pipefail
+
+          hosts_csv="$DEPLOY_HOSTS"
+          if [ "$DEPLOY_SCOPE" = "deploy_primary_only" ] || [ -z "${hosts_csv:-}" ]; then
+            hosts_csv="$PRIMARY_HOST"
+          fi
+
+          IFS=',' read -ra hosts <<< "$hosts_csv"
+          for host in "${hosts[@]}"; do
+            host="$(echo "$host" | xargs)"
+            [ -z "$host" ] && continue
+
+            ssh "$SSH_USER@$host" "
+              set -e
+              required='${MIN_FREE_PERCENT}'
+              free=\$(df -P / | awk 'NR==2 {gsub(/%/,\"\",\$5); print 100-\$5}')
+              echo '[preflight][$host] free='\"\$free\"'% required>='\"\$required\"'%'
+              if [ \"\$free\" -lt \"\$required\" ]; then
+                rm -f /tmp/os-uat-deploy.tgz || true
+                docker container prune -f || true
+                docker image prune -af || true
+                docker builder prune -af || true
+                docker volume prune -f || true
+                docker system prune -af || true
+                free=\$(df -P / | awk 'NR==2 {gsub(/%/,\"\",\$5); print 100-\$5}')
+                echo '[preflight][$host] free after cleanup='\"\$free\"'%'
+              fi
+              if [ \"\$free\" -lt \"\$required\" ]; then
+                echo '[preflight][$host] insufficient disk space after cleanup'
+                exit 1
+              fi
+            "
+          done
+
+      - name: Create deploy archive
+        run: |
+          set -euo pipefail
+
+          tar \
+            --exclude='.git' \
+            --exclude='node_modules' \
+            --exclude='**/node_modules' \
+            --exclude='**/.next' \
+            --exclude='**/dist' \
+            --exclude='**/.cache' \
+            --exclude='tmp' \
+            -czf /tmp/os-uat-deploy.tgz .
+
+      - name: Upload archive to target hosts
+        run: |
+          set -euo pipefail
+
+          hosts_csv="$DEPLOY_HOSTS"
+          if [ "$DEPLOY_SCOPE" = "deploy_primary_only" ] || [ -z "${hosts_csv:-}" ]; then
+            hosts_csv="$PRIMARY_HOST"
+          fi
+
+          IFS=',' read -ra hosts <<< "$hosts_csv"
+          for host in "${hosts[@]}"; do
+            host="$(echo "$host" | xargs)"
+            [ -z "$host" ] && continue
+            scp /tmp/os-uat-deploy.tgz "$SSH_USER@$host:/tmp/os-uat-deploy.tgz"
+          done
+
+      - name: Extract archive on target hosts
+        run: |
+          set -euo pipefail
+
+          hosts_csv="$DEPLOY_HOSTS"
+          if [ "$DEPLOY_SCOPE" = "deploy_primary_only" ] || [ -z "${hosts_csv:-}" ]; then
+            hosts_csv="$PRIMARY_HOST"
+          fi
+
+          IFS=',' read -ra hosts <<< "$hosts_csv"
+          for host in "${hosts[@]}"; do
+            host="$(echo "$host" | xargs)"
+            [ -z "$host" ] && continue
+
+            ssh "$SSH_USER@$host" "
+              set -e
+              target='${DEPLOY_PATH}'
+              mkdir -p \"\$target\"
+              tar -xzf /tmp/os-uat-deploy.tgz -C \"\$target\"
+              chmod +x \"\$target/scripts/deploy-uat-safe.sh\"
+            "
+          done
+
+      - name: Run deploy on primary host
+        run: |
+          set -euo pipefail
+
+          ssh "$SSH_USER@$PRIMARY_HOST" "
+            set -e
+            target='${DEPLOY_PATH}'
+            cd \"\$target\"
+            ./scripts/deploy-uat-safe.sh --app-dir \"\$target\" --env-file \"\$target/.env.uat\"
+          "
