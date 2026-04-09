@@ -416,34 +416,10 @@ export class CentralAdminCreationService {
 
     const hasDeletedColumn = await this.hasColumn('tenant_registry', 'is_deleted');
     const hasTenantSeqColumn = await this.hasColumn('tenant_registry', 'tenant_seq');
-    const hasEndpointTenantId = await this.hasColumn('tenant_db_endpoint', 'tenant_id');
-    const hasEndpointTenantCode = await this.hasColumn('tenant_db_endpoint', 'tenant_code');
-    const hasEndpointDbName = await this.hasColumn('tenant_db_endpoint', 'db_name');
-    const hasEndpointDbHost = await this.hasColumn('tenant_db_endpoint', 'db_host');
-    const hasEndpointDeleted = await this.hasColumn('tenant_db_endpoint', 'is_deleted');
-    const hasEndpointStatus = await this.hasColumn('tenant_db_endpoint', 'status');
 
     if (!hasTenantSeqColumn) {
       return null;
     }
-
-    const endpointJoinClause = hasEndpointTenantId
-      ? `
-        LEFT JOIN tenant_db_endpoint tde
-          ON tde.tenant_id = tr.id
-          ${hasEndpointDeleted ? 'AND (tde.is_deleted = false OR tde.is_deleted IS NULL)' : ''}
-      `
-      : hasEndpointTenantCode
-        ? `
-        LEFT JOIN tenant_db_endpoint tde
-          ON UPPER(tde.tenant_code) = UPPER(tr.company_code)
-          ${hasEndpointDeleted ? 'AND (tde.is_deleted = false OR tde.is_deleted IS NULL)' : ''}
-      `
-        : '';
-
-    const endpointStatusOrdering = hasEndpointStatus
-      ? `CASE WHEN tde.status::text = 'active' THEN 0 ELSE 1 END,`
-      : '';
 
     const rows = await this.prisma.$queryRawUnsafe<
       Array<{
@@ -451,8 +427,6 @@ export class CentralAdminCreationService {
         companyCode: string;
         tenantSeq: unknown;
         isDeleted: boolean | null;
-        dbName: string | null;
-        dbHost: string | null;
       }>
     >(
       `
@@ -460,17 +434,12 @@ export class CentralAdminCreationService {
           tr.id AS "tenantId",
           tr.company_code AS "companyCode",
           tr.tenant_seq AS "tenantSeq",
-          ${hasDeletedColumn ? 'tr.is_deleted' : 'NULL'} AS "isDeleted",
-          ${hasEndpointDbName ? 'tde.db_name' : 'NULL'} AS "dbName",
-          ${hasEndpointDbHost ? 'tde.db_host' : 'NULL'} AS "dbHost"
+          ${hasDeletedColumn ? 'tr.is_deleted' : 'NULL'} AS "isDeleted"
         FROM tenant_registry tr
-        ${endpointJoinClause}
         WHERE ${
           hasDeletedColumn ? '(tr.is_deleted = false OR tr.is_deleted IS NULL) AND ' : ''
         }(${tenantId ? 'tr.id = $1' : 'UPPER(tr.company_code) = $1'})
-        ORDER BY
-          ${endpointStatusOrdering}
-          tr.created_at DESC NULLS LAST
+        ORDER BY tr.created_at DESC NULLS LAST
         LIMIT 1
       `,
       tenantId || companyCode,
@@ -481,9 +450,21 @@ export class CentralAdminCreationService {
       return null;
     }
 
+    const endpoint = await this.prisma.tenantDbEndpoint.findFirst({
+      where: {
+        tenantId: tenant.tenantId,
+        isDeleted: false,
+      },
+      select: {
+        dbName: true,
+        dbHost: true,
+      },
+      orderBy: { updatedAt: 'desc' },
+    });
+
     const tenantSeq =
       this.normalizeTenantSequence(tenant.tenantSeq) ??
-      this.extractTenantSequenceReservation({ dbName: tenant.dbName })?.tenantSeq ??
+      this.extractTenantSequenceReservation({ dbName: endpoint?.dbName })?.tenantSeq ??
       null;
 
     if (!tenantSeq) {
@@ -493,8 +474,8 @@ export class CentralAdminCreationService {
     return {
       tenantId: tenant.tenantId,
       tenantSeq,
-      dbName: String(endpoint.dbName ?? '').trim() || this.formatTenantDatabaseName(tenantSeq),
-      dbHost: endpoint.dbHost ?? null,
+      dbName: String(endpoint?.dbName ?? '').trim() || this.formatTenantDatabaseName(tenantSeq),
+      dbHost: endpoint?.dbHost ?? null,
     };
   }
 
@@ -510,7 +491,7 @@ export class CentralAdminCreationService {
     }
 
     const hasTenantSeqColumn = await this.hasColumn('tenant_registry', 'tenant_seq');
-    const hasDbNameColumn = await this.hasColumn('tenant_registry', 'db_name');
+    const hasTenantDbNameColumn = await this.hasColumn('tenant_registry', 'tenant_db_name');
     const hasDeletedColumn = await this.hasColumn('tenant_registry', 'is_deleted');
 
     const predicates: string[] = [];
@@ -524,8 +505,8 @@ export class CentralAdminCreationService {
       addPredicate('tenant_seq', tenantSeq);
     }
 
-    if (dbName && hasDbNameColumn) {
-      addPredicate('db_name', dbName);
+    if (dbName && hasTenantDbNameColumn) {
+      addPredicate('tenant_db_name', dbName);
     }
 
     if (predicates.length === 0) {
@@ -537,8 +518,7 @@ export class CentralAdminCreationService {
         tenantId: string;
         companyCode: string;
         tenantSeq: unknown;
-        dbName: string | null;
-        dbHost: string | null;
+        tenantDbName: string | null;
       }>
     >(
       `
@@ -546,8 +526,7 @@ export class CentralAdminCreationService {
           id AS "tenantId",
           company_code AS "companyCode",
           tenant_seq AS "tenantSeq",
-          db_name AS "dbName",
-          db_host AS "dbHost"
+          ${hasTenantDbNameColumn ? 'tenant_db_name' : 'NULL'} AS "tenantDbName"
         FROM tenant_registry
         WHERE ${hasDeletedColumn ? '(is_deleted = false OR is_deleted IS NULL) AND ' : ''}(${predicates.join(' OR ')})
         ORDER BY created_at DESC NULLS LAST
@@ -561,9 +540,21 @@ export class CentralAdminCreationService {
       return null;
     }
 
+    const endpoint = await this.prisma.tenantDbEndpoint.findFirst({
+      where: {
+        tenantId: row.tenantId,
+        isDeleted: false,
+      },
+      select: {
+        dbName: true,
+        dbHost: true,
+      },
+      orderBy: { updatedAt: 'desc' },
+    });
+
     const normalizedSeq =
       this.normalizeTenantSequence(row.tenantSeq) ??
-      this.extractTenantSequenceReservation({ dbName: row.dbName })?.tenantSeq ??
+      this.extractTenantSequenceReservation({ dbName: endpoint?.dbName ?? row.tenantDbName })?.tenantSeq ??
       tenantSeq ??
       null;
 
@@ -575,8 +566,8 @@ export class CentralAdminCreationService {
       tenantId: row.tenantId,
       companyCode: String(row.companyCode ?? '').trim().toUpperCase(),
       tenantSeq: normalizedSeq,
-      dbName: String(row.dbName ?? '').trim() || this.formatTenantDatabaseName(normalizedSeq),
-      dbHost: row.dbHost ?? null,
+      dbName: String(endpoint?.dbName ?? row.tenantDbName ?? '').trim() || this.formatTenantDatabaseName(normalizedSeq),
+      dbHost: endpoint?.dbHost ?? null,
     };
   }
 
@@ -4830,7 +4821,8 @@ async validateDatabaseSetup(input: any) {
     await this.dbConn.testConnection({
       host: this.normalizeHostValue(input.dbHost),
       port: this.normalizePort(input.dbPort),
-      user: input.dbUser,
+      databaseName: String(input.dbName ?? input.databaseName ?? '').trim(),
+      username: input.dbUser,
       password: input.dbPassword,
     });
   }
@@ -5648,7 +5640,146 @@ async validateDatabaseSetup(input: any) {
     await this.markApprovalRequestStatus(requestId, 'approved', reviewerId, comment, db);
   }
 
-  
+  async selfApproveRegistrationRequest(
+    requestId: string,
+    options?: {
+      reviewedBy?: string | null;
+      reviewedByEmail?: string | null;
+      reviewComment?: string | null;
+    },
+  ) {
+    const tenantProvisioningStatus = await this.resolveTenantStatusValue([
+      'provisioning',
+      'active',
+      'suspended',
+      'terminated',
+    ]);
+
+    return this.prisma.$transaction(async (tx) => {
+      const requestRows = await tx.$queryRaw<Array<{ row: Record<string, any> }>>`
+        SELECT to_jsonb(t) AS row
+        FROM tenant_user_approval_request t
+        WHERE t.id = ${requestId}
+        LIMIT 1
+      `;
+
+      const request = requestRows?.[0]?.row ?? null;
+      if (!request) {
+        throw new NotFoundException(`Approval request not found: ${requestId}`);
+      }
+
+      const tenantId = String(request.tenant_id ?? request.tenantId ?? '').trim();
+      if (!tenantId) {
+        throw new InternalServerErrorException(`Approval request ${requestId} is missing tenant_id`);
+      }
+
+      const tenant = await this.getTenantRegistryRowById(tenantId, tx);
+
+      if (!tenant) {
+        throw new NotFoundException(`Tenant registry not found for request: ${requestId}`);
+      }
+
+      const reviewerId = await this.resolveCentralUserIdFromActor({
+        actorId: options?.reviewedBy ?? null,
+        actorEmail: options?.reviewedByEmail ?? null,
+        actorCompanyCode:
+          String(tenant.companyCode ?? request.company_code ?? request.companyCode ?? '')
+            .trim()
+            .toUpperCase() || null,
+      });
+
+      const databaseHostingType = this.normalizeDatabaseHostingType(
+        tenant.databaseHostingType ?? 'service-provider',
+      );
+      let sagaDatabaseConnectionDetails =
+        (tenant.databaseConnectionDetails as Record<string, unknown> | null) ?? null;
+
+      let tenantDbName: string | null =
+        String((tenant as any).tenantDbName ?? tenant.dbName ?? '')
+          .trim() || null;
+      let tenantSeq = this.normalizeTenantSequence((tenant as any).tenantSeq ?? null);
+
+      if (databaseHostingType === 'service-provider') {
+        if (!tenantDbName) {
+          const allocated = await this.allocateNextTenantDbName(tx);
+          tenantDbName = allocated.tenantDbName;
+          tenantSeq = allocated.tenantSeq;
+        }
+
+        const approvedRouting = this.buildApprovedServiceProviderRouting({
+          tenantDbName,
+          tenantSeq,
+          databaseConnectionDetails:
+            (tenant.databaseConnectionDetails as Record<string, any> | null) ?? null,
+          dbPort: tenant.dbPort ?? null,
+          dbUser: tenant.dbUser ?? null,
+          dbPassword: tenant.dbPassword ?? null,
+        });
+        tenantDbName = approvedRouting.dbName;
+        tenantSeq = approvedRouting.tenantSeq;
+
+        await this.updateTenantRegistryProvisioningState(
+          {
+            tenantId: tenant.id,
+            status: tenantProvisioningStatus,
+            updatedBy: reviewerId,
+            tenantDbName,
+            tenantSeq,
+          },
+          tx,
+        );
+
+        await this.updateTenantProvisioningDetails(
+          {
+            tenantId: tenant.id,
+            companyCode: tenant.companyCode,
+            databaseHostingType: 'service-provider',
+            tenantSeq: approvedRouting.tenantSeq,
+            dbName: approvedRouting.dbName,
+            dbHost: approvedRouting.dbHost,
+            dbPort: approvedRouting.dbPort,
+            dbUser: approvedRouting.dbUser,
+            dbPassword: approvedRouting.dbPassword,
+            databaseConnectionDetails: approvedRouting.databaseConnectionDetails,
+            updatedBy: reviewerId,
+          },
+          tx,
+        );
+        sagaDatabaseConnectionDetails = approvedRouting.databaseConnectionDetails;
+      }
+
+      await this.markApprovalRequestApproved(
+        requestId,
+        reviewerId,
+        options?.reviewComment ?? null,
+        tx,
+      );
+
+      const sagaResult = await this.tenantProvisionSagaService.startOnboardingSaga(
+        {
+          tenantId: tenant.id,
+          tenantCode: tenant.companyCode,
+          companyCode: tenant.companyCode,
+          tenantDbName,
+          databaseHostingType: databaseHostingType as 'self-hosted' | 'service-provider',
+          databaseConnectionDetails: sagaDatabaseConnectionDetails,
+          requestedBy: reviewerId,
+        },
+        tx,
+      );
+
+      return {
+        success: true,
+        requestId,
+        status: 'approved',
+        tenantId: tenant.id,
+        companyCode: tenant.companyCode,
+        tenantDbName,
+        sagaId: sagaResult.sagaId,
+        message: 'Approval accepted and onboarding saga started',
+      };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  }
 
   async submit(payload: any) {
     const normalized = this.normalizeSubmitPayload(payload);
