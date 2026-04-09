@@ -1,8 +1,29 @@
+/* database-connection.controller.test.ts
+ * Unit tests for DatabaseConnectionController.
+ * 
+ * Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 3.4, 3.5
+ */
+
 import { Test, TestingModule } from '@nestjs/testing';
 import { DatabaseConnectionController } from './database-connection.controller';
 import { DatabaseConnectionService } from '../services/database-connection.service';
 import { DatabaseConnectionTestDto } from '../dto/create-tenant-admin.dto';
 import { ConnectionTestResult } from '../interfaces/tenant-registration.interface';
+
+describe('getConnectionConfig', () => {
+  it('should return endpoint config', async () => {
+    prisma.tenantDbEndpoint.findFirst.mockResolvedValue({
+      dbHost: 'tenant_db',
+      dbName: 'tenant_001',
+      dbUser: 'user',
+      dbPassword: 'pass',
+    });
+
+    const result = await service.getConnectionConfig('tenant1');
+
+    expect(result.host).toBe('tenant_db');
+  });
+});
 
 describe('DatabaseConnectionController', () => {
   let controller: DatabaseConnectionController;
