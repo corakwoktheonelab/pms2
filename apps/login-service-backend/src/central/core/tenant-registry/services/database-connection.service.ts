@@ -164,4 +164,117 @@ export class DatabaseConnectionService {
       if (client) await client.end().catch(() => {});
     }
   }
+
+  // =====================================================
+  // ✅ TYPED CONNECTION TEST (delegates to testConnection)
+  // =====================================================
+  async testConnectionByType(config: DatabaseConnectionConfig, _type: string): Promise<ConnectionTestResult> {
+    return this.testConnection(config);
+  }
+
+  // =====================================================
+  // ✅ VALIDATE SERVICE-PROVIDER TARGET
+  // =====================================================
+  async validateServiceProviderTarget(input: {
+    host: string;
+    port: number;
+    databaseName: string;
+  }): Promise<{
+    success: boolean;
+    message: string;
+    errorDetails?: string;
+    checks?: {
+      hostAccessible?: boolean;
+      portAvailable?: boolean;
+      databaseNameAvailable?: boolean;
+    };
+  }> {
+    const adminUser = String(
+      process.env.TENANT_DB_OWNER_USER ?? process.env.TENANT_DB_USER ?? process.env.PGUSER ?? 'postgres',
+    ).trim();
+    const adminPassword = String(
+      process.env.TENANT_DB_OWNER_PASSWORD ?? process.env.TENANT_DB_PASSWORD ?? process.env.PGPASSWORD ?? 'postgres',
+    ).trim();
+    const adminDb = String(process.env.TENANT_DB_ADMIN_DB ?? 'postgres').trim() || 'postgres';
+
+    let client: Client | null = null;
+    try {
+      client = new Client({
+        host: input.host,
+        port: input.port,
+        database: adminDb,
+        user: adminUser,
+        password: adminPassword,
+        connectionTimeoutMillis: 10000,
+      });
+      await client.connect();
+
+      const result = await client.query('SELECT 1 FROM pg_database WHERE datname = $1', [input.databaseName]);
+      const databaseExists = (result.rowCount ?? 0) > 0;
+
+      return {
+        success: !databaseExists,
+        message: databaseExists
+          ? `Database name is already in use: ${input.databaseName}`
+          : `Target validated: ${input.host}:${input.port}`,
+        errorDetails: databaseExists ? `Database name is already in use: ${input.databaseName}` : undefined,
+        checks: {
+          hostAccessible: true,
+          portAvailable: true,
+          databaseNameAvailable: !databaseExists,
+        },
+      };
+    } catch (error: any) {
+      const msg = String(error?.message ?? 'Connection failed');
+      const isConnError = msg.includes('ECONNREFUSED') || msg.includes('ETIMEDOUT') || msg.includes('ENOTFOUND');
+      return {
+        success: false,
+        message: 'Failed to reach service-provider database host',
+        errorDetails: msg,
+        checks: {
+          hostAccessible: !isConnError,
+          portAvailable: !isConnError,
+          databaseNameAvailable: undefined,
+        },
+      };
+    } finally {
+      if (client) await client.end().catch(() => {});
+    }
+  }
+
+  // =====================================================
+  // ✅ CREATE TENANT DATABASE (self-hosted path)
+  // =====================================================
+  async createTenantDatabase(input: {
+    tenantId: string;
+    companyCode: string;
+    databaseName: string;
+    hostingType: string;
+    connectionDetails: DatabaseConnectionConfig;
+    [key: string]: any;
+  }): Promise<{ success: boolean; message: string; errorDetails?: string }> {
+    const testResult = await this.testConnection(input.connectionDetails);
+    if (!testResult.success) {
+      return { success: false, message: testResult.message, errorDetails: testResult.errorDetails };
+    }
+    return { success: true, message: `Tenant database ${input.databaseName} ready` };
+  }
+
+  // =====================================================
+  // ✅ PROVISION DATABASE (legacy submit path)
+  // =====================================================
+  async provisionDatabase(input: {
+    companyCode: string;
+    companyName: string;
+    dbName: string | null;
+  }): Promise<{ dbName: string; host: string | null; port: number; user: string | null; password: string | null }> {
+    const host = process.env.TENANT_DB_HOST ?? process.env.PGHOST ?? 'localhost';
+    const port = parseInt(String(process.env.TENANT_DB_PORT ?? process.env.PGPORT ?? '5432'), 10) || 5432;
+    const user = process.env.TENANT_DB_USER ?? process.env.PGUSER ?? null;
+    const password = process.env.TENANT_DB_PASSWORD ?? process.env.PGPASSWORD ?? null;
+    const dbName = String(
+      input.dbName ?? `tenant_${String(input.companyCode).toLowerCase().replace(/[^a-z0-9]/g, '_')}`,
+    ).trim();
+    return { dbName, host, port, user, password };
+  }
 }
