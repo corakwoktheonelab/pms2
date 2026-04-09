@@ -1,3 +1,10 @@
+/* tenant-registration.service.ts
+ * Service for handling tenant registration logic.
+ * Delegates to CentralAdminCreationService and TenantProvisionSagaService for actual logic.
+ * 
+ * Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 3.4, 3.5
+ */
+
 import { Injectable } from '@nestjs/common';
 import { CentralAdminCreationService } from './central-admin-creation.service';
 import { TenantProvisionSagaService } from '../saga/tenant-provision-saga.service';

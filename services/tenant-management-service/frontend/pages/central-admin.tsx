@@ -1,3 +1,8 @@
+/* central-admin.tsx
+ * Central Admin Console for managing tenant database connections and users.
+ * 
+ * Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 3.4, 3.5
+ */
 import React, { useEffect, useMemo, useState } from 'react';
 
 import { centralAdminAPI } from '@/lib/api';

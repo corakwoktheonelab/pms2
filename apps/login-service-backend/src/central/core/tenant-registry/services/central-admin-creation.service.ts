@@ -493,8 +493,8 @@ export class CentralAdminCreationService {
     return {
       tenantId: tenant.tenantId,
       tenantSeq,
-      dbName: String(tenant.dbName ?? '').trim() || this.formatTenantDatabaseName(tenantSeq),
-      dbHost: tenant.dbHost ?? null,
+      dbName: String(endpoint.dbName ?? '').trim() || this.formatTenantDatabaseName(tenantSeq),
+      dbHost: endpoint.dbHost ?? null,
     };
   }
 
@@ -4819,72 +4819,27 @@ export class CentralAdminCreationService {
     return String(existingClaim.companyCode ?? '').trim().toUpperCase() === normalizedCompanyCode;
   }
 
-  async validateDatabaseSetup(input: any) {
-    const companyCode = String(input?.companyCode ?? 'TENANT').trim().toUpperCase() || 'TENANT';
-    const databaseHostingType = this.normalizeDatabaseHostingType(input);
-    const details = this.normalizeDatabaseConnectionDetails(input, companyCode, databaseHostingType);
+async validateDatabaseSetup(input: any) {
+  const hostingType = this.normalizeDatabaseHostingType(input);
 
-    if (databaseHostingType === 'self-hosted') {
-      const result = await this.dbConn.testConnectionByType(
-        {
-          host: String(details?.host ?? '').trim(),
-          port: this.normalizePort(details?.port ?? 5432),
-          databaseName: String(details?.databaseName ?? '').trim(),
-          username: String(details?.username ?? '').trim(),
-          password: String(details?.password ?? '').trim(),
-        },
-        'postgresql',
-      );
-
-      return {
-        success: result.success,
-        message: result.success ? result.message : result.errorDetails ?? result.message,
-        checks: {
-          hostAccessible: result.success,
-          portAvailable: result.success,
-          databaseNameAvailable: result.success,
-        },
-        errorDetails: result.success ? undefined : result.errorDetails,
-        connectionTime: result.connectionTime,
-      };
+  if (hostingType === 'self-hosted') {
+    if (!input.dbHost || !input.dbUser || !input.dbPassword) {
+      throw new BadRequestException('Missing database connection details');
     }
 
-    const reservation = await this.resolveTenantSequenceReservation(input, {
-      consume: false,
-      companyCode,
+    await this.dbConn.testConnection({
+      host: this.normalizeHostValue(input.dbHost),
+      port: this.normalizePort(input.dbPort),
+      user: input.dbUser,
+      password: input.dbPassword,
     });
-    const result = await this.dbConn.validateServiceProviderTarget({
-      host: String(details?.host ?? '').trim(),
-      port: this.normalizePort(details?.port ?? 5432),
-      databaseName: reservation.dbName,
-    });
-    const canReuseExistingDatabase = await this.canReuseReservedServiceProviderDatabase({
-      companyCode,
-      databaseName: reservation.dbName,
-      validationResult: result,
-    });
-
-    if (canReuseExistingDatabase) {
-      return {
-        success: true,
-        message: `Database target ${String(details?.host ?? '').trim()}:${this.normalizePort(details?.port ?? 5432)}/${reservation.dbName} already exists for tenant ${companyCode} and will be reused.`,
-        checks: {
-          hostAccessible: true,
-          portAvailable: true,
-          databaseNameAvailable: true,
-        },
-        tenantSeq: reservation.tenantSeq,
-        databaseName: reservation.dbName,
-        reusedExistingDatabase: true,
-      };
-    }
-
-    return {
-      ...result,
-      tenantSeq: reservation.tenantSeq,
-      databaseName: reservation.dbName,
-    };
   }
+
+  return {
+    valid: true,
+    hostingType,
+  };
+}
 
   private async attachTenantIdToApprovalRequest(requestId: string, tenantId: string): Promise<void> {
     const tenantIdColumn = await this.resolveColumnName('tenant_user_approval_request', ['tenant_id', 'tenantId']);
@@ -5693,149 +5648,7 @@ export class CentralAdminCreationService {
     await this.markApprovalRequestStatus(requestId, 'approved', reviewerId, comment, db);
   }
 
- async selfApproveRegistrationRequest(
-  requestId: string,
-  options?: {
-    reviewedBy?: string;
-    reviewedByEmail?: string;
-    reviewComment?: string;
-  },
-) {
-  const tenantProvisioningStatus = await this.resolveTenantStatusValue([
-    'provisioning',
-    'active',
-    'suspended',
-    'terminated',
-  ]);
-
-  return this.prisma.$transaction(async (tx) => {
-    const requestRows = await tx.$queryRaw<Array<{ row: Record<string, any> }>>`
-      SELECT to_jsonb(t) AS row
-      FROM tenant_user_approval_request t
-      WHERE t.id = ${requestId}
-      LIMIT 1
-    `;
-
-    const request = requestRows?.[0]?.row ?? null;
-    if (!request) {
-      throw new NotFoundException(`Approval request not found: ${requestId}`);
-    }
-
-    const tenantId = String(request.tenant_id ?? request.tenantId ?? '').trim();
-    if (!tenantId) {
-      throw new InternalServerErrorException(`Approval request ${requestId} is missing tenant_id`);
-    }
-
-    const tenant = await this.getTenantRegistryRowById(tenantId, tx);
-
-    if (!tenant) {
-      throw new NotFoundException(`Tenant registry not found for request: ${requestId}`);
-    }
-
-    const reviewerId = await this.resolveCentralUserIdFromActor({
-      actorId: options?.reviewedBy ?? null,
-      actorEmail: options?.reviewedByEmail ?? null,
-      actorCompanyCode:
-        String(tenant.companyCode ?? request.company_code ?? request.companyCode ?? '')
-          .trim()
-          .toUpperCase() || null,
-    });
-
-    const databaseHostingType = this.normalizeDatabaseHostingType(
-      tenant.databaseHostingType ?? 'service-provider',
-    );
-    let sagaDatabaseConnectionDetails =
-      (tenant.databaseConnectionDetails as Record<string, unknown> | null) ?? null;
-
-    // 3️⃣ Re-entrancy guard: reuse existing tenantDbName if already allocated (補強 2)
-    let tenantDbName: string | null =
-      String((tenant as any).tenantDbName ?? tenant.dbName ?? '')
-        .trim() || null;
-    let tenantSeq = this.normalizeTenantSequence((tenant as any).tenantSeq ?? null);
-
-    if (databaseHostingType === 'service-provider') {
-      if (!tenantDbName) {
-        const allocated = await this.allocateNextTenantDbName(tx);
-        tenantDbName = allocated.tenantDbName;
-        tenantSeq = allocated.tenantSeq;
-      }
-
-      const approvedRouting = this.buildApprovedServiceProviderRouting({
-        tenantDbName,
-        tenantSeq,
-        databaseConnectionDetails:
-          (tenant.databaseConnectionDetails as Record<string, any> | null) ?? null,
-        dbPort: tenant.dbPort ?? null,
-        dbUser: tenant.dbUser ?? null,
-        dbPassword: tenant.dbPassword ?? null,
-      });
-      tenantDbName = approvedRouting.dbName;
-      tenantSeq = approvedRouting.tenantSeq;
-
-      // 4️⃣ Write tenantDbName into tenant_registry inside the same transaction
-      await this.updateTenantRegistryProvisioningState(
-        {
-          tenantId: tenant.id,
-          status: tenantProvisioningStatus,
-          updatedBy: reviewerId,
-          tenantDbName,
-          tenantSeq,
-        },
-        tx,
-      );
-
-      await this.updateTenantProvisioningDetails(
-        {
-          tenantId: tenant.id,
-          companyCode: tenant.companyCode,
-          databaseHostingType: 'service-provider',
-          tenantSeq: approvedRouting.tenantSeq,
-          dbName: approvedRouting.dbName,
-          dbHost: approvedRouting.dbHost,
-          dbPort: approvedRouting.dbPort,
-          dbUser: approvedRouting.dbUser,
-          dbPassword: approvedRouting.dbPassword,
-          databaseConnectionDetails: approvedRouting.databaseConnectionDetails,
-          updatedBy: reviewerId,
-        },
-        tx,
-      );
-      sagaDatabaseConnectionDetails = approvedRouting.databaseConnectionDetails;
-    }
-
-    await this.markApprovalRequestApproved(
-      requestId,
-      reviewerId,
-      options?.reviewComment ?? null,
-      tx,
-    );
-
-    // 6️⃣ Start onboarding saga with tenantDbName (inside same transaction)
-    const sagaResult = await this.tenantProvisionSagaService.startOnboardingSaga(
-      {
-        tenantId: tenant.id,
-        tenantCode: tenant.companyCode,
-        companyCode: tenant.companyCode,
-        tenantDbName,
-        databaseHostingType: databaseHostingType as 'self-hosted' | 'service-provider',
-        databaseConnectionDetails: sagaDatabaseConnectionDetails,
-        requestedBy: reviewerId,
-      },
-      tx,
-    );
-
-    return {
-      success: true,
-      requestId,
-      status: 'approved',
-      tenantId: tenant.id,
-      companyCode: tenant.companyCode,
-      tenantDbName,
-      sagaId: sagaResult.sagaId,
-      message: 'Approval accepted and onboarding saga started',
-    };
-  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-}
+  
 
   async submit(payload: any) {
     const normalized = this.normalizeSubmitPayload(payload);
