@@ -1,0 +1,54 @@
+name: CRA Reporting CI
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "frontend/**"
+      - "backend/**"
+      - "data-service/**"
+      - ".gitea/workflows/ci.yml"
+      - "README.md"
+      - "docs/**"
+  pull_request:
+    paths:
+      - "frontend/**"
+      - "backend/**"
+      - "data-service/**"
+      - ".gitea/workflows/ci.yml"
+      - "README.md"
+      - "docs/**"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: frontend
+            workdir: frontend
+          - name: backend
+            workdir: backend
+          - name: data-service
+            workdir: data-service
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: ${{ matrix.workdir }}/package-lock.json
+
+      - name: Install dependencies (${{ matrix.name }})
+        working-directory: ${{ matrix.workdir }}
+        run: npm ci
+
+      - name: Build (${{ matrix.name }})
+        working-directory: ${{ matrix.workdir }}
+        run: npm run build
