@@ -242,7 +242,7 @@
             
             <div class="mb-20">
               <label>網站 (選填) <span class="muted" style="font-weight:400">Website (Optional)</span></label>
-              <input type="text" name="website" placeholder="https://www.ectest.com.tw"/>
+              <input type="url" name="website" placeholder="https://www.ectest.com.tw"/>
             </div>
             
             <button type="button" onclick="nextStep()" class="btn w-full">下一步</button>
@@ -348,83 +348,39 @@
     // Check if user has already submitted (simulate with localStorage for demo)
     const hasSubmitted = localStorage.getItem('tenantRegistrationSubmitted') === 'true';
     
-    // Resolve role from local auth or shell postMessage auth
+    // Get user role from parent window or default to tenant_admin
     let userRole = 'tenant_admin';
-
-    function readStoredUserRole() {
-      try {
-        const raw = localStorage.getItem('userInfo');
-        if (!raw) return null;
-        const userInfo = JSON.parse(raw);
-        return userInfo.role || null;
-      } catch (_) {
-        return null;
-      }
-    }
-
-    const roleBadge = document.getElementById('roleBadge');
-
-    function renderByRole() {
-      if (userRole === 'central_admin') {
-        roleBadge.textContent = 'Central Admin';
-        showManagementInterface();
-      } else if (userRole === 'tenant_admin') {
-        roleBadge.textContent = 'Tenant Admin';
-        if (hasSubmitted) {
-          showSubmittedStatus();
-        } else {
-          showRegistrationForm();
+    try {
+      if (window.parent && window.parent !== window) {
+        // Try to get role from parent window
+        const parentAuth = window.parent.localStorage.getItem('userInfo');
+        if (parentAuth) {
+          const userInfo = JSON.parse(parentAuth);
+          userRole = userInfo.role || 'tenant_admin';
         }
+      }
+    } catch (e) {
+      console.log('Could not access parent window auth info');
+    }
+    
+    // Update badge based on role
+    const roleBadge = document.getElementById('roleBadge');
+    if (userRole === 'central_admin') {
+      roleBadge.textContent = 'Central Admin';
+      // For central admin, show management interface
+      showManagementInterface();
+    } else if (userRole === 'tenant_admin') {
+      roleBadge.textContent = 'Tenant Admin';
+      // For tenant admin, show form or submitted status
+      if (hasSubmitted) {
+        showSubmittedStatus();
       } else {
-        roleBadge.textContent = 'Tenant User';
-        showAccessDenied();
+        showRegistrationForm();
       }
-    }
-
-    const storedRole = readStoredUserRole();
-    if (storedRole) {
-      userRole = storedRole;
-    }
-
-    window.addEventListener('message', (event) => {
-      const msg = event.data;
-      if (!msg || msg.type !== 'theone:service' || msg.action !== 'auth') {
-        return;
-      }
-
-      const payload = msg.payload && typeof msg.payload === 'object' ? msg.payload : {};
-      const nextRole = payload.role || payload.systemRole || payload.accountType || null;
-
-      if (payload.token) {
-        try {
-          localStorage.setItem('authToken', payload.token);
-        } catch (_) {}
-      }
-
-      if (Object.keys(payload).length > 0) {
-        try {
-          localStorage.setItem('userInfo', JSON.stringify(payload));
-        } catch (_) {}
-      }
-
-      if (nextRole) {
-        userRole = String(nextRole);
-      }
-
-      renderByRole();
-    });
-
-    renderByRole();
-
-    if (window.parent && window.parent !== window) {
-      window.parent.postMessage(
-        {
-          type: 'theone:shell',
-          action: 'auth:request',
-          payload: { appId: 'tenant-registration' }
-        },
-        '*'
-      );
+    } else {
+      roleBadge.textContent = 'Tenant User';
+      // Tenant users might not have access to this form
+      showAccessDenied();
     }
     
     function showRegistrationForm() {
@@ -511,7 +467,7 @@
     }
     
     // Form submission
-    document.getElementById('tenantForm').addEventListener('submit', async function(e) {
+    document.getElementById('tenantForm').addEventListener('submit', function(e) {
       e.preventDefault();
       
       // Validate step 2
@@ -523,73 +479,11 @@
         alert('Please complete all required fields in the registration plan');
         return;
       }
-
-      const formData = new FormData(this);
-      const rawPlan = String(formData.get('plan') || 'starter').toLowerCase();
-      const mappedPlan = rawPlan === 'basic' ? 'starter' : (rawPlan === 'premium' ? 'enterprise' : rawPlan);
-
-      const payload = {
-        companyNameEn: String(formData.get('companyLegalName') || ''),
-        companyNameZh: String(formData.get('companyLocalName') || ''),
-        companyCode: String(formData.get('companyCode') || '').toUpperCase(),
-        ubn: String(formData.get('businessNumber') || ''),
-        primaryDomain: String(formData.get('primaryDomain') || ''),
-        country: String(formData.get('country') || ''),
-        contactPersonName: String(formData.get('contactName') || ''),
-        contactTelephone: String(formData.get('contactPhone') || ''),
-        contactEmail: String(formData.get('contactEmail') || ''),
-        email: String(formData.get('contactEmail') || ''),
-        registeredAddress: String(formData.get('registeredAddress') || ''),
-        website: String(formData.get('website') || ''),
-        plan: mappedPlan,
-        subscriptionPeriod: String(formData.get('subscriptionPeriod') || '1'),
-        numberOfUsers: String(formData.get('authorizedAccounts') || '10'),
-        coreServices: {
-          projectManagementSystem: true,
-          basicWorkflowManagementSystem: true
-        },
-        additionalServices: {
-          documentManagementSystem: false,
-          equipmentManagementSystem: false,
-          sampleManagementSystem: false,
-          testSuiteManagementSystem: false,
-          customizeWorkflowManagementSystem: false
-        },
-        databaseHostingType: 'service-provider',
-        preferredLanguage: 'zh-Hant',
-        createLoginAccount: false
-      };
-
-      const submitButton = this.querySelector('button[type="submit"]');
-      const originalLabel = submitButton.textContent;
-
-      try {
-        submitButton.disabled = true;
-        submitButton.textContent = 'Submitting...';
-
-        const response = await fetch('/api/services/tenant-registry', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-
-        const data = await response.json().catch(() => null);
-        if (!response.ok) {
-          throw new Error((data && data.message) || 'Registration submission failed');
-        }
-        
-        localStorage.setItem('tenantRegistrationSubmitted', 'true');
-        if (data && data.tenant && data.tenant.id) {
-          localStorage.setItem('tenantRegistrationId', data.tenant.id);
-        }
-        alert('Registration submitted successfully! 註冊申請已提交成功！');
-        showSubmittedStatus();
-      } catch (error) {
-        alert(`Submission failed: ${error.message || 'Unknown error'}`);
-      } finally {
-        submitButton.disabled = false;
-        submitButton.textContent = originalLabel;
-      }
+      
+      // Simulate form submission
+      localStorage.setItem('tenantRegistrationSubmitted', 'true');
+      alert('Registration submitted successfully! 註冊申請已提交成功！');
+      showSubmittedStatus();
     });
   </script>
 </body>

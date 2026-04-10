@@ -61,4 +61,14 @@ window.ServiceList = [
   entry: "https://daily-report.theonelab.co/", // legacy / external
   iconUrl:"services/dailyReport/icon.png"
 },
+{
+  id: "cra-reporting",
+  nameZh: "CRA Reporting",
+  nameEn: "CRA Reporting Hub",
+  badge: "CRA Reporting",
+  entry: "http://{hostname}:41005/?ui=0.86.0-sbom-upload-20260409",
+  serviceKey: "cra-reporting",
+  authMode: "sso-session-ticket",
+  kind: "micro"
+},
 ];

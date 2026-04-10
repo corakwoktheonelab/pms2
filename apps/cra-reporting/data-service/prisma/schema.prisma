@@ -1,0 +1,1118 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Tone {
+  NAVY
+  TEAL
+  ROSE
+  AMBER
+  GREEN
+}
+
+enum WorkflowState {
+  DONE
+  ACTIVE
+  PENDING
+  NOT_NEEDED
+}
+
+enum ProductMaintenanceLogType {
+  SCAN
+  TRIAGE
+  MITIGATION
+  SUBMISSION
+  CUSTOMER_NOTICE
+  ADVISORY
+}
+
+enum BomType {
+  SBOM
+  HBOM
+}
+
+enum BomDocumentStorageKind {
+  INLINE_JSON
+  INLINE_TEXT
+  EXTERNAL_URL
+  OBJECT_STORAGE
+}
+
+enum BomDocumentUploadStatus {
+  PENDING_UPLOAD
+  UPLOADED
+  FAILED
+}
+
+enum CaseSeverity {
+  CRITICAL
+  HIGH
+  MEDIUM
+}
+
+enum CaseType {
+  ACTIVELY_EXPLOITED_VULNERABILITY
+  SEVERE_INCIDENT
+  OTHER_VULNERABILITY
+}
+
+enum ReportingClockType {
+  EARLY_WARNING_24H
+  NOTIFICATION_72H
+  FINAL_REPORT
+}
+
+enum ReportArtifactType {
+  EARLY_WARNING_24H
+  NOTIFICATION_72H
+  FINAL_REPORT
+  USER_NOTIFICATION_DRAFT
+}
+
+enum ReportSubmissionMode {
+  MANUAL_SRP
+  SRP_API
+}
+
+enum ReportExportFormat {
+  DOCX
+  JSON
+}
+
+enum ReportExportJobStatus {
+  QUEUED
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum ReportExportStorageKind {
+  INLINE_RESPONSE
+  OBJECT_STORAGE
+}
+
+enum CraTeamRole {
+  PRODUCT_LINE_MANAGER
+  PSIRT_MANAGER
+  COMPLIANCE_MANAGER
+}
+
+model Tenant {
+  id                   String                @id @default(uuid())
+  companyCode          String                @unique @map("company_code")
+  name                 String
+  status               String
+  createdAt            DateTime              @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt            DateTime              @updatedAt @map("updated_at") @db.Timestamptz
+  productFamilies      ProductFamily[]
+  productReleases      ProductRelease[]
+  productMaintenance   ProductMaintenanceLog[]
+  productTimeline      ProductTimelineEvent[]
+  bomBaselines         BomBaseline[]
+  bomBaselineReleases  BomBaselineRelease[]
+  bomBaselineComponents BomBaselineComponent[]
+  bomBaselineExceptions BomBaselineException[]
+  bomScanLogs          BomScanLog[]
+  bomDocuments         BomDocument[]
+  bomDocumentVersions  BomDocumentVersion[]
+  bomDocumentProductLinks BomDocumentProductLink[]
+  bomFindingImpactSnapshots BomFindingImpactSnapshot[]
+  bomDocumentScanRuns  BomDocumentScanRun[]
+  securityCases        SecurityCase[]
+  caseProductReleases  CaseProductRelease[]
+  caseBomBaselines     CaseBomBaseline[]
+  caseReferences       CaseReference[]
+  caseCraDecisions     CaseCraDecision[]
+  caseReportingClocks  CaseReportingClock[]
+  caseUserNotifications CaseUserNotification[]
+  casePublicAdvisories CasePublicAdvisory[]
+  caseWorkflowStages   CaseWorkflowStage[]
+  caseTimelineEvents   CaseTimelineEvent[]
+  reportArtifacts      ReportArtifact[]
+  reportRequiredFields ReportRequiredField[]
+  reportNarrativeBlocks ReportNarrativeBlock[]
+  reportTimelineEvents ReportTimelineEvent[]
+  evidenceItems        EvidenceItem[]
+  submissionLogs       SubmissionLog[]
+  reportExportJobs     ReportExportJob[]
+  reportExportFiles    ReportExportFile[]
+  uploadGroupings      UploadGrouping[]
+  uploadGroupingReleases UploadGroupingRelease[]
+  uploadProductLists   UploadProductList[]
+  uploadProductListItems UploadProductListItem[]
+  uploadProductListGroupings UploadProductListGrouping[]
+  uploadJobs           UploadJob[]
+  workspacePreferences WorkspacePreference[]
+  craTeamMembers       CraTeamMember[]
+  caseDecisionHistory  CaseDecisionHistory[]
+  laneDraftStates      LaneDraftState[]
+  userNoticeDeliveryLogs UserNoticeDeliveryLog[]
+
+  @@map("tenant")
+}
+
+model ProductFamily {
+  id          String           @id @default(uuid())
+  tenantId    String           @map("tenant_id")
+  code        String
+  name        String
+  category    String
+  ownerTeam   String?          @map("owner_team")
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+  tenant      Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  productReleases ProductRelease[]
+  bomBaselines BomBaseline[]
+  uploadGroupings UploadGrouping[]
+  securityCases SecurityCase[]
+
+  @@unique([tenantId, code])
+  @@map("product_family")
+}
+
+model ProductRelease {
+  id                     String                 @id @default(uuid())
+  tenantId               String                 @map("tenant_id")
+  productFamilyId        String                 @map("product_family_id")
+  model                  String
+  variant                String
+  releaseVersion         String                 @map("release_version")
+  supportStatus          String                 @map("support_status")
+  region                 String?
+  ownerTeam              String?                @map("owner_team")
+  customerDeploymentsCount Int?                 @map("customer_deployments_count")
+  customerDeploymentsText String?               @map("customer_deployments_text")
+  exposureSummary        String?                @map("exposure_summary")
+  evidenceReadinessPercent Int?                 @map("evidence_readiness_percent")
+  notes                  String?
+  supportStartMonth      String?                @map("support_start_month")
+  supportEndMonth        String?                @map("support_end_month")
+  intendedUse            String?                @map("intended_use") @db.Text
+  customerSegment        String?                @map("customer_segment")
+  expectedUseBasis       String?                @map("expected_use_basis") @db.Text
+  securitySupportType    String?                @map("security_support_type")
+  reportingContactEmail  String?                @map("reporting_contact_email")
+  cvdPolicyUrl           String?                @map("cvd_policy_url")
+  userUpdateBehavior     String?                @map("user_update_behavior")
+  autoUpdateBehavior     String?                @map("auto_update_behavior")
+  sbomLinkageId          String?                @map("sbom_linkage_id")
+  hbomLinkageId          String?                @map("hbom_linkage_id")
+  createdAt              DateTime               @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt              DateTime               @updatedAt @map("updated_at") @db.Timestamptz
+  tenant                 Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  productFamily          ProductFamily          @relation(fields: [productFamilyId], references: [id], onDelete: Cascade)
+  maintenanceLogs        ProductMaintenanceLog[]
+  timelineEvents         ProductTimelineEvent[]
+  baselineLinks          BomBaselineRelease[]
+  bomDocuments           BomDocument[]
+  bomDocumentLinks       BomDocumentProductLink[]
+  bomImpactSnapshots     BomFindingImpactSnapshot[]
+  caseLinks              CaseProductRelease[]
+  evidenceItems          EvidenceItem[]
+  uploadGroupingLinks    UploadGroupingRelease[]
+  uploadProductListItems UploadProductListItem[]
+
+  @@unique([tenantId, model, releaseVersion, variant])
+  @@map("product_release")
+}
+
+model CraTeamMember {
+  id          String      @id @default(uuid())
+  tenantId    String      @map("tenant_id")
+  loginId     String?     @map("login_id")
+  userEmail   String      @map("user_email")
+  displayName String?     @map("display_name")
+  craRole     CraTeamRole @map("cra_role")
+  status      String      @default("active")
+  notes       String?
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz
+  tenant      Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, userEmail])
+  @@index([tenantId, craRole, status])
+  @@index([tenantId, loginId, status])
+  @@map("cra_team_member")
+}
+
+model ProductMaintenanceLog {
+  id               String                    @id @default(uuid())
+  tenantId         String                    @map("tenant_id")
+  productReleaseId String                    @map("product_release_id")
+  loggedAt         DateTime                  @map("logged_at") @db.Timestamptz
+  logType          ProductMaintenanceLogType @map("log_type")
+  title            String
+  detail           String
+  owner            String
+  tone             Tone
+  tenant           Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  productRelease   ProductRelease            @relation(fields: [productReleaseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, productReleaseId, loggedAt])
+  @@map("product_maintenance_log")
+}
+
+model ProductTimelineEvent {
+  id               String         @id @default(uuid())
+  tenantId         String         @map("tenant_id")
+  productReleaseId String         @map("product_release_id")
+  eventAt          DateTime       @map("event_at") @db.Timestamptz
+  title            String
+  detail           String
+  tone             Tone
+  tenant           Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  productRelease   ProductRelease @relation(fields: [productReleaseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, productReleaseId, eventAt])
+  @@map("product_timeline_event")
+}
+
+model BomBaseline {
+  id               String               @id @default(uuid())
+  tenantId         String               @map("tenant_id")
+  productFamilyId  String               @map("product_family_id")
+  baselineType     BomType              @map("baseline_type")
+  name             String
+  status           String
+  mappingQuality   String               @map("mapping_quality")
+  coverageSummary  String?              @map("coverage_summary")
+  lastUploadAt     DateTime?            @map("last_upload_at") @db.Timestamptz
+  lastScanAt       DateTime?            @map("last_scan_at") @db.Timestamptz
+  ownerTeam        String?              @map("owner_team")
+  notes            String?
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime             @updatedAt @map("updated_at") @db.Timestamptz
+  tenant           Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  productFamily    ProductFamily        @relation(fields: [productFamilyId], references: [id], onDelete: Cascade)
+  releaseLinks     BomBaselineRelease[]
+  components       BomBaselineComponent[]
+  exceptions       BomBaselineException[]
+  scanLogs         BomScanLog[]
+  bomDocuments     BomDocument[]
+  caseLinks        CaseBomBaseline[]
+
+  @@index([tenantId, productFamilyId])
+  @@map("bom_baseline")
+}
+
+model BomBaselineRelease {
+  id               String         @id @default(uuid())
+  tenantId         String         @map("tenant_id")
+  bomBaselineId    String         @map("bom_baseline_id")
+  productReleaseId String         @map("product_release_id")
+  tenant           Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  bomBaseline      BomBaseline    @relation(fields: [bomBaselineId], references: [id], onDelete: Cascade)
+  productRelease   ProductRelease @relation(fields: [productReleaseId], references: [id], onDelete: Cascade)
+
+  @@unique([bomBaselineId, productReleaseId])
+  @@map("bom_baseline_release")
+}
+
+model BomBaselineComponent {
+  id             String      @id @default(uuid())
+  tenantId       String      @map("tenant_id")
+  bomBaselineId  String      @map("bom_baseline_id")
+  componentName  String      @map("component_name")
+  componentVersion String?   @map("component_version")
+  componentType  String?     @map("component_type")
+  tenant         Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  bomBaseline    BomBaseline @relation(fields: [bomBaselineId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, bomBaselineId])
+  @@map("bom_baseline_component")
+}
+
+model BomBaselineException {
+  id             String      @id @default(uuid())
+  tenantId       String      @map("tenant_id")
+  bomBaselineId  String      @map("bom_baseline_id")
+  exceptionType  String      @map("exception_type")
+  summary        String
+  status         String
+  owner          String?
+  openedAt       DateTime?   @map("opened_at") @db.Timestamptz
+  closedAt       DateTime?   @map("closed_at") @db.Timestamptz
+  tenant         Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  bomBaseline    BomBaseline @relation(fields: [bomBaselineId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, bomBaselineId])
+  @@map("bom_baseline_exception")
+}
+
+model BomScanLog {
+  id            String      @id @default(uuid())
+  tenantId      String      @map("tenant_id")
+  bomBaselineId String      @map("bom_baseline_id")
+  scannedAt     DateTime    @map("scanned_at") @db.Timestamptz
+  status        String
+  summary       String
+  tone          Tone
+  tenant        Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  bomBaseline   BomBaseline @relation(fields: [bomBaselineId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, bomBaselineId, scannedAt])
+  @@map("bom_scan_log")
+}
+
+model BomDocument {
+  id               String                 @id @default(uuid())
+  tenantId         String                 @map("tenant_id")
+  bomNumber        String?                @map("bom_number")
+  logicalBomKey    String?                @map("logical_bom_key")
+  versionLabel     String?                @map("version_label")
+  isCurrentVersion Boolean                @default(true) @map("is_current_version")
+  productReleaseId String?                @map("product_release_id")
+  bomBaselineId    String?                @map("bom_baseline_id")
+  documentKind     BomType                @map("document_kind")
+  storageKind      BomDocumentStorageKind @map("storage_kind")
+  fileName         String?                @map("file_name")
+  originalFileName String?                @map("original_file_name")
+  contentType      String?                @map("content_type")
+  mimeType         String?                @map("mime_type")
+  documentFormat   String?                @map("document_format")
+  rawJson          Json?                  @map("raw_json")
+  rawText          String?                @map("raw_text") @db.Text
+  sourceUrl        String?                @map("source_url")
+  storageProvider  String?                @default("LEGACY_DIRECT") @map("storage_provider")
+  fileAssetId      String?                @map("file_asset_id")
+  uploadSessionId  String?                @map("upload_session_id")
+  bucketName       String?                @map("bucket_name")
+  objectKey        String?                @map("object_key")
+  etag             String?
+  uploadStatus     BomDocumentUploadStatus @default(UPLOADED) @map("upload_status")
+  uploadedAt       DateTime?              @map("uploaded_at") @db.Timestamptz
+  checksumSha256   String?                @map("checksum_sha256")
+  sizeBytes        Int?                   @map("size_bytes")
+  externalReference String?               @map("external_reference")
+  scannerStatus    String?                @map("scanner_status")
+  scannerSummary   String?                @map("scanner_summary")
+  lastScannedAt    DateTime?              @map("last_scanned_at") @db.Timestamptz
+  notes            String?
+  createdAt        DateTime               @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime               @updatedAt @map("updated_at") @db.Timestamptz
+  tenant           Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  productRelease   ProductRelease?        @relation(fields: [productReleaseId], references: [id], onDelete: SetNull)
+  bomBaseline      BomBaseline?           @relation(fields: [bomBaselineId], references: [id], onDelete: SetNull)
+  versions         BomDocumentVersion[]
+  productLinks     BomDocumentProductLink[]
+  impactSnapshots  BomFindingImpactSnapshot[]
+  scanRuns         BomDocumentScanRun[]
+
+  @@index([tenantId, documentKind, bomNumber])
+  @@index([tenantId, logicalBomKey, isCurrentVersion])
+  @@index([tenantId, productReleaseId, documentKind, isCurrentVersion])
+  @@index([tenantId, documentKind, createdAt])
+  @@index([tenantId, uploadStatus, createdAt])
+  @@index([tenantId, storageProvider, uploadStatus, createdAt])
+  @@index([tenantId, fileAssetId])
+  @@unique([bucketName, objectKey])
+  @@unique([tenantId, documentKind, bomNumber, versionLabel])
+  @@map("bom_document")
+}
+
+model BomDocumentVersion {
+  id                 String      @id @default(uuid())
+  tenantId           String      @map("tenant_id")
+  bomDocumentId      String      @map("bom_document_id")
+  versionOrder       Int         @default(1) @map("version_order")
+  versionLabel       String?     @map("version_label")
+  storageProvider    String?     @map("storage_provider")
+  fileAssetId        String?     @map("file_asset_id")
+  uploadSessionId    String?     @map("upload_session_id")
+  bucketName         String?     @map("bucket_name")
+  objectKey          String?     @map("object_key")
+  fileName           String?     @map("file_name")
+  originalFileName   String?     @map("original_file_name")
+  mimeType           String?     @map("mime_type")
+  contentType        String?     @map("content_type")
+  documentFormat     String?     @map("document_format")
+  sizeBytes          Int?        @map("size_bytes")
+  checksumSha256     String?     @map("checksum_sha256")
+  etag               String?
+  externalReference  String?     @map("external_reference")
+  scannerStatus      String?     @map("scanner_status")
+  scannerSummary     String?     @map("scanner_summary")
+  uploadedAt         DateTime?   @map("uploaded_at") @db.Timestamptz
+  createdAt          DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  tenant             Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  bomDocument        BomDocument @relation(fields: [bomDocumentId], references: [id], onDelete: Cascade)
+
+  @@unique([bomDocumentId, versionOrder])
+  @@index([tenantId, bomDocumentId, versionOrder])
+  @@map("bom_document_version")
+}
+
+model BomDocumentProductLink {
+  id                 String         @id @default(uuid())
+  tenantId           String         @map("tenant_id")
+  bomDocumentId      String         @map("bom_document_id")
+  productReleaseId   String         @map("product_release_id")
+  linkageRole        String?        @map("linkage_role")
+  linkageSource      String?        @map("linkage_source")
+  linkageStatus      String         @default("ACTIVE") @map("linkage_status")
+  linkedByUserId     String?        @map("linked_by_user_id")
+  linkedAt           DateTime       @default(now()) @map("linked_at") @db.Timestamptz
+  unlinkedAt         DateTime?      @map("unlinked_at") @db.Timestamptz
+  notes              String?
+  tenant             Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  bomDocument        BomDocument    @relation(fields: [bomDocumentId], references: [id], onDelete: Cascade)
+  productRelease     ProductRelease @relation(fields: [productReleaseId], references: [id], onDelete: Cascade)
+
+  @@unique([bomDocumentId, productReleaseId])
+  @@index([tenantId, productReleaseId, linkageStatus])
+  @@index([tenantId, bomDocumentId, linkageStatus])
+  @@map("bom_document_product_link")
+}
+
+model BomFindingImpactSnapshot {
+  id                 String         @id @default(uuid())
+  tenantId           String         @map("tenant_id")
+  bomDocumentId      String         @map("bom_document_id")
+  productReleaseId   String         @map("product_release_id")
+  bomDocumentScanRunId String?      @map("bom_document_scan_run_id")
+  securityCaseId     String?        @map("security_case_id")
+  snapshotType       String         @default("SCAN_FINDING") @map("snapshot_type")
+  sourceReference    String?        @map("source_reference")
+  snapshotPayload    Json?          @map("snapshot_payload")
+  capturedAt         DateTime       @default(now()) @map("captured_at") @db.Timestamptz
+  tenant             Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  bomDocument        BomDocument    @relation(fields: [bomDocumentId], references: [id], onDelete: Cascade)
+  productRelease     ProductRelease @relation(fields: [productReleaseId], references: [id], onDelete: Cascade)
+  bomDocumentScanRun BomDocumentScanRun? @relation(fields: [bomDocumentScanRunId], references: [id], onDelete: SetNull)
+  securityCase       SecurityCase?  @relation(fields: [securityCaseId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, bomDocumentId, capturedAt])
+  @@index([tenantId, securityCaseId, capturedAt])
+  @@index([tenantId, bomDocumentScanRunId, capturedAt])
+  @@map("bom_finding_impact_snapshot")
+}
+
+model BomDocumentScanRun {
+  id              String      @id @default(uuid())
+  tenantId        String      @map("tenant_id")
+  bomDocumentId   String      @map("bom_document_id")
+  requestedAt     DateTime    @default(now()) @map("requested_at") @db.Timestamptz
+  completedAt     DateTime?   @map("completed_at") @db.Timestamptz
+  status          String
+  scannerBaseUrl  String?     @map("scanner_base_url")
+  responsePayload Json?       @map("response_payload")
+  errorMessage    String?     @map("error_message")
+  tenant          Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  bomDocument     BomDocument @relation(fields: [bomDocumentId], references: [id], onDelete: Cascade)
+  impactSnapshots BomFindingImpactSnapshot[]
+
+  @@index([tenantId, bomDocumentId, requestedAt])
+  @@map("bom_document_scan_run")
+}
+
+model SecurityCase {
+  id                    String                @id @default(uuid())
+  tenantId              String                @map("tenant_id")
+  productFamilyId       String?               @map("product_family_id")
+  caseKey               String                @map("case_key")
+  caseTitle             String?               @map("case_title")
+  caseSummary           String?               @map("case_summary") @db.Text
+  intakeSourceType      String?               @map("intake_source_type")
+  intakeReceivedAt      DateTime?             @map("intake_received_at") @db.Timestamptz
+  intakeReferenceId     String?               @map("intake_reference_id")
+  sourceContact         String?               @map("source_contact")
+  sourceSummary         String?               @map("source_summary") @db.Text
+  evidenceConfidence    String?               @map("evidence_confidence")
+  qualificationState    String                @default("ASSESSMENT") @map("qualification_state")
+  reportingPathType     String                @default("NONE") @map("reporting_path_type")
+  currentLaneType       String?               @map("current_lane_type")
+  currentOwnerUserId    String?               @map("current_owner_user_id")
+  psirtOwnerUserId      String?               @map("psirt_owner_user_id")
+  productOwnerUserId    String?               @map("product_owner_user_id")
+  complianceOwnerUserId String?               @map("compliance_owner_user_id")
+  nextDeadlineRule      String?               @map("next_deadline_rule")
+  reclassifiedFlag      Boolean               @default(false) @map("reclassified_flag")
+  reclassificationReason String?              @map("reclassification_reason") @db.Text
+  vulnerabilityId       String?               @map("vulnerability_id")
+  severity              CaseSeverity
+  status                String
+  reportabilityStatus   String                @map("reportability_status")
+  awarenessAt           DateTime?             @map("awareness_at") @db.Timestamptz
+  awarenessLockedAt     DateTime?             @map("awareness_locked_at") @db.Timestamptz
+  awarenessBasis        String?               @map("awareness_basis") @db.Text
+  awarenessConfirmedAt  DateTime?             @map("awareness_confirmed_at") @db.Timestamptz
+  awarenessConfirmedBy  String?               @map("awareness_confirmed_by")
+  triageAt              DateTime?             @map("triage_at") @db.Timestamptz
+  nextStatutoryDeadlineText String?           @map("next_statutory_deadline_text")
+  ownerTeam             String?               @map("owner_team")
+  caseType              CaseType              @map("case_type")
+  discoverySource       String?               @map("discovery_source")
+  mainEstablishmentCountryCode String?        @map("main_establishment_country_code")
+  coordinatingCsirtCode String?               @map("coordinating_csirt_code")
+  reportingRoute        String?               @map("reporting_route")
+  exploitabilitySummary String?               @map("exploitability_summary")
+  customerImpactSummary String?               @map("customer_impact_summary")
+  mitigationPlan        String?               @map("mitigation_plan")
+  workaround            String?
+  fixAvailableAt        DateTime?             @map("fix_available_at") @db.Timestamptz
+  incidentNotificationSubmittedAt DateTime?   @map("incident_notification_submitted_at") @db.Timestamptz
+  communicationStatus   String?               @map("communication_status")
+  authorityStatus       String?               @map("authority_status")
+  evidenceStatus        String?               @map("evidence_status")
+  nextAction            String?               @map("next_action")
+  nextDueAt             DateTime?             @map("next_due_at") @db.Timestamptz
+  createdAt             DateTime              @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt             DateTime              @updatedAt @map("updated_at") @db.Timestamptz
+  tenant                Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  productFamily         ProductFamily?        @relation(fields: [productFamilyId], references: [id], onDelete: SetNull)
+  productLinks          CaseProductRelease[]
+  baselineLinks         CaseBomBaseline[]
+  references            CaseReference[]
+  craDecision           CaseCraDecision?
+  reportingClocks       CaseReportingClock[]
+  userNotification      CaseUserNotification?
+  publicAdvisory        CasePublicAdvisory?
+  workflowStages        CaseWorkflowStage[]
+  timelineEvents        CaseTimelineEvent[]
+  reportArtifacts       ReportArtifact[]
+  evidenceItems         EvidenceItem[]
+  submissionLogs        SubmissionLog[]
+  decisionHistory       CaseDecisionHistory[]
+  laneDraftStates       LaneDraftState[]
+  userNoticeDeliveryLogs UserNoticeDeliveryLog[]
+  bomImpactSnapshots    BomFindingImpactSnapshot[]
+
+  @@unique([tenantId, caseKey])
+  @@unique([tenantId, vulnerabilityId])
+  @@index([tenantId, qualificationState, updatedAt])
+  @@index([tenantId, reportingPathType, nextDueAt])
+  @@index([tenantId, currentLaneType, nextDueAt])
+  @@map("security_case")
+}
+
+model CaseProductRelease {
+  id               String         @id @default(uuid())
+  tenantId         String         @map("tenant_id")
+  securityCaseId   String         @map("security_case_id")
+  productReleaseId String         @map("product_release_id")
+  tenant           Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  securityCase     SecurityCase   @relation(fields: [securityCaseId], references: [id], onDelete: Cascade)
+  productRelease   ProductRelease @relation(fields: [productReleaseId], references: [id], onDelete: Cascade)
+
+  @@unique([securityCaseId, productReleaseId])
+  @@map("case_product_release")
+}
+
+model CaseBomBaseline {
+  id            String       @id @default(uuid())
+  tenantId      String       @map("tenant_id")
+  securityCaseId String      @map("security_case_id")
+  bomBaselineId String       @map("bom_baseline_id")
+  tenant        Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  securityCase  SecurityCase @relation(fields: [securityCaseId], references: [id], onDelete: Cascade)
+  bomBaseline   BomBaseline  @relation(fields: [bomBaselineId], references: [id], onDelete: Cascade)
+
+  @@unique([securityCaseId, bomBaselineId])
+  @@map("case_bom_baseline")
+}
+
+model CaseReference {
+  id            String       @id @default(uuid())
+  tenantId      String       @map("tenant_id")
+  securityCaseId String      @map("security_case_id")
+  referenceText String       @map("reference_text")
+  referenceUrl  String?      @map("reference_url")
+  tenant        Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  securityCase  SecurityCase @relation(fields: [securityCaseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, securityCaseId])
+  @@map("case_reference")
+}
+
+model CaseCraDecision {
+  id               String       @id @default(uuid())
+  tenantId         String       @map("tenant_id")
+  securityCaseId   String       @unique @map("security_case_id")
+  classification   String
+  reportable       Boolean
+  rationale        String
+  evidence         String
+  qualificationState String?    @map("qualification_state")
+  reportingPathType String?     @map("reporting_path_type")
+  evidenceBasis    String?      @map("evidence_basis") @db.Text
+  reclassifiedFrom String?      @map("reclassified_from")
+  reclassifiedTo   String?      @map("reclassified_to")
+  reclassificationReason String? @map("reclassification_reason") @db.Text
+  decidedByUserId  String?      @map("decided_by_user_id")
+  approvedBy       String?      @map("approved_by")
+  decidedAt        DateTime?    @map("decided_at") @db.Timestamptz
+  awarenessLockedAt DateTime?   @map("awareness_locked_at") @db.Timestamptz
+  tenant           Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  securityCase     SecurityCase @relation(fields: [securityCaseId], references: [id], onDelete: Cascade)
+
+  @@map("case_cra_decision")
+}
+
+model CaseReportingClock {
+  id            String             @id @default(uuid())
+  tenantId      String             @map("tenant_id")
+  securityCaseId String            @map("security_case_id")
+  clockType     ReportingClockType @map("clock_type")
+  state         WorkflowState
+  laneState     String?            @map("lane_state")
+  editableNow   Boolean            @default(false) @map("editable_now")
+  currentPackageId String?         @map("current_package_id")
+  sequenceOrder Int                @default(0) @map("sequence_order")
+  owner         String
+  startsAt      DateTime?          @map("starts_at") @db.Timestamptz
+  dueAt         DateTime?          @map("due_at") @db.Timestamptz
+  internalTargetAt DateTime?       @map("internal_target_at") @db.Timestamptz
+  dueText       String?            @map("due_text")
+  submittedAt   DateTime?          @map("submitted_at") @db.Timestamptz
+  overdueAt     DateTime?          @map("overdue_at") @db.Timestamptz
+  legalBasis    String?            @map("legal_basis")
+  completedAt   DateTime?          @map("completed_at") @db.Timestamptz
+  detail        String
+  tenant        Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  securityCase  SecurityCase       @relation(fields: [securityCaseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, securityCaseId, clockType])
+  @@index([tenantId, securityCaseId, sequenceOrder])
+  @@index([tenantId, laneState, dueAt])
+  @@index([tenantId, editableNow, dueAt])
+  @@map("case_reporting_clock")
+}
+
+model CaseUserNotification {
+  id            String        @id @default(uuid())
+  tenantId      String        @map("tenant_id")
+  securityCaseId String       @unique @map("security_case_id")
+  state         WorkflowState
+  noticePackageId String?     @map("notice_package_id")
+  approvalState String?       @map("approval_state")
+  publishState  String?       @map("publish_state")
+  publishedAt   DateTime?     @map("published_at") @db.Timestamptz
+  publishedByUserId String?   @map("published_by_user_id")
+  ownerUserId   String?       @map("owner_user_id")
+  owner         String
+  target        String
+  channel       String
+  dueAt         DateTime?     @map("due_at") @db.Timestamptz
+  dueText       String?       @map("due_text")
+  completedAt   DateTime?     @map("completed_at") @db.Timestamptz
+  approvedBy    String?       @map("approved_by")
+  detail        String
+  tenant        Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  securityCase  SecurityCase  @relation(fields: [securityCaseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, publishState, dueAt])
+  @@map("case_user_notification")
+}
+
+model CasePublicAdvisory {
+  id            String        @id @default(uuid())
+  tenantId      String        @map("tenant_id")
+  securityCaseId String       @unique @map("security_case_id")
+  state         WorkflowState
+  owner         String
+  audience      String
+  channel       String
+  targetRelease String?       @map("target_release")
+  publishedAt   DateTime?     @map("published_at") @db.Timestamptz
+  publishedText String?       @map("published_text")
+  rolloutStatus String?       @map("rollout_status")
+  detail        String
+  tenant        Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  securityCase  SecurityCase  @relation(fields: [securityCaseId], references: [id], onDelete: Cascade)
+
+  @@map("case_public_advisory")
+}
+
+model CaseWorkflowStage {
+  id            String        @id @default(uuid())
+  tenantId      String        @map("tenant_id")
+  securityCaseId String       @map("security_case_id")
+  stageKey      String        @map("stage_key")
+  label         String
+  state         WorkflowState
+  owner         String
+  detail        String
+  dueText       String?       @map("due_text")
+  completedAt   DateTime?     @map("completed_at") @db.Timestamptz
+  evidence      String?
+  sortOrder     Int           @default(0) @map("sort_order")
+  tenant        Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  securityCase  SecurityCase  @relation(fields: [securityCaseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, securityCaseId, sortOrder])
+  @@map("case_workflow_stage")
+}
+
+model CaseTimelineEvent {
+  id            String        @id @default(uuid())
+  tenantId      String        @map("tenant_id")
+  securityCaseId String       @map("security_case_id")
+  eventAt       DateTime      @map("event_at") @db.Timestamptz
+  title         String
+  detail        String
+  tone          Tone
+  tenant        Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  securityCase  SecurityCase  @relation(fields: [securityCaseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, securityCaseId, eventAt])
+  @@map("case_timeline_event")
+}
+
+model ReportArtifact {
+  id               String              @id @default(uuid())
+  tenantId         String              @map("tenant_id")
+  securityCaseId   String              @map("security_case_id")
+  reportType       ReportArtifactType  @map("report_type")
+  laneType         String?             @map("lane_type")
+  packageRole      String              @default("STATUTORY_REPORT") @map("package_role")
+  packageRevision  Int                 @default(1) @map("package_revision")
+  isCurrentRevision Boolean            @default(true) @map("is_current_revision")
+  supersedesReportArtifactId String?   @map("supersedes_report_artifact_id")
+  approvedByUserId String?             @map("approved_by_user_id")
+  approvalNote     String?             @map("approval_note")
+  submittedSnapshotLocked Boolean      @default(false) @map("submitted_snapshot_locked")
+  reportId         String?             @map("report_id")
+  reportSequence   Int                 @default(1) @map("report_sequence")
+  status           String
+  reportLanguage   String?             @map("report_language")
+  reportSchemaVersion String?          @map("report_schema_version")
+  templateVersion  String?             @map("template_version")
+  deadlineText     String?             @map("deadline_text")
+  deadlineAt       DateTime?           @map("deadline_at") @db.Timestamptz
+  authorityScope   String?             @map("authority_scope")
+  owner            String
+  packageReadiness String?             @map("package_readiness")
+  summary          String?
+  submissionMode   ReportSubmissionMode? @map("submission_mode")
+  draftPayloadJson Json?               @map("draft_payload_json")
+  canonicalPayloadJson Json?           @map("canonical_payload_json")
+  approvedAt       DateTime?           @map("approved_at") @db.Timestamptz
+  submittedAt      DateTime?           @map("submitted_at") @db.Timestamptz
+  externalSubmissionReference String?  @map("external_submission_reference")
+  receiptUrl       String?             @map("receipt_url")
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+  tenant           Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  securityCase     SecurityCase        @relation(fields: [securityCaseId], references: [id], onDelete: Cascade)
+  requiredFields   ReportRequiredField[]
+  narrativeBlocks  ReportNarrativeBlock[]
+  timelineEvents   ReportTimelineEvent[]
+  submissionLogs   SubmissionLog[]
+  exportJobs       ReportExportJob[]
+  exportFiles      ReportExportFile[]
+  userNoticeDeliveryLogs UserNoticeDeliveryLog[]
+
+  @@index([tenantId, securityCaseId, reportType])
+  @@index([tenantId, securityCaseId, laneType, isCurrentRevision])
+  @@index([tenantId, reportType, status, createdAt])
+  @@index([tenantId, packageRole, isCurrentRevision])
+  @@unique([tenantId, reportId])
+  @@map("report_artifact")
+}
+
+model ReportRequiredField {
+  id              String         @id @default(uuid())
+  tenantId        String         @map("tenant_id")
+  reportArtifactId String        @map("report_artifact_id")
+  label           String
+  required        Boolean        @default(true)
+  sortOrder       Int            @default(0) @map("sort_order")
+  tenant          Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  reportArtifact  ReportArtifact @relation(fields: [reportArtifactId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, reportArtifactId, sortOrder])
+  @@map("report_required_field")
+}
+
+model ReportNarrativeBlock {
+  id              String         @id @default(uuid())
+  tenantId        String         @map("tenant_id")
+  reportArtifactId String        @map("report_artifact_id")
+  title           String
+  body            String         @db.Text
+  sortOrder       Int            @default(0) @map("sort_order")
+  tenant          Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  reportArtifact  ReportArtifact @relation(fields: [reportArtifactId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, reportArtifactId, sortOrder])
+  @@map("report_narrative_block")
+}
+
+model ReportTimelineEvent {
+  id              String         @id @default(uuid())
+  tenantId        String         @map("tenant_id")
+  reportArtifactId String        @map("report_artifact_id")
+  eventAt         DateTime       @map("event_at") @db.Timestamptz
+  title           String
+  detail          String
+  tone            Tone
+  tenant          Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  reportArtifact  ReportArtifact @relation(fields: [reportArtifactId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, reportArtifactId, eventAt])
+  @@map("report_timeline_event")
+}
+
+model EvidenceItem {
+  id               String         @id @default(uuid())
+  tenantId         String         @map("tenant_id")
+  securityCaseId   String         @map("security_case_id")
+  productReleaseId String?        @map("product_release_id")
+  title            String
+  evidenceType     String         @map("evidence_type")
+  status           String
+  owner            String
+  updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+  source           String?
+  summary          String?
+  tenant           Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  securityCase     SecurityCase   @relation(fields: [securityCaseId], references: [id], onDelete: Cascade)
+  productRelease   ProductRelease? @relation(fields: [productReleaseId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, securityCaseId, updatedAt])
+  @@map("evidence_item")
+}
+
+model SubmissionLog {
+  id              String         @id @default(uuid())
+  tenantId        String         @map("tenant_id")
+  securityCaseId  String         @map("security_case_id")
+  reportArtifactId String?       @map("report_artifact_id")
+  artefactType    String         @map("artefact_type")
+  laneType        String?        @map("lane_type")
+  packageRevision Int?           @map("package_revision")
+  recordedByUserId String?       @map("recorded_by_user_id")
+  destination     String
+  submissionChannel String?      @map("submission_channel")
+  targetEndpoint  String?        @map("target_endpoint")
+  submittedAt     DateTime?      @map("submitted_at") @db.Timestamptz
+  submittedText   String?        @map("submitted_text")
+  acknowledgedAt  DateTime?      @map("acknowledged_at") @db.Timestamptz
+  acknowledgedText String?       @map("acknowledged_text")
+  receiptId       String?        @map("receipt_id")
+  platformReference String?      @map("platform_reference")
+  receiptHash     String?        @map("receipt_hash")
+  status          String
+  owner           String
+  responseSummary String?        @map("response_summary")
+  notes           String?
+  tenant          Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  securityCase    SecurityCase   @relation(fields: [securityCaseId], references: [id], onDelete: Cascade)
+  reportArtifact  ReportArtifact? @relation(fields: [reportArtifactId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, securityCaseId, submittedAt])
+  @@index([tenantId, securityCaseId, laneType, submittedAt])
+  @@index([tenantId, reportArtifactId, submittedAt])
+  @@map("submission_log")
+}
+
+model ReportExportJob {
+  id                    String                @id @default(uuid())
+  tenantId              String                @map("tenant_id")
+  reportArtifactId      String                @map("report_artifact_id")
+  exportFormat          ReportExportFormat    @map("export_format")
+  packageRevision       Int?                  @map("package_revision")
+  requestedByAssignmentId String?             @map("requested_by_assignment_id")
+  status                ReportExportJobStatus
+  templateVersion       String?               @map("template_version")
+  payloadHash           String?               @map("payload_hash")
+  startedAt             DateTime?             @map("started_at") @db.Timestamptz
+  completedAt           DateTime?             @map("completed_at") @db.Timestamptz
+  errorMessage          String?               @map("error_message")
+  createdAt             DateTime              @default(now()) @map("created_at") @db.Timestamptz
+  tenant                Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  reportArtifact        ReportArtifact        @relation(fields: [reportArtifactId], references: [id], onDelete: Cascade)
+  files                 ReportExportFile[]
+
+  @@index([tenantId, reportArtifactId, createdAt])
+  @@map("report_export_job")
+}
+
+model ReportExportFile {
+  id                    String                  @id @default(uuid())
+  tenantId              String                  @map("tenant_id")
+  reportArtifactId      String                  @map("report_artifact_id")
+  reportExportJobId     String                  @map("report_export_job_id")
+  fileFormat            ReportExportFormat      @map("file_format")
+  packageRevision       Int?                    @map("package_revision")
+  isCurrentForRevision  Boolean                 @default(true) @map("is_current_for_revision")
+  fileName              String                  @map("file_name")
+  mimeType              String                  @map("mime_type")
+  storageKind           ReportExportStorageKind @map("storage_kind")
+  bucketName            String?                 @map("bucket_name")
+  objectKey             String?                 @map("object_key")
+  checksumSha256        String?                 @map("checksum_sha256")
+  sizeBytes             Int?                    @map("size_bytes")
+  createdAt             DateTime                @default(now()) @map("created_at") @db.Timestamptz
+  tenant                Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  reportArtifact        ReportArtifact          @relation(fields: [reportArtifactId], references: [id], onDelete: Cascade)
+  reportExportJob       ReportExportJob         @relation(fields: [reportExportJobId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, reportArtifactId, createdAt])
+  @@map("report_export_file")
+}
+
+model CaseDecisionHistory {
+  id                    String       @id @default(uuid())
+  tenantId              String       @map("tenant_id")
+  securityCaseId        String       @map("security_case_id")
+  fromQualificationState String?     @map("from_qualification_state")
+  toQualificationState  String       @map("to_qualification_state")
+  fromReportingPathType String?      @map("from_reporting_path_type")
+  toReportingPathType   String       @map("to_reporting_path_type")
+  reason                String?      @db.Text
+  evidenceBasis         String?      @map("evidence_basis") @db.Text
+  decidedByUserId       String?      @map("decided_by_user_id")
+  decidedAt             DateTime     @default(now()) @map("decided_at") @db.Timestamptz
+  tenant                Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  securityCase          SecurityCase @relation(fields: [securityCaseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, securityCaseId, decidedAt])
+  @@map("case_decision_history")
+}
+
+model LaneDraftState {
+  id             String       @id @default(uuid())
+  tenantId       String       @map("tenant_id")
+  securityCaseId String       @map("security_case_id")
+  laneType       String       @map("lane_type")
+  draftJson      Json         @map("draft_json")
+  updatedByUserId String?     @map("updated_by_user_id")
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  tenant         Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  securityCase   SecurityCase @relation(fields: [securityCaseId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, securityCaseId, laneType])
+  @@index([tenantId, updatedAt])
+  @@map("lane_draft_state")
+}
+
+model UserNoticeDeliveryLog {
+  id             String         @id @default(uuid())
+  tenantId       String         @map("tenant_id")
+  securityCaseId String         @map("security_case_id")
+  reportArtifactId String?      @map("report_artifact_id")
+  deliveryChannel String        @map("delivery_channel")
+  deliveryTarget String         @map("delivery_target")
+  publishedAt    DateTime?      @map("published_at") @db.Timestamptz
+  publishedByUserId String?     @map("published_by_user_id")
+  status         String
+  notes          String?        @db.Text
+  tenant         Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  securityCase   SecurityCase   @relation(fields: [securityCaseId], references: [id], onDelete: Cascade)
+  reportArtifact ReportArtifact? @relation(fields: [reportArtifactId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, securityCaseId, publishedAt])
+  @@map("user_notice_delivery_log")
+}
+
+model UploadGrouping {
+  id             String                 @id @default(uuid())
+  tenantId       String                 @map("tenant_id")
+  productFamilyId String                @map("product_family_id")
+  category       String
+  owner          String
+  note           String?
+  tenant         Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  productFamily  ProductFamily          @relation(fields: [productFamilyId], references: [id], onDelete: Cascade)
+  releaseLinks   UploadGroupingRelease[]
+  productListLinks UploadProductListGrouping[]
+  uploadJobs     UploadJob[]
+
+  @@index([tenantId, productFamilyId])
+  @@map("upload_grouping")
+}
+
+model UploadGroupingRelease {
+  id               String         @id @default(uuid())
+  tenantId         String         @map("tenant_id")
+  uploadGroupingId String         @map("upload_grouping_id")
+  productReleaseId String         @map("product_release_id")
+  tenant           Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  uploadGrouping   UploadGrouping @relation(fields: [uploadGroupingId], references: [id], onDelete: Cascade)
+  productRelease   ProductRelease @relation(fields: [productReleaseId], references: [id], onDelete: Cascade)
+
+  @@unique([uploadGroupingId, productReleaseId])
+  @@map("upload_grouping_release")
+}
+
+model UploadProductList {
+  id            String                    @id @default(uuid())
+  tenantId      String                    @map("tenant_id")
+  label         String
+  owner         String
+  summary       String?
+  tenant        Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  items         UploadProductListItem[]
+  groupingLinks UploadProductListGrouping[]
+  uploadJobs    UploadJob[]
+
+  @@index([tenantId, label])
+  @@map("upload_product_list")
+}
+
+model UploadProductListItem {
+  id                 String            @id @default(uuid())
+  tenantId           String            @map("tenant_id")
+  uploadProductListId String           @map("upload_product_list_id")
+  productReleaseId   String            @map("product_release_id")
+  tenant             Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  uploadProductList  UploadProductList @relation(fields: [uploadProductListId], references: [id], onDelete: Cascade)
+  productRelease     ProductRelease    @relation(fields: [productReleaseId], references: [id], onDelete: Cascade)
+
+  @@unique([uploadProductListId, productReleaseId])
+  @@map("upload_product_list_item")
+}
+
+model UploadProductListGrouping {
+  id                 String            @id @default(uuid())
+  tenantId           String            @map("tenant_id")
+  uploadProductListId String           @map("upload_product_list_id")
+  uploadGroupingId   String            @map("upload_grouping_id")
+  tenant             Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  uploadProductList  UploadProductList @relation(fields: [uploadProductListId], references: [id], onDelete: Cascade)
+  uploadGrouping     UploadGrouping    @relation(fields: [uploadGroupingId], references: [id], onDelete: Cascade)
+
+  @@unique([uploadProductListId, uploadGroupingId])
+  @@map("upload_product_list_grouping")
+}
+
+model UploadJob {
+  id                String            @id @default(uuid())
+  tenantId          String            @map("tenant_id")
+  uploadProductListId String?         @map("upload_product_list_id")
+  uploadGroupingId  String?           @map("upload_grouping_id")
+  uploadType        BomType           @map("upload_type")
+  fileName          String            @map("file_name")
+  status            String
+  uploadedAt        DateTime          @default(now()) @map("uploaded_at") @db.Timestamptz
+  owner             String
+  summary           String?
+  tenant            Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  uploadProductList UploadProductList? @relation(fields: [uploadProductListId], references: [id], onDelete: SetNull)
+  uploadGrouping    UploadGrouping?   @relation(fields: [uploadGroupingId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, uploadedAt])
+  @@map("upload_job")
+}
+
+model WorkspacePreference {
+  id        String   @id @default(uuid())
+  tenantId  String?  @map("tenant_id")
+  scope     String
+  key       String
+  value     Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  tenant    Tenant?  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, scope, key])
+  @@map("workspace_preference")
+}

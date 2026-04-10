@@ -1017,3 +1017,252 @@ model MqInbox {
   @@map("mq_inbox")
   @@schema("mq")
 }
+
+model OsServiceRegistry {
+  id                     String    @id @default(dbgenerated("gen_nano_id('os_service_registry')")) @db.VarChar(100)
+  environmentCode        String    @default("shared") @map("environment_code")
+  serviceKey             String?   @map("service_key")
+  appId                  String    @map("app_id")
+  kind                   String    @default("micro")
+  launchUrl              String    @map("launch_url")
+  iconUrl                String?   @map("icon_url")
+  authMode               String    @default("none") @map("auth_mode")
+  sortOrder              Int       @default(1000) @map("sort_order")
+  requiresCentralAdmin   Boolean   @default(false) @map("requires_central_admin")
+  allowedAccountTypes    Json      @default("[]") @map("allowed_account_types") @db.JsonB
+  allowedDisplayRoleKeys Json      @default("[]") @map("allowed_display_role_keys") @db.JsonB
+  allowedCompanyCodes    Json      @default("[]") @map("allowed_company_codes") @db.JsonB
+  allowedTenantRoleNames Json      @default("[]") @map("allowed_tenant_role_names") @db.JsonB
+  searchKeywords         Json      @default("[]") @map("search_keywords") @db.JsonB
+  isEnabled              Boolean   @default(true) @map("is_enabled")
+  createdBy              String?   @map("created_by") @db.VarChar(100)
+  createdAt              DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
+  updatedBy              String?   @map("updated_by") @db.VarChar(100)
+  updatedAt              DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
+  deletedBy              String?   @map("deleted_by") @db.VarChar(100)
+  deletedAt              DateTime? @map("deleted_at") @db.Timestamptz
+  isDeleted              Boolean   @default(false) @map("is_deleted")
+
+  translations OsServiceI18n[]
+
+  @@unique([environmentCode, appId], map: "uq_os_service_registry_environment_app")
+  @@index([environmentCode, serviceKey], map: "idx_os_service_registry_env_service_key")
+  @@index([environmentCode, isEnabled, isDeleted, sortOrder], map: "idx_os_service_registry_env_enabled_sort")
+  @@map("os_service_registry")
+  @@schema("public")
+}
+
+model OsServiceI18n {
+  id             String    @id @default(dbgenerated("gen_nano_id('os_service_i18n')")) @db.VarChar(100)
+  serviceId      String    @map("service_id") @db.VarChar(100)
+  locale         String
+  title          String
+  badge          String?
+  description    String?
+  searchKeywords Json      @default("[]") @map("search_keywords") @db.JsonB
+  createdBy      String?   @map("created_by") @db.VarChar(100)
+  createdAt      DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
+  updatedBy      String?   @map("updated_by") @db.VarChar(100)
+  updatedAt      DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
+  deletedBy      String?   @map("deleted_by") @db.VarChar(100)
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz
+  isDeleted      Boolean   @default(false) @map("is_deleted")
+
+  service OsServiceRegistry @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([serviceId, locale, isDeleted], map: "uq_os_service_i18n_service_locale_deleted")
+  @@index([locale, isDeleted], map: "idx_os_service_i18n_locale_deleted")
+  @@map("os_service_i18n")
+  @@schema("public")
+}
+
+model ServiceCatalogRelease {
+  id                   String    @id @default(dbgenerated("gen_nano_id('service_catalog_release')")) @db.VarChar(100)
+  sourceProvider       String    @default("gitea") @map("source_provider")
+  repoOwner            String    @map("repo_owner")
+  repoName             String    @map("repo_name")
+  repoFullName         String    @map("repo_full_name")
+  releaseExternalId    String?   @map("release_external_id")
+  releaseTag           String    @map("release_tag")
+  releaseName          String?   @map("release_name")
+  releaseBody          String?   @map("release_body")
+  releasePageUrl       String?   @map("release_page_url")
+  releaseApiUrl        String?   @map("release_api_url")
+  tarballUrl           String?   @map("tarball_url")
+  zipballUrl           String?   @map("zipball_url")
+  manifestPath         String    @default("theone-service.manifest.json") @map("manifest_path")
+  manifestStatus       String    @default("missing") @map("manifest_status")
+  manifestError        String?   @map("manifest_error")
+  manifestJson         Json      @default("{}") @map("manifest_json") @db.JsonB
+  serviceSlug          String?   @map("service_slug")
+  serviceKey           String?   @map("service_key")
+  displayNameZh        String?   @map("display_name_zh")
+  displayNameEn        String?   @map("display_name_en")
+  iconUrl              String?   @map("icon_url")
+  authMode             String?   @map("auth_mode")
+  kind                 String?
+  routeMode            String?   @map("route_mode")
+  routeSlug            String?   @map("route_slug")
+  frontendImage        String?   @map("frontend_image")
+  frontendInternalPort Int?      @map("frontend_internal_port")
+  backendImage         String?   @map("backend_image")
+  backendInternalPort  Int?      @map("backend_internal_port")
+  isPrerelease         Boolean   @default(false) @map("is_prerelease")
+  isDraft              Boolean   @default(false) @map("is_draft")
+  publishedAt          DateTime? @map("published_at") @db.Timestamptz
+  syncedAt             DateTime  @default(dbgenerated("now()")) @map("synced_at") @db.Timestamptz
+  createdBy            String?   @map("created_by") @db.VarChar(100)
+  createdAt            DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
+  updatedBy            String?   @map("updated_by") @db.VarChar(100)
+  updatedAt            DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
+  deletedBy            String?   @map("deleted_by") @db.VarChar(100)
+  deletedAt            DateTime? @map("deleted_at") @db.Timestamptz
+  isDeleted            Boolean   @default(false) @map("is_deleted")
+
+  installations ServiceInstallation[]
+
+  @@unique([sourceProvider, repoFullName, releaseTag, isDeleted], map: "uq_service_catalog_release_source_repo_tag_deleted")
+  @@index([serviceSlug, publishedAt], map: "idx_service_catalog_release_service_slug_published_at")
+  @@map("service_catalog_release")
+  @@schema("public")
+}
+
+model ServiceInstallation {
+  id               String    @id @default(dbgenerated("gen_nano_id('service_installation')")) @db.VarChar(100)
+  environmentCode  String    @map("environment_code")
+  serviceSlug      String    @map("service_slug")
+  appId            String?   @map("app_id")
+  serviceKey       String?   @map("service_key")
+  catalogReleaseId String?   @map("catalog_release_id") @db.VarChar(100)
+  desiredState     String    @default("installed") @map("desired_state")
+  installStatus    String    @default("draft") @map("install_status")
+  plannedLaunchUrl String?   @map("planned_launch_url")
+  installValues    Json      @default("{}") @map("install_values") @db.JsonB
+  notes            String?
+  lastError        String?   @map("last_error")
+  createdBy        String?   @map("created_by") @db.VarChar(100)
+  createdAt        DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
+  updatedBy        String?   @map("updated_by") @db.VarChar(100)
+  updatedAt        DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
+  deletedBy        String?   @map("deleted_by") @db.VarChar(100)
+  deletedAt        DateTime? @map("deleted_at") @db.Timestamptz
+  isDeleted        Boolean   @default(false) @map("is_deleted")
+
+  catalogRelease     ServiceCatalogRelease?    @relation(fields: [catalogReleaseId], references: [id], onDelete: SetNull)
+  runtimeAllocations ServiceRuntimeAllocation[]
+  routeBindings      ServiceRouteBinding[]
+  operations         ServiceInstallOperation[]
+
+  @@index([environmentCode, serviceSlug, isDeleted], map: "idx_service_installation_environment_service_deleted")
+  @@index([installStatus, desiredState, isDeleted], map: "idx_service_installation_status_state_deleted")
+  @@map("service_installation")
+  @@schema("public")
+}
+
+model ServiceRuntimeAllocation {
+  id              String    @id @default(dbgenerated("gen_nano_id('service_runtime_allocation')")) @db.VarChar(100)
+  installationId  String    @map("installation_id") @db.VarChar(100)
+  component       String
+  runtimeName     String?   @map("runtime_name")
+  containerName   String?   @map("container_name")
+  internalPort    Int?      @map("internal_port")
+  hostPort        Int?      @map("host_port")
+  healthUrl       String?   @map("health_url")
+  healthStatus    String    @default("unknown") @map("health_status")
+  runtimeMetadata Json      @default("{}") @map("runtime_metadata") @db.JsonB
+  createdBy       String?   @map("created_by") @db.VarChar(100)
+  createdAt       DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
+  updatedBy       String?   @map("updated_by") @db.VarChar(100)
+  updatedAt       DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
+  deletedBy       String?   @map("deleted_by") @db.VarChar(100)
+  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz
+  isDeleted       Boolean   @default(false) @map("is_deleted")
+
+  installation ServiceInstallation @relation(fields: [installationId], references: [id], onDelete: Cascade)
+
+  @@index([installationId, component, isDeleted], map: "idx_service_runtime_allocation_install_component_deleted")
+  @@map("service_runtime_allocation")
+  @@schema("public")
+}
+
+model ServiceRouteBinding {
+  id              String    @id @default(dbgenerated("gen_nano_id('service_route_binding')")) @db.VarChar(100)
+  installationId  String    @map("installation_id") @db.VarChar(100)
+  routeMode       String    @default("port") @map("route_mode")
+  routeHost       String?   @map("route_host")
+  routePath       String?   @map("route_path")
+  publicUrl       String?   @map("public_url")
+  ingressProvider String?   @map("ingress_provider")
+  bindingMetadata Json      @default("{}") @map("binding_metadata") @db.JsonB
+  isActive        Boolean   @default(true) @map("is_active")
+  createdBy       String?   @map("created_by") @db.VarChar(100)
+  createdAt       DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
+  updatedBy       String?   @map("updated_by") @db.VarChar(100)
+  updatedAt       DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
+  deletedBy       String?   @map("deleted_by") @db.VarChar(100)
+  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz
+  isDeleted       Boolean   @default(false) @map("is_deleted")
+
+  installation ServiceInstallation @relation(fields: [installationId], references: [id], onDelete: Cascade)
+
+  @@index([installationId, routeMode, isDeleted], map: "idx_service_route_binding_install_mode_deleted")
+  @@map("service_route_binding")
+  @@schema("public")
+}
+
+model ServiceInstallOperation {
+  id                  String    @id @default(dbgenerated("gen_nano_id('service_install_operation')")) @db.VarChar(100)
+  installationId      String?   @map("installation_id") @db.VarChar(100)
+  operationType       String    @map("operation_type")
+  status              String    @default("queued")
+  progressPercent     Int       @default(0) @map("progress_percent")
+  currentStep         String?   @map("current_step")
+  startedAt           DateTime? @map("started_at") @db.Timestamptz
+  finishedAt          DateTime? @map("finished_at") @db.Timestamptz
+  errorCode           String?   @map("error_code")
+  errorMessage        String?   @map("error_message")
+  recoveryHint        String?   @map("recovery_hint")
+  rollbackStatus      String    @default("not_required") @map("rollback_status")
+  rollbackPlan        Json      @default("{}") @map("rollback_plan") @db.JsonB
+  rollbackCompletedAt DateTime? @map("rollback_completed_at") @db.Timestamptz
+  metadata            Json      @default("{}") @db.JsonB
+  createdBy           String?   @map("created_by") @db.VarChar(100)
+  createdAt           DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
+  updatedBy           String?   @map("updated_by") @db.VarChar(100)
+  updatedAt           DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
+  deletedBy           String?   @map("deleted_by") @db.VarChar(100)
+  deletedAt           DateTime? @map("deleted_at") @db.Timestamptz
+  isDeleted           Boolean   @default(false) @map("is_deleted")
+
+  installation ServiceInstallation?        @relation(fields: [installationId], references: [id], onDelete: Cascade)
+  logs         ServiceInstallOperationLog[]
+
+  @@index([installationId, isDeleted, createdAt], map: "idx_service_install_operation_install_deleted_created")
+  @@index([status, rollbackStatus, isDeleted, createdAt], map: "idx_service_install_operation_status_rollback_deleted_created")
+  @@map("service_install_operation")
+  @@schema("public")
+}
+
+model ServiceInstallOperationLog {
+  id          String    @id @default(dbgenerated("gen_nano_id('service_install_operation_log')")) @db.VarChar(100)
+  operationId String    @map("operation_id") @db.VarChar(100)
+  logOrder    Int       @default(1) @map("log_order")
+  level       String    @default("info")
+  phase       String?
+  message     String
+  details     Json      @default("{}") @db.JsonB
+  occurredAt  DateTime  @default(dbgenerated("now()")) @map("occurred_at") @db.Timestamptz
+  createdBy   String?   @map("created_by") @db.VarChar(100)
+  createdAt   DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
+  updatedBy   String?   @map("updated_by") @db.VarChar(100)
+  updatedAt   DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
+  deletedBy   String?   @map("deleted_by") @db.VarChar(100)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
+  isDeleted   Boolean   @default(false) @map("is_deleted")
+
+  operation ServiceInstallOperation @relation(fields: [operationId], references: [id], onDelete: Cascade)
+
+  @@index([operationId, logOrder, isDeleted], map: "idx_service_install_operation_log_op_order_deleted")
+  @@map("service_install_operation_log")
+  @@schema("public")
+}

@@ -1,0 +1,22 @@
+// =============================================================================
+// OS PLATFORM DOMAIN — Tenant schema module
+// Maps to: packages/prisma/tenant/modules/os-platform-domain.prisma
+// Tables: os_event_log
+// =============================================================================
+
+model OsEventLog {
+  id         String    @id @default(dbgenerated("gen_nano_id('os_event_log')"))
+  personalId String?   @map("personal_id")
+  level      String
+  category   String
+  message    String
+  detail     Json?
+  createdAt  DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
+
+  personal Personal? @relation("personal_os_event_logs", fields: [personalId], references: [id], onDelete: SetNull)
+
+  @@index([personalId, createdAt(sort: Desc)])
+  @@index([level, createdAt(sort: Desc)])
+  @@index([category, createdAt(sort: Desc)])
+  @@map("os_event_log")
+}

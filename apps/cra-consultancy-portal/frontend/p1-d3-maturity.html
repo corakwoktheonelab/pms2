@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>P1-D3 合規成熟度評分矩陣 — Wincomm 中美萬泰</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Calibri","Microsoft JhengHei","Noto Sans TC",sans-serif;color:#1a1a1a;line-height:1.6;font-size:10pt;padding:18mm 15mm;max-width:210mm;margin:0 auto;background:#fff}
+h1{font-size:16pt;color:#0f2b5b;text-align:center;margin-bottom:2pt}
+h2{font-size:12pt;color:#0f2b5b;margin:16pt 0 5pt;padding-bottom:3pt;border-bottom:2pt solid #1e40af;page-break-after:avoid}
+h3{font-size:10.5pt;color:#1e40af;margin:10pt 0 4pt}
+p{margin:2pt 0 5pt}
+table{border-collapse:collapse;width:100%;margin:5pt 0 8pt;font-size:9pt}
+th{background:#0f2b5b;color:#fff;padding:4pt 5pt;text-align:left;font-weight:600;border:1pt solid #0f2b5b}
+td{padding:4pt 5pt;border:1pt solid #bbb;vertical-align:top}
+tr:nth-child(even){background:#f5f7fa}
+.header{text-align:center;border-bottom:3pt solid #0f2b5b;padding-bottom:10pt;margin-bottom:12pt}
+.header .logos{font-size:8.5pt;color:#666;margin-bottom:5pt}
+.header .doc-id{font-size:7.5pt;color:#888;margin-top:5pt}
+.meta td{padding:3pt 5pt;border:1pt solid #ccc}
+.meta td:first-child{background:#f0f4f8;font-weight:bold;width:25%}
+.note{background:#fffbeb;border-left:3pt solid #f59e0b;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.info{background:#eff6ff;border-left:3pt solid #3b82f6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.ref{background:#f0fdf4;border-left:3pt solid #22c55e;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt}
+
+/* Editable inputs */
+input[type=number]{width:42pt;padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:10pt;font-weight:700;text-align:center;background:#fffff0}
+input[type=number]:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+textarea{width:100%;min-height:40pt;padding:4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:8.5pt;font-family:inherit;background:#fffff0;resize:vertical}
+textarea:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+input[type=text]{width:100%;padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0}
+input[type=text]:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+
+/* Score colors */
+.score-1{color:#dc2626}.score-2{color:#f59e0b}.score-3{color:#3b82f6}.score-4{color:#16a34a}.score-5{color:#7c3aed}
+.bar-bg{background:#e5e7eb;border-radius:4pt;height:10pt;width:100%;overflow:hidden}
+.bar-fill{height:100%;border-radius:4pt;transition:width .3s}
+
+/* Radar chart area */
+.chart-wrap{display:flex;gap:16pt;align-items:flex-start;margin:10pt 0;flex-wrap:wrap}
+.chart-container{flex:0 0 320pt;text-align:center}
+.chart-legend{flex:1;min-width:200pt}
+
+/* Level definition cards */
+.level-card{display:flex;gap:6pt;margin:3pt 0;padding:4pt 6pt;border-radius:4pt;font-size:8.5pt;align-items:center}
+.level-dot{width:14pt;height:14pt;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:7pt;font-weight:700;flex-shrink:0}
+
+/* Dimension detail card */
+.dim-card{border:1pt solid #e2e8f0;border-radius:6pt;margin:8pt 0;page-break-inside:avoid;overflow:hidden}
+.dim-head{padding:6pt 10pt;font-weight:700;font-size:10pt;color:#fff;display:flex;justify-content:space-between;align-items:center}
+.dim-body{padding:10pt}
+
+/* Summary */
+.summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6pt;margin:8pt 0}
+.summary-card{border:1pt solid #e2e8f0;border-radius:6pt;padding:8pt;text-align:center}
+.summary-card .num{font-size:18pt;font-weight:700}
+.summary-card .label{font-size:8pt;color:#666}
+
+.footer{text-align:center;font-size:7pt;color:#999;margin-top:16pt;border-top:1pt solid #ddd;padding-top:4pt}
+.print-btn{position:fixed;bottom:20px;right:20px;background:#0f2b5b;color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:100}
+@media print{
+.print-btn{display:none!important}
+input[type=number],input[type=text],textarea{border:none;background:transparent}
+canvas{max-width:280pt}
+}
+</style>
+</head>
+<body>
+
+<button class="print-btn" onclick="window.print()">🖨️ 列印 / 另存 PDF</button>
+
+<div class="header">
+<div class="logos">歐恩壹檢測技術股份有限公司 TheONE × Wincomm Corporation 中美萬泰科技股份有限公司</div>
+<h1>合規成熟度評分矩陣<br/>Compliance Maturity Scorecard</h1>
+<p style="font-size:10pt;color:#444">IEC 62443-4-1 Practice Areas × CRA Annex I Mapping<br/><span style="font-size:8.5pt;color:#888">含 EN IEC 62443-4-1:2018/prAA:2026 修訂對照</span></p>
+<div class="doc-id"><input type="text" value="文件編號：P1-D3 ｜ 版本：1.0 ｜ 機密等級：限閱" style="text-align:center;border:none;background:transparent;color:#888;font-size:7.5pt;width:80%"></div>
+</div>
+
+<table class="meta">
+<tr><td>文件編號</td><td>THEONE-WINCOMM-CRA-P1-D3-v1.0</td></tr>
+<tr><td>評估日期</td><td><input type="text" placeholder="2026 年　月　日" style="width:160pt"></td></tr>
+<tr><td>客戶</td><td>Wincomm Corporation 中美萬泰科技股份有限公司</td></tr>
+<tr><td>評估人員</td><td><input type="text" placeholder="請填入評估人員姓名" style="width:200pt"></td></tr>
+<tr><td>評估方法</td><td>部門訪談 + 文件審閱 + 流程觀察（P1-D1 差距分析同步進行）</td></tr>
+<tr><td>評估基準</td><td>IEC 62443-4-1:2018 八大實務領域，對應 CRA Annex I 要求（含 EN IEC 62443-4-1:2018/prAA:2026 修訂）</td></tr>
+<tr><td>用途</td><td>建立合規基線 → Phase 4 結案時比較進步幅度 → 後續每季追蹤</td></tr>
+</table>
+
+<!-- 1. 成熟度模型 -->
+<h2>1. 成熟度等級定義（Maturity Level 1–5）</h2>
+
+<table>
+<tr><th style="width:5%">等級</th><th style="width:14%">名稱</th><th style="width:41%">定義</th><th style="width:25%">CRA 合規意義</th><th style="width:15%">Wincomm 目標</th></tr>
+<tr>
+<td style="text-align:center;font-weight:700;color:#dc2626;font-size:14pt">1</td>
+<td><b>初始</b><br/>Initial</td>
+<td>流程不存在或臨時性執行。靠個人經驗，沒有文件化。成果不可重複。<br/><span style="font-size:8pt;color:#888">（CMMI-DEV Level 1：Initial）</span></td>
+<td style="color:#dc2626">❌ 無法滿足 CRA 任何要求</td>
+<td></td>
+</tr>
+<tr>
+<td style="text-align:center;font-weight:700;color:#f59e0b;font-size:14pt">2</td>
+<td><b>受管理</b><br/>Managed</td>
+<td>流程在專案層級被定義，但不是組織標準。部分有文件，但不一致。<br/><span style="font-size:8pt;color:#888">（CMMI-DEV Level 2：Managed — prAA 說明：62443-4-1 將 CMMI Level 2 的執行面推遲至 Level 3 處理）</span></td>
+<td style="color:#f59e0b">⚠️ 部分滿足，但缺乏一致性</td>
+<td></td>
+</tr>
+<tr>
+<td style="text-align:center;font-weight:700;color:#3b82f6;font-size:14pt">3</td>
+<td><b>已定義（已實踐）</b><br/>Defined (Practiced)</td>
+<td>流程已在組織層級文件化且標準化。有明確的程序、模板和角色。一致性地執行。流程已針對至少一個產品實際執行。<br/><span style="font-size:8pt;color:#888">（CMMI-DEV Level 3：Defined — prAA 要求流程已至少在一個產品上被實踐）</span></td>
+<td style="color:#3b82f6">✅ <b>CRA 合規的最低目標</b></td>
+<td style="background:#dbeafe;color:#1e40af;font-weight:700;text-align:center">← 目標</td>
+</tr>
+<tr>
+<td style="text-align:center;font-weight:700;color:#16a34a;font-size:14pt">4</td>
+<td><b>可量化（持續改善）</b><br/>Quantitatively Managed (Improving)</td>
+<td>流程有量化指標（KPI），成效可量測。偏差被偵測並矯正。結合持續改善機制。<br/><span style="font-size:8pt;color:#888">（prAA 合併 CMMI-DEV Level 4 + Level 5，涵蓋量化管理與持續優化）</span></td>
+<td style="color:#16a34a">✅✅ 超越最低要求，具競爭力</td>
+<td></td>
+</tr>
+<tr>
+<td style="text-align:center;font-weight:700;color:#7c3aed;font-size:14pt">5</td>
+<td><b>優化</b><br/>Optimizing</td>
+<td>流程持續改善。有創新。跨組織分享最佳實踐。<br/><span style="font-size:8pt;color:#888">（注意：prAA 將此等級合併至 Level 4「Improving」。本表保留 Level 5 以便向下相容，但 prAA 認證僅要求至 Level 4）</span></td>
+<td style="color:#7c3aed">✅✅✅ 領先業界</td>
+<td></td>
+</tr>
+</table>
+
+<div class="ref">
+<b>✅ 合規目標：</b>在本專案結束時（Phase 4），各維度從目前基線提升，<b>長期目標是所有維度達到 Level 3（已定義/已實踐）</b>。Level 3 代表「組織已有文件化流程且一致性執行，且已在至少一個產品上實踐」，這是 CRA 合規的最低門檻。不需要一次達到 Level 4/5。
+</div>
+
+<div class="info">
+<b>📌 EN IEC 62443-4-1:2018/prAA:2026 成熟度模型變更說明：</b><br/>
+prAA 將成熟度等級與 CMMI-DEV 對齊：Level 1 (Initial)、Level 2 (Managed)、Level 3 (Defined/Practiced)、Level 4 (Improving = 合併 CMMI Level 4+5)。其中 Level 2 的執行面被推遲至 Level 3；Level 3 要求流程已針對至少一個產品被實踐；原 Level 5 (Optimizing) 被合併入 Level 4。本表保留 5 級結構以便向下相容，但 prAA 認證框架實質上為 4 級。
+</div>
+
+<div class="note">
+<b>CRA 法規時程：</b><br/>
+• <b>2026/9/11</b>：Art. 14 通報義務生效 — PSIRT 相關維度（SM、DM）須優先達標<br/>
+• <b>2027/12/11</b>：CRA 全面施行 — 所有 Annex I 要求須就緒<br/>
+• Art. 69(3)：Art. 14 通報義務適用於所有已上市產品（含 2027/12/11 前已上市者）<br/>
+• Art. 64(2) 罰則：未遵守 Annex I + Art. 13 + Art. 14 義務，最高罰款 EUR 15,000,000 或全球年營業額 2.5%
+</div>
+
+<div class="info">
+<b>相關文件交叉參考：</b><br/>
+• P1-D1 差距分析報告 — 本評分矩陣的基礎數據來源<br/>
+• P1-D2 風險優先順序改善建議 — 依據本矩陣的差距提出改善路線圖<br/>
+• P2-D1~D5 Phase 2 交付成果 — SM/DM 維度的改善實施<br/>
+• P3-D1~D6 Phase 3 交付成果 — SD/SI/SVV/SUM 維度的改善實施<br/>
+• EN IEC 62443-4-1:2018/prAA:2026 — 成熟度模型更新、新增 Practice 2 (SRM)、SM 新增子條款
+</div>
+
+<!-- prAA SRM note -->
+<div class="note">
+<b>📌 prAA 新增 Practice 2 — Security Risk Management (SRM)：</b><br/>
+EN IEC 62443-4-1:2018/prAA:2026 新增 Practice 2 — Security Risk Management（SRM），使總實務領域從 8 個增至 9 個。SRM 涵蓋風險評估方法(SRM-1)、預期用途(SRM-2)、產品安全上下文(SRM-3)、威脅建模(SRM-4)、風險評等(SRM-5)、風險處理(SRM-6)、驗證(SRM-7)、監控(SRM-8)、溝通(SRM-9)。<br/>
+<span style="color:#666">本評分矩陣目前以原 8 大實務領域為基礎。待 prAA 正式發布後，SRM 將成為第 9 個雷達圖維度。目前 SRM 的相關子要求已部分涵蓋於 SM（安全管理）及 SD（安全設計）維度中。</span>
+</div>
+
+<!-- 2. 雷達圖 -->
+<h2>2. 成熟度雷達圖（即時更新）</h2>
+
+<div class="info">
+<b>📊 互動式雷達圖：</b>在下方 §3 的評分表中輸入分數（1–5），雷達圖會即時更新。藍色區域=現況，綠色虛線=目標（Level 3）。<br/>
+<span style="font-size:8pt;color:#666">注：prAA 版本將增加第 9 維度 SRM（Security Risk Management），屆時雷達圖將擴展為 9 軸。</span>
+</div>
+
+<div class="chart-wrap">
+<div class="chart-container">
+<canvas id="radarChart" width="320" height="320"></canvas>
+<p style="font-size:8pt;color:#666;margin-top:4pt">🔵 藍色=現況評分 ｜ 🟢 綠色虛線=CRA 最低目標 (Level 3)</p>
+</div>
+<div class="chart-legend">
+<h3>評分摘要</h3>
+<div id="scoreSummary"></div>
+<div class="summary-grid" id="summaryCards" style="margin-top:10pt"></div>
+</div>
+</div>
+
+<!-- 3. 八維度評分 -->
+<h2>3. 八大實務領域逐一評分</h2>
+
+<div class="note">
+<b>📝 填寫方式：</b>每個維度的「現況評分」欄位可直接輸入 1–5 的數字。「目標評分」預設為 3（CRA 最低）可自行調整。「評分依據」和「主要差距」為文字欄位，請依訪談結果填寫。所有欄位皆可編輯。
+</div>
+
+<div id="dimensionCards"></div>
+
+<!-- 4. 交叉分析 -->
+<h2>4. CRA Annex I 要求與成熟度維度交叉對照</h2>
+
+<div class="info">
+此表顯示 CRA 每項要求主要受哪些成熟度維度影響。維度評分低的地方，對應的 CRA 要求也較難合規。
+</div>
+
+<table>
+<tr><th style="width:8%">Annex I</th><th style="width:22%">CRA 要求</th><th style="width:8%">SM</th><th style="width:8%">SR</th><th style="width:8%">SD</th><th style="width:8%">SI</th><th style="width:8%">SVV</th><th style="width:8%">DM</th><th style="width:8%">SUM</th><th style="width:8%">SG</th><th style="width:8%">風險</th></tr>
+<tr><td>(a)</td><td>無已知可利用漏洞</td><td></td><td></td><td></td><td></td><td style="text-align:center">●</td><td style="text-align:center">●</td><td style="text-align:center">●</td><td></td><td id="risk-a" style="text-align:center"></td></tr>
+<tr><td>(b)</td><td>安全預設配置</td><td></td><td style="text-align:center">●</td><td style="text-align:center">●</td><td style="text-align:center">●</td><td></td><td></td><td></td><td></td><td id="risk-b" style="text-align:center"></td></tr>
+<tr><td>(c)</td><td>安全更新機制</td><td></td><td></td><td style="text-align:center">●</td><td style="text-align:center">●</td><td></td><td></td><td style="text-align:center">●</td><td></td><td id="risk-c" style="text-align:center"></td></tr>
+<tr><td>(d)</td><td>存取控制</td><td></td><td style="text-align:center">●</td><td style="text-align:center">●</td><td style="text-align:center">●</td><td style="text-align:center">●</td><td></td><td></td><td></td><td id="risk-d" style="text-align:center"></td></tr>
+<tr><td>(e)</td><td>機密性保護</td><td></td><td style="text-align:center">●</td><td style="text-align:center">●</td><td style="text-align:center">●</td><td style="text-align:center">●</td><td></td><td></td><td></td><td id="risk-e" style="text-align:center"></td></tr>
+<tr><td>(f)</td><td>完整性保護</td><td></td><td></td><td style="text-align:center">●</td><td style="text-align:center">●</td><td style="text-align:center">●</td><td></td><td></td><td></td><td id="risk-f" style="text-align:center"></td></tr>
+<tr><td>Part II (1)</td><td>SBOM / 元件識別</td><td style="text-align:center">●</td><td></td><td></td><td></td><td></td><td style="text-align:center">●</td><td></td><td style="text-align:center">●</td><td id="risk-p1" style="text-align:center"></td></tr>
+<tr><td>Part II (2)</td><td>及時修補漏洞</td><td></td><td></td><td></td><td></td><td></td><td style="text-align:center">●</td><td style="text-align:center">●</td><td></td><td id="risk-p2" style="text-align:center"></td></tr>
+<tr><td>Part II (3)</td><td>定期安全測試</td><td></td><td></td><td></td><td></td><td style="text-align:center">●</td><td></td><td></td><td></td><td id="risk-p3" style="text-align:center"></td></tr>
+<tr><td>Part II (7)</td><td>CVD 機制</td><td style="text-align:center">●</td><td></td><td></td><td></td><td></td><td style="text-align:center">●</td><td></td><td></td><td id="risk-p7" style="text-align:center"></td></tr>
+<tr><td>Art. 14</td><td>24hr ENISA 通報</td><td style="text-align:center">●</td><td></td><td></td><td></td><td></td><td style="text-align:center">●</td><td></td><td></td><td id="risk-14" style="text-align:center"></td></tr>
+<tr style="background:#f0f4f8"><td colspan="11" style="font-weight:700;color:#0f2b5b;font-size:8.5pt;border-top:2pt solid #1e40af">▼ 以下為 Annex I Part I (g)–(m) 及 Part II (4)–(8) 補充項目</td></tr>
+<tr><td>(g)</td><td>資料最小化（Data Minimisation）</td><td></td><td style="text-align:center">●</td><td style="text-align:center">●</td><td></td><td></td><td></td><td></td><td style="text-align:center">●</td><td id="risk-g" style="text-align:center"></td></tr>
+<tr><td>(h)</td><td>可用性保護（含 DoS 韌性）</td><td></td><td style="text-align:center">●</td><td style="text-align:center">●</td><td style="text-align:center">●</td><td style="text-align:center">●</td><td></td><td></td><td></td><td id="risk-h" style="text-align:center"></td></tr>
+<tr><td>(i)</td><td>最小化對其他設備/網路的負面影響</td><td></td><td style="text-align:center">●</td><td style="text-align:center">●</td><td></td><td></td><td></td><td></td><td></td><td id="risk-i" style="text-align:center"></td></tr>
+<tr><td>(j)</td><td>限制攻擊面（含外部介面）</td><td></td><td style="text-align:center">●</td><td style="text-align:center">●</td><td></td><td style="text-align:center">●</td><td></td><td></td><td></td><td id="risk-j" style="text-align:center"></td></tr>
+<tr><td>(k)</td><td>事件影響降低（Exploitation Mitigation）</td><td></td><td style="text-align:center">●</td><td style="text-align:center">●</td><td style="text-align:center">●</td><td></td><td></td><td></td><td></td><td id="risk-k" style="text-align:center"></td></tr>
+<tr><td>(l)</td><td>安全日誌（Security Logging）</td><td></td><td style="text-align:center">●</td><td style="text-align:center">●</td><td style="text-align:center">●</td><td></td><td></td><td></td><td></td><td id="risk-l" style="text-align:center"></td></tr>
+<tr><td>(m)</td><td>安全移除資料與設定</td><td></td><td style="text-align:center">●</td><td style="text-align:center">●</td><td></td><td></td><td></td><td></td><td></td><td id="risk-m" style="text-align:center"></td></tr>
+<tr><td>Part II (4)</td><td>修補後公開揭露漏洞資訊</td><td style="text-align:center">●</td><td></td><td></td><td></td><td></td><td style="text-align:center">●</td><td style="text-align:center">●</td><td></td><td id="risk-p4" style="text-align:center"></td></tr>
+<tr><td>Part II (5)</td><td>建立並執行 CVD 政策</td><td style="text-align:center">●</td><td></td><td></td><td></td><td></td><td style="text-align:center">●</td><td></td><td style="text-align:center">●</td><td id="risk-p5" style="text-align:center"></td></tr>
+<tr><td>Part II (6)</td><td>促進漏洞資訊分享 / 提供聯繫地址</td><td style="text-align:center">●</td><td></td><td></td><td></td><td></td><td style="text-align:center">●</td><td></td><td style="text-align:center">●</td><td id="risk-p6" style="text-align:center"></td></tr>
+<tr><td>Part II (8)</td><td>安全更新免費、無遲延、附帶公告</td><td></td><td></td><td></td><td></td><td></td><td></td><td style="text-align:center">●</td><td style="text-align:center">●</td><td id="risk-p8" style="text-align:center"></td></tr>
+<tr><td>Art. 13(17)</td><td>單一聯繫窗口（Single Point of Contact）</td><td style="text-align:center">●</td><td></td><td></td><td></td><td></td><td></td><td></td><td style="text-align:center">●</td><td id="risk-1317" style="text-align:center"></td></tr>
+<tr><td>Art. 13(8)</td><td>支援期間（≥5 年）定義與揭露</td><td style="text-align:center">●</td><td></td><td></td><td></td><td></td><td></td><td style="text-align:center">●</td><td style="text-align:center">●</td><td id="risk-138" style="text-align:center"></td></tr>
+</table>
+<p style="font-size:8pt;color:#666">● = 此 CRA 要求主要受該維度成熟度影響。「風險」欄依現況評分自動計算。涵蓋 Annex I Part I 全部 13 項 (a)–(m) + Part II 全部 8 項 (1)–(8) + Art. 13(17) + Art. 13(8) + Art. 14。</p>
+
+<!-- 5. 提升路徑 -->
+<h2>5. 從現況到目標的提升路徑建議</h2>
+
+<div id="improvementPlan"></div>
+
+<!-- 6. 追蹤 -->
+<h2>6. 季度追蹤紀錄</h2>
+
+<div class="info">
+<b>建議每季重新評估一次</b>，追蹤各維度的成熟度提升進度。Phase 4（W13）的結案評估為第一次追蹤點。
+</div>
+
+<table>
+<tr>
+<th style="width:14%">維度</th>
+<th style="width:10%">基線<br/>(Phase 1)</th>
+<th style="width:10%">Phase 4<br/>結案</th>
+<th style="width:10%">Q+1</th>
+<th style="width:10%">Q+2</th>
+<th style="width:10%">Q+3</th>
+<th style="width:10%">Q+4</th>
+<th style="width:10%">目標</th>
+<th style="width:16%">備註</th>
+</tr>
+<tr><td><b>SM</b> 安全管理</td><td id="track-sm-base" style="text-align:center">—</td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td id="track-sm-target" style="text-align:center">—</td><td><input type="text" placeholder="備註"></td></tr>
+<tr><td><b>SR</b> 安全需求</td><td id="track-sr-base" style="text-align:center">—</td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td id="track-sr-target" style="text-align:center">—</td><td><input type="text" placeholder="備註"></td></tr>
+<tr><td><b>SD</b> 安全設計</td><td id="track-sd-base" style="text-align:center">—</td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td id="track-sd-target" style="text-align:center">—</td><td><input type="text" placeholder="備註"></td></tr>
+<tr><td><b>SI</b> 安全實作</td><td id="track-si-base" style="text-align:center">—</td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td id="track-si-target" style="text-align:center">—</td><td><input type="text" placeholder="備註"></td></tr>
+<tr><td><b>SVV</b> 安全驗證</td><td id="track-svv-base" style="text-align:center">—</td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td id="track-svv-target" style="text-align:center">—</td><td><input type="text" placeholder="備註"></td></tr>
+<tr><td><b>DM</b> 缺陷管理</td><td id="track-dm-base" style="text-align:center">—</td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td id="track-dm-target" style="text-align:center">—</td><td><input type="text" placeholder="備註"></td></tr>
+<tr><td><b>SUM</b> 更新管理</td><td id="track-sum-base" style="text-align:center">—</td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td id="track-sum-target" style="text-align:center">—</td><td><input type="text" placeholder="備註"></td></tr>
+<tr><td><b>SG</b> 安全指引</td><td id="track-sg-base" style="text-align:center">—</td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td style="text-align:center"><input type="number" min="1" max="5" style="width:30pt"></td><td id="track-sg-target" style="text-align:center">—</td><td><input type="text" placeholder="備註"></td></tr>
+<tr style="background:#e8edf5"><td><b>平均</b></td><td id="track-avg-base" style="text-align:center;font-weight:700">—</td><td colspan="5"></td><td id="track-avg-target" style="text-align:center;font-weight:700">—</td><td></td></tr>
+</table>
+
+<!-- Signatures -->
+<h2>7. 簽核</h2>
+<table style="border:none;margin-top:8pt">
+<tr>
+<td style="border:none;width:47%;vertical-align:top">
+<p><b>評估方（TheONE）</b></p>
+<div style="border-top:1pt solid #333;margin-top:40pt;padding-top:4pt;font-size:8.5pt">姓名：<input type="text" style="width:120pt"><br/>日期：<input type="text" style="width:120pt"></div>
+</td>
+<td style="border:none;width:6%"></td>
+<td style="border:none;width:47%;vertical-align:top">
+<p><b>確認方（Wincomm 中美萬泰）</b></p>
+<div style="border-top:1pt solid #333;margin-top:40pt;padding-top:4pt;font-size:8.5pt">姓名：<input type="text" style="width:120pt"><br/>日期：<input type="text" style="width:120pt"></div>
+</td>
+</tr>
+</table>
+
+<div class="footer">
+文件編號：THEONE-WINCOMM-CRA-P1-D3-v1.0 ｜ 機密等級：限閱<br/>
+參考標準：IEC 62443-4-1:2018、EN IEC 62443-4-1:2018/prAA:2026<br/>
+© 歐恩壹檢測技術股份有限公司 — 未經授權不得複製或散佈
+</div>
+
+<script>
+// ============================================================
+// DATA: 8 dimensions
+// ============================================================
+const DIMS = [
+{id:"sm",code:"SM",name:"安全管理",fullName:"Security Management",color:"#3b82f6",
+iec:"SM-1~SM-4；prAA 新增 SM-10~SM-13, SM-16",
+desc:"組織對產品安全的治理架構、政策、角色、訓練。prAA 新增：SM-10 漏洞處理政策(vulnerability handling policy)、SM-11 安全支援期間(security support period)、SM-12 元件清冊(component inventory)、SM-13 軟體物料清單 SBOM、SM-16 定期安全審查(regular security reviews)。",
+craMap:"Art. 13 總則、Art. 14 通報、Part II (7) CVD、Part II (1) SBOM（prAA SM-13）、Art. 13(8) 支援期間（prAA SM-11）",
+questions:[
+"是否有正式的產品安全政策聲明？",
+"是否有指定的產品安全負責人 / PSIRT？",
+"是否有產品安全相關的教育訓練計畫？",
+"是否有與供應商的安全管理機制？",
+"是否有定期的安全管理審查機制？",
+"[prAA SM-10] 是否有漏洞處理政策 (vulnerability handling policy)？",
+"[prAA SM-11] 是否已定義產品安全支援期間 (security support period)？",
+"[prAA SM-12] 是否有第三方元件清冊 (component inventory)？",
+"[prAA SM-13] 是否有軟體物料清單 (SBOM)？",
+"[prAA SM-16] 是否有定期安全審查機制 (regular security reviews)？"
+],
+wincommNote:"Wincomm 有 ISO 13485 QMS，但是否涵蓋產品網路安全管理？是否有 PSIRT 或安全負責人？prAA 新增要求：需有漏洞處理政策、安全支援期間定義、元件清冊、SBOM、定期安全審查。"},
+{id:"sr",code:"SR",name:"安全需求",fullName:"Specification of Security Requirements",color:"#10b981",
+iec:"SR-1~SR-3",
+desc:"在產品需求階段定義安全需求的能力。",
+craMap:"Annex I Part I (b)(d)(e)(g)、Art. 13(1)",
+questions:[
+"產品需求規格中是否有安全需求章節？",
+"是否有將 CRA Annex I 安全要求轉化為產品需求的流程？",
+"安全需求是否可追溯（traceability）？",
+"是否有 threat model 或 use case 來驅動安全需求？"
+],
+wincommNote:"Wincomm 的 ISO 13485 Design Input (§7.3.3) 是否包含安全需求？"},
+{id:"sd",code:"SD",name:"安全設計",fullName:"Secure by Design",color:"#f59e0b",
+iec:"SD-1~SD-4",
+desc:"在產品架構與設計階段融入安全考量的能力。",
+craMap:"Annex I Part I (b)(c)(d)(e)(f)(j)、Annex VII 2(a)",
+questions:[
+"是否有安全架構設計原則（最小權限、縱深防禦、安全預設等）？",
+"是否執行威脅建模（Threat Modeling）？",
+"設計審查（Design Review）是否包含安全審查項目？",
+"是否有密碼學使用規範（加密演算法選擇、金鑰管理）？"
+],
+wincommNote:"Wincomm 的 ISO 13485 Design Review (§7.3.5) 是否包含安全審查？是否有威脅建模？"},
+{id:"si",code:"SI",name:"安全實作",fullName:"Secure Implementation",color:"#ef4444",
+iec:"SI-1~SI-2",
+desc:"在編碼與實作階段確保安全的能力。",
+craMap:"Annex I Part I (a)(d)(e)(f)(j)(k)",
+questions:[
+"是否有安全編碼指引（針對 C/C++ 嵌入式）？",
+"是否強制執行程式碼審查（含安全檢查項目）？",
+"是否使用 SAST（靜態分析）工具？",
+"是否有第三方元件引入審核流程？"
+],
+wincommNote:"Wincomm 的嵌入式韌體開發是否有安全編碼規範？是否有 code review 機制？"},
+{id:"svv",code:"SVV",name:"安全驗證與確認",fullName:"Security Verification & Validation",color:"#8b5cf6",
+iec:"SVV-1~SVV-5",
+desc:"透過測試驗證產品安全性的能力。",
+craMap:"Annex I Part II (3)、Annex VII 6",
+questions:[
+"是否進行安全功能測試？",
+"是否進行漏洞掃描 / DAST？",
+"是否進行 Fuzzing 測試？",
+"是否進行滲透測試（內部或外部）？",
+"安全測試是否整合在 CI/CD 或發布流程中？"
+],
+wincommNote:"Wincomm QA 的現有測試流程是否包含任何安全測試？ISO 13485 Design Verification (§7.3.6) 是否有安全驗證？"},
+{id:"dm",code:"DM",name:"缺陷與漏洞管理",fullName:"Defect & Vulnerability Management",color:"#ec4899",
+iec:"DM-1~DM-5",
+desc:"管理產品安全缺陷與漏洞的完整生命週期能力。",
+craMap:"Art. 14、Annex I Part II (1)(2)(4)(6)(7)(8)",
+questions:[
+"是否有漏洞接收管道（security@ 信箱）？",
+"是否有漏洞分級流程（CVSS）？",
+"是否有漏洞修補 SLA？",
+"是否發布安全公告（Security Advisory）？",
+"過去是否處理過安全漏洞？流程為何？"
+],
+wincommNote:"這是 CRA Art. 14 通報義務的核心。Wincomm 目前是否有任何漏洞管理流程？"},
+{id:"sum",code:"SUM",name:"安全更新管理",fullName:"Security Update Management",color:"#f97316",
+iec:"SUM-1~SUM-5",
+desc:"安全更新的開發、測試、分發與通知能力。",
+craMap:"Annex I Part I (c)(m)、Part II (5)(8)",
+questions:[
+"產品是否有韌體/軟體更新機制？",
+"更新是否支援 OTA（遠端更新）？",
+"更新檔是否有數位簽章驗證？",
+"更新失敗是否有回復機制（dual partition）？",
+"安全更新是否免費提供？"
+],
+wincommNote:"面板電腦的韌體更新方式為何？是否有 Secure Boot + 簽章更新 + 回復機制的完整鏈？"},
+{id:"sg",code:"SG",name:"安全指引與文件",fullName:"Security Guidelines & Documentation",color:"#06b6d4",
+iec:"SDMP-1~SDMP-3",
+desc:"安全相關文件的建立、維護與交付能力。",
+craMap:"Annex VII、Annex II、Art. 13(7)",
+questions:[
+"是否有產品安全相關的技術文件？",
+"是否有使用者安全設定指引？",
+"是否有 SBOM 文件？",
+"文件的版本控制與保存機制？",
+"是否有安全相關文件的標準格式？"
+],
+wincommNote:"Wincomm 的 ISO 13485 文件管制是否涵蓋安全文件？是否有 CRA Annex VII 所需的文件？"}
+];
+
+// ============================================================
+// RENDER DIMENSION CARDS
+// ============================================================
+function renderDimensionCards(){
+const container = document.getElementById('dimensionCards');
+let html = '';
+DIMS.forEach((d,i) => {
+html += `<div class="dim-card">
+<div class="dim-head" style="background:${d.color}">
+<span>${d.code} — ${d.name} (${d.fullName})</span>
+<span style="font-size:8pt;opacity:.8">IEC 62443-4-1: ${d.iec}</span>
+</div>
+<div class="dim-body">
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#f8fafc">說明</td><td>${d.desc}</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">CRA 對應</td><td>${d.craMap}</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">Wincomm<br/>評估重點</td><td style="font-size:8.5pt;color:#555">${d.wincommNote}</td></tr>
+</table>
+
+<h4 style="margin-top:8pt;font-size:9.5pt;color:${d.color}">評估問題：</h4>
+<table style="font-size:8.5pt">
+${d.questions.map((q,qi) => `<tr><td style="width:5%;text-align:center;font-weight:700">${qi+1}</td><td style="width:55%">${q}</td><td style="width:40%"><input type="text" placeholder="Wincomm 現況回答…" style="font-size:8pt"></td></tr>`).join('')}
+</table>
+
+<table style="margin-top:8pt">
+<tr>
+<td style="width:16%;font-weight:bold;background:#f8fafc;text-align:center">現況評分<br/>(1–5)</td>
+<td style="width:14%;text-align:center"><input type="number" id="score-${d.id}" min="1" max="5" value="" placeholder="—" onchange="updateAll()"></td>
+<td style="width:16%;font-weight:bold;background:#f8fafc;text-align:center">目標評分</td>
+<td style="width:14%;text-align:center"><input type="number" id="target-${d.id}" min="1" max="5" value="3" onchange="updateAll()"></td>
+<td style="width:40%;font-weight:bold;background:#f8fafc">差距（自動計算）</td>
+</tr>
+<tr>
+<td colspan="4" style="font-weight:bold;background:#f8fafc">評分依據（訪談證據+文件）</td>
+<td id="gap-${d.id}" style="font-weight:700;font-size:12pt;text-align:center">—</td>
+</tr>
+<tr>
+<td colspan="5"><textarea id="evidence-${d.id}" placeholder="請填入評分依據：參考的訪談紀錄、審閱的文件、觀察到的流程等…"></textarea></td>
+</tr>
+<tr>
+<td colspan="4" style="font-weight:bold;background:#f8fafc">主要差距描述</td>
+<td></td>
+</tr>
+<tr>
+<td colspan="5"><textarea id="gaps-${d.id}" placeholder="請描述此維度的主要差距，以及需要改善的具體項目…"></textarea></td>
+</tr>
+</table>
+</div></div>`;
+});
+container.innerHTML = html;
+}
+
+// ============================================================
+// RADAR CHART (pure canvas, no library)
+// ============================================================
+function drawRadar(){
+const canvas = document.getElementById('radarChart');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+const cx = W/2, cy = H/2, R = 130;
+const n = DIMS.length;
+ctx.clearRect(0,0,W,H);
+
+// Grid
+for(let level=1;level<=5;level++){
+ctx.beginPath();
+for(let i=0;i<=n;i++){
+const angle = (Math.PI*2/n)*i - Math.PI/2;
+const r = R*(level/5);
+const x = cx + r*Math.cos(angle);
+const y = cy + r*Math.sin(angle);
+if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+}
+ctx.strokeStyle = level===3?'#22c55e':'#e2e8f0';
+ctx.lineWidth = level===3?2:1;
+ctx.setLineDash(level===3?[4,3]:[]);
+ctx.stroke();
+ctx.setLineDash([]);
+}
+
+// Axes + labels
+DIMS.forEach((d,i) => {
+const angle = (Math.PI*2/n)*i - Math.PI/2;
+ctx.beginPath();
+ctx.moveTo(cx,cy);
+ctx.lineTo(cx+R*Math.cos(angle), cy+R*Math.sin(angle));
+ctx.strokeStyle='#cbd5e1';ctx.lineWidth=1;ctx.stroke();
+
+const lx = cx + (R+18)*Math.cos(angle);
+const ly = cy + (R+18)*Math.sin(angle);
+ctx.fillStyle='#333';ctx.font='bold 9px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+ctx.fillText(d.code, lx, ly);
+});
+
+// Target polygon (green dashed) — always level 3
+ctx.beginPath();
+for(let i=0;i<=n;i++){
+const idx = i%n;
+const t = parseInt(document.getElementById('target-'+DIMS[idx].id).value)||3;
+const angle = (Math.PI*2/n)*i - Math.PI/2;
+const r = R*(t/5);
+if(i===0) ctx.moveTo(cx+r*Math.cos(angle),cy+r*Math.sin(angle));
+else ctx.lineTo(cx+r*Math.cos(angle),cy+r*Math.sin(angle));
+}
+ctx.strokeStyle='#22c55e';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.stroke();
+ctx.setLineDash([]);
+
+// Current polygon (blue)
+let hasData = false;
+const scores = DIMS.map(d => {
+const v = parseInt(document.getElementById('score-'+d.id).value);
+if(v) hasData = true;
+return v||0;
+});
+
+if(hasData){
+ctx.beginPath();
+scores.forEach((s,i) => {
+const angle = (Math.PI*2/n)*i - Math.PI/2;
+const r = R*(s/5);
+if(i===0) ctx.moveTo(cx+r*Math.cos(angle),cy+r*Math.sin(angle));
+else ctx.lineTo(cx+r*Math.cos(angle),cy+r*Math.sin(angle));
+});
+ctx.closePath();
+ctx.fillStyle='rgba(59,130,246,.15)';ctx.fill();
+ctx.strokeStyle='#3b82f6';ctx.lineWidth=2.5;ctx.stroke();
+
+// Dots
+scores.forEach((s,i) => {
+if(!s) return;
+const angle = (Math.PI*2/n)*i - Math.PI/2;
+const r = R*(s/5);
+ctx.beginPath();ctx.arc(cx+r*Math.cos(angle),cy+r*Math.sin(angle),4,0,Math.PI*2);
+ctx.fillStyle='#3b82f6';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+});
+}
+
+// Level labels
+for(let l=1;l<=5;l++){
+ctx.fillStyle='#94a3b8';ctx.font='8px system-ui';ctx.textAlign='left';
+ctx.fillText('L'+l, cx+2, cy-R*(l/5)+3);
+}
+}
+
+// ============================================================
+// UPDATE SUMMARIES
+// ============================================================
+function updateAll(){
+const scores = DIMS.map(d => parseInt(document.getElementById('score-'+d.id).value)||0);
+const targets = DIMS.map(d => parseInt(document.getElementById('target-'+d.id).value)||3);
+
+// Gap display
+DIMS.forEach((d,i) => {
+const gapEl = document.getElementById('gap-'+d.id);
+if(scores[i]){
+const gap = targets[i] - scores[i];
+gapEl.textContent = gap>0? '▼ -'+gap : gap===0? '✓ 0' : '▲ +'+Math.abs(gap);
+gapEl.style.color = gap>0?'#dc2626': gap===0?'#16a34a':'#7c3aed';
+} else {gapEl.textContent='—';gapEl.style.color='#999';}
+});
+
+// Score summary sidebar
+let summaryHtml = '';
+DIMS.forEach((d,i) => {
+const s = scores[i], t = targets[i];
+const pct = s? (s/5*100) : 0;
+const tpct = t/5*100;
+summaryHtml += `<div style="display:flex;align-items:center;gap:6pt;margin:3pt 0;font-size:9pt">
+<span style="width:30pt;font-weight:700;color:${d.color}">${d.code}</span>
+<div style="flex:1">
+<div class="bar-bg"><div class="bar-fill" style="width:${pct}%;background:${d.color}"></div></div>
+</div>
+<span style="width:20pt;text-align:right;font-weight:700">${s||'—'}</span>
+<span style="width:10pt;color:#ccc">/</span>
+<span style="width:20pt;color:#22c55e;font-weight:600">${t}</span>
+</div>`;
+});
+document.getElementById('scoreSummary').innerHTML = summaryHtml;
+
+// Summary cards
+const filled = scores.filter(s=>s>0);
+const avg = filled.length? (filled.reduce((a,b)=>a+b,0)/filled.length).toFixed(1) : '—';
+const belowTarget = DIMS.filter((_,i)=>scores[i]>0 && scores[i]<targets[i]).length;
+const atTarget = DIMS.filter((_,i)=>scores[i]>0 && scores[i]>=targets[i]).length;
+document.getElementById('summaryCards').innerHTML = `
+<div class="summary-card"><div class="num" style="color:#1e40af">${avg}</div><div class="label">平均分數</div></div>
+<div class="summary-card"><div class="num" style="color:#16a34a">${atTarget}</div><div class="label">已達目標</div></div>
+<div class="summary-card"><div class="num" style="color:#dc2626">${belowTarget}</div><div class="label">低於目標</div></div>
+<div class="summary-card"><div class="num" style="color:#999">${8-filled.length}</div><div class="label">未評估</div></div>`;
+
+// Tracking table
+DIMS.forEach((d,i) => {
+const baseEl = document.getElementById('track-'+d.id+'-base');
+const targetEl = document.getElementById('track-'+d.id+'-target');
+if(baseEl) baseEl.textContent = scores[i]||'—';
+if(targetEl) targetEl.textContent = targets[i];
+});
+document.getElementById('track-avg-base').textContent = avg;
+document.getElementById('track-avg-target').textContent = (targets.reduce((a,b)=>a+b,0)/targets.length).toFixed(1);
+
+// Improvement plan
+let planHtml = '';
+DIMS.forEach((d,i) => {
+if(!scores[i]) return;
+const gap = targets[i] - scores[i];
+if(gap <= 0){
+planHtml += `<div style="margin:4pt 0;padding:6pt 8pt;background:#f0fdf4;border-left:3pt solid #22c55e;border-radius:4pt;font-size:9pt">
+<b style="color:${d.color}">${d.code} ${d.name}</b>：<span style="color:#16a34a">✅ 已達目標（Level ${scores[i]}）</span></div>`;
+} else {
+planHtml += `<div style="margin:4pt 0;padding:6pt 8pt;background:#fef2f2;border-left:3pt solid #dc2626;border-radius:4pt;font-size:9pt">
+<b style="color:${d.color}">${d.code} ${d.name}</b>：現況 Level ${scores[i]} → 目標 Level ${targets[i]}（差距 ${gap} 級）<br/>
+<span style="color:#666">提升路徑建議：</span><textarea style="width:100%;margin-top:3pt;min-height:25pt" placeholder="填入從 Level ${scores[i]} 提升到 Level ${targets[i]} 的具體行動建議…"></textarea></div>`;
+}
+});
+if(!planHtml) planHtml = '<p style="color:#999;font-size:9pt">請先在 §3 輸入各維度評分，提升路徑建議將自動產生。</p>';
+document.getElementById('improvementPlan').innerHTML = planHtml;
+
+drawRadar();
+}
+
+// Init
+renderDimensionCards();
+updateAll();
+</script>
+
+  <script src="home-fab.js"></script>
+  <script src="state-sync.js"></script>
+</body>
+</html>

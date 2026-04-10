@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>P2-D1 PSIRT 作業程序文件 — Wincomm 中美萬泰</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Calibri","Microsoft JhengHei","Noto Sans TC",sans-serif;color:#1a1a1a;line-height:1.6;font-size:10pt;padding:18mm 15mm;max-width:210mm;margin:0 auto;background:#fff}
+h1{font-size:16pt;color:#0f2b5b;text-align:center;margin-bottom:2pt}
+h2{font-size:12pt;color:#0f2b5b;margin:16pt 0 5pt;padding-bottom:3pt;border-bottom:2pt solid #1e40af;page-break-after:avoid}
+h3{font-size:10.5pt;color:#1e40af;margin:10pt 0 4pt}
+h4{font-size:9.5pt;color:#333;margin:7pt 0 3pt}
+p{margin:2pt 0 5pt}
+table{border-collapse:collapse;width:100%;margin:5pt 0 8pt;font-size:9pt}
+th{background:#0f2b5b;color:#fff;padding:4pt 5pt;text-align:left;font-weight:600;border:1pt solid #0f2b5b}
+td{padding:4pt 5pt;border:1pt solid #bbb;vertical-align:top}
+tr:nth-child(even){background:#f5f7fa}
+.header{text-align:center;border-bottom:3pt solid #0f2b5b;padding-bottom:10pt;margin-bottom:12pt}
+.header .logos{font-size:8.5pt;color:#666;margin-bottom:5pt}
+.header .doc-id{font-size:7.5pt;color:#888;margin-top:5pt}
+.meta td{padding:3pt 5pt;border:1pt solid #ccc}
+.meta td:first-child{background:#f0f4f8;font-weight:bold;width:25%}
+input[type=text],input[type=email]{width:100%;padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+input:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+textarea{width:100%;min-height:35pt;padding:4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:8.5pt;font-family:inherit;background:#fffff0;resize:vertical}
+textarea:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+select{padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+.note{background:#fffbeb;border-left:3pt solid #f59e0b;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.warn{background:#fef2f2;border-left:3pt solid #ef4444;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.ref{background:#f0fdf4;border-left:3pt solid #22c55e;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt}
+.info{background:#eff6ff;border-left:3pt solid #3b82f6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.flow-box{background:#f8fafc;border:1pt solid #e2e8f0;border-radius:6pt;padding:10pt;margin:6pt 0;font-family:monospace;font-size:8.5pt;line-height:1.7;white-space:pre-wrap}
+.sev-crit{background:#fecaca;color:#991b1b;font-weight:700;text-align:center}
+.sev-high{background:#fed7aa;color:#9a3412;font-weight:700;text-align:center}
+.sev-med{background:#fef9c3;color:#854d0e;font-weight:700;text-align:center}
+.sev-low{background:#dcfce7;color:#166534;text-align:center}
+.sev-info{background:#e5e7eb;color:#555;text-align:center}
+.toc div{margin:2pt 0;padding-left:8pt;font-size:9pt}
+.footer{text-align:center;font-size:7pt;color:#999;margin-top:16pt;border-top:1pt solid #ddd;padding-top:4pt}
+.print-btn{position:fixed;bottom:20px;right:20px;background:#0f2b5b;color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:100}
+.org-box{border:2pt solid #1e40af;border-radius:6pt;padding:10pt;margin:6pt 0;font-size:9pt;line-height:1.8}
+@media print{.print-btn{display:none!important}input,textarea,select{border:none!important;background:transparent!important}}
+</style>
+</head>
+<body>
+
+<button class="print-btn" onclick="window.print()">🖨️ Print</button>
+
+<!-- COVER -->
+<div class="header">
+<div class="logos">Wincomm Corporation 中美萬泰科技股份有限公司</div>
+<h1>產品安全事件應變團隊<br/>作業程序文件<br/>PSIRT Operating Procedure</h1>
+<p style="font-size:10pt;color:#444">EU Cyber Resilience Act — Art. 14, Annex I Part II</p>
+<div class="doc-id">文件編號：P2-D1 ｜ 版本：1.0 ｜ 機密等級：限閱</div>
+</div>
+
+<table class="meta">
+<tr><td>文件編號</td><td>THEONE-WINCOMM-CRA-P2-D1-v1.0</td></tr>
+<tr><td>生效日期</td><td><input type="text" placeholder="2026 年　月　日"></td></tr>
+<tr><td>擁有者</td><td><input type="text" placeholder="PSIRT 主管姓名 / 職稱"> — SEC（資安）部門</td></tr>
+<tr><td>核准者</td><td><input type="text" placeholder="管理層核准者姓名 / 職稱"></td></tr>
+<tr><td>審查週期</td><td>每年一次，或重大事件後即時審查</td></tr>
+<tr><td>下次審查日</td><td><input type="text" placeholder="2027 年　月　日"></td></tr>
+<tr><td>適用範圍</td><td>Wincomm 全部 CRA 適用產品（依 P0-D3 判定結果）</td></tr>
+<tr><td>法規依據</td><td>CRA Art. 14（通報義務）、Annex I Part II（漏洞處理要求）、ISO/IEC 30111、ISO/IEC 29147</td></tr>
+</table>
+
+<h3>版本歷程</h3>
+<table>
+<tr><th style="width:10%">版本</th><th style="width:14%">日期</th><th style="width:18%">修改者</th><th style="width:18%">審查者</th><th>修改說明</th></tr>
+<tr><td>1.0</td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td>初版發行（TheONE 顧問協助建立）</td></tr>
+<tr><td></td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text"></td></tr>
+</table>
+
+<!-- TOC -->
+<h2>目錄</h2>
+<div class="toc">
+<div><b>1.</b> 目的與範圍</div>
+<div><b>2.</b> 參考標準與法規</div>
+<div><b>3.</b> PSIRT 組織架構與角色</div>
+<div><b>4.</b> PSIRT 運作模式</div>
+<div><b>5.</b> 漏洞處理完整生命週期流程</div>
+<div><b>6.</b> 漏洞嚴重度分級（CVSS）</div>
+<div><b>7.</b> AEV 判定與 Art. 14 ENISA 通報</div>
+<div><b>8.</b> 安全更新發布流程</div>
+<div><b>9.</b> 供應商漏洞通知處理</div>
+<div><b>10.</b> 對外溝通與安全公告</div>
+<div><b>11.</b> SLA 定義</div>
+<div><b>12.</b> KPI 績效指標</div>
+<div><b>13.</b> On-Call 值班機制</div>
+<div><b>14.</b> 工具與基礎設施</div>
+<div><b>15.</b> 事後檢討（Post-Incident Review）</div>
+<div><b>16.</b> 文件管理與訓練</div>
+<div><b>附件 A.</b> 漏洞工單範本</div>
+<div><b>附件 B.</b> AEV 快速判定檢查表</div>
+<div><b>附件 C.</b> 安全公告範本</div>
+</div>
+
+<!-- 1 -->
+<h2>1. 目的與範圍</h2>
+
+<h3>1.1 目的</h3>
+<p>本文件定義 Wincomm Corporation（中美萬泰科技）產品安全事件應變團隊（Product Security Incident Response Team, PSIRT）的組織架構、運作流程與管理機制。PSIRT 的使命是：</p>
+<table>
+<tr><td style="width:5%;text-align:center;font-weight:700">1</td><td><b>偵測</b>影響 Wincomm 產品的安全漏洞（來自 CVE/NVD、安全研究員、供應商通報、內部測試）</td></tr>
+<tr><td style="text-align:center;font-weight:700">2</td><td><b>評估</b>漏洞的嚴重度與影響範圍（CVSS 分級、受影響產品確認、AEV 判定）</td></tr>
+<tr><td style="text-align:center;font-weight:700">3</td><td><b>協調</b>漏洞修補的開發、測試與發布（與 RD、QA、供應商協調）</td></tr>
+<tr><td style="text-align:center;font-weight:700">4</td><td><b>通報</b>依法向 ENISA 通報被主動利用的漏洞（CRA Art. 14, 24hr/72hr/14day）</td></tr>
+<tr><td style="text-align:center;font-weight:700">5</td><td><b>溝通</b>向客戶、品牌商、使用者發布安全公告與更新</td></tr>
+</table>
+
+<h3>1.2 適用範圍</h3>
+<table>
+<tr><td style="width:20%;font-weight:bold;background:#f8fafc">適用產品</td><td>所有依 P0-D3 判定為 CRA 適用的 Wincomm 產品，包括但不限於：<br/>
+<input type="text" placeholder="☐ WMP 系列（醫療面板電腦）　☐ WPC 系列（工業面板電腦）　☐ WLP 系列（低功耗面板電腦）　☐ WTP 系列（寬溫面板電腦）　☐ WTPE 系列（寬溫嵌入式面板電腦）　☐ WRDM 系列（鐵道用面板電腦）　☐ 其他：" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">適用對象</td><td>PSIRT 全體成員（核心+擴展）、相關配合部門（RD、QA、SCM、MKT、SUP）</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">排除範圍</td><td>IT 基礎設施安全事件（由 IT-CSIRT 處理，非本文件範圍）</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">支援期間</td><td>依 CRA Art. 13(8)，PSIRT 運作涵蓋每項產品的完整支援期間（最低 5 年），包括漏洞監控、安全更新發布與通報義務。</td></tr>
+</table>
+
+<div class="warn">
+<b>⚠️ Art. 69(3) 通報義務提前適用：</b>依 CRA Art. 69(3)，Art. 14 通報義務自 <b>2026/9/11</b> 起適用於所有已上市之含數位元素產品，包括 2027/12/11 前已上市的現有產品。因此，PSIRT 的漏洞監控範圍涵蓋公司全部已出貨至歐盟市場的產品。
+</div>
+
+<!-- 2 -->
+<h2>2. 參考標準與法規</h2>
+<table>
+<tr><th style="width:30%">標準/法規</th><th>與本文件的關聯</th></tr>
+<tr><td>CRA Art. 14</td><td>ENISA 通報義務（24hr/72hr/14day）— 本文件 §7</td></tr>
+<tr><td>CRA Annex I Part II</td><td>漏洞處理 8 項要求 — 本文件 §5–§10</td></tr>
+<tr><td>ISO/IEC 30111:2019</td><td>漏洞處理流程國際標準 — 本文件流程架構基礎；§6.5 組織要求（角色與職責）、§7.1 流程框架（偵測→結案）、§7.2 流程監控指標（速度、完整性、有效性）</td></tr>
+<tr><td>ISO/IEC 29147:2018</td><td>漏洞揭露國際標準 — 與 P2-D3 CVD 政策配合；涵蓋揭露政策、通報接收、與通報者溝通、公告發布等流程</td></tr>
+<tr><td>FIRST PSIRT Services Framework</td><td>PSIRT 服務模型參考</td></tr>
+<tr><td>CVSS v3.1 / v4.0</td><td>漏洞嚴重度評分 — 本文件 §6</td></tr>
+<tr><td>MDR (EU) 2017/745 Art. 87, 89</td><td>⚕️ 若醫療產品受 MDR 管轄：安全矯正措施通報 — 本文件 §7.5</td></tr>
+<tr><td>CRA Art. 13(8)</td><td>產品支援期間（最低 5 年）內須持續提供安全更新 — PSIRT 運作期間依據</td></tr>
+<tr><td>P2-D4 Art. 14 通報範本</td><td>ENISA/CSIRT 通報使用之範本 — 本文件 §7 通報流程使用</td></tr>
+<tr><td>P2-D5 供應商安全評估範本</td><td>供應商漏洞通知協調流程 — 本文件 §9 供應商處理使用</td></tr>
+</table>
+
+<!-- 3 -->
+<h2>3. PSIRT 組織架構與角色</h2>
+
+<h3>3.1 組織架構</h3>
+<div class="org-box">
+<pre style="font-family:inherit;line-height:1.8">
+                    ┌─────────────────────┐
+                    │   管理層 (MGT)       │  ← 重大事件升級、資源核准
+                    └──────────┬──────────┘
+                               │
+                    ┌──────────┴──────────┐
+                    │  <b>PSIRT 主管</b>          │  ← 團隊領導、AEV 決策、ENISA 通報授權
+                    │  (SEC 部門)          │
+                    └──────────┬──────────┘
+                               │
+           ┌───────────┬───────┴───────┬───────────┐
+           │           │               │           │
+    ┌──────┴────┐ ┌───┴─────┐ ┌──────┴─────┐ ┌──┴──────────┐
+    │ PSIRT     │ │ RD-FW   │ │ RD-HW      │ │ 對外溝通    │
+    │ 分析師    │ │ 聯絡人  │ │ 聯絡人     │ │ 窗口        │
+    │ (SEC)     │ │         │ │            │ │ (MKT/SUP)   │
+    └───────────┘ └─────────┘ └────────────┘ └─────────────┘
+                        │
+              ┌─────────┴─────────┐
+              │  擴展成員（按需）   │
+              │  QA / SCM / RA    │
+              └───────────────────┘
+</pre>
+</div>
+
+<div class="info">
+<b>PSIRT 與 CSIRT 角色分離（BSI TR-03183-3 §4.3）：</b>依 BSI TR-03183-3 §4.3，PSIRT（產品安全事件應變）與 CSIRT（IT 基礎設施安全事件應變）必須為分開的角色（微型企業除外）。本公司 PSIRT 隸屬 SEC 部門，處理產品安全漏洞；IT-CSIRT 處理企業 IT 安全事件，兩者為獨立團隊。
+</div>
+
+<div class="ref">
+<b>ISO/IEC 30111:2019 §6.5 組織要求：</b>PSIRT 組織架構依據 ISO/IEC 30111:2019 §6.5 設計，職責涵蓋：公開漏洞監控、與外部通報者溝通、內部組織協調、與其他供應商協調、揭露時機決策、內部漏洞評估、以及供應鏈庫存追蹤（§6.5.3.8）。
+</div>
+
+<h3>3.2 核心成員名冊</h3>
+<table>
+<tr><th style="width:15%">角色</th><th style="width:16%">姓名</th><th style="width:12%">部門</th><th style="width:13%">電話/分機</th><th style="width:17%">Email</th><th style="width:12%">On-Call?</th><th style="width:15%">備援人員</th></tr>
+<tr>
+<td><b>PSIRT 主管</b></td>
+<td><input type="text" placeholder="姓名"></td>
+<td>SEC</td>
+<td><input type="text" placeholder="手機"></td>
+<td><input type="email" placeholder="email"></td>
+<td><select><option>✅ 是</option><option>❌ 否</option></select></td>
+<td><input type="text" placeholder="備援"></td>
+</tr>
+<tr>
+<td><b>PSIRT 分析師</b></td>
+<td><input type="text" placeholder="姓名"></td>
+<td>SEC</td>
+<td><input type="text" placeholder="手機"></td>
+<td><input type="email" placeholder="email"></td>
+<td><select><option>✅ 是</option><option>❌ 否</option></select></td>
+<td><input type="text" placeholder="備援"></td>
+</tr>
+<tr>
+<td><b>RD-FW 聯絡人</b></td>
+<td><input type="text" placeholder="姓名"></td>
+<td>RD-FW</td>
+<td><input type="text" placeholder="手機"></td>
+<td><input type="email" placeholder="email"></td>
+<td><select><option>✅ 是</option><option>❌ 否</option></select></td>
+<td><input type="text" placeholder="備援"></td>
+</tr>
+<tr>
+<td><b>RD-HW 聯絡人</b></td>
+<td><input type="text" placeholder="姓名"></td>
+<td>RD-HW</td>
+<td><input type="text" placeholder="手機"></td>
+<td><input type="email" placeholder="email"></td>
+<td><select><option>❌ 否</option><option>✅ 是</option></select></td>
+<td><input type="text" placeholder="備援"></td>
+</tr>
+<tr>
+<td><b>對外溝通窗口</b></td>
+<td><input type="text" placeholder="姓名"></td>
+<td>MKT/SUP</td>
+<td><input type="text" placeholder="手機"></td>
+<td><input type="email" placeholder="email"></td>
+<td><select><option>❌ 否</option><option>✅ 是</option></select></td>
+<td><input type="text" placeholder="備援"></td>
+</tr>
+</table>
+
+<h3>3.3 擴展成員（按需啟動）</h3>
+<table>
+<tr><th style="width:15%">角色</th><th style="width:16%">姓名</th><th style="width:12%">部門</th><th style="width:17%">Email</th><th style="width:40%">啟動時機</th></tr>
+<tr><td>QA 代表</td><td><input type="text"></td><td>QA</td><td><input type="email"></td><td>需安全測試/發布簽核時</td></tr>
+<tr><td>SCM 代表</td><td><input type="text"></td><td>SCM</td><td><input type="email"></td><td>供應商漏洞（Intel 等）需協調時</td></tr>
+<tr><td>RA 代表</td><td><input type="text"></td><td>RA</td><td><input type="email"></td><td>⚕️ 醫療產品漏洞涉及 MDR 通報時</td></tr>
+<tr><td>歐盟端窗口</td><td><input type="text"></td><td>EPT/其他</td><td><input type="email"></td><td>ENISA 通報需歐盟端協助時</td></tr>
+<tr><td>法務</td><td><input type="text"></td><td>法務/外部</td><td><input type="email"></td><td>涉及法律責任或訴訟風險時</td></tr>
+</table>
+
+<h3>3.4 角色職責定義</h3>
+<table>
+<tr><th style="width:15%">角色</th><th>職責</th></tr>
+<tr><td><b>PSIRT 主管</b></td><td>• 團隊整體領導與績效管理<br/>• <b>AEV 判定最終決策權</b><br/>• <b>ENISA 通報核准權</b>（Art. 14）<br/>• 重大漏洞升級管理層<br/>• On-call 排班管理<br/>• SLA 達成率監控<br/>• 年度 PSIRT 檢討與改善</td></tr>
+<tr><td><b>PSIRT 分析師</b></td><td>• 每日 CVE/NVD 監控<br/>• 漏洞受理與初步評估<br/>• CVSS 評分<br/>• 受影響產品清單確認（SBOM 交叉比對）<br/>• ENISA 通報範本填寫<br/>• 漏洞工單建立與追蹤<br/>• 安全公告草稿</td></tr>
+<tr><td><b>RD-FW 聯絡人</b></td><td>• 韌體/嵌入式軟體漏洞的技術分析<br/>• 修補方案設計與開發協調<br/>• 修補測試協調（與 QA）<br/>• SBOM 元件技術資訊提供</td></tr>
+<tr><td><b>RD-HW 聯絡人</b></td><td>• 硬體相關漏洞（如 Intel CPU side-channel）的影響評估<br/>• 硬體層級緩解方案建議（如 microcode 更新、BIOS 修補）</td></tr>
+<tr><td><b>對外溝通窗口</b></td><td>• 安全公告發布（官網/Email/客戶通知）<br/>• OEM/ODM 品牌商漏洞通知<br/>• 安全研究員溝通（配合 CVD 政策）<br/>• 客戶詢問回應</td></tr>
+</table>
+
+<!-- 4 -->
+<h2>4. PSIRT 運作模式</h2>
+
+<table>
+<tr><th style="width:20%">模式</th><th style="width:35%">觸發條件</th><th style="width:45%">運作方式</th></tr>
+<tr>
+<td style="background:#dcfce7;font-weight:700">🟢 常態模式<br/>(Steady State)</td>
+<td>• 無重大漏洞事件<br/>• 日常監控運行中</td>
+<td>• PSIRT 分析師每日執行 CVE 監控（<input type="text" placeholder="每日 9:00" style="width:60pt">）<br/>• security@ 信箱每日檢查<br/>• 漏洞工單定期追蹤（每週 <input type="text" placeholder="星期幾" style="width:50pt">）<br/>• On-call 輪值運行中</td>
+</tr>
+<tr>
+<td style="background:#fef9c3;font-weight:700">🟡 警戒模式<br/>(Alert)</td>
+<td>• 接獲 High 或 Critical 漏洞<br/>• 供應商發布重要安全通告<br/>• 媒體報導相關漏洞</td>
+<td>• PSIRT 主管召集核心成員會議（2hr 內）<br/>• 啟動受影響產品清單確認<br/>• 啟動 CVSS 評分與 AEV 判定<br/>• 通知相關 RD 聯絡人</td>
+</tr>
+<tr>
+<td style="background:#fecaca;font-weight:700">🔴 緊急模式<br/>(Emergency)</td>
+<td>• 確認為 AEV（被主動利用的漏洞）<br/>• 或 CVSS ≥ 9.0 的 Critical 漏洞<br/>• 或已有客戶回報受到攻擊</td>
+<td>• <b>Art. 14 通報倒數啟動（24hr）</b><br/>• PSIRT 主管全面指揮<br/>• 所有核心+相關擴展成員立即上線<br/>• 管理層即時通知<br/>• 必要時啟動緊急修補開發<br/>• 對外溝通窗口待命</td>
+</tr>
+</table>
+
+<!-- 5 -->
+<h2>5. 漏洞處理完整生命週期流程</h2>
+
+<div class="info">
+<b>流程概覽：</b>本流程依據 ISO/IEC 30111 設計，涵蓋漏洞從發現到結案的完整生命週期。每個階段都有明確的負責人、時限與產出。
+</div>
+
+<div class="flow-box">
+┌─────────┐    ┌──────────┐    ┌──────────┐    ┌─────────┐    ┌──────────┐    ┌─────────┐    ┌────────┐
+│ 1.偵測   │ →  │ 2.受理    │ →  │ 3.評估    │ →  │ 4.決策   │ →  │ 5.修補    │ →  │ 6.發布   │ →  │ 7.結案  │
+│ Detection│    │ Intake    │    │ Analysis  │    │ Decision │    │ Remediate │    │ Release  │    │ Close   │
+│          │    │           │    │           │    │          │    │           │    │          │    │         │
+│ 分析師   │    │ 分析師    │    │ 分析師    │    │ PSIRT主管│    │ RD-FW/HW  │    │ QA+對外  │    │ 分析師  │
+│          │    │ ≤4hr      │    │ ≤24hr     │    │          │    │ +QA       │    │ 窗口     │    │         │
+└─────────┘    └──────────┘    └──────────┘    └─────────┘    └──────────┘    └─────────┘    └────────┘
+                                     │
+                                     ├─→ 若為 AEV → §7 Art.14 通報流程（24hr 倒數）
+                                     │
+                                     └─→ ⚕️ 若影響 MDR 醫療產品 → §7.5 MDR 通報評估
+</div>
+
+<h3>5.1 階段 1：偵測（Detection）</h3>
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#f8fafc">目的</td><td>從所有可能的來源獲取漏洞資訊</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">負責人</td><td>PSIRT 分析師（日常監控）/ 全員（臨時通報轉入）</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">漏洞來源</td><td>
+<table style="margin:0">
+<tr><th style="width:12%">類別</th><th style="width:25%">來源</th><th style="width:33%">監控方式</th><th style="width:30%">Wincomm 現行工具</th></tr>
+<tr><td rowspan="5">外部</td><td>CVE / NVD 資料庫</td><td>每日自動掃描（關鍵字：Intel、Linux kernel、OpenSSL 等 Wincomm 使用元件）</td><td><input type="text" placeholder="填入工具：OpenCVE / NVD RSS / 其他"></td></tr>
+<tr><td>European Vulnerability Database (EUVD)</td><td>定期監控 EUVD（依 prEN 40000-1-3 RCP-2-RQ-02 為必要監控來源）</td><td><input type="text" placeholder="監控頻率：每日 / 訂閱狀態"></td></tr>
+<tr><td>Intel PSIRT 安全通告</td><td>訂閱 Intel Security Center 通知</td><td><input type="text" placeholder="訂閱狀態：已訂閱 / 待訂閱"></td></tr>
+<tr><td>安全研究員通報</td><td>security@ 信箱（依 CVD 政策 P2-D3）</td><td>security@<input type="text" placeholder="wincomm.com" style="width:80pt"></td></tr>
+<tr><td>客戶回報</td><td>客服轉入 / 品牌商通知</td><td><input type="text" placeholder="轉入機制：Email / Jira / 其他"></td></tr>
+<tr><td rowspan="3">內部</td><td>安全測試發現</td><td>SAST / DAST / 滲透測試報告</td><td><input type="text" placeholder="工具："></td></tr>
+<tr><td>SBOM CVE 掃描</td><td>SBOM 元件自動比對新 CVE</td><td><input type="text" placeholder="工具：Grype / Snyk / 其他"></td></tr>
+<tr><td>程式碼審查</td><td>Code Review 發現的安全議題</td><td><input type="text" placeholder="工具：GitLab / GitHub / 其他"></td></tr>
+</table>
+</td></tr>
+</table>
+
+<h3>5.2 階段 2：受理（Intake）</h3>
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#f8fafc">目的</td><td>確認通報有效性、建立漏洞工單、發送收到確認</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">負責人</td><td>PSIRT 分析師</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">時限</td><td><b>4 小時內</b>完成初步受理；外部通報者 <b>48 小時內</b>回覆確認收到</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">步驟</td><td>
+1. 檢查通報是否為有效漏洞（非垃圾郵件/誤報/重複）<br/>
+2. 建立漏洞工單（見附件 A 工單範本），指定唯一追蹤 ID<br/>
+3. 初步判斷：是否影響 Wincomm 產品？<br/>
+4. 若為外部通報：發送確認收到回覆<br/>
+5. 若可能為 Critical/AEV：<b>立即</b>進入階段 3 並通知 PSIRT 主管
+</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">工單系統</td><td><input type="text" placeholder="填入使用的系統：Jira / Redmine / GitHub Issues / 其他" style="width:100%"></td></tr>
+</table>
+
+<h3>5.3 階段 3：評估（Analysis）</h3>
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#f8fafc">目的</td><td>技術分析、CVSS 評分、受影響產品確認、AEV 判定</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">負責人</td><td>PSIRT 分析師 + RD-FW/HW 聯絡人</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">時限</td><td><b>24 小時內</b>完成（若疑似 AEV，須在通報啟動時限內完成判定）</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">步驟</td><td>
+1. <b>技術分析</b>：漏洞的根因、攻擊向量、利用條件<br/>
+2. <b>CVSS 評分</b>：依 §6 的 CVSS 指引進行評分<br/>
+3. <b>受影響產品確認</b>：以 SBOM 交叉比對，確認哪些產品/版本受影響<br/>
+<textarea placeholder="Wincomm SBOM 查詢工具/流程：（填入如何快速比對受影響產品）"></textarea>
+4. <b>AEV 判定</b>：依 §7 的 AEV 檢查表判定是否為被主動利用的漏洞<br/>
+5. <b>產出</b>：更新漏洞工單（CVSS、受影響清單、AEV 判定）
+</td></tr>
+</table>
+
+<h3>5.4 階段 4：決策（Decision）</h3>
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#f8fafc">決策者</td><td><b>PSIRT 主管</b></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">決策項目</td><td>
+<table style="margin:0">
+<tr><th style="width:35%">決策項目</th><th style="width:30%">選項</th><th style="width:35%">觸發後續行動</th></tr>
+<tr><td>是否為 AEV？</td><td>☐ 是 → §7 通報 ☐ 否</td><td>AEV = 啟動 Art. 14 通報倒數</td></tr>
+<tr><td>處置方式</td><td>☐ 修補 ☐ 緩解 ☐ 接受風險</td><td>修補 → §5.5；接受 → 需 PDM 核准</td></tr>
+<tr><td>修補優先順序</td><td>☐ 緊急 ☐ 高 ☐ 中 ☐ 低</td><td>依 §11 SLA 排定時程</td></tr>
+<tr><td>是否影響 OEM 客戶？</td><td>☐ 是 → 通知品牌商 ☐ 否</td><td>MKT 通知 OEM 品牌商</td></tr>
+<tr><td>⚕️ 是否影響 MDR 醫療產品？</td><td>☐ 是 → §7.5 ☐ 否 ☐ NA</td><td>RA 評估 MDR Art. 87 通報</td></tr>
+</table>
+</td></tr>
+</table>
+
+<h3>5.5 階段 5：修補（Remediation）</h3>
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#f8fafc">負責人</td><td>RD-FW 聯絡人（韌體）/ RD-HW 聯絡人（硬體/BIOS）</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">步驟</td><td>
+1. RD 開發修補方案（韌體更新 / BIOS 更新 / 設定變更）<br/>
+2. QA 執行修補驗證測試（確認漏洞已修復 + 回歸測試）<br/>
+3. PSIRT 分析師確認修補有效性<br/>
+4. 更新 SBOM（若元件版本變更）<br/>
+5. 更新 VEX 文件（漏洞狀態：Fixed）
+</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">修補類型</td><td>
+<table style="margin:0">
+<tr><th>類型</th><th>說明</th><th>適用場景</th></tr>
+<tr><td>韌體更新</td><td>發布新版韌體修補漏洞</td><td>大多數軟體漏洞</td></tr>
+<tr><td>BIOS/UEFI 更新</td><td>更新 BIOS 修補底層漏洞</td><td>Intel CPU 漏洞、Secure Boot 問題</td></tr>
+<tr><td>設定變更</td><td>透過設定調整緩解漏洞</td><td>無法快速修補程式碼時的臨時緩解</td></tr>
+<tr><td>Workaround</td><td>提供客戶可執行的臨時解決方案</td><td>修補開發期間的過渡方案</td></tr>
+</table>
+</td></tr>
+</table>
+
+<h3>5.6 階段 6：發布（Release）— 詳見 §8、§10</h3>
+<h3>5.7 階段 7：結案（Closure）— 詳見 §15</h3>
+
+<!-- 6 -->
+<h2>6. 漏洞嚴重度分級（CVSS）</h2>
+
+<h3>6.1 CVSS 嚴重度等級定義</h3>
+<table>
+<tr><th style="width:12%">等級</th><th style="width:14%">CVSS 分數</th><th style="width:44%">定義</th><th style="width:30%">回應要求</th></tr>
+<tr><td class="sev-crit">Critical</td><td class="sev-crit">9.0 – 10.0</td><td>無需使用者互動即可遠端利用；可能導致完整系統控制或大規模資料外洩。</td><td>立即啟動修補；若為 AEV 則 24hr 內 ENISA 通報</td></tr>
+<tr><td class="sev-high">High</td><td class="sev-high">7.0 – 8.9</td><td>可遠端利用但需特定條件；可能導致部分系統控制或敏感資料存取。</td><td>排入最近一次安全更新</td></tr>
+<tr><td class="sev-med">Medium</td><td class="sev-med">4.0 – 6.9</td><td>需本地存取或使用者互動；影響範圍有限。</td><td>排入下季安全更新</td></tr>
+<tr><td class="sev-low">Low</td><td class="sev-low">0.1 – 3.9</td><td>利用條件嚴苛；影響極有限。</td><td>記錄追蹤；選擇性修補</td></tr>
+<tr><td class="sev-info">Informational</td><td class="sev-info">0.0</td><td>不構成安全威脅的發現（最佳實踐建議等）。</td><td>記錄；納入未來改善</td></tr>
+</table>
+
+<h3>6.2 Wincomm 嵌入式面板電腦的 CVSS 評分注意事項</h3>
+<div class="note">
+<b>面板電腦的特殊考量：</b><br/>
+• <b>Attack Vector：</b>面板電腦通常部署在受控的工業/醫療環境，遠端攻擊向量（Network）比消費者設備的風險可能略低，但仍需按實際部署情況評估<br/>
+• <b>User Interaction：</b>面板電腦常以觸控螢幕操作，部分漏洞可能需要物理接觸才能利用<br/>
+• <b>Scope：</b>面板電腦若連接 OT 網路或醫療系統，一台被入侵可能影響整個生產線或醫療流程（Scope: Changed）<br/>
+• <b>Confidentiality/Integrity/Availability：</b>工業面板電腦的可用性（Availability）通常是最重要的影響維度
+</div>
+
+<!-- 7 -->
+<h2>7. AEV 判定與 Art. 14 ENISA 通報</h2>
+
+<div class="warn">
+<b>⚠️ Art. 14 是 CRA 最具時間壓力的義務。</b>發現 AEV 後 <b>24 小時內</b>必須向 ENISA 提交早期預警。PSIRT 主管有權在此時限內逕行決策，無需等待管理層核准。
+</div>
+
+<div class="warn">
+<b>⚠️ Art. 64(2) 罰則：</b>未遵守 Art. 14 通報義務，最高罰款 <b>EUR 15,000,000</b> 或全球年營業額 <b>2.5%</b>（以較高者為準）。
+</div>
+
+<h3>7.1 AEV（Actively Exploited Vulnerability）定義</h3>
+<p>CRA 定義的 AEV 是指「有可靠證據顯示，惡意行為者已在真實系統中利用該漏洞執行惡意程式碼，且非經產品擁有者/操作者授權」。</p>
+
+<h3>7.2 AEV 快速判定檢查表（詳見附件 B）</h3>
+<table>
+<tr><th style="width:5%">#</th><th style="width:55%">判定問題</th><th style="width:15%">回答</th><th style="width:25%">依據來源</th></tr>
+<tr><td>1</td><td>是否有公開的 Exploit 程式碼（PoC/EDB/Metasploit）？</td><td><select><option>—</option><option>是</option><option>否</option></select></td><td><input type="text" placeholder="來源 URL"></td></tr>
+<tr><td>2</td><td>是否有資安廠商/CERT 發布「已遭利用」（Known Exploited）的通告？</td><td><select><option>—</option><option>是</option><option>否</option></select></td><td><input type="text" placeholder="通告 URL"></td></tr>
+<tr><td>3</td><td>CISA KEV（Known Exploited Vulnerabilities Catalog）是否列入此 CVE？</td><td><select><option>—</option><option>是</option><option>否</option></select></td><td><input type="text" placeholder="KEV URL"></td></tr>
+<tr><td>4</td><td>威脅情報（Threat Intelligence）是否顯示此漏洞被主動利用的跡象？</td><td><select><option>—</option><option>是</option><option>否</option></select></td><td><input type="text" placeholder="情報來源"></td></tr>
+<tr><td>5</td><td>是否有 Wincomm 客戶回報因此漏洞受到攻擊？</td><td><select><option>—</option><option>是</option><option>否</option></select></td><td><input type="text" placeholder="客戶通報紀錄"></td></tr>
+</table>
+
+<div class="ref">
+<b>判定規則：</b>上述 5 個問題中，任何一項回答為「是」，即判定為 <b>AEV</b>，啟動 Art. 14 通報流程。
+</div>
+
+<h3>7.3 Art. 14 通報升級鏈（24 小時時間線）</h3>
+<table>
+<tr><th style="width:10%">時間點</th><th style="width:28%">行動</th><th style="width:17%">負責人</th><th style="width:45%">詳細說明</th></tr>
+<tr><td style="font-weight:700">T+0h</td><td>發現/接獲漏洞</td><td>PSIRT 分析師<br/>或 SUP（轉入）</td><td>來源：CVE 監控 / security@ / Intel PSIRT / 客戶回報<br/>→ 立即建立漏洞工單</td></tr>
+<tr><td style="font-weight:700">T+1h</td><td>初步評估 & AEV 判定</td><td>PSIRT 分析師<br/>+ RD-FW</td><td>• 確認是否影響 Wincomm 產品<br/>• SBOM 交叉比對受影響產品<br/>• 執行 AEV 快速判定檢查表（附件 B）</td></tr>
+<tr><td style="font-weight:700;color:#dc2626">T+2h</td><td><b>AEV 確認 → 啟動 Art. 14</b></td><td><b>PSIRT 主管</b></td><td>• PSIRT 主管做出 AEV 判定決策<br/>• 通知：MGT + PM + RA<br/>• 通知歐盟端窗口（若有）<br/>• PSIRT 切換至 🔴 緊急模式</td></tr>
+<tr><td style="font-weight:700">T+4h</td><td>受影響產品完整清單</td><td>PSIRT 分析師<br/>+ RD + PDM</td><td>• 確認所有受影響的型號/版本<br/>• 確認是否影響 OEM 品牌商產品 → MKT 通知<br/>• ⚕️ 確認是否影響醫療產品 → RA 評估 MDR 通報</td></tr>
+<tr><td style="font-weight:700">T+8h</td><td>填寫 ENISA 24hr 早期預警</td><td>PSIRT 分析師</td><td>使用 P2-D4 Art. 14 通報範本填寫</td></tr>
+<tr><td style="font-weight:700">T+12h</td><td>PSIRT 主管審核通報內容</td><td>PSIRT 主管</td><td>確認內容完整、準確</td></tr>
+<tr><td style="font-weight:700;color:#dc2626;background:#fef2f2">T ≤ 24h</td><td style="background:#fef2f2"><b>提交 ENISA 早期預警</b></td><td style="background:#fef2f2"><b>PSIRT 主管</b><br/>或授權人員</td><td style="background:#fef2f2">透過 ENISA 通報平台提交 Art. 14(2)(a) 早期預警</td></tr>
+<tr><td style="font-weight:700;background:#fff7ed">同時：使用者通知</td><td style="background:#fff7ed">Art. 14(8)</td><td style="background:#fff7ed">對外溝通窗口<br/>+ PSIRT 主管</td><td style="background:#fff7ed">知悉 AEV 後無遲延，通知受影響使用者（必要時通知所有使用者）漏洞/事件資訊及風險緩解措施。應以結構化機器可讀格式提供（where appropriate）。若製造商未及時通知，CSIRT 得代為提供。詳見 P2-D4 §8。</td></tr>
+<tr><td style="font-weight:700">T+72h</td><td>提交 ENISA 漏洞通知</td><td>PSIRT 分析師</td><td>Art. 14(2)(b)：更詳細的技術資訊</td></tr>
+<tr><td style="font-weight:700">T+14d</td><td>提交 ENISA 最終報告</td><td>PSIRT 分析師</td><td>Art. 14(2)(c)：根因分析、修補方案、預防措施</td></tr>
+</table>
+
+<h3>7.4 ENISA 通報授權人員</h3>
+<table>
+<tr><th style="width:6%">順位</th><th style="width:18%">姓名</th><th style="width:14%">職稱</th><th style="width:10%">所在地</th><th style="width:17%">手機</th><th style="width:17%">Email</th><th style="width:18%">備註</th></tr>
+<tr><td>1</td><td><input type="text"></td><td><input type="text"></td><td>台灣</td><td><input type="text"></td><td><input type="email"></td><td>PSIRT 主管（首要）</td></tr>
+<tr><td>2</td><td><input type="text"></td><td><input type="text"></td><td>台灣</td><td><input type="text"></td><td><input type="email"></td><td>PSIRT 分析師（備援）</td></tr>
+<tr><td>3</td><td><input type="text"></td><td><input type="text"></td><td><input type="text" placeholder="歐盟" style="width:50pt"></td><td><input type="text"></td><td><input type="email"></td><td>歐盟端窗口（跨時區備援）</td></tr>
+</table>
+
+<h3>7.5 ⚕️ MDR 醫療產品雙軌通報（若適用）</h3>
+<div class="info">
+若同一漏洞影響 CRA 管轄產品（工業系列）與 MDR 管轄產品（醫療系列），需同時啟動兩條通報鏈：
+</div>
+<table>
+<tr><th style="width:20%">通報軌道</th><th style="width:20%">法規依據</th><th style="width:20%">通報對象</th><th style="width:20%">時限</th><th style="width:20%">負責人</th></tr>
+<tr><td><b>CRA 軌</b></td><td>Art. 14</td><td>ENISA + 會員國 CSIRT</td><td>24hr / 72hr / 14d</td><td>SEC（PSIRT）</td></tr>
+<tr><td><b>MDR 軌</b></td><td>Art. 87 + 89</td><td>各國 Competent Authority + 客戶/使用者</td><td>依 MDCG 2020-7 指引</td><td>RA（法規事務）</td></tr>
+</table>
+<p style="font-size:8.5pt;color:#666">⚕️ 本節僅適用於 P0-D3 判定為 MDR 管轄的醫療產品。若醫療產品判定為 CRA 管轄（情境 B/C），則僅走 CRA 軌。</p>
+
+<h3>7.6 指定 CSIRT 判定（Art. 14(7)）</h3>
+<div class="info">
+本公司為非歐盟製造商，依 Art. 14(7) 第 4 段，通報應提交至授權代表所在成員國之 CSIRT designated as coordinator。本公司歐盟授權代表/進口商為 <b>European Portwell Technology B.V.</b>（荷蘭），因此 designated coordinator CSIRT 為 <b>NCSC-NL</b>。詳見 P2-D4 §3。
+</div>
+
+<!-- 8 -->
+<h2>8. 安全更新發布流程</h2>
+<table>
+<tr><th style="width:5%">#</th><th style="width:25%">步驟</th><th style="width:18%">負責人</th><th style="width:52%">說明</th></tr>
+<tr><td>1</td><td>修補開發完成</td><td>RD-FW / RD-HW</td><td>修補方案經 PSIRT 確認有效</td></tr>
+<tr><td>2</td><td>修補驗證測試</td><td>QA</td><td>漏洞已修復確認 + 回歸測試通過</td></tr>
+<tr><td>3</td><td>發布安全簽核</td><td>PSIRT 主管 + QA</td><td>使用 P3-D5 發布安全簽核範本，確認所有安全項目</td></tr>
+<tr><td>4</td><td>SBOM 更新</td><td>RD-FW</td><td>若元件版本變更，更新產品 SBOM</td></tr>
+<tr><td>5</td><td>安全更新打包</td><td>RD-FW</td><td>韌體更新檔建立、數位簽章</td></tr>
+<tr><td>6</td><td>安全公告撰寫</td><td>PSIRT 分析師</td><td>撰寫安全公告（見 §10 + 附件 C 範本）</td></tr>
+<tr><td>7</td><td>安全更新發布</td><td>RD-FW + MKT</td><td>發布至下載伺服器 / 通知客戶<br/>安全更新方式：<input type="text" placeholder="官網下載 / Email 通知 / OTA / 其他" style="width:100%"></td></tr>
+<tr><td>8</td><td>OEM 品牌商通知</td><td>MKT</td><td>若影響 OEM 客戶產品，通知品牌商更新已可用</td></tr>
+<tr><td>9</td><td>VEX 更新</td><td>PSIRT 分析師</td><td>更新 VEX 文件：漏洞狀態 → Fixed</td></tr>
+</table>
+
+<!-- 9 -->
+<h2>9. 供應商漏洞通知處理</h2>
+<table>
+<tr><th style="width:20%">供應商類型</th><th style="width:25%">安全通告來源</th><th style="width:25%">接收負責人</th><th style="width:30%">處理方式</th></tr>
+<tr><td><b>Intel CPU</b></td><td>Intel Security Center<br/>Intel PSIRT 通告 (IPU)</td><td>SCM + PSIRT 分析師</td><td>評估受影響 CPU 平台 → 確認受影響 Wincomm 產品 → 計畫 BIOS/microcode 更新</td></tr>
+<tr><td><b>嵌入式 OS</b><br/>(Windows IoT / Linux)</td><td>Microsoft Security Response Center / Linux kernel security 郵件列表</td><td>RD-FW + PSIRT</td><td>評估 OS 漏洞對面板電腦的影響 → 安排 OS 更新</td></tr>
+<tr><td><b>觸控面板模組</b></td><td><input type="text" placeholder="供應商名稱"></td><td>SCM + RD-HW</td><td>評估觸控驅動漏洞 → 協調供應商修補</td></tr>
+<tr><td><b>Wi-Fi / BT 模組</b></td><td><input type="text" placeholder="供應商名稱"></td><td>SCM + RD-FW</td><td>評估無線模組漏洞 → 協調供應商修補</td></tr>
+<tr><td><b>其他元件</b></td><td><input type="text" placeholder="依元件類型"></td><td>SCM</td><td><input type="text" placeholder="處理方式"></td></tr>
+</table>
+
+<h3>9.2 上游元件漏洞通報（Art. 13(6)）</h3>
+<div class="info">
+若本公司在產品使用之第三方/開源元件中發現漏洞，或開發了該元件的修補，須依 CRA Art. 13(6) 向元件維護者/供應商通報漏洞並分享修補程式碼。詳見 P2-D5 §6。
+</div>
+
+<!-- 10 -->
+<h2>10. 對外溝通與安全公告</h2>
+<h3>10.1 安全公告內容（見附件 C）</h3>
+<p>每次漏洞修補發布後，須同時發布安全公告，包含：漏洞描述、受影響產品/版本、CVSS 評分、影響說明、修補/緩解措施、更新下載連結。</p>
+
+<h3>10.2 發布管道</h3>
+<table>
+<tr><th style="width:25%">管道</th><th style="width:35%">說明</th><th style="width:20%">負責人</th><th style="width:20%">URL / 設定</th></tr>
+<tr><td>Wincomm 官網安全公告頁</td><td>公開的安全公告存檔頁面</td><td>MKT</td><td><input type="text" placeholder="https://www.wincommusa.com/security"></td></tr>
+<tr><td>Email 通知（客戶清單）</td><td>主動通知受影響產品的客戶</td><td>SUP + MKT</td><td><input type="text" placeholder="客戶通知郵件列表管理方式"></td></tr>
+<tr><td>OEM 品牌商通知</td><td>專線通知品牌商</td><td>MKT</td><td><input type="text" placeholder="品牌商聯絡窗口管理方式"></td></tr>
+</table>
+
+<!-- 11 -->
+<h2>11. SLA 定義</h2>
+<table>
+<tr><th style="width:12%">嚴重度</th><th style="width:14%">初步回應</th><th style="width:16%">AEV 判定</th><th style="width:16%">修補開發</th><th style="width:14%">修補發布</th><th style="width:14%">公告發布</th><th style="width:14%">ENISA 通報</th></tr>
+<tr><td class="sev-crit">Critical<br/>+ AEV</td><td>≤ 4hr</td><td>≤ 2hr</td><td>≤ <input type="text" placeholder="7" style="width:25pt"> 天</td><td>修補完成後 ≤ <input type="text" placeholder="2" style="width:25pt"> 天</td><td>修補發布同日</td><td style="color:#dc2626;font-weight:700">24hr / 72hr / 14d</td></tr>
+<tr><td class="sev-crit">Critical<br/>(非 AEV)</td><td>≤ 4hr</td><td>≤ 24hr</td><td>≤ <input type="text" placeholder="14" style="width:25pt"> 天</td><td>修補完成後 ≤ <input type="text" placeholder="3" style="width:25pt"> 天</td><td>修補發布同日</td><td>—</td></tr>
+<tr><td class="sev-high">High</td><td>≤ 24hr</td><td>≤ 24hr</td><td>≤ <input type="text" placeholder="30" style="width:25pt"> 天</td><td>修補完成後 ≤ <input type="text" placeholder="5" style="width:25pt"> 天</td><td>修補發布後 3 天內</td><td>—</td></tr>
+<tr><td class="sev-med">Medium</td><td>≤ 48hr</td><td>N/A</td><td>≤ <input type="text" placeholder="90" style="width:25pt"> 天</td><td>下次排定更新</td><td>修補發布後 7 天內</td><td>—</td></tr>
+<tr><td class="sev-low">Low</td><td>≤ 5 天</td><td>N/A</td><td>選擇性</td><td>下次排定更新</td><td>選擇性</td><td>—</td></tr>
+</table>
+
+<div class="note">
+<b>SLA 調整說明：</b>以上 SLA 為預設值，PSIRT 主管可依實際情況調整（如修補涉及硬體變更時，開發時間可能需延長）。任何 SLA 調整須記錄在漏洞工單中並說明理由。
+</div>
+
+<!-- 12 -->
+<h2>12. KPI 績效指標</h2>
+<table>
+<tr><th style="width:25%">KPI</th><th style="width:15%">目標值</th><th style="width:15%">量測頻率</th><th style="width:20%">資料來源</th><th style="width:25%">目前基線</th></tr>
+<tr><td>MTTR — 平均修補時間<br/>(Mean Time To Remediate)</td><td><input type="text" placeholder="Critical: ≤14天" style="width:100%"></td><td>月報</td><td>漏洞工單系統</td><td><input type="text" placeholder="待建立基線"></td></tr>
+<tr><td>MTTD — 平均偵測時間<br/>(Mean Time To Detect)</td><td><input type="text" placeholder="≤24hr" style="width:100%"></td><td>月報</td><td>CVE 發布日 vs. 內部偵測日</td><td><input type="text" placeholder="待建立"></td></tr>
+<tr><td>Art. 14 通報及時率</td><td>100%</td><td>每次事件</td><td>ENISA 通報紀錄</td><td>N/A（新建立）</td></tr>
+<tr><td>CVD 回應及時率<br/>(外部通報 48hr 內確認)</td><td>100%</td><td>月報</td><td>security@ 信箱紀錄</td><td><input type="text" placeholder="待建立"></td></tr>
+<tr><td>漏洞積壓數<br/>(Open vulnerabilities backlog)</td><td><input type="text" placeholder="Critical: 0, High: ≤5" style="width:100%"></td><td>週報</td><td>漏洞工單系統</td><td><input type="text" placeholder="待建立"></td></tr>
+<tr><td>SLA 達成率</td><td>≥ 90%</td><td>季報</td><td>漏洞工單系統</td><td>N/A（新建立）</td></tr>
+<tr style="background:#f0f4f8"><td colspan="5" style="font-weight:700;color:#0f2b5b;border-bottom:2pt solid #1e40af">ISO/IEC 30111:2019 §7.2 流程監控指標</td></tr>
+<tr><td>Speed（處理速度）<br/>— ISO 30111 §7.2</td><td><input type="text" placeholder="各嚴重度依 SLA" style="width:100%"></td><td>月報</td><td>漏洞工單系統<br/>（受理→結案時間）</td><td><input type="text" placeholder="待建立基線"></td></tr>
+<tr><td>Completeness（完整性）<br/>— ISO 30111 §7.2</td><td>100% 根因修補</td><td>季報</td><td>事後檢討報告<br/>（根因是否完整修復）</td><td><input type="text" placeholder="待建立基線"></td></tr>
+<tr><td>Effectiveness（有效性）<br/>— ISO 30111 §7.2</td><td><input type="text" placeholder="負面影響：0, 採用率: ≥80%" style="width:100%"></td><td>季報</td><td>修補後負面影響紀錄 +<br/>安全更新客戶採用率</td><td><input type="text" placeholder="待建立基線"></td></tr>
+</table>
+
+<div class="ref">
+<b>ISO/IEC 30111:2019 §7.2 說明：</b>流程監控應涵蓋三個面向 — <b>Speed</b>（漏洞從受理到修補發布的處理時間）、<b>Completeness</b>（修補是否完整解決根因，而非僅處理表面症狀）、<b>Effectiveness</b>（修補發布後是否產生負面影響，以及安全更新的客戶採用率）。上述三項指標應定期審查，作為 PSIRT 流程持續改善之依據。
+</div>
+
+<!-- 13 -->
+<h2>13. On-Call 值班機制</h2>
+
+<h3>13.1 值班排班</h3>
+<table>
+<tr><td style="width:20%;font-weight:bold;background:#f8fafc">值班時段</td><td>7 × 24（全年無休）— CRA Art. 14 的 24hr 通報要求無假日例外</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">排班模式</td><td><select style="width:auto"><option>每週輪值</option><option>每兩週輪值</option><option>固定分組</option></select>　輪值人數：<input type="text" placeholder="至少 2–3 人" style="width:80pt"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">值班人員聯繫方式</td><td><input type="text" placeholder="手機 + 即時通訊（LINE/Teams）+ Email" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">回應時間要求</td><td>接到通知後 <b>30 分鐘內</b>回應確認</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">升級機制</td><td>值班人員 30 分鐘內無回應 → 自動通知備援人員 → 再 30 分鐘無回應 → 通知 PSIRT 主管</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">值班津貼</td><td><input type="text" placeholder="依公司規定（建議：需管理層核准 on-call 津貼預算）" style="width:100%"></td></tr>
+</table>
+
+<h3>13.2 當月值班排程</h3>
+<table>
+<tr><th style="width:15%">週次</th><th style="width:25%">值班人員 1（主要）</th><th style="width:25%">值班人員 2（備援）</th><th style="width:20%">手機</th><th style="width:15%">備註</th></tr>
+<tr><td><input type="text" placeholder="W1" style="width:40pt"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td></tr>
+<tr><td><input type="text" placeholder="W2" style="width:40pt"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td></tr>
+<tr><td><input type="text" placeholder="W3" style="width:40pt"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td></tr>
+<tr><td><input type="text" placeholder="W4" style="width:40pt"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td></tr>
+</table>
+
+<!-- 14 -->
+<h2>14. 工具與基礎設施</h2>
+<table>
+<tr><th style="width:22%">用途</th><th style="width:25%">工具名稱</th><th style="width:15%">管理者</th><th style="width:38%">備註 / 存取方式</th></tr>
+<tr><td>漏洞工單追蹤</td><td><input type="text" placeholder="Jira / Redmine / GitHub"></td><td><input type="text" placeholder="SEC"></td><td><input type="text" placeholder="URL / 存取權限"></td></tr>
+<tr><td>CVE / NVD 監控</td><td><input type="text" placeholder="OpenCVE / NVD RSS"></td><td><input type="text" placeholder="SEC"></td><td><input type="text" placeholder=""></td></tr>
+<tr><td>SBOM CVE 掃描</td><td><input type="text" placeholder="Grype / Snyk / FOSSA"></td><td><input type="text" placeholder="RD-FW"></td><td><input type="text" placeholder=""></td></tr>
+<tr><td>安全通報信箱</td><td>security@<input type="text" placeholder="wincomm.com" style="width:80pt"></td><td><input type="text" placeholder="SEC"></td><td><input type="text" placeholder="PGP 公鑰狀態：有/無"></td></tr>
+<tr><td>內部加密通訊</td><td><input type="text" placeholder="Teams / Signal / Slack 私人頻道"></td><td><input type="text" placeholder="SEC"></td><td><input type="text" placeholder="PSIRT 專用頻道"></td></tr>
+<tr><td>ENISA 通報平台</td><td>ENISA Single Reporting Platform</td><td>PSIRT 主管</td><td><input type="text" placeholder="帳號建立狀態：已建立 / 待建立"></td></tr>
+</table>
+
+<!-- 15 -->
+<h2>15. 事後檢討（Post-Incident Review）</h2>
+<table>
+<tr><td style="width:20%;font-weight:bold;background:#f8fafc">觸發條件</td><td>• 每次 Critical/AEV 漏洞處理完成後<br/>• 每次 Art. 14 ENISA 通報完成後<br/>• 任何 SLA 未達成的漏洞處理後</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">參與者</td><td>PSIRT 全體核心成員 + 相關 RD/QA</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">時限</td><td>漏洞結案後 <b>5 個工作天內</b>召開檢討會</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">檢討項目</td><td>
+• 漏洞偵測是否及時？偵測管道是否有效？<br/>
+• CVSS 評分是否準確？AEV 判定是否正確？<br/>
+• SBOM 交叉比對是否完整（有無漏掉受影響產品）？<br/>
+• 修補開發時間是否符合 SLA？瓶頸在哪？<br/>
+• Art. 14 通報是否在時限內完成？<br/>
+• 對外溝通是否得當？客戶回饋？<br/>
+• 流程中有哪些可以改善的地方？<br/>
+• 是否需要更新本 PSIRT SOP？
+</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">產出</td><td>事後檢討報告（含改善行動項目、負責人、時程）</td></tr>
+</table>
+
+<!-- 16 -->
+<h2>16. 文件管理與訓練</h2>
+<table>
+<tr><td style="width:20%;font-weight:bold;background:#f8fafc">文件審查</td><td>本文件每年審查一次（或重大事件後即時審查）。審查由 PSIRT 主管負責。</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">文件保存</td><td>依 CRA Art. 13(7) 保存 10 年。存放位置：<input type="text" placeholder="文件管理系統 / SharePoint / 其他" style="width:60%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">訓練要求</td><td>• PSIRT 核心成員：到職 30 天內完成 PSIRT SOP 訓練<br/>• 全體核心成員：每半年一次 Art. 14 通報模擬演練<br/>• 新版 SOP 發布後：所有核心成員 2 週內完成閱讀確認</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">閱讀確認紀錄</td><td>
+<table style="margin:0;font-size:8.5pt">
+<tr><th>姓名</th><th>角色</th><th>閱讀日期</th><th>簽名</th></tr>
+<tr><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:70pt"></td><td style="width:80pt"></td></tr>
+<tr><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:70pt"></td><td></td></tr>
+<tr><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:70pt"></td><td></td></tr>
+<tr><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:70pt"></td><td></td></tr>
+<tr><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:70pt"></td><td></td></tr>
+</table>
+</td></tr>
+</table>
+
+<!-- 附件 A -->
+<h2>附件 A：漏洞工單範本</h2>
+<table>
+<tr><td style="width:20%;font-weight:bold;background:#f8fafc">工單 ID</td><td><input type="text" placeholder="PSIRT-2026-XXX"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">漏洞標題</td><td><input type="text" placeholder="[元件名稱] [漏洞簡述]" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">CVE ID</td><td><input type="text" placeholder="CVE-20XX-XXXXX"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">來源</td><td><select><option>CVE/NVD 監控</option><option>安全研究員通報</option><option>Intel PSIRT</option><option>客戶回報</option><option>內部測試</option><option>SBOM 掃描</option><option>其他</option></select></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">發現日期</td><td><input type="text" placeholder="YYYY-MM-DD HH:MM"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">CVSS 分數</td><td><input type="text" placeholder="X.X"> — 嚴重度：<select><option>—</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option><option>Info</option></select></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">AEV?</td><td><select><option>—</option><option>是 → Art. 14 啟動</option><option>否</option><option>評估中</option></select></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">受影響產品</td><td><textarea placeholder="產品型號 / 韌體版本 / 受影響元件（從 SBOM 交叉比對）"></textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">漏洞描述</td><td><textarea placeholder="技術描述：漏洞的根因、攻擊向量、利用條件、潛在影響"></textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">處置決策</td><td><select><option>—</option><option>修補</option><option>緩解（Workaround）</option><option>接受風險</option><option>不受影響</option></select></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">修補方案</td><td><textarea placeholder="修補方式、修補版本、測試計畫"></textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">狀態</td><td><select><option>新建</option><option>評估中</option><option>修補開發中</option><option>修補測試中</option><option>修補已發布</option><option>已結案</option></select></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">負責人</td><td><input type="text" placeholder="PSIRT 分析師 / RD-FW 聯絡人"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">目標完成日</td><td><input type="text" placeholder="YYYY-MM-DD（依 §11 SLA）"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">ENISA 通報</td><td>☐ 不需（非 AEV）　☐ 24hr 已提交（日期：<input type="text" style="width:70pt">）　☐ 72hr 已提交　☐ 14d 已提交</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">處理紀錄</td><td><textarea placeholder="按時間順序記錄處理過程：&#10;YYYY-MM-DD HH:MM — [動作] — [執行者]"></textarea></td></tr>
+</table>
+
+<!-- 附件 B -->
+<h2>附件 B：AEV 快速判定檢查表</h2>
+<p style="font-size:9pt">（完整版見 §7.2，此處為可列印的獨立檢查表）</p>
+<table>
+<tr><td style="width:5%;text-align:center;font-weight:700">☐</td><td style="width:50%">是否有公開的 Exploit 程式碼？</td><td>結果：<select><option>是</option><option>否</option><option>不確定</option></select></td></tr>
+<tr><td style="text-align:center;font-weight:700">☐</td><td>CERT/資安廠商是否發布「已遭利用」通告？</td><td>結果：<select><option>是</option><option>否</option><option>不確定</option></select></td></tr>
+<tr><td style="text-align:center;font-weight:700">☐</td><td>是否列入 CISA KEV Catalog？</td><td>結果：<select><option>是</option><option>否</option></select></td></tr>
+<tr><td style="text-align:center;font-weight:700">☐</td><td>威脅情報是否顯示主動利用跡象？</td><td>結果：<select><option>是</option><option>否</option><option>不確定</option></select></td></tr>
+<tr><td style="text-align:center;font-weight:700">☐</td><td>是否有 Wincomm 客戶回報受到攻擊？</td><td>結果：<select><option>是</option><option>否</option></select></td></tr>
+<tr><td colspan="3" style="font-weight:700;background:#f8fafc">
+AEV 判定結果：<select><option>— 待判定</option><option>✅ 是 AEV → 啟動 Art. 14</option><option>❌ 非 AEV</option></select>
+　判定者：<input type="text" placeholder="PSIRT 主管" style="width:100pt">　日期時間：<input type="text" placeholder="YYYY-MM-DD HH:MM" style="width:110pt">
+</td></tr>
+</table>
+
+<!-- 附件 C -->
+<h2>附件 C：安全公告範本</h2>
+<div style="border:2pt solid #0f2b5b;border-radius:6pt;padding:12pt;margin:6pt 0">
+<p style="text-align:center;font-weight:700;font-size:12pt;color:#0f2b5b">WINCOMM SECURITY ADVISORY</p>
+<table style="font-size:9pt">
+<tr><td style="width:20%;font-weight:bold">Advisory ID</td><td><input type="text" placeholder="WINCOMM-SA-2026-XXX" style="width:180pt"></td></tr>
+<tr><td style="font-weight:bold">Title</td><td><input type="text" placeholder="[Component] [Vulnerability Type] in [Product Series]" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold">Published</td><td><input type="text" placeholder="YYYY-MM-DD" style="width:100pt"></td></tr>
+<tr><td style="font-weight:bold">Last Updated</td><td><input type="text" placeholder="YYYY-MM-DD" style="width:100pt"></td></tr>
+<tr><td style="font-weight:bold">CVE ID</td><td><input type="text" placeholder="CVE-20XX-XXXXX" style="width:150pt"></td></tr>
+<tr><td style="font-weight:bold">CVSS Score</td><td><input type="text" placeholder="X.X" style="width:40pt"> — <select><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></td></tr>
+<tr><td style="font-weight:bold">Affected Products</td><td><textarea placeholder="List all affected product models and firmware versions"></textarea></td></tr>
+<tr><td style="font-weight:bold">Summary</td><td><textarea placeholder="Brief description of the vulnerability and its potential impact"></textarea></td></tr>
+<tr><td style="font-weight:bold">Impact</td><td><textarea placeholder="Detailed impact analysis: What could an attacker achieve? Under what conditions?"></textarea></td></tr>
+<tr><td style="font-weight:bold">Mitigation</td><td><textarea placeholder="Recommended actions: firmware update, configuration changes, workarounds"></textarea></td></tr>
+<tr><td style="font-weight:bold">Fix Availability</td><td><textarea placeholder="Updated firmware version and download link"></textarea></td></tr>
+<tr><td style="font-weight:bold">Credit</td><td><input type="text" placeholder="Acknowledge the vulnerability reporter (unless anonymous)" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold">Contact</td><td>security@<input type="text" placeholder="wincomm.com" style="width:80pt"> ｜ CVD Policy: <input type="text" placeholder="URL" style="width:150pt"></td></tr>
+</table>
+</div>
+
+<!-- Signatures -->
+<h2>簽核</h2>
+<table style="border:none;margin-top:8pt">
+<tr>
+<td style="border:none;width:30%;vertical-align:top">
+<p><b>制定者（TheONE）</b></p>
+<div style="border-top:1pt solid #333;margin-top:40pt;padding-top:4pt;font-size:8.5pt">
+姓名：<input type="text" style="width:100pt"><br/>日期：<input type="text" style="width:100pt">
+</div>
+</td>
+<td style="border:none;width:5%"></td>
+<td style="border:none;width:30%;vertical-align:top">
+<p><b>PSIRT 主管</b></p>
+<div style="border-top:1pt solid #333;margin-top:40pt;padding-top:4pt;font-size:8.5pt">
+姓名：<input type="text" style="width:100pt"><br/>日期：<input type="text" style="width:100pt">
+</div>
+</td>
+<td style="border:none;width:5%"></td>
+<td style="border:none;width:30%;vertical-align:top">
+<p><b>管理層核准</b></p>
+<div style="border-top:1pt solid #333;margin-top:40pt;padding-top:4pt;font-size:8.5pt">
+姓名：<input type="text" style="width:100pt"><br/>日期：<input type="text" style="width:100pt">
+</div>
+</td>
+</tr>
+</table>
+
+<div class="footer">
+文件編號：THEONE-WINCOMM-CRA-P2-D1-v1.0 ｜ 機密等級：限閱<br/>
+© 歐恩壹檢測技術股份有限公司 — 未經授權不得複製或散佈
+</div>
+
+  <script src="home-fab.js"></script>
+  <script src="state-sync.js"></script>
+</body>
+</html>

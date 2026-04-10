@@ -1,0 +1,33 @@
+import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { PrismaClient } from '@prisma/client';
+
+const DEFAULT_DATABASE_URL =
+  'postgresql://postgres:postgres@host.docker.internal:5433/central_db?sslmode=disable';
+
+@Injectable()
+export class PrismaService
+  extends PrismaClient
+  implements OnModuleInit, OnModuleDestroy
+{
+  constructor() {
+    const url =
+      process.env.DATABASE_URL ||
+      process.env.CRA_REPORTING_DATABASE_URL ||
+      process.env.CENTRAL_DATABASE_URL ||
+      DEFAULT_DATABASE_URL;
+
+    super({
+      datasources: {
+        db: { url },
+      },
+    });
+  }
+
+  async onModuleInit() {
+    await this.$connect();
+  }
+
+  async onModuleDestroy() {
+    await this.$disconnect();
+  }
+}

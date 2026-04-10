@@ -370,55 +370,32 @@
     let currentData = [];
     let isLoading = false;
 
+    // Read role for badge display only. Authorization is enforced by backend.
     let userRole = '';
-    let currentAuth = null;
-    let hasInitializedHistory = false;
+    try {
+      const ownAuth = localStorage.getItem('userInfo');
+      if (ownAuth) {
+        const userInfo = JSON.parse(ownAuth);
+        userRole = String(
+          userInfo.accountType ||
+          userInfo.role ||
+          userInfo.displayRoleKey ||
+          ''
+        ).trim().toLowerCase();
+      }
+    } catch (_) {
+      userRole = '';
+    }
 
     const roleBadge = document.getElementById('roleBadge');
-
-    function safeReadLocalStorage(key) {
-      try {
-        return localStorage.getItem(key);
-      } catch (_) {
-        return null;
-      }
-    }
-
-    function safeWriteLocalStorage(key, value) {
-      try {
-        localStorage.setItem(key, value);
-      } catch (_) {
-        // Ignore localStorage write failures.
-      }
-    }
-
-    function parseStoredUser(raw) {
-      if (!raw) return null;
-      try {
-        return JSON.parse(raw);
-      } catch (_) {
-        return null;
-      }
-    }
-
-    function normalizeUserRole(value) {
-      return String(value || '').trim().toLowerCase();
-    }
-
-    function updateRoleBadge() {
-      if (!roleBadge) return;
-
-      if (userRole === 'central_admin') {
-        roleBadge.textContent = 'Central Admin';
-        return;
-      }
-
-      if (userRole) {
-        roleBadge.textContent = userRole.replace(/_/g, ' ');
-        return;
-      }
-
-      roleBadge.textContent = 'Checking Auth';
+    if (userRole === 'central_admin') {
+      roleBadge.textContent = 'Central Admin';
+    } else if (userRole === 'tenant_admin') {
+      roleBadge.textContent = 'Tenant Admin';
+    } else if (userRole === 'tenant_user') {
+      roleBadge.textContent = 'Tenant User';
+    } else {
+      roleBadge.textContent = 'Authenticated User';
     }
 
     function showAccessDenied() {
@@ -430,72 +407,6 @@
       `;
     }
 
-    function requestShellAuth() {
-      if (window.parent && window.parent !== window) {
-        window.parent.postMessage(
-          {
-            type: 'theone:shell',
-            action: 'auth:request',
-            payload: { appId: 'login-history' }
-          },
-          '*'
-        );
-      }
-    }
-
-    function applyAuthPayload(payload) {
-      const storedUser = parseStoredUser(safeReadLocalStorage('userInfo'));
-      const authPayload = payload && typeof payload === 'object' ? payload : {};
-      const token = typeof authPayload.token === 'string' && authPayload.token.trim()
-        ? authPayload.token.trim()
-        : (safeReadLocalStorage('authToken') || '');
-
-      const mergedUser = {
-        ...(storedUser || {}),
-        ...(authPayload || {})
-      };
-
-      userRole = normalizeUserRole(
-        mergedUser.role || mergedUser.systemRole || mergedUser.accountType || ''
-      );
-      currentAuth = {
-        token,
-        user: mergedUser
-      };
-
-      if (token) {
-        safeWriteLocalStorage('authToken', token);
-      }
-      if (mergedUser && Object.keys(mergedUser).length > 0) {
-        safeWriteLocalStorage('userInfo', JSON.stringify(mergedUser));
-      }
-
-      updateRoleBadge();
-
-      if (!userRole) {
-        return;
-      }
-
-      if (userRole !== 'central_admin') {
-        showAccessDenied();
-        return;
-      }
-
-      if (!hasInitializedHistory && token) {
-        hasInitializedHistory = true;
-        fetchLoginHistory();
-      }
-    }
-
-    window.addEventListener('message', (event) => {
-      const msg = event.data;
-      if (!msg || msg.type !== 'theone:service' || msg.action !== 'auth') {
-        return;
-      }
-
-      applyAuthPayload(msg.payload || null);
-    });
-
     // API Functions
     async function fetchLoginHistory(params = {}) {
       if (isLoading) return;
@@ -504,12 +415,6 @@
       showLoading();
 
       try {
-        const token = (currentAuth && currentAuth.token) || safeReadLocalStorage('authToken');
-        if (!token) {
-          requestShellAuth();
-          throw new Error('Authentication token not found');
-        }
-
         // Build query parameters
         const queryParams = new URLSearchParams({
           page: currentPage.toString(),
@@ -517,16 +422,23 @@
           ...params
         });
 
+        const authToken = localStorage.getItem('authToken');
+        const headers = {
+          'Content-Type': 'application/json'
+        };
+        if (authToken && authToken.trim()) {
+          headers.Authorization = `Bearer ${authToken.trim()}`;
+        }
+
         const response = await fetch(`/api/services/login-history?${queryParams}`, {
           method: 'GET',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          }
+          credentials: 'include',
+          headers
         });
 
         if (!response.ok) {
           if (response.status === 403) {
+            showAccessDenied();
             throw new Error('Access denied. Central admin privileges required.');
           } else if (response.status === 401) {
             throw new Error('Authentication failed. Please log in again.');
@@ -573,10 +485,10 @@
               ${record.loginSuccess ? '✓ SUCCESS' : '✗ FAILED'}
             </span>
           </td>
-          <td class="col-email" title="${escapeHtml(record.loginEmail || '-')}">${escapeHtml(record.loginEmail || '-')}</td>
-          <td class="col-company">${escapeHtml(record.companyCode || '-')}</td>
+          <td class="col-email" title="${record.loginEmail}">${record.loginEmail}</td>
+          <td class="col-company">${record.companyCode}</td>
           <td class="col-type">${formatAccountType(record.accountType)}</td>
-          <td class="col-ip" title="${escapeHtml(record.ipAddress || '-')}">${escapeHtml(record.ipAddress || '-')}</td>
+          <td class="col-ip" title="${record.ipAddress}">${record.ipAddress}</td>
           <td class="col-agent user-agent" data-full="${escapeHtml(record.userAgent)}" title="${escapeHtml(record.userAgent)}">${truncateUserAgent(record.userAgent)}</td>
           <td class="col-mfa">${formatMfaStatus(record.mfaStatus)}</td>
           <td class="col-reason" title="${record.failureReason || ''}">${record.failureReason || '-'}</td>
@@ -597,7 +509,6 @@
     }
 
     function formatAccountType(accountType) {
-      if (!accountType) return '-';
       const typeMap = {
         'central_admin': 'Central Admin',
         'tenant_admin': 'Tenant Admin',
@@ -964,11 +875,7 @@
     }
 
     // Initialize
-    updateRoleBadge();
-    applyAuthPayload(parseStoredUser(safeReadLocalStorage('userInfo')) || null);
-    if (!hasInitializedHistory) {
-      requestShellAuth();
-    }
+    fetchLoginHistory();
   </script>
 </body>
 </html>

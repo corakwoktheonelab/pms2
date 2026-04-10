@@ -1,0 +1,113 @@
+name: UAT Deploy (CRA Reporting)
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Deploy target"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - vm1_frontend
+          - vm2_backend
+  push:
+    branches: [ "main" ]
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - "docker-compose*.yml"
+      - ".gitea/workflows/uat-deploy.yml"
+      - "README.md"
+
+jobs:
+  deploy-vm1-frontend:
+    if: github.event_name == 'push' || github.event.inputs.target == 'all' || github.event.inputs.target == 'vm1_frontend'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup SSH key
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.UAT_SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H "${{ secrets.UAT_VM1_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Upload source to VM1
+        run: |
+          tar \
+            --exclude='.git' \
+            --exclude='**/node_modules' \
+            --exclude='**/dist' \
+            --exclude='**/.cache' \
+            -czf /tmp/cra-reporting.tgz .
+          scp /tmp/cra-reporting.tgz "${{ secrets.UAT_SSH_USER }}@${{ secrets.UAT_VM1_HOST }}:/tmp/cra-reporting.tgz"
+
+      - name: Deploy VM1 frontend
+        run: |
+          ssh "${{ secrets.UAT_SSH_USER }}@${{ secrets.UAT_VM1_HOST }}" "
+            set -e
+            TARGET_PATH='${{ secrets.UAT_CRA_REPORTING_PATH_VM1 }}'
+            if [ -z \"\$TARGET_PATH\" ]; then TARGET_PATH='/home/theone/apps/cra-reporting'; fi
+            mkdir -p \"\$TARGET_PATH\"
+            tar -xzf /tmp/cra-reporting.tgz -C \"\$TARGET_PATH\" --strip-components=1
+            cd \"\$TARGET_PATH\"
+            {
+              echo 'FRONTEND_PORT=41005'
+              echo 'BACKEND_URL=http://${{ secrets.UAT_VM2_HOST }}:31005'
+              echo 'OS_FRONTEND_PORT=40000'
+              echo 'LOGIN_FRONTEND_PORT=49999'
+            } > .env.uat.vm1.frontend
+            docker compose -f docker-compose.vm1.frontend.yml --env-file .env.uat.vm1.frontend up -d --build
+            curl -fsS -I http://127.0.0.1:41005/ >/tmp/cra-reporting-frontend-health.txt
+          "
+
+  deploy-vm2-backend:
+    if: github.event_name == 'push' || github.event.inputs.target == 'all' || github.event.inputs.target == 'vm2_backend'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup SSH key
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.UAT_SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H "${{ secrets.UAT_VM2_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Upload source to VM2
+        run: |
+          tar \
+            --exclude='.git' \
+            --exclude='**/node_modules' \
+            --exclude='**/dist' \
+            --exclude='**/.cache' \
+            -czf /tmp/cra-reporting.tgz .
+          scp /tmp/cra-reporting.tgz "${{ secrets.UAT_SSH_USER }}@${{ secrets.UAT_VM2_HOST }}:/tmp/cra-reporting.tgz"
+
+      - name: Deploy VM2 backend
+        run: |
+          ssh "${{ secrets.UAT_SSH_USER }}@${{ secrets.UAT_VM2_HOST }}" "
+            set -e
+            TARGET_PATH='${{ secrets.UAT_CRA_REPORTING_PATH_VM2 }}'
+            if [ -z \"\$TARGET_PATH\" ]; then TARGET_PATH='/home/theone/apps/cra-reporting'; fi
+            mkdir -p \"\$TARGET_PATH\"
+            tar -xzf /tmp/cra-reporting.tgz -C \"\$TARGET_PATH\" --strip-components=1
+            cd \"\$TARGET_PATH\"
+            {
+              echo 'BACKEND_PORT=31005'
+              echo 'DATABASE_URL=${{ secrets.UAT_CRA_REPORTING_DATABASE_URL }}'
+              echo 'JWT_SECRET=${{ secrets.UAT_CRA_REPORTING_JWT_SECRET }}'
+              echo 'SSO_BACKEND_BASE_URL=http://login-service-backend:39999'
+              echo 'SERVICE_KEY=cra-reporting'
+              echo 'SERVICE_SESSION_COOKIE_NAME=svc_sid_cra_reporting'
+              echo 'SERVICE_SESSION_COOKIE_MAX_AGE_SECONDS=28800'
+              echo 'SERVICE_SESSION_COOKIE_SECURE=false'
+            } > .env.uat.vm2
+            docker compose -f docker-compose.vm2.backend.yml --env-file .env.uat.vm2 up -d --build
+            curl -fsS http://127.0.0.1:31005/health >/tmp/cra-reporting-backend-health.json
+          "

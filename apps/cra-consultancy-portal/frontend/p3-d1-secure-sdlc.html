@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>P3-D1 Secure SDLC 安全開發生命週期文件</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Calibri","Microsoft JhengHei","Noto Sans TC",sans-serif;color:#1a1a1a;line-height:1.6;font-size:10pt;padding:18mm 15mm;max-width:210mm;margin:0 auto;background:#fff}
+h1{font-size:16pt;color:#0f2b5b;text-align:center;margin-bottom:2pt}
+h2{font-size:12pt;color:#0f2b5b;margin:16pt 0 5pt;padding-bottom:3pt;border-bottom:2pt solid #1e40af;page-break-after:avoid}
+h3{font-size:10.5pt;color:#1e40af;margin:10pt 0 4pt}
+h4{font-size:9.5pt;color:#333;margin:7pt 0 3pt}
+p{margin:2pt 0 5pt}
+table{border-collapse:collapse;width:100%;margin:5pt 0 8pt;font-size:9pt}
+th{background:#0f2b5b;color:#fff;padding:4pt 5pt;text-align:left;font-weight:600;border:1pt solid #0f2b5b}
+td{padding:4pt 5pt;border:1pt solid #bbb;vertical-align:top}
+tr:nth-child(even){background:#f5f7fa}
+.header{text-align:center;border-bottom:3pt solid #0f2b5b;padding-bottom:10pt;margin-bottom:12pt}
+.header .logos{font-size:8.5pt;color:#666;margin-bottom:5pt}
+.header .doc-id{font-size:7.5pt;color:#888;margin-top:5pt}
+.meta td{padding:3pt 5pt;border:1pt solid #ccc}
+.meta td:first-child{background:#f0f4f8;font-weight:bold;width:25%}
+input[type=text],input[type=email],input[type=url]{width:100%;padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+input:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+textarea{width:100%;min-height:35pt;padding:4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:8.5pt;font-family:inherit;background:#fffff0;resize:vertical}
+textarea:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+select{padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+.note{background:#fffbeb;border-left:3pt solid #f59e0b;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.warn{background:#fef2f2;border-left:3pt solid #ef4444;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.ref{background:#f0fdf4;border-left:3pt solid #22c55e;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt}
+.info{background:#eff6ff;border-left:3pt solid #3b82f6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.cra-ref{background:#faf5ff;border-left:3pt solid #8b5cf6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.toc div{margin:2pt 0;padding-left:8pt;font-size:9pt}
+.footer{text-align:center;font-size:7pt;color:#999;margin-top:16pt;border-top:1pt solid #ddd;padding-top:4pt}
+.print-btn{position:fixed;bottom:20px;right:20px;background:#0f2b5b;color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:100}
+.flow-box{background:#f8fafc;border:1pt solid #e2e8f0;border-radius:6pt;padding:10pt;margin:6pt 0;font-family:monospace;font-size:8.5pt;line-height:1.7;white-space:pre-wrap}
+.phase-card{border:2pt solid #e2e8f0;border-radius:8pt;margin:10pt 0;overflow:hidden;page-break-inside:avoid}
+.phase-card .ph-head{padding:6pt 10pt;font-weight:700;font-size:10pt;color:#fff;display:flex;justify-content:space-between;align-items:center}
+.phase-card .ph-body{padding:10pt}
+.ph-head.p1{background:linear-gradient(135deg,#7c3aed,#a78bfa)}
+.ph-head.p2{background:linear-gradient(135deg,#2563eb,#60a5fa)}
+.ph-head.p3{background:linear-gradient(135deg,#059669,#34d399)}
+.ph-head.p4{background:linear-gradient(135deg,#d97706,#fbbf24)}
+.ph-head.p5{background:linear-gradient(135deg,#dc2626,#f87171)}
+.ph-head.p6{background:linear-gradient(135deg,#0f2b5b,#1e40af)}
+.ph-head.p7{background:linear-gradient(135deg,#6b21a8,#a855f7)}
+.ph-head.p8{background:linear-gradient(135deg,#475569,#94a3b8)}
+@media print{
+.print-btn{display:none!important}
+input,textarea,select{border:none!important;background:transparent!important}
+.phase-card{page-break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<button class="print-btn" onclick="window.print()">&#128424; Print</button>
+
+<!-- COVER -->
+<div class="header">
+<div class="logos"><input type="text" value="歐恩壹檢測技術股份有限公司 TheONE" style="text-align:center;border:none;background:transparent;color:#666;font-size:8.5pt;width:48%"> &times; <input type="text" value="Wincomm Corporation 中美萬泰科技股份有限公司" style="text-align:center;border:none;background:transparent;color:#666;font-size:8.5pt;width:48%"></div>
+<h1>安全開發生命週期文件<br/>Secure Product Development Lifecycle (Secure SDLC)</h1>
+<p style="font-size:10pt;color:#444">EU Cyber Resilience Act — Art. 13(1)(2), Annex I Part I (1)</p>
+<div class="doc-id">文件編號：P3-D1 ｜ 版本：1.0 ｜ 機密等級：限閱</div>
+</div>
+
+<table class="meta">
+<tr><td>文件編號</td><td><input type="text" value="THEONE-WINCOMM-CRA-P3-D1-v1.0"></td></tr>
+<tr><td>生效日期</td><td><input type="text" placeholder="2026 年　月　日"></td></tr>
+<tr><td>擁有者</td><td><input type="text" placeholder="RD 主管 / 品保主管（共同擁有）"></td></tr>
+<tr><td>核准者</td><td><input type="text" placeholder="管理層核准者姓名 / 職稱"></td></tr>
+<tr><td>審查週期</td><td><input type="text" value="每年一次，或重大安全事件 / 法規變更後即時審查"></td></tr>
+<tr><td>適用範圍</td><td><input type="text" value="全部 CRA 適用產品（WMP/WPC/WLP/WTP/WTPE/WRDM）的設計、開發、測試、發布與維護流程"></td></tr>
+<tr><td>法規依據</td><td><input type="text" value="CRA Art. 13(1)(2)(3)(5)(8), Annex I Part I (1)(2), Annex VII; prEN 40000-1-2:2025 Clause 5-7; IEC 62443-4-1:2018; EN IEC 62443-4-1:2018/prAA:2026; BSI TR-03183-1（ARC 風險控制方法）; BSI TR-03183-2 v2.1.0（SBOM 要求）"></td></tr>
+<tr><td>整合對象</td><td><input type="text" value="現有 ISO 13485:2016 Design Control 流程（§7.3）+ ISO 9001:2015 品質管理流程"></td></tr>
+</table>
+
+<h3>版本歷程</h3>
+<table>
+<tr><th style="width:10%">版本</th><th style="width:14%">日期</th><th style="width:18%">修改者</th><th style="width:18%">審查者</th><th>修改說明</th></tr>
+<tr><td>1.0</td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" value="初版發行（TheONE 顧問協助建立）"></td></tr>
+<tr><td><input type="text" style="width:30pt"></td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text"></td></tr>
+</table>
+
+<!-- TOC -->
+<h2>目錄</h2>
+<div class="toc">
+<div><b>1.</b> 目的與法規依據</div>
+<div><b>2.</b> 適用範圍與整合策略</div>
+<div><b>3.</b> 安全開發原則（Cybersecurity Principles）</div>
+<div><b>4.</b> Secure SDLC 總覽（8 階段）+ IEC 62443-4-1 prAA 9 大實務對照</div>
+<div><b>5.</b> 階段 1：安全規劃（Security Planning）</div>
+<div><b>6.</b> 階段 2：安全需求定義（Security Requirements）</div>
+<div><b>7.</b> 階段 3：安全架構與設計（Security Architecture &amp; Design）</div>
+<div><b>8.</b> 階段 4：安全實作（Secure Implementation）</div>
+<div><b>9.</b> 階段 5：安全驗證與測試（Security Verification &amp; Validation）</div>
+<div><b>10.</b> 階段 6：安全生產與發布（Secure Production &amp; Release）</div>
+<div><b>11.</b> 階段 7：安全維運與監控（Security Maintenance &amp; Monitoring）</div>
+<div><b>12.</b> 階段 8：安全除役（Secure Decommissioning）</div>
+<div><b>12A.</b> IEC 62443-4-1 prAA Annex B — 產品安全上下文分類</div>
+<div><b>13.</b> 第三方元件管理（Third-party Component Management）</div>
+<div><b>14.</b> 與 ISO 13485 Design Control 的整合對照</div>
+<div><b>15.</b> CRA Annex I Part I 要求對照表</div>
+<div><b>16.</b> 角色與職責</div>
+<div><b>17.</b> 文件與紀錄管理</div>
+<div><b>附件 A.</b> 安全設計檢查表</div>
+<div><b>附件 B.</b> 安全測試檢查表</div>
+<div><b>附件 C.</b> 發布安全簽核表</div>
+</div>
+
+<!-- 1 -->
+<h2>1. 目的與法規依據</h2>
+
+<h3>1.1 目的</h3>
+<p>本文件定義產品安全開發生命週期（Secure SDLC）的標準化流程，確保網路安全措施在產品的<b>規劃、設計、開發、生產、交付與維護</b>各階段均被系統性地納入。</p>
+
+<h3>1.2 CRA 法規依據</h3>
+<div class="cra-ref">
+<b>Art. 13(1)：</b>製造商在將產品上市時，應確保產品已依照 Annex I Part I 的基本網路安全要求<b>被設計、開發與生產</b>。<br/><br/>
+<b>Art. 13(2)：</b>製造商應在規劃、設計、開發、生產、交付與維護階段，<b>進行網路安全風險評估</b>並將結果納入考量，以最小化風險、預防事件、降低影響。<br/><br/>
+<b>Art. 13(3)：</b>風險評估應被文件化，並在支援期間內適時更新。應至少涵蓋基於預期用途與可合理預見使用的網路安全風險分析。<br/><br/>
+<b>Annex I Part I (1)：</b>產品應以基於風險的方式被設計、開發與生產，確保適當的網路安全水準。<br/><br/>
+<b>prEN 40000-1-2 §7：</b>定義產品生命週期各階段的網路安全活動，與開發方法論無關，可並行或按需執行。<br/><br/>
+<b>Art. 64(2) 罰則：</b>未遵守 Annex I + Art. 13 義務，最高罰款 EUR 15,000,000 或全球年營業額 2.5%。
+</div>
+
+<!-- 2 -->
+<h2>2. 適用範圍與整合策略</h2>
+
+<h3>2.1 適用產品</h3>
+<table>
+<tr><td style="width:22%;font-weight:bold;background:#f8fafc">適用產品線</td><td><input type="text" value="WMP（Medical Panel PC）、WPC（Medical Box PC）、WLP（Industrial Panel PC）、WTP（Stainless Steel PPC）、WTPE（ATEX Explosion Proof）、WRDM（遠端管理軟體）"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">適用流程類型</td><td><input type="text" value="新產品開發（NPI）、產品改版（ECN）、安全修補開發、韌體/BIOS 更新、WRDM 軟體版本更新"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">排除範圍</td><td><input type="text" value="純機構件變更（無影響數位元素）；非 CRA 適用產品（依 P0-D3 判定）"></td></tr>
+</table>
+
+<h3>2.2 整合策略</h3>
+<div class="info">
+<b>本 Secure SDLC 以「整合」而非「取代」為原則</b>，在現有 ISO 13485 Design Control（§7.3）和 ISO 9001 品質管理流程上，疊加網路安全控制點。
+</div>
+<table>
+<tr><th style="width:25%">現有流程</th><th style="width:35%">Secure SDLC 疊加項目</th><th style="width:40%">整合方式</th></tr>
+<tr><td>ISO 13485 §7.3.2<br/>設計輸入</td><td><input type="text" value="安全需求定義（§6）、威脅建模輸入"></td><td><input type="text" value="在現有設計輸入檢查表中加入安全需求欄位"></td></tr>
+<tr><td>ISO 13485 §7.3.3<br/>設計輸出</td><td><input type="text" value="安全架構文件（§7）、安全設計檢查表（附件 A）"></td><td><input type="text" value="設計輸出審查會議增加安全審查項目"></td></tr>
+<tr><td>ISO 13485 §7.3.4<br/>設計審查</td><td><input type="text" value="安全設計審查（Security Design Review）"></td><td><input type="text" value="在既有設計審查議程中加入安全審查議題"></td></tr>
+<tr><td>ISO 13485 §7.3.5<br/>設計驗證</td><td><input type="text" value="安全測試（SAST/DAST/滲透測試）（§9）"></td><td><input type="text" value="安全測試結果納入設計驗證報告"></td></tr>
+<tr><td>ISO 13485 §7.3.6<br/>設計確認</td><td><input type="text" value="安全確認測試（使用者環境安全驗證）"></td><td><input type="text" value="在確認測試計畫中加入安全場景"></td></tr>
+<tr><td>ISO 13485 §7.3.7<br/>設計變更管制</td><td><input type="text" value="安全影響評估（Security Impact Assessment）"></td><td><input type="text" value="ECN 流程加入安全影響評估欄位"></td></tr>
+<tr><td>ISO 9001 §8.5<br/>生產管制</td><td><input type="text" value="安全生產檢查（Secure Boot 驗證、韌體簽章）（§10）"></td><td><input type="text" value="生產 SOP 加入安全檢查站"></td></tr>
+<tr><td>採購管制</td><td><input type="text" value="供應商安全評估（P2-D5）、SBOM 管理（P3-D4）"></td><td><input type="text" value="採購規格書加入安全要求；供應商定期評估"></td></tr>
+</table>
+
+<div class="info">
+<b>BSI TR-03183-1 ARC 方法：</b>BSI TR-03183-1 提出 Adaptable Risk-based Controls (ARC) 方法：將安全控制措施與風險情境配對（包含受影響資產 + 影響等級 + 環境參數），使控制措施的適用性可依產品實際風險上下文選擇性套用。
+</div>
+
+<!-- 3 -->
+<h2>3. 安全開發原則（Cybersecurity Principles）</h2>
+
+<div class="cra-ref">
+<b>依據 prEN 40000-1-2 Clause 5：</b>以下原則應貫穿產品生命週期的所有階段。
+</div>
+
+<table>
+<tr><th style="width:5%">#</th><th style="width:20%">原則</th><th style="width:25%">定義</th><th style="width:30%">實踐方式</th><th style="width:20%">CRA 對應</th></tr>
+<tr>
+<td>1</td>
+<td><b>風險導向</b><br/>Risk-based Approach</td>
+<td><input type="text" value="安全措施應基於已識別的風險，並與風險程度成比例"></td>
+<td><input type="text" value="每個產品進行風險評估（P3-D2）；安全控制強度依風險等級調整"></td>
+<td>Art. 13(2)(3)<br/>prEN 40000-1-2 §5.2</td>
+</tr>
+<tr>
+<td>2</td>
+<td><b>安全設計</b><br/>Security by Design</td>
+<td><input type="text" value="從概念階段即整合安全措施，非事後補強"></td>
+<td><input type="text" value="設計階段執行威脅建模；架構審查納入安全；最小權限、縱深防禦、攻擊面最小化"></td>
+<td>Annex I Part I (1)(j)(k)<br/>prEN 40000-1-2 §5.3</td>
+</tr>
+<tr>
+<td>3</td>
+<td><b>安全預設</b><br/>Secure by Default</td>
+<td><input type="text" value="產品出廠即為安全配置，使用者無需額外操作即受保護"></td>
+<td><input type="text" value="預設關閉不必要服務/埠；強制變更預設密碼；自動安全更新預設啟用"></td>
+<td>Annex I Part I (2)(b)<br/>prEN 40000-1-2 §5.4</td>
+</tr>
+<tr>
+<td>4</td>
+<td><b>透明</b><br/>Transparency</td>
+<td><input type="text" value="向相關利害關係人提供必要的安全資訊"></td>
+<td><input type="text" value="SBOM 管理；安全公告；Annex II 使用者資訊；CVD 政策公開"></td>
+<td>Annex I Part II (1)(4)(6)<br/>Annex II<br/>prEN 40000-1-2 §5.5</td>
+</tr>
+<tr>
+<td>5</td>
+<td><b>供應鏈安全</b><br/>Supply Chain Due Diligence</td>
+<td><input type="text" value="對第三方元件進行安全盡職調查，不危害產品安全"></td>
+<td><input type="text" value="供應商安全評估（P2-D5）；SBOM 比對 CVE；上游漏洞通報（Art. 13(6)）"></td>
+<td>Art. 13(5)(6)<br/>prEN 40000-1-2 §7.11</td>
+</tr>
+</table>
+
+<!-- 4 -->
+<h2>4. Secure SDLC 總覽（8 階段）+ IEC 62443-4-1 prAA 9 大實務對照</h2>
+
+<div class="flow-box">
+  ┌───────────┐  ┌───────────┐  ┌───────────┐  ┌───────────┐
+  │ 1.安全規劃  │→│ 2.安全需求  │→│ 3.架構設計  │→│ 4.安全實作  │
+  │ Planning   │  │ Requirements│  │ Design     │  │ Implement  │
+  │ prEN §7.2  │  │ prEN §7.3  │  │ prEN §7.4  │  │ prEN §7.5  │
+  └───────────┘  └───────────┘  └───────────┘  └─────┬─────┘
+                                                       │
+  ┌───────────┐  ┌───────────┐  ┌───────────┐  ┌─────┴─────┐
+  │ 8.安全除役  │←│ 7.維運監控  │←│ 6.生產發布  │←│ 5.驗證測試  │
+  │ Decommission│ │ Maintenance│  │ Production │  │ V&amp;V        │
+  │ prEN §7.10 │  │ prEN §7.9  │  │ prEN §7.7  │  │ prEN §7.6  │
+  └───────────┘  └───────────┘  └───────────┘  └───────────┘
+
+  橫跨所有階段：
+  ├── 風險管理（prEN 40000-1-2 Clause 6）→ P3-D2
+  ├── 第三方元件管理（prEN 40000-1-2 §7.11）→ §13 / P2-D5 / P3-D4
+  ├── 問題管理（prEN 40000-1-2 §7.8）→ P2-D1 PSIRT
+  └── SBOM/HBOM 管理（prEN 40000-1-3 §5.3.8/9）→ P3-D4
+</div>
+
+<div class="info">
+<b>EN IEC 62443-4-1:2018/prAA:2026 定義 9 大實務領域，本 SDLC 各階段與其對應如下：</b>
+</div>
+
+<table>
+<tr><th style="width:8%">Practice</th><th style="width:32%">實務領域</th><th style="width:10%">縮寫</th><th style="width:50%">對應 SDLC 階段</th></tr>
+<tr><td>1</td><td>Security Management</td><td>SM</td><td>階段 1（安全規劃）、階段 6（生產發布）、階段 7（維運監控）— 橫跨所有階段</td></tr>
+<tr><td>2</td><td>Security Risk Management <span style="color:#dc2626;font-weight:bold">NEW</span></td><td>SRM</td><td>階段 1（安全規劃）— 風險方法、預期用途、產品安全上下文定義</td></tr>
+<tr><td>3</td><td>Security Requirements</td><td>SR</td><td>階段 2（安全需求定義）</td></tr>
+<tr><td>4</td><td>Secure by Design</td><td>SD</td><td>階段 3（安全架構與設計）</td></tr>
+<tr><td>5</td><td>Secure Implementation</td><td>SI</td><td>階段 4（安全實作）</td></tr>
+<tr><td>6</td><td>Security V&amp;V</td><td>SVV</td><td>階段 5（安全驗證與測試）</td></tr>
+<tr><td>7</td><td>Security Issue Management</td><td>DM</td><td>階段 7（維運監控）— P2-D1 PSIRT</td></tr>
+<tr><td>8</td><td>Security Update Management</td><td>SUM</td><td>階段 7（維運監控）— 安全更新開發與發布</td></tr>
+<tr><td>9</td><td>Security Guidelines</td><td>SG</td><td>階段 6（Annex II 使用者資訊）、階段 8（除役指引）</td></tr>
+</table>
+
+<!-- 5-12: Eight SDLC Phases -->
+
+<!-- Phase 1 -->
+<div class="phase-card">
+<div class="ph-head p1">階段 1：安全規劃（Security Planning）— prEN 40000-1-2 §7.2 / IEC 62443-4-1 SM, SRM</div>
+<div class="ph-body">
+
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#f5f3ff">目的</td><td><input type="text" value="在產品開發初期建立安全規劃，定義安全目標、範圍與資源需求"></td></tr>
+<tr><td style="font-weight:bold;background:#f5f3ff">觸發時機</td><td><input type="text" value="新產品立案（NPI Kickoff）/ 重大改版（Major ECN）"></td></tr>
+<tr><td style="font-weight:bold;background:#f5f3ff">ISO 13485 對應</td><td><input type="text" value="§7.3.1 設計與開發規劃（Design & Development Planning）"></td></tr>
+</table>
+
+<h4>輸入（Input）</h4>
+<table>
+<tr><td style="width:5%;text-align:center">1</td><td><input type="text" value="產品概念/規格書（含預期用途 IPRFU）"></td></tr>
+<tr><td style="text-align:center">2</td><td><input type="text" value="市場需求 / 客戶安全要求（OEM/ODM 品牌商安全規格）"></td></tr>
+<tr><td style="text-align:center">3</td><td><input type="text" value="法規要求清單（CRA Annex I, IEC 62443-4-2, MDR — 依產品線適用）"></td></tr>
+<tr><td style="text-align:center">4</td><td><input type="text" value="上一代產品的安全經驗教訓（Lessons Learned）/ PSIRT 歷史漏洞紀錄"></td></tr>
+</table>
+
+<h4>活動（Activities）</h4>
+<table>
+<tr><th style="width:5%">#</th><th style="width:30%">活動</th><th style="width:35%">說明</th><th style="width:15%">負責</th><th style="width:15%">產出</th></tr>
+<tr><td>1.1</td><td>建立產品安全上下文（Product Context）</td><td><input type="text" value="定義 IPRFU、功能、操作環境、架構概覽、使用者描述（prEN 40000-1-2 §6.2）"></td><td><input type="text" value="PDM + RD"></td><td><input type="text" value="產品安全上下文文件"></td></tr>
+<tr><td>1.2</td><td>確認適用的安全標準與法規</td><td><input type="text" value="CRA Annex I Part I/II、IEC 62443-4-2（工業產品）、MDR MDCG 2019-16（醫療）"></td><td><input type="text" value="RA + PSIRT"></td><td><input type="text" value="適用標準清單"></td></tr>
+<tr><td>1.3</td><td>初步風險評估（Preliminary Risk Assessment）</td><td><input type="text" value="基於產品上下文進行初步威脅識別與風險估計（詳見 P3-D2）"></td><td><input type="text" value="RD + PSIRT"></td><td><input type="text" value="初步風險評估報告"></td></tr>
+<tr><td>1.4</td><td>制定安全開發計畫</td><td><input type="text" value="定義安全活動時程、資源、工具需求；整合至專案計畫"></td><td><input type="text" value="PM + RD"></td><td><input type="text" value="安全開發計畫（整合於專案計畫）"></td></tr>
+<tr><td>1.5</td><td>確認安全測試策略</td><td><input type="text" value="定義安全測試類型（SAST/DAST/滲透/Fuzzing）、時機與資源"></td><td><input type="text" value="QA + PSIRT"></td><td><input type="text" value="安全測試策略（整合於測試計畫）"></td></tr>
+</table>
+
+<div class="info">
+<b>IEC 62443-4-1 prAA — Security Risk Management（SRM）新增要求：</b><br/>
+<b>SRM-1（Risk Method）：</b>定義並文件化產品安全風險評估方法，包含威脅識別、可能性與影響評估準則。<br/>
+<b>SRM-2（Intended Use）：</b>明確定義產品預期用途（Intended Use）與可合理預見之誤用，作為風險評估輸入。<br/>
+<b>SRM-3（Product Security Context）：</b>依 Annex B 分類定義產品安全上下文（Persons / Physical Access / Communication Access），作為威脅建模基礎。
+</div>
+
+<h4>產出（Output）</h4>
+<table>
+<tr><td style="width:5%;text-align:center">O1</td><td><input type="text" value="產品安全上下文文件（Product Security Context）"></td></tr>
+<tr><td style="text-align:center">O2</td><td><input type="text" value="適用標準與法規清單"></td></tr>
+<tr><td style="text-align:center">O3</td><td><input type="text" value="初步風險評估報告（→ 輸入 P3-D2）"></td></tr>
+<tr><td style="text-align:center">O4</td><td><input type="text" value="安全開發計畫"></td></tr>
+</table>
+
+<h4>閘門（Gate）</h4>
+<div class="note">
+<b>Gate 1 — 安全規劃審查：</b>在進入「安全需求定義」前，安全規劃應經 <input type="text" value="設計審查會議（Design Review Meeting）" style="width:200pt"> 審查通過。<br/>
+審查項目：☐ 產品安全上下文已建立 ☐ 適用法規已確認 ☐ 初步風險評估已完成 ☐ 安全測試策略已制定
+</div>
+
+</div>
+</div>
+
+<!-- Phase 2 -->
+<div class="phase-card">
+<div class="ph-head p2">階段 2：安全需求定義（Security Requirements）— prEN 40000-1-2 §7.3 / IEC 62443-4-1 SR</div>
+<div class="ph-body">
+
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#eff6ff">目的</td><td><input type="text" value="基於風險評估結果，定義產品的安全需求（功能性 + 非功能性）"></td></tr>
+<tr><td style="font-weight:bold;background:#eff6ff">ISO 13485 對應</td><td><input type="text" value="§7.3.2 設計輸入（Design Input）— 在設計輸入中加入安全需求"></td></tr>
+</table>
+
+<h4>活動</h4>
+<table>
+<tr><th style="width:5%">#</th><th style="width:30%">活動</th><th style="width:35%">說明</th><th style="width:15%">負責</th><th style="width:15%">CRA 對應</th></tr>
+<tr><td>2.1</td><td>將 Annex I Part I 要求轉化為產品安全需求</td><td><textarea placeholder="基於風險評估，將 CRA 13 項要求轉為可測試的具體需求。例如：&#10;• (b) 安全預設 → 「出廠預設密碼必須為隨機產生」&#10;• (d) 存取控制 → 「管理介面須支援 RBAC」&#10;• (j) 攻擊面最小化 → 「關閉未使用之網路埠」"></textarea></td><td><input type="text" value="RD + PSIRT"></td><td>Annex I Part I (a)–(m)</td></tr>
+<tr><td>2.2</td><td>定義產品特定安全需求</td><td><input type="text" value="依產品線特性（醫療/工業/ATEX）定義額外安全需求"></td><td><input type="text" value="RD + RA"></td><td>Art. 13(2)</td></tr>
+<tr><td>2.3</td><td>定義第三方元件安全需求</td><td><input type="text" value="Intel CPU 安全功能（Secure Boot, TPM）、OS 安全配置、WiFi/BT 安全設定"></td><td><input type="text" value="RD + SCM"></td><td>Art. 13(5)</td></tr>
+<tr><td>2.4</td><td>安全需求追溯矩陣建立</td><td><input type="text" value="建立安全需求 ↔ CRA 條文 ↔ 測試案例 的追溯矩陣"></td><td><input type="text" value="QA + RD"></td><td>Annex VII</td></tr>
+</table>
+
+<h4>產出</h4>
+<table>
+<tr><td style="width:5%;text-align:center">O1</td><td><input type="text" value="產品安全需求規格書（Product Cybersecurity Requirements Specification）"></td></tr>
+<tr><td style="text-align:center">O2</td><td><input type="text" value="安全需求追溯矩陣（Requirements Traceability Matrix）"></td></tr>
+</table>
+
+</div>
+</div>
+
+<!-- Phase 3 -->
+<div class="phase-card">
+<div class="ph-head p3">階段 3：安全架構與設計（Security Architecture & Design）— prEN 40000-1-2 §7.4 / IEC 62443-4-1 SD</div>
+<div class="ph-body">
+
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#f0fdf4">目的</td><td><input type="text" value="設計滿足安全需求的產品架構，執行威脅建模，定義安全控制措施"></td></tr>
+<tr><td style="font-weight:bold;background:#f0fdf4">ISO 13485 對應</td><td><input type="text" value="§7.3.3 設計輸出（Design Output）+ §7.3.4 設計審查（Design Review）"></td></tr>
+</table>
+
+<h4>活動</h4>
+<table>
+<tr><th style="width:5%">#</th><th style="width:28%">活動</th><th style="width:37%">說明</th><th style="width:15%">負責</th><th style="width:15%">CRA 對應</th></tr>
+<tr><td>3.1</td><td><b>威脅建模</b><br/>(Threat Modeling)</td><td><textarea placeholder="使用 STRIDE 或同等方法，識別產品面臨的威脅：&#10;• Spoofing（偽冒）— 未授權存取管理介面&#10;• Tampering（竄改）— 韌體被惡意修改&#10;• Repudiation（否認）— 安全日誌被清除&#10;• Info Disclosure（資訊洩露）— 敏感資料明文傳輸&#10;• DoS（阻斷服務）— 工業環境可用性攻擊&#10;• Elevation（提權）— 從使用者提升至管理員&#10;&#10;需考慮產品部署環境：工業 OT 網路、醫療環境、戶外等"></textarea></td><td><input type="text" value="RD + PSIRT"></td><td>Art. 13(2)(3)<br/>prEN 40000-1-2 §6.4.3</td></tr>
+<tr><td>3.2</td><td><b>安全架構設計</b></td><td><input type="text" value="定義安全邊界、信任邊界、通訊安全、認證機制、加密方案、存取控制架構"></td><td><input type="text" value="RD-FW/HW"></td><td>Annex I Part I (d)(e)(f)(j)</td></tr>
+<tr><td>3.3</td><td><b>安全設計審查</b><br/>(Security Design Review)</td><td><input type="text" value="依附件 A 安全設計檢查表，審查架構是否滿足安全需求"></td><td><input type="text" value="RD + QA + PSIRT"></td><td>prEN 40000-1-2 §7.4</td></tr>
+<tr><td>3.4</td><td><b>攻擊面分析</b></td><td><input type="text" value="列出所有外部介面（Ethernet, USB, WiFi, BT, Serial, Touch, BIOS Setup）並評估風險"></td><td><input type="text" value="RD + PSIRT"></td><td>Annex I Part I (j)</td></tr>
+<tr><td>3.5</td><td><b>安全配置基線</b></td><td><input type="text" value="定義產品出廠預設安全配置（Secure by Default baseline）"></td><td><input type="text" value="RD + PDM"></td><td>Annex I Part I (b)</td></tr>
+<tr><td>3.6</td><td><b>Secure by Default 配置</b><br/><span style="color:#dc2626;font-weight:bold">[prAA SD-5]</span></td><td><input type="text" value="產品出廠即為最安全配置：關閉非必要服務/埠、停用未使用通訊協定、強制變更預設密碼。使用者可依需求放寬，但預設必須安全。"></td><td><input type="text" value="RD + PDM"></td><td>Annex I Part I (b)<br/>SD-5</td></tr>
+<tr><td>3.7</td><td><b>重置至定義狀態（工廠重置）</b><br/><span style="color:#dc2626;font-weight:bold">[prAA SD-6]</span></td><td><input type="text" value="設計產品可重置至安全的已定義狀態（Factory Reset），安全且永久移除使用者資料與設定，恢復安全預設配置。"></td><td><input type="text" value="RD"></td><td>Annex I Part I (m)<br/>SD-6</td></tr>
+<tr><td>3.8</td><td><b>密碼學使用案例文件化</b><br/><span style="color:#dc2626;font-weight:bold">[prAA SD-7]</span></td><td><input type="text" value="文件化產品中所有密碼學使用案例（Cryptographic Use Cases）：加密演算法、金鑰長度、金鑰管理方式、憑證處理、雜湊演算法等，並評估其適當性。"></td><td><input type="text" value="RD + PSIRT"></td><td>Annex I Part I (e)(f)<br/>SD-7</td></tr>
+</table>
+
+<h4>產出</h4>
+<table>
+<tr><td style="width:5%;text-align:center">O1</td><td><input type="text" value="威脅建模報告（Threat Model Report）"></td></tr>
+<tr><td style="text-align:center">O2</td><td><input type="text" value="安全架構文件（Cybersecurity Architecture & Design Document）"></td></tr>
+<tr><td style="text-align:center">O3</td><td><input type="text" value="安全設計審查紀錄"></td></tr>
+<tr><td style="text-align:center">O4</td><td><input type="text" value="安全配置基線文件（Secure-by-Default Configuration Baseline）"></td></tr>
+<tr><td style="text-align:center">O5</td><td><input type="text" value="密碼學使用案例文件（Cryptographic Use Cases Document）[SD-7]"></td></tr>
+</table>
+
+</div>
+</div>
+
+<!-- Phase 4 -->
+<div class="phase-card">
+<div class="ph-head p4">階段 4：安全實作（Secure Implementation）— prEN 40000-1-2 §7.5</div>
+<div class="ph-body">
+
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#fffbeb">目的</td><td><input type="text" value="依據安全設計進行實作，遵循安全編碼準則，管理原始碼安全"></td></tr>
+<tr><td style="font-weight:bold;background:#fffbeb">ISO 13485 對應</td><td><input type="text" value="§7.3.2 設計輸入 → 開發實作（非 ISO 13485 明確階段，但屬 Design Control 流程）"></td></tr>
+</table>
+
+<h4>活動</h4>
+<table>
+<tr><th style="width:5%">#</th><th style="width:28%">活動</th><th style="width:37%">說明</th><th style="width:15%">負責</th><th style="width:15%">CRA 對應</th></tr>
+<tr><td>4.1</td><td><b>安全編碼準則遵循</b></td><td><textarea placeholder="開發人員應遵循安全編碼準則：&#10;• CERT C / CERT C++ Secure Coding Standards&#10;• OWASP（若涉及 Web 介面 / WRDM）&#10;• MISRA C（若涉及嵌入式安全關鍵程式）&#10;• 禁止使用已知不安全函式（strcpy, sprintf 等）"></textarea></td><td><input type="text" value="RD-FW/SW"></td><td>Annex I Part I (1)</td></tr>
+<tr><td>4.2</td><td><b>靜態應用安全測試（SAST）</b></td><td><input type="text" value="在 CI/CD 流程中整合 SAST 工具，自動檢測常見弱點"></td><td><input type="text" value="RD + QA"></td><td>Annex I Part I (1)</td></tr>
+<tr><td>4.3</td><td><b>程式碼審查（Code Review）</b></td><td><input type="text" value="安全相關模組必須經過 Peer Review；審查重點：認證、加密、輸入驗證、權限控制"></td><td><input type="text" value="RD"></td><td>prEN 40000-1-2 §7.5</td></tr>
+<tr><td>4.4</td><td><b>第三方元件整合安全檢查</b></td><td><input type="text" value="整合前確認：已知 CVE 狀態、供應商支援期間、SBOM 更新"></td><td><input type="text" value="RD + SCM"></td><td>Art. 13(5)</td></tr>
+<tr><td>4.5</td><td><b>原始碼版本管理安全</b></td><td><input type="text" value="版本控制存取管理（RBAC）、分支保護、簽章 Commit（若適用）"></td><td><input type="text" value="RD + IT"></td><td>prEN 40000-1-2 §7.5</td></tr>
+</table>
+
+</div>
+</div>
+
+<!-- Phase 5 -->
+<div class="phase-card">
+<div class="ph-head p5">階段 5：安全驗證與測試（Security V&V）— prEN 40000-1-2 §7.6 / IEC 62443-4-1 SVV</div>
+<div class="ph-body">
+
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#fef2f2">目的</td><td><input type="text" value="驗證產品是否滿足安全需求，識別殘餘漏洞"></td></tr>
+<tr><td style="font-weight:bold;background:#fef2f2">ISO 13485 對應</td><td><input type="text" value="§7.3.5 設計驗證 + §7.3.6 設計確認"></td></tr>
+</table>
+
+<h4>安全測試類型</h4>
+<table>
+<tr><th style="width:5%">#</th><th style="width:22%">測試類型</th><th style="width:33%">說明</th><th style="width:15%">適用產品</th><th style="width:10%">頻率</th><th style="width:15%">工具</th></tr>
+<tr><td>5.1</td><td><b>SAST</b>（靜態分析）</td><td><input type="text" value="原始碼靜態掃描，檢測 CWE 弱點"></td><td><input type="text" value="WRDM + 韌體"></td><td><input type="text" value="每次建置"></td><td><input type="text" placeholder="工具名稱"></td></tr>
+<tr><td>5.2</td><td><b>DAST</b>（動態分析）</td><td><input type="text" value="執行中產品的動態掃描（Web UI / API / 網路服務）"></td><td><input type="text" value="WRDM + 有 Web UI 產品"></td><td><input type="text" value="每版本"></td><td><input type="text" placeholder="工具名稱"></td></tr>
+<tr><td>5.3</td><td><b>Fuzzing</b></td><td><input type="text" value="對網路介面、API、檔案解析器進行模糊測試"></td><td><input type="text" value="所有有網路介面產品"></td><td><input type="text" value="每版本"></td><td><input type="text" placeholder="工具名稱"></td></tr>
+<tr><td>5.4</td><td><b>滲透測試</b></td><td><input type="text" value="模擬攻擊者對產品進行攻擊（黑箱/灰箱）"></td><td><input type="text" value="所有 CRA 產品"></td><td><input type="text" value="每年 / 重大版本"></td><td><input type="text" placeholder="內部/外部廠商"></td></tr>
+<tr><td>5.5</td><td><b>SBOM CVE 掃描</b></td><td><input type="text" value="以 SBOM 比對已知 CVE，確認無未修補漏洞"></td><td><input type="text" value="全產品線"></td><td><input type="text" value="每次建置"></td><td><input type="text" placeholder="Grype/Trivy/Snyk"></td></tr>
+<tr><td>5.6</td><td><b>安全配置驗證</b></td><td><input type="text" value="驗證出廠配置符合 Secure-by-Default 基線"></td><td><input type="text" value="全產品線"></td><td><input type="text" value="每版本"></td><td><input type="text" placeholder="自動化腳本"></td></tr>
+<tr><td>5.7</td><td><b>Secure Boot 驗證</b></td><td><input type="text" value="驗證 Secure Boot 鏈完整性（BIOS → OS → 應用程式）"></td><td><input type="text" value="支援 Secure Boot 之產品"></td><td><input type="text" value="每版本"></td><td><input type="text" placeholder=""></td></tr>
+<tr><td>5.8</td><td><b>Robustness Testing（健壯性測試）</b><br/><span style="color:#dc2626;font-weight:bold">[prAA SVV-5]</span></td><td><input type="text" value="對所有外部介面進行負載/壓力測試及畸形輸入測試（malformed input），驗證產品在異常條件下的行為安全性"></td><td><input type="text" value="所有有外部介面產品"></td><td><input type="text" value="每版本"></td><td><input type="text" placeholder="自定義/AFL/商業工具"></td></tr>
+<tr><td>5.9</td><td><b>Security Test Grade（STG）</b><br/><span style="color:#dc2626;font-weight:bold">[prAA SVV-7]</span></td><td><input type="text" value="依產品風險等級推導適當的安全測試等級（STG），並映射至安全測試模組（Security Test Modules, STMs），確保測試深度與廣度與風險成比例"></td><td><input type="text" value="全產品線"></td><td><input type="text" value="每版本"></td><td><input type="text" placeholder="STG 映射表"></td></tr>
+<tr><td>5.10</td><td><b>支援期間定期測試</b><br/><span style="color:#dc2626;font-weight:bold">[prAA SVV-9]</span></td><td><input type="text" value="在產品支援期間內定期執行安全測試（至少每年一次），即使產品設計未變更，亦須以最新威脅情報重新驗證"></td><td><input type="text" value="全產品線"></td><td><input type="text" value="至少每年"></td><td><input type="text" placeholder="同上述工具"></td></tr>
+</table>
+
+<div class="warn">
+<b>CRA Annex I Part I (2)(a)：</b>產品上市時不得有已知可利用漏洞。安全測試結果中若有 Critical/High 漏洞未修補，<b>不得發布</b>。
+</div>
+
+</div>
+</div>
+
+<!-- Phase 6 -->
+<div class="phase-card">
+<div class="ph-head p6">階段 6：安全生產與發布（Secure Production & Release）— prEN 40000-1-2 §7.7</div>
+<div class="ph-body">
+
+<h4>活動</h4>
+<table>
+<tr><th style="width:5%">#</th><th style="width:28%">活動</th><th style="width:37%">說明</th><th style="width:15%">負責</th><th style="width:15%">CRA 對應</th></tr>
+<tr><td>6.1</td><td><b>發布安全簽核</b>（Release Security Sign-off）</td><td><input type="text" value="使用 P3-D5 發布安全簽核表（附件 C 為簡化版），確認所有安全檢查項目通過"></td><td><input type="text" value="QA + PSIRT + RD"></td><td>Art. 13(1)<br/>prEN 40000-1-2 §7.7</td></tr>
+<tr><td>6.2</td><td><b>SBOM 產生與歸檔</b></td><td><textarea>產生最終版 SBOM，與產品版本建立追溯關係。&#10;&#10;SBOM 須符合 BSI TR-03183-2 v2.1.0 要求：CycloneDX ≥ 1.6 或 SPDX ≥ 3.0.1 格式；至少達到 Delivery item SBOM 深度；每個元件須包含 SHA-512 雜湊值；每個軟體版本須產生獨立 SBOM。</textarea></td><td><input type="text" value="RD + QA"></td><td>Annex I Part II (1)<br/>BSI TR-03183-2</td></tr>
+<tr><td>6.2b</td><td><b>HBOM 產生與歸檔</b></td><td><textarea>HBOM（Hardware Bill of Materials）產生與歸檔 — 依 prEN 40000-1-3 PRE-8-RQ-01/02，識別並記錄產品中的硬體元件（含 producer、name、identifier、firmware version）。HBOM 為技術文件(Annex VII)的一部分。</textarea></td><td><input type="text" value="RD-HW + QA"></td><td>prEN 40000-1-3 PRE-8<br/>Annex VII</td></tr>
+<tr><td>6.3</td><td><b>韌體/軟體簽章</b></td><td><input type="text" value="使用程式碼簽章（Code Signing）確保韌體完整性與真實性"></td><td><input type="text" value="RD + IT"></td><td>Annex I Part I (f)<br/>prEN 40000-1-3 RLS-1-RQ-04</td></tr>
+<tr><td>6.4</td><td><b>生產線安全檢查</b></td><td><input type="text" value="驗證 Secure Boot 設定、預設密碼已移除、韌體版本正確、安全配置基線已套用"></td><td><input type="text" value="MFG + QA"></td><td>Annex I Part I (b)</td></tr>
+<tr><td>6.5</td><td><b>Annex II 使用者資訊準備</b></td><td><input type="text" value="確認使用手冊/包裝包含：security@ 聯繫、CVD 政策 URL、支援期間、安全更新安裝方式"></td><td><input type="text" value="PDM + MKT"></td><td>Annex II<br/>Art. 13(18)(19)</td></tr>
+<tr><td>6.5b</td><td><b>安全公告格式（CSAF）</b></td><td><input type="text" value="安全公告建議使用 CSAF v2.0（OASIS 標準）格式發布（BSI TR-03183-3 推薦），以利自動化處理與 EUVD 收錄。"></td><td><input type="text" value="PSIRT + PDM"></td><td>BSI TR-03183-3<br/>prEN 40000-1-3</td></tr>
+<tr><td>6.6</td><td><b>Annex VII 技術文件準備</b></td><td><input type="text" value="彙整風險評估、安全設計、測試報告、SBOM 等文件，納入技術文件"></td><td><input type="text" value="RD + QA + RA"></td><td>Art. 31, Annex VII</td></tr>
+<tr><td>6.7</td><td><b>硬體與軟體元件清冊</b><br/><span style="color:#dc2626;font-weight:bold">[prAA SM-12]</span></td><td><input type="text" value="建立產品中所有硬體與軟體元件的完整清冊（Inventory），每個元件須包含唯一識別碼（如 CPE、PURL），適合與公開漏洞資料庫（NVD/EUVD）進行比對。"></td><td><input type="text" value="RD + QA"></td><td>SM-12<br/>Annex I Part II (1)</td></tr>
+<tr><td>6.8</td><td><b>機器可讀 SBOM</b><br/><span style="color:#dc2626;font-weight:bold">[prAA SM-13]</span></td><td><input type="text" value="產生機器可讀格式（SPDX 或 CycloneDX）的 SBOM，至少涵蓋最上層相依套件（top-level dependencies）。SBOM 須隨每次軟體版本發布更新。"></td><td><input type="text" value="RD + QA"></td><td>SM-13<br/>BSI TR-03183-2</td></tr>
+<tr><td>6.9</td><td><b>適用性聲明（Statement of Applicability, SoA）</b><br/><span style="color:#dc2626;font-weight:bold">[prAA Annex C/E]</span></td><td><input type="text" value="依 IEC 62443-4-1 prAA Annex C/E 產出適用性聲明（SoA），說明各實務要求的適用/不適用判定及理由，作為符合性評估依據。"></td><td><input type="text" value="PSIRT + RA"></td><td>prAA Annex C/E<br/>Annex VII</td></tr>
+</table>
+
+</div>
+</div>
+
+<!-- Phase 7 -->
+<div class="phase-card">
+<div class="ph-head p7">階段 7：安全維運與監控（Security Maintenance & Monitoring）— prEN 40000-1-2 §7.8/7.9</div>
+<div class="ph-body">
+
+<table>
+<tr><th style="width:5%">#</th><th style="width:28%">活動</th><th style="width:37%">說明</th><th style="width:15%">負責</th><th style="width:15%">CRA 對應</th></tr>
+<tr><td>7.1</td><td><b>持續漏洞監控</b></td><td><textarea>PSIRT 每日監控 CVE/NVD、EUVD（European Vulnerability Database）、Intel PSIRT、供應商通告，比對產品 SBOM。&#10;&#10;prEN 40000-1-3 RCP-2-RQ-02 要求至少監控：EUVD（歐盟漏洞資料庫）+ 已通報漏洞（CVD）+ 內部定期測試與審查結果。</textarea></td><td><input type="text" value="PSIRT"></td><td>Annex I Part II (2)(3)<br/>prEN 40000-1-3 RCP-2</td></tr>
+<tr><td>7.2</td><td><b>安全更新開發與發布</b></td><td><textarea>依 P2-D1/D2 SOP 處理漏洞、開發修補、發布安全更新（與功能更新分開）。&#10;&#10;CRA Annex I Part II(2) + prEN 40000-1-3 RMD-2-RQ-02 要求：安全更新應在技術可行的情況下與功能更新分開提供。</textarea></td><td><input type="text" value="RD + QA + PSIRT"></td><td>Annex I Part II (2)(7)(8)<br/>prEN 40000-1-3 RMD-2</td></tr>
+<tr><td>7.3</td><td><b>定期安全測試與審查</b></td><td><input type="text" value="每年至少一次安全審查（prEN 40000-1-3 RCP-7-RQ-02），審查風險評估假設是否仍成立"></td><td><input type="text" value="PSIRT + QA"></td><td>Annex I Part II (3)<br/>prEN 40000-1-3 RCP-7</td></tr>
+<tr><td>7.4</td><td><b>風險評估更新</b></td><td><input type="text" value="當威脅態勢改變、新漏洞類型出現、或產品使用環境改變時，更新風險評估"></td><td><input type="text" value="RD + PSIRT"></td><td>Art. 13(3)(7)</td></tr>
+<tr><td>7.5</td><td><b>安全更新可用性保證</b></td><td><input type="text" value="已發布的安全更新需持續可取得至少 10 年（Art. 13(9)）"></td><td><input type="text" value="IT + PDM"></td><td>Art. 13(9)</td></tr>
+<tr><td>7.6</td><td><b>定期產品安全審查</b><br/><span style="color:#dc2626;font-weight:bold">[prAA SM-16]</span></td><td><input type="text" value="即使產品設計未變更，至少每年進行一次產品安全審查（Product Security Review），重新評估風險假設、威脅態勢與安全控制的有效性。"></td><td><input type="text" value="PSIRT + RD"></td><td>SM-16<br/>Annex I Part II (3)</td></tr>
+<tr><td>7.7</td><td><b>自動更新支援</b><br/><span style="color:#dc2626;font-weight:bold">[prAA SUM-6]</span></td><td><input type="text" value="產品應支援自動安全更新機制，使用者可選擇退出（opt-out）。自動更新應在安裝前通知使用者，並提供回復機制。"></td><td><input type="text" value="RD + PDM"></td><td>SUM-6<br/>Annex I Part I (c)</td></tr>
+<tr><td>7.8</td><td><b>安全更新與功能更新分離</b><br/><span style="color:#dc2626;font-weight:bold">[prAA SUM-7]</span></td><td><input type="text" value="在技術可行的情況下，安全更新應與功能更新分開提供，使使用者可單獨安裝安全修補而不影響功能穩定性。"></td><td><input type="text" value="RD + QA"></td><td>SUM-7<br/>Annex I Part II (2)</td></tr>
+</table>
+
+<div class="note">
+<b>支援期間：</b>本階段持續至產品支援期間結束（Art. 13(8) — 至少 5 年）。支援期間結束日須清楚標示於產品上（Art. 13(19)）。
+</div>
+
+</div>
+</div>
+
+<!-- Phase 8 -->
+<div class="phase-card">
+<div class="ph-head p8">階段 8：安全除役（Secure Decommissioning）— prEN 40000-1-2 §7.10</div>
+<div class="ph-body">
+
+<table>
+<tr><th style="width:5%">#</th><th style="width:28%">活動</th><th style="width:37%">說明</th><th style="width:15%">負責</th><th style="width:15%">CRA 對應</th></tr>
+<tr><td>8.1</td><td><b>安全資料移除指引</b></td><td><input type="text" value="提供使用者安全且永久移除所有資料與設定的方法（工廠重置）"></td><td><input type="text" value="RD + PDM"></td><td>Annex I Part I (m)</td></tr>
+<tr><td>8.2</td><td><b>EOL 安全通知</b></td><td><input type="text" value="提前通知使用者支援期間即將結束；若技術可行，在產品上顯示通知"></td><td><input type="text" value="PDM + MKT"></td><td>Art. 13(19)<br/>Art. 13(23)</td></tr>
+<tr><td>8.3</td><td><b>停產安全移轉</b></td><td><input type="text" value="若停止營運，通知市場監管機關及使用者（Art. 13(23)）"></td><td><input type="text" value="MGT"></td><td>Art. 13(23)</td></tr>
+</table>
+
+</div>
+</div>
+
+<!-- Annex B Product Security Context -->
+<h2>12A. IEC 62443-4-1 prAA Annex B — 產品安全上下文分類（Product Security Context Category）</h2>
+
+<div class="info">
+<b>EN IEC 62443-4-1:2018/prAA:2026 Annex B</b> 定義三維度的產品安全上下文分類，供 SRM-3（產品安全上下文定義）與 SRM-4（威脅建模）使用：
+</div>
+
+<table>
+<tr><th style="width:20%">維度（Dimension）</th><th style="width:25%">等級 1</th><th style="width:25%">等級 2</th><th style="width:30%">等級 3</th></tr>
+<tr><td><b>Persons（使用者類型）</b></td><td>Ordinary（一般人員）</td><td>Instructed（受指導人員）</td><td>Skilled（專業人員）</td></tr>
+<tr><td><b>Physical Access（實體存取）</b></td><td>Public（公開環境）</td><td>Limited（有限制區域）</td><td>Controlled（管制區域）</td></tr>
+<tr><td><b>Communication Access（通訊存取）</b></td><td>Public（公開網路）</td><td>Limited（有限制網路）</td><td>Controlled（管制網路）</td></tr>
+</table>
+
+<div class="note">
+<b>Wincomm 產品典型分類：</b><br/>
+<b>Persons = Instructed（受指導人員）</b>：醫護人員、工廠操作員等經訓練之使用者。<br/>
+<b>Physical Access = Limited（有限制區域）</b>：產品部署於醫療院所管制區域或工業生產區域。<br/>
+<b>Communication Access = Limited to Controlled（有限制至管制網路）</b>：產品連接 OT 網路或醫療專用網路，非直接面向公開網際網路。<br/><br/>
+此分類結果直接影響威脅建模的範圍與深度，以及安全控制措施的強度選擇。
+</div>
+
+<!-- 13 -->
+<h2>13. 第三方元件管理（Third-party Component Management）</h2>
+
+<div class="cra-ref">
+<b>prEN 40000-1-2 §7.11 + CRA Art. 13(5)(6)：</b>第三方元件管理橫跨所有 SDLC 階段。本節定義整合流程。
+</div>
+
+<table>
+<tr><th style="width:22%">管理活動</th><th style="width:38%">說明</th><th style="width:15%">SDLC 階段</th><th style="width:25%">相關文件</th></tr>
+<tr><td>元件選型安全評估</td><td><input type="text" value="選用元件前，評估其安全性（已知 CVE、供應商 PSIRT、支援期間、SBOM 可用性）"></td><td>階段 1–2</td><td><input type="text" value="P2-D5 供應商評估"></td></tr>
+<tr><td>供應商安全合約</td><td><input type="text" value="在採購合約中加入安全條款（漏洞通知 SLA、SBOM 提供、安全更新期間）"></td><td>階段 1</td><td><input type="text" value="P2-D5 §7 合約條款"></td></tr>
+<tr><td>整合安全檢查</td><td><input type="text" value="整合前確認元件無已知 Critical/High CVE；驗證元件版本與 SBOM 一致"></td><td>階段 4</td><td><input type="text" value="P3-D4 SBOM 管理"></td></tr>
+<tr><td>持續監控</td><td><input type="text" value="以 SBOM 持續比對新 CVE；監控供應商安全通告；追蹤供應商 EOL 公告"></td><td>階段 7</td><td><input type="text" value="P2-D1 §9, P2-D5 §9"></td></tr>
+<tr><td>上游漏洞通報</td><td><input type="text" value="若在第三方元件中發現漏洞或開發修補，向維護者通報（Art. 13(6)）"></td><td>階段 7</td><td><input type="text" value="P2-D1 §9.2, P2-D5 §6"></td></tr>
+</table>
+
+<!-- 15 -->
+<h2>15. CRA Annex I Part I 要求對照表</h2>
+
+<div class="info">
+<b>此表確認每項 CRA Annex I Part I 基本安全要求在 Secure SDLC 中的涵蓋位置。</b>
+</div>
+
+<table>
+<tr><th style="width:6%">Annex I</th><th style="width:20%">要求</th><th style="width:8%">SDLC 階段</th><th style="width:16%">主要活動</th><th style="width:14%">prEN 40000-1-2</th><th style="width:14%">IEC 62443-4-2 FR</th><th style="width:22%">IEC 62443-4-1 prAA</th></tr>
+<tr><td>(1)</td><td>基於風險的適當安全水準</td><td>1,2,3</td><td><input type="text" value="風險評估 + 安全需求"></td><td>§6.4, §7.2, §7.3</td><td>—</td><td>SRM-1, SRM-2, SRM-3, SRM-4, SRM-5, SRM-6, SRM-7, SRM-8, SRM-9</td></tr>
+<tr><td>(2)(a)</td><td>無已知可利用漏洞</td><td>5,7</td><td><input type="text" value="SBOM CVE 掃描 + 持續監控"></td><td>§7.6</td><td>—</td><td>SVV-5, DM-1, DM-2, DM-3</td></tr>
+<tr><td>(2)(b)</td><td>安全預設配置</td><td>3,6</td><td><input type="text" value="安全配置基線 + 生產檢查"></td><td>§7.4, §7.7</td><td>—</td><td>SD-5</td></tr>
+<tr><td>(2)(c)</td><td>安全更新機制</td><td>3,6,7</td><td><input type="text" value="OTA/手動更新機制設計 + 發布"></td><td>§7.7</td><td>CR 3.10</td><td>SUM-6, SUM-7</td></tr>
+<tr><td>(2)(d)</td><td>存取控制</td><td>2,3</td><td><input type="text" value="認證/授權設計"></td><td>§7.3, §7.4</td><td>FR 1 (IAC)</td><td>SR-1, SD-1, SD-2</td></tr>
+<tr><td>(2)(e)</td><td>機密性保護</td><td>2,3</td><td><input type="text" value="加密方案設計"></td><td>§7.3, §7.4</td><td>FR 4 (DC)</td><td>SD-7, SR-1</td></tr>
+<tr><td>(2)(f)</td><td>完整性保護</td><td>2,3</td><td><input type="text" value="簽章/雜湊驗證設計"></td><td>§7.3, §7.4</td><td>FR 3 (SI)</td><td>SD-7, SI-1, SI-2</td></tr>
+<tr><td>(2)(g)</td><td>資料最小化</td><td>2,3</td><td><input type="text" value="隱私設計 / 資料收集最小化"></td><td>§7.3</td><td>FR 5 (RDF)</td><td>SR-1, SD-2</td></tr>
+<tr><td>(2)(h)</td><td>可用性保護（DoS 韌性）</td><td>2,3</td><td><input type="text" value="韌性設計 / 限流 / 降級模式"></td><td>§7.3, §7.4</td><td>FR 7 (RA)</td><td>SD-1, SVV-5</td></tr>
+<tr><td>(2)(i)</td><td>最小化對其他設備影響</td><td>2,3</td><td><input type="text" value="網路隔離 / 廣播限制設計"></td><td>§7.3</td><td>—</td><td>SD-1, SD-2</td></tr>
+<tr><td>(2)(j)</td><td>攻擊面最小化</td><td>3</td><td><input type="text" value="攻擊面分析 + 不必要介面關閉"></td><td>§7.4</td><td>—</td><td>SD-1</td></tr>
+<tr><td>(2)(k)</td><td>事件影響降低</td><td>3</td><td><input type="text" value="漏洞利用緩解（ASLR/DEP/Stack Canary）"></td><td>§7.4, §7.5</td><td>—</td><td>SD-2, SI-1, SI-2</td></tr>
+<tr><td>(2)(l)</td><td>安全日誌</td><td>2,3</td><td><input type="text" value="安全事件記錄功能設計"></td><td>§7.3, §7.4</td><td>FR 6 (TRE)</td><td>SR-1, SD-2</td></tr>
+<tr><td>(2)(m)</td><td>安全移除資料</td><td>3,8</td><td><input type="text" value="工廠重置 / 安全抹除功能設計"></td><td>§7.10</td><td>—</td><td>SD-6, SG-5</td></tr>
+</table>
+
+<!-- 16 -->
+<h2>16. 角色與職責</h2>
+
+<table>
+<tr><th style="width:15%">角色</th><th style="width:20%">部門</th><th style="width:65%">Secure SDLC 職責</th></tr>
+<tr><td><b>RD-FW</b></td><td><input type="text" value="韌體/嵌入式軟體研發"></td><td><input type="text" value="安全設計、安全編碼、威脅建模參與、安全修補開發、SBOM 產生、Secure Boot 實作"></td></tr>
+<tr><td><b>RD-HW</b></td><td><input type="text" value="硬體研發"></td><td><input type="text" value="硬體安全設計（防竄改、TPM 整合）、HBOM 提供、硬體攻擊面分析"></td></tr>
+<tr><td><b>RD-SW</b></td><td><input type="text" value="WRDM 軟體研發"></td><td><input type="text" value="WRDM 安全開發、Web 安全（OWASP）、API 安全設計"></td></tr>
+<tr><td><b>QA</b></td><td><input type="text" value="品保 / 測試"></td><td><input type="text" value="安全測試執行（SAST/DAST/Fuzzing）、測試報告、發布簽核、安全配置驗證"></td></tr>
+<tr><td><b>PSIRT</b></td><td><input type="text" value="SEC / 資安"></td><td><input type="text" value="安全標準指導、威脅建模主導、安全設計審查、持續漏洞監控、安全測試策略"></td></tr>
+<tr><td><b>PDM</b></td><td><input type="text" value="產品管理"></td><td><input type="text" value="產品安全上下文定義、支援期間決策、Annex II 使用者資訊、EOL 規劃"></td></tr>
+<tr><td><b>SCM</b></td><td><input type="text" value="採購/供應鏈"></td><td><input type="text" value="供應商安全評估（P2-D5）、安全合約條款、元件安全通告監控"></td></tr>
+<tr><td><b>RA</b></td><td><input type="text" value="法規事務"></td><td><input type="text" value="CRA/MDR 法規對應、Annex VII 技術文件、DoC 管理、符合性評估"></td></tr>
+<tr><td><b>MFG</b></td><td><input type="text" value="製造/生產"></td><td><input type="text" value="生產線安全檢查（Secure Boot 設定、韌體燒錄驗證、安全配置套用）"></td></tr>
+</table>
+
+<!-- 17 -->
+<h2>17. 文件與紀錄管理</h2>
+
+<table>
+<tr><th style="width:5%">#</th><th style="width:30%">文件/紀錄</th><th style="width:15%">產出階段</th><th style="width:15%">保存期限</th><th style="width:35%">說明</th></tr>
+<tr><td>1</td><td>產品安全上下文文件</td><td>階段 1</td><td><input type="text" value="10 年"></td><td><input type="text" value="Annex VII 技術文件的一部分"></td></tr>
+<tr><td>2</td><td>風險評估報告</td><td>階段 1,7</td><td><input type="text" value="10 年"></td><td><input type="text" value="Art. 13(3)(4) — 須納入技術文件"></td></tr>
+<tr><td>3</td><td>安全需求規格書</td><td>階段 2</td><td><input type="text" value="10 年"></td><td><input type="text" value="含追溯矩陣"></td></tr>
+<tr><td>4</td><td>威脅建模報告</td><td>階段 3</td><td><input type="text" value="10 年"></td><td><input type="text" value="Annex VII 技術文件的一部分"></td></tr>
+<tr><td>5</td><td>安全架構文件</td><td>階段 3</td><td><input type="text" value="10 年"></td><td><input type="text" value="包含安全配置基線"></td></tr>
+<tr><td>6</td><td>安全測試報告</td><td>階段 5</td><td><input type="text" value="10 年"></td><td><input type="text" value="SAST/DAST/滲透測試/Fuzzing 結果"></td></tr>
+<tr><td>7</td><td>SBOM</td><td>階段 6,7</td><td><input type="text" value="10 年"></td><td><input type="text" value="每版本一份，SPDX/CycloneDX 格式（P3-D4）"></td></tr>
+<tr><td>8</td><td>發布安全簽核紀錄</td><td>階段 6</td><td><input type="text" value="10 年"></td><td><input type="text" value="P3-D5 簽核表"></td></tr>
+<tr><td>9</td><td>安全設計審查紀錄</td><td>階段 3</td><td><input type="text" value="10 年"></td><td><input type="text" value="審查會議紀錄 + 行動項目追蹤"></td></tr>
+</table>
+
+<div class="note">
+<b>保存期限依據：</b>CRA Art. 13(13) 要求技術文件保存至少 10 年。醫療產品（WMP/WPC）依 MDR 須保存 15 年。
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+<input type="text" value="歐恩壹檢測技術股份有限公司" style="text-align:center;border:none;background:transparent;color:#999;font-size:7pt;width:45%"> — EU CRA Compliance Consulting Service<br/>
+P3-D1 Secure SDLC v1.0 ｜ 機密等級：限閱（Confidential）｜ 未經授權不得複製或散佈
+</div>
+
+  <script src="home-fab.js"></script>
+  <script src="state-sync.js"></script>
+</body>
+</html>

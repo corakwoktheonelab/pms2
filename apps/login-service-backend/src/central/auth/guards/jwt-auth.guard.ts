@@ -29,8 +29,18 @@ export class JwtAuthGuard implements CanActivate {
         throw new UnauthorizedException('Invalid token payload');
       }
 
-      await this.authSessionService.assertSession(payload.sid, payload.sub, payload.companyCode);
-      request.user = payload;
+      const session = await this.authSessionService.assertSession(
+        payload.sid,
+        payload.sub,
+        payload.companyCode,
+      );
+
+      const accountType = String(payload.accountType || session.accountType || '').trim();
+      request.user = {
+        ...payload,
+        accountType,
+        role: String(payload.role || accountType || '').trim(),
+      } as JwtPayload;
       return true;
     } catch (error) {
       if (error instanceof UnauthorizedException) {

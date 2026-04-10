@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>P0-D1 專案章程 — Wincomm Corporation 中美萬泰</title>
+<style>
+@page{size:A4;margin:18mm 16mm}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Calibri","Microsoft JhengHei","Noto Sans TC",sans-serif;color:#1a1a1a;line-height:1.6;font-size:10.5pt;padding:18mm 16mm;max-width:210mm;margin:0 auto;background:#fff}
+h1{font-size:17pt;color:#0f2b5b;text-align:center;margin-bottom:2pt}
+h2{font-size:12.5pt;color:#0f2b5b;margin:18pt 0 6pt;padding-bottom:3pt;border-bottom:2pt solid #1e40af;page-break-after:avoid}
+h3{font-size:11pt;color:#1e40af;margin:12pt 0 4pt;page-break-after:avoid}
+h4{font-size:10pt;color:#333;margin:8pt 0 3pt}
+p{margin:3pt 0 6pt}
+table{border-collapse:collapse;width:100%;margin:6pt 0 10pt;font-size:9.5pt}
+th{background:#0f2b5b;color:#fff;padding:4pt 6pt;text-align:left;font-weight:600;border:1pt solid #0f2b5b}
+td{padding:4pt 6pt;border:1pt solid #bbb;vertical-align:top}
+tr:nth-child(even){background:#f5f7fa}
+.header{text-align:center;border-bottom:3pt solid #0f2b5b;padding-bottom:12pt;margin-bottom:14pt}
+.header .logos{font-size:9pt;color:#666;margin-bottom:6pt}
+.header .doc-id{font-size:8pt;color:#888;margin-top:6pt}
+.meta td{padding:3pt 6pt;border:1pt solid #ccc}
+.meta td:first-child{background:#f0f4f8;font-weight:bold;width:28%}
+input[type=text],input[type=email]{width:100%;padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+input:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+textarea{width:100%;min-height:35pt;padding:4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:8.5pt;font-family:inherit;background:#fffff0;resize:vertical}
+textarea:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+select{padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+.note{background:#fffbeb;border-left:3pt solid #f59e0b;padding:6pt 8pt;margin:8pt 0;font-size:9pt;line-height:1.6}
+.warn{background:#fef2f2;border-left:3pt solid #ef4444;padding:6pt 8pt;margin:6pt 0;font-size:9pt;line-height:1.6}
+.ref{background:#f0fdf4;border-left:3pt solid #22c55e;padding:6pt 8pt;margin:6pt 0;font-size:9pt}
+.info{background:#eff6ff;border-left:3pt solid #3b82f6;padding:6pt 8pt;margin:6pt 0;font-size:9pt;line-height:1.6}
+.critical{background:#faf5ff;border-left:3pt solid #8b5cf6;padding:6pt 8pt;margin:8pt 0;font-size:9pt;line-height:1.6}
+.tag{display:inline-block;padding:1pt 7pt;border-radius:10pt;font-size:8pt;font-weight:700}
+.tag-cra{background:#dcfce7;color:#166534}
+.tag-mdr{background:#e0e7ff;color:#3730a3}
+.tag-both{background:#fef9c3;color:#854d0e}
+.tag-tbd{background:#e5e7eb;color:#555}
+.tag-default{background:#dcfce7;color:#166534}
+.tag-c1{background:#fef9c3;color:#854d0e}
+.toc div{margin:2pt 0;padding-left:8pt;font-size:9.5pt}
+.footer{text-align:center;font-size:7.5pt;color:#999;margin-top:20pt;border-top:1pt solid #ddd;padding-top:4pt}
+.print-btn{position:fixed;bottom:20px;right:20px;background:#0f2b5b;color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:100}
+.dual-box{display:flex;gap:8pt;margin:6pt 0}
+.dual-box .box{flex:1;border:1pt solid #e2e8f0;border-radius:4pt;padding:8pt}
+@media print{.print-btn{display:none!important}input,textarea,select{border:none!important;background:transparent!important}}
+</style>
+</head>
+<body>
+
+<button class="print-btn" onclick="window.print()">🖨️ 列印 / 另存 PDF</button>
+
+<!-- COVER -->
+<div class="header">
+<div class="logos">歐恩壹檢測技術股份有限公司 The One Testing Technology Limited<br/>×<br/><input type="text" value="Wincomm Corporation 中美萬泰科技股份有限公司" style="text-align:center;font-size:9pt;color:#666;border:1pt dashed #cbd5e1"></div>
+<h1>專案章程<br/>Project Charter</h1>
+<p style="font-size:12pt;color:#444">EU Cyber Resilience Act (CRA)<br/>組織合規制度建置顧問服務專案</p>
+<div class="doc-id">文件編號：P0-D1 ｜ 版本：1.0 ｜ 機密等級：限閱（Confidential）</div>
+</div>
+
+<!-- Doc Control -->
+<h2>文件管制資訊</h2>
+<table class="meta">
+<tr><td>文件編號</td><td><input type="text" value="THEONE-WINCOMM-CRA-P0-D1-v1.0"></td></tr>
+<tr><td>版本</td><td><input type="text" value="1.0"></td></tr>
+<tr><td>制定日期</td><td><input type="text" placeholder="2026 年　　月　　日"></td></tr>
+<tr><td>制定單位</td><td>歐恩壹檢測技術股份有限公司</td></tr>
+<tr><td>客戶名稱</td><td><input type="text" value="Wincomm Corporation 中美萬泰科技股份有限公司"></td></tr>
+<tr><td>客戶統一編號</td><td><input type="text" placeholder="統一編號"></td></tr>
+<tr><td>客戶地址</td><td><input type="text" value="3F, No. 14, Prosperity Road II, Science-Based Industrial Park (SBIP), Hsinchu 30078, Taiwan" placeholder="請填入完整地址"></td></tr>
+<tr><td>客戶網址</td><td><input type="text" value="https://www.wincommusa.com/"></td></tr>
+<tr><td>母公司</td><td><input type="text" value="瑞傳科技股份有限公司 Portwell, Inc.（台灣）"></td></tr>
+<tr><td>歐盟關係企業</td><td><input type="text" value="European Portwell Technology B.V.（荷蘭）"></td></tr>
+</table>
+
+<h3>版本歷程</h3>
+<table>
+<tr><th style="width:12%">版本</th><th style="width:15%">日期</th><th style="width:20%">修改者</th><th>修改說明</th></tr>
+<tr><td>1.0</td><td><input type="text" placeholder="日期"></td><td><input type="text" placeholder="修改者"></td><td>初版發行</td></tr>
+<tr><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td></tr>
+</table>
+
+<h3>核准紀錄</h3>
+<table>
+<tr><th style="width:15%">角色</th><th style="width:22%">姓名</th><th style="width:18%">職稱</th><th style="width:15%">日期</th><th style="width:30%">簽名</th></tr>
+<tr><td>制定者</td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="text" placeholder="日期"></td><td></td></tr>
+<tr><td>審查者</td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="text" placeholder="日期"></td><td></td></tr>
+<tr><td>核准者（TheONE）</td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="text" placeholder="日期"></td><td></td></tr>
+<tr><td>核准者（Wincomm）</td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="text" placeholder="日期"></td><td></td></tr>
+</table>
+
+<!-- TOC -->
+<h2>目錄</h2>
+<div class="toc">
+<div><b>1.</b> 專案背景</div>
+<div><b>2.</b> 專案目標</div>
+<div><b>3.</b> 專案範圍</div>
+<div><b>4.</b> Wincomm 產品組合與 CRA / MDR 管轄分析</div>
+<div><b>5.</b> 利害關係人</div>
+<div><b>6.</b> 專案組織架構</div>
+<div><b>7.</b> 專案時程與里程碑</div>
+<div><b>8.</b> 風險與假設條件</div>
+<div><b>9.</b> 溝通管理計畫</div>
+<div><b>10.</b> 變更管理機制</div>
+<div><b>11.</b> 驗收機制</div>
+<div><b>12.</b> 簽核</div>
+</div>
+
+<!-- ===== 1. 背景 ===== -->
+<h2>1. 專案背景</h2>
+
+<h3>1.1 法規背景</h3>
+<p>歐盟於 2024 年 12 月正式公告《網路韌性法案》（Regulation (EU) 2024/2847，Cyber Resilience Act，以下簡稱 CRA），針對所有在歐盟市場銷售之「含數位元素之產品」設立強制性的網路安全要求。</p>
+
+<table>
+<tr><th style="width:18%">日期</th><th style="width:28%">事件</th><th>對 Wincomm 的影響</th></tr>
+<tr><td style="color:#dc2626;font-weight:700">2026/9/11</td><td>CRA Art. 14 通報義務生效</td><td>Wincomm 適用 CRA 的產品（工業系列）若發現被主動利用的漏洞（AEV），須於 <b>24 小時內</b>向 ENISA 通報。</td></tr>
+<tr><td style="color:#dc2626;font-weight:700">2027/12/11</td><td>CRA 全面施行</td><td>所有適用 CRA 的產品須完全符合 Annex I 安全要求，備妥 Annex VII 技術文件、EU DoC 及 CE 標示。</td></tr>
+</table>
+
+<p>違反 CRA 基本安全要求者，最高可處 <b>1,500 萬歐元</b>或前一會計年度<b>全球營業額之 2.5%</b>罰鍰 (Art. 64(2))。</p>
+
+<div class="note">
+<b>CRA 合規可參考之調和標準與技術指引：</b><br/>
+&bull; prEN 40000-1-2:2025 — 產品網路安全原則（Secure SDLC）<br/>
+&bull; prEN 40000-1-3:2025 — 漏洞處理<br/>
+&bull; EN IEC 62443-4-2:2019/prAA:2026 — IACS 元件技術安全要求<br/>
+&bull; BSI TR-03183-1/2/3 — CRA 實施技術指引（風險評估/SBOM/CVD）<br/>
+&bull; ISO/IEC 30111:2019 + ISO/IEC 29147:2018 — 漏洞處理與揭露國際標準
+</div>
+
+<div class="note">
+<b>Art. 13(8) 支援期限要求：</b>CRA 要求製造商須提供<b>至少 5 年</b>的安全更新支援期限（support period），自產品上市日起算，或至產品預期壽命結束（以較長者為準）。Wincomm 須就每條產品線明確設定並公告支援期限。
+</div>
+
+<div class="critical">
+<b>⚕️ Wincomm 特殊議題：CRA vs. MDR（醫療器材法規）管轄邊界</b><br/><br/>
+CRA Art. 2(2)(a) 明確排除已受歐盟特定法規管轄的產品，其中包括《醫療器材法規》（MDR, Regulation (EU) 2017/745）。<br/><br/>
+Wincomm 的產品組合橫跨<b>醫療</b>與<b>工業</b>兩大領域，因此本專案面臨一個其他客戶不常見的核心問題：<br/><br/>
+<b>「Wincomm 的哪些產品受 CRA 管轄？哪些受 MDR 管轄？是否有產品同時受兩者管轄？」</b><br/><br/>
+此問題的答案將決定 Wincomm 的合規策略、資源分配與優先順序。本專案 Phase 0 的首要任務即為釐清此管轄邊界。
+</div>
+
+<h3>1.2 Wincomm 公司背景</h3>
+
+<table>
+<tr><td style="width:20%;font-weight:bold;background:#f8fafc">公司全名</td><td>中美萬泰科技股份有限公司（Wincomm Corporation）</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">成立年份</td><td>1993 年</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">總部地點</td><td>3F, No. 14, Prosperity Road II, Science-Based Industrial Park (SBIP), Hsinchu 30078, Taiwan</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">母公司</td><td>瑞傳科技股份有限公司（Portwell, Inc.）— 台灣上市公司</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">全球關係企業</td><td>• American Portwell Technology, Inc.（美國）<br/>• <b>European Portwell Technology B.V.（荷蘭）</b> ← CRA 歐盟代表的關鍵資源<br/>• Portwell Japan, Inc.（日本）</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">管理體系認證</td><td>• <b>ISO 13485</b>（醫療器材品質管理系統）← 證實 Wincomm 具備醫療器材製造能力<br/>• <b>ISO 9001</b>（品質管理系統）<br/>• <b>ISO 14001</b>（環境管理系統）</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">核心定位</td><td>DMS（Design and Manufacturing Service）— 設計與製造服務商<br/>透過 VARP（Vertical Application Ready Platform）垂直應用整合平台，提供端到端（End-to-End）解決方案</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">核心技術</td><td>• 專利無風扇散熱模組結構設計<br/>• Full IP 外殼設計（IP65/IP66/IP69K）<br/>• 工業等級 PCAP 多點觸控面板<br/>• 醫療等級抗菌機殼<br/>• 寬溫設計（-20°C~60°C）<br/>• 高亮度陽光可視液晶面板（戶外機型）</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">自有軟體</td><td><b>WRDM 遠端管理軟體（Wincomm Remote Device Management）</b>— 自主研發的 IoT 遠端連接控制軟體管理平台，允許用戶通過物聯網監控遠端伺服器上的所有終端載具或讀取器等產品。<br/><br/>⚠️ <b>WRDM 作為獨立軟體產品，本身即可能屬 CRA 管轄範圍。</b></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">硬體平台</td><td>全系列採用產業標準 X86 平台（Intel 處理器），從低功耗 Atom/Celeron 到多核 Core™/Xeon 效能運算平台</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">面板尺寸</td><td>10 吋至 32 吋</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">目標應用</td><td>智慧醫療 / 工業智動化 / 智慧城市 / 智慧交通及其相關應用</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">商業模式</td><td>• Wincomm 自有品牌<br/>• ODM/OEM 代工（與全球 SI / VAR 合作）<br/>• 母公司瑞傳科技及其關係企業全球銷售支援</td></tr>
+</table>
+
+<h3>1.3 Wincomm 的五大產品線</h3>
+
+<table>
+<tr><th style="width:5%">#</th><th style="width:16%">產品線</th><th style="width:25%">產品描述</th><th style="width:18%">關鍵規格</th><th style="width:18%">典型應用場景</th><th style="width:18%">關鍵認證</th></tr>
+<tr>
+<td>1</td>
+<td><b>Medical Panel PC（WMP 系列）</b><br/>醫療級面板電腦</td>
+<td>專為醫療環境設計的觸控面板電腦。抗菌外殼、無風扇設計、符合醫療電氣安全標準。可整合 RFID/條碼掃描器、智慧卡讀取器等醫療周邊。</td>
+<td>• Intel Core™ / Celeron<br/>• 10"–24" 面板<br/>• PCAP 觸控<br/>• IP65 前面板<br/>• 抗菌機殼</td>
+<td>護理站資訊系統、手術室監控、病房床邊終端、醫學影像顯示、藥局配藥系統</td>
+<td><b>IEC 60601-1</b><br/><b>IEC 60601-1-2</b> (EMC)<br/>EN 55032<br/>UL/CE/FCC</td>
+</tr>
+<tr>
+<td>2</td>
+<td><b>Medical Box PC（WPC 系列）</b><br/>醫療級嵌入式電腦</td>
+<td>無風扇醫療級嵌入式電腦（Box PC），Intel Core™ 平台，適合作為醫療設備的運算核心。小型化設計，可安裝於醫療推車或設備機櫃內。</td>
+<td>• Intel Core™ i5/i7<br/>• 無風扇<br/>• 多 I/O 擴充<br/>• 雙 GbE LAN<br/>• 寬電壓輸入</td>
+<td>醫療設備整合、超音波系統、檢驗分析儀、醫療推車運算平台</td>
+<td><b>IEC 60601-1</b><br/><b>IEC 60601-1-2</b><br/>UL/CE/FCC</td>
+</tr>
+<tr>
+<td>3</td>
+<td><b>Industrial Panel PC（WLP 系列）</b><br/>工業級面板電腦</td>
+<td>適用於工廠自動化環境的觸控面板電腦。堅固耐用、寬溫設計、高亮度面板、Full IP 外殼防護。</td>
+<td>• Intel Core™ / Atom<br/>• 10"–24" 面板<br/>• IP65 全機<br/>• 寬溫 -20~60°C<br/>• 抗震/抗衝擊</td>
+<td>產線 HMI、SCADA 終端、MES 工作站、工廠戰情室、智慧倉儲</td>
+<td>CE / FCC / UL<br/>EN 61000 (EMC)</td>
+</tr>
+<tr>
+<td>4</td>
+<td><b>Stainless Steel Panel PC（WTP 系列）</b><br/>食品級不鏽鋼面板電腦</td>
+<td>全不鏽鋼 SUS 316 機殼設計，<b>IP69K</b> 防護等級，可承受高壓高溫沖洗。專為食品加工、製藥潔淨室、化學工廠等嚴苛環境設計。</td>
+<td>• SUS 316 不鏽鋼<br/>• <b>IP69K</b> 全機<br/>• 無縫隙設計<br/>• 耐化學品<br/>• 15"–24" 面板</td>
+<td>食品加工產線、製藥潔淨室、乳品廠、釀酒廠、化學工廠</td>
+<td>CE / FCC<br/>NSF（如適用）<br/>ATEX/IECEx（防爆型 — ATEX Explosion Proof（WTPE 系列））</td>
+</tr>
+<tr>
+<td>5</td>
+<td><b>Outdoor Wide-Temp<br/>Industrial PPC</b><br/>戶外寬溫工業面板電腦</td>
+<td>專為戶外環境設計，高亮度陽光可視面板（1000+ nits）、寬溫作業範圍、IP65 全機防護、抗震抗衝擊。</td>
+<td>• 1000+ nits 高亮<br/>• 寬溫 -30~70°C<br/>• IP65 全機<br/>• 抗震 MIL-STD<br/>• 10"–24" 面板</td>
+<td>交通監控、智慧停車、港口/碼頭、露天礦場、農業自動化、戶外數位看板</td>
+<td>CE / FCC<br/>EN 50155（鐵道，如適用）<br/>E-Mark（車用，如適用）</td>
+</tr>
+</table>
+
+<div class="info">
+<b>📌 關鍵觀察：</b>Wincomm 全系列產品皆為搭載 Intel X86 處理器的觸控面板電腦或嵌入式電腦，具備 Ethernet（部分型號含 Wi-Fi）網路連線能力，且多數型號預裝嵌入式作業系統（Windows IoT / Linux）。此外，Wincomm 自主研發的 <b>WRDM 遠端管理軟體</b>作為 IoT 連線管理平台，本身也是含數位元素的軟體產品。因此，Wincomm 的產品在排除 MDR 管轄的產品後，絕大多數將屬 CRA 適用範圍。
+</div>
+
+<h3>1.4 專案啟動動機</h3>
+<table>
+<tr><td style="width:5%;font-weight:bold;text-align:center">1</td><td><b>法規合規壓力</b> — CRA 2027/12/11 全面施行，Wincomm 的工業產品線（Industrial Panel PC、Stainless Steel Panel PC、Outdoor PPC）直接受 CRA 管轄</td></tr>
+<tr><td style="font-weight:bold;text-align:center">2</td><td><b>CRA / MDR 管轄邊界亟需釐清</b> — Wincomm 醫療產品若已通過 MDR（EU 2017/745）認證，可能排除於 CRA。但 MDR Annex I §17 本身也有網路安全要求（MDCG 2019-16 指引），Wincomm 需要一套統一的安全開發框架同時滿足兩者</td></tr>
+<tr><td style="font-weight:bold;text-align:center">3</td><td><b>WRDM 軟體合規</b> — Wincomm 自主研發的 WRDM 遠端設備管理軟體，作為獨立上市的軟體產品，直接適用 CRA</td></tr>
+<tr><td style="font-weight:bold;text-align:center">4</td><td><b>歐盟客戶與合作夥伴要求</b> — 透過 European Portwell Technology（荷蘭）銷售的歐盟客戶，已開始詢問 CRA 合規計畫。全球 SI/VAR 合作夥伴也在評估供應商的 CRA 準備度</td></tr>
+<tr><td style="font-weight:bold;text-align:center">5</td><td><b>供應鏈安全義務</b> — CRA Art. 13(5) 要求對供應鏈進行盡職調查。Wincomm 使用的 Intel CPU、觸控面板模組、Wi-Fi/BT 模組、BIOS 供應商（AMI / Insyde / Phoenix）、嵌入式 OS 等上游供應商的安全狀態需被管理</td></tr>
+<tr><td style="font-weight:bold;text-align:center">6</td><td><b>母公司集團效益</b> — 瑞傳科技集團旗下多家子公司（Portwell 全球各地）均面臨 CRA 合規需求，Wincomm 作為先行者，其合規制度可作為集團參考範本</td></tr>
+</table>
+
+<!-- ===== 2. 目標 ===== -->
+<h2>2. 專案目標</h2>
+
+<h3>2.1 主要目標</h3>
+<p>在 <b>13 週</b>內，為 Wincomm 建立符合 CRA 要求的組織層級合規制度：</p>
+<table>
+<tr><th style="width:5%">#</th><th style="width:40%">能力目標</th><th style="width:22%">對應法規</th><th style="width:33%">達成時間</th></tr>
+<tr><td>1</td><td>正式釐清每條產品線的 CRA / MDR 管轄歸屬</td><td>CRA Art. 2(2)<br/>MDR 2017/745</td><td>Phase 0（W1）</td></tr>
+<tr><td>2</td><td>在 24 小時內向 ENISA 通報被主動利用的漏洞</td><td>CRA Art. 14</td><td>Phase 2（2026/9/11 前）</td></tr>
+<tr><td>3</td><td>系統性地接收、分級與處理產品安全漏洞</td><td>CRA Annex I Part II</td><td>Phase 2</td></tr>
+<tr><td>4</td><td>建立可同時滿足 CRA 與 MDR 網路安全要求的 Secure SDLC</td><td>CRA Art. 13(1)<br/>MDR Annex I §17.2</td><td>Phase 3</td></tr>
+<tr><td>5</td><td>管理產品 SBOM 並持續監控元件安全性</td><td>CRA Annex I Part II (1)(8)</td><td>Phase 3</td></tr>
+<tr><td>6</td><td>對產品進行網路安全風險評估</td><td>CRA Annex VII 3<br/>MDR Annex I §17.1</td><td>Phase 3</td></tr>
+<tr><td>7</td><td>管理供應鏈第三方元件的安全風險</td><td>CRA Art. 13(5)</td><td>Phase 2</td></tr>
+</table>
+
+<h3>2.2 成功標準</h3>
+<table>
+<tr><th style="width:5%">#</th><th style="width:50%">成功標準</th><th>量測方式</th></tr>
+<tr><td>1</td><td>全部 22 份交付物經 Wincomm 審閱並簽收</td><td>交付物簽收紀錄</td></tr>
+<tr><td>2</td><td>合規成熟度從 Phase 1 基線提升至少 1 個等級</td><td>Phase 1 vs. Phase 4 成熟度矩陣比較</td></tr>
+<tr><td>3</td><td>AEV 通報模擬演練在 24 小時內完成</td><td>Phase 4 演練紀錄</td></tr>
+<tr><td>4</td><td>至少 80% 的目標人員完成 CRA 教育訓練</td><td>出席紀錄</td></tr>
+<tr><td>5</td><td>CRA / MDR 管轄邊界已逐產品線正式判定並記錄</td><td>P0-D3 產品分類文件</td></tr>
+<tr><td>6</td><td>PSIRT 已指定核心成員且 on-call 機制已建立</td><td>PSIRT 作業程序文件</td></tr>
+</table>
+
+<!-- ===== 3. 範圍 ===== -->
+<h2>3. 專案範圍</h2>
+
+<h3>3.1 範圍內（In Scope）</h3>
+<table>
+<tr><th style="width:5%">#</th><th style="width:28%">範圍項目</th><th>說明</th></tr>
+<tr><td>1</td><td>CRA / MDR 管轄邊界判定</td><td>逐產品線釐清受 CRA 管轄、受 MDR 管轄或雙重管轄的界線</td></tr>
+<tr><td>2</td><td>組織層級合規制度</td><td>建立適用於 Wincomm 全組織的 CRA 合規管理制度</td></tr>
+<tr><td>3</td><td>PSIRT 建立</td><td>漏洞管理團隊、流程、Art. 14 通報機制</td></tr>
+<tr><td>4</td><td>Secure SDLC 建立</td><td>安全開發流程，<b>整合 Wincomm 既有 ISO 13485 / ISO 9001 QMS</b></td></tr>
+<tr><td>5</td><td>SBOM 管理流程</td><td>SBOM 產生、追蹤、監控與分享制度</td></tr>
+<tr><td>6</td><td>風險評估方法與範本</td><td>產品網路安全風險評估方法論，可同時滿足 CRA Annex VII §3 與 MDR Annex I §17.1</td></tr>
+<tr><td>7</td><td>供應商安全管理</td><td>供應商安全評估問卷（含 Intel CPU、觸控面板、Wi-Fi 模組、BIOS 供應商（AMI / Insyde / Phoenix）等關鍵供應商）</td></tr>
+<tr><td>8</td><td>WRDM 軟體合規評估</td><td>將 WRDM 遠端管理軟體納入 CRA 適用性評估與 SBOM 管理範圍</td></tr>
+<tr><td>9</td><td>教育訓練</td><td>1 天 CRA 教育訓練與模擬演練</td></tr>
+</table>
+
+<h3>3.2 範圍外（Out of Scope）</h3>
+<table>
+<tr><th style="width:5%">#</th><th style="width:28%">排除項目</th><th style="width:37%">說明</th><th style="width:30%">後續可安排</th></tr>
+<tr><td>1</td><td>個別產品安全測試</td><td>針對特定型號的滲透測試、漏洞掃描</td><td>Stage A #1</td></tr>
+<tr><td>2</td><td>產品 SBOM 實際產生</td><td>使用工具針對特定韌體產生 SBOM</td><td>Stage A #1</td></tr>
+<tr><td>3</td><td>MDR 網路安全合規細節</td><td>MDR Annex I §17 的完整合規輔導<br/>（本專案聚焦 CRA，但會指出與 MDR 的重疊之處）</td><td>另案評估</td></tr>
+<tr><td>4</td><td>個別產品技術文件</td><td>針對特定型號撰寫 CRA Annex VII 技術文件</td><td>Stage D #10</td></tr>
+<tr><td>5</td><td>產品符合性評估與認證</td><td>依 CRA 要求進行產品評估並取得證書</td><td>Stage E #11–12</td></tr>
+<tr><td>6</td><td>制度試運行與內部稽核</td><td>2 個月試運行 + 正式稽核</td><td>Stage B #6 + Stage C #7</td></tr>
+<tr><td>7</td><td>工具採購與部署</td><td>SBOM 工具、漏洞追蹤工具的採購與系統部署</td><td>Wincomm 自行或另案</td></tr>
+</table>
+
+<!-- ===== 4. 產品分析 ===== -->
+<h2>4. Wincomm 產品組合與 CRA / MDR 管轄分析</h2>
+
+<p>以下為本專案最關鍵的分析章節。Wincomm 的產品同時橫跨醫療與工業領域，必須逐產品線釐清法規管轄歸屬。</p>
+
+<h3>4.1 CRA vs. MDR 管轄判定邏輯</h3>
+<div class="note">
+<b>CRA Art. 2(2)(a) 原文（摘譯）：</b>「本法規不適用於已受歐盟特定法規管轄的產品，該等產品制定了與本法規 Annex I 所定基本要求同等或更高的安全要求。」<br/><br/>
+MDR（Regulation (EU) 2017/745）即為此處所指的「特定法規」之一。<b>但此排除並非自動適用——必須確認產品確實在 MDR 範圍內，且已經（或將要）依 MDR 進行符合性評估。</b>
+</div>
+
+<table>
+<tr><th style="width:25%">判定條件</th><th style="width:35%">適用法規</th><th style="width:40%">Wincomm 需確認的事項</th></tr>
+<tr>
+<td>產品符合 MDR「醫療器材」定義，且以 MDR 進行 CE 標示</td>
+<td><span class="tag tag-mdr">MDR 管轄</span> — 排除於 CRA<br/>但 MDR Annex I §17 有自己的網路安全要求</td>
+<td>該型號是否有 MDR 的 CE 標示？是否列入 EUDAMED？是否經 Notified Body 審核？</td>
+</tr>
+<tr>
+<td>產品<b>不屬於</b>MDR 醫療器材定義，即使具備醫療認證（如 IEC 60601）</td>
+<td><span class="tag tag-cra">CRA 管轄</span><br/>IEC 60601 是電氣安全標準，不代表產品自動成為 MDR 醫療器材</td>
+<td>⚠️ <b>關鍵問題：</b>Wincomm 的 Medical Panel PC 是否作為 MDR 定義的「醫療器材」（medical device）上市？還是作為「通用計算設備」搭配 IEC 60601 電氣安全認證出貨？</td>
+</tr>
+<tr>
+<td>產品作為醫療系統的「元件」出售，由下游整合商組裝為醫療器材</td>
+<td><span class="tag tag-both">可能雙重管轄</span><br/>元件本身可能適用 CRA；整合後的系統適用 MDR</td>
+<td>Wincomm 的 Medical Box PC 是否作為獨立產品銷售，還是作為系統整合商的元件？</td>
+</tr>
+</table>
+
+<div class="warn">
+<b>⚠️ 常見誤解：</b>「我們的產品通過 IEC 60601 = 我們的產品是 MDR 醫療器材 = 排除於 CRA」。這個推論<b>不一定正確</b>。<br/><br/>
+IEC 60601 是一項<b>電氣安全標準</b>，許多非醫療器材也會參照此標準以進入醫療環境。一個產品是否為 MDR 定義的「醫療器材」，取決於其<b>預期用途</b>是否符合 MDR Art. 2(1) 的定義——即是否用於「診斷、預防、監控、預測、預後、治療或緩解疾病」等醫療目的。<br/><br/>
+若 Wincomm 的 Medical Panel PC 的預期用途是「在醫療環境中顯示資訊」（通用計算設備），而非直接用於診斷或治療，則它<b>可能不屬於 MDR 醫療器材</b>，進而<b>仍受 CRA 管轄</b>。
+</div>
+
+<h3>4.2 逐產品線管轄分析</h3>
+
+<table>
+<tr>
+<th style="width:4%">#</th>
+<th style="width:15%">產品線</th>
+<th style="width:12%">IEC 60601?</th>
+<th style="width:12%">MDR 醫療器材?</th>
+<th style="width:12%">CRA 適用?</th>
+<th style="width:12%">CRA 分類</th>
+<th style="width:33%">判定依據與備註</th>
+</tr>
+<tr>
+<td>1</td>
+<td><b>Medical Panel PC（WMP 系列）</b></td>
+<td>✅ 是</td>
+<td><span class="tag tag-tbd">待確認</span></td>
+<td><span class="tag tag-tbd">待確認</span></td>
+<td><span class="tag tag-tbd">TBD</span></td>
+<td>
+<b>情境 A：</b>若以 MDR Class I/IIa 醫療器材上市 → <span class="tag tag-mdr">MDR 管轄</span>，排除 CRA<br/>
+<b>情境 B：</b>若以「醫療環境用通用計算設備」上市 → <span class="tag tag-cra">CRA 管轄</span>，分類為 Default<br/>
+<b>情境 C：</b>若作為元件出售給整合商 → 元件本身可能 <span class="tag tag-cra">CRA 管轄</span>
+</td>
+</tr>
+<tr>
+<td>2</td>
+<td><b>Medical Box PC（WPC 系列）</b></td>
+<td>✅ 是</td>
+<td><span class="tag tag-tbd">待確認</span></td>
+<td><span class="tag tag-tbd">待確認</span></td>
+<td><span class="tag tag-tbd">TBD</span></td>
+<td>同上。Box PC 更常被作為元件整合進醫療系統中，情境 C 的可能性較高。</td>
+</tr>
+<tr style="background:#f0fdf4">
+<td>3</td>
+<td><b>Industrial Panel PC（WLP 系列）</b></td>
+<td>❌ 否</td>
+<td>❌ 否</td>
+<td style="color:#166534"><b>✅ 是</b></td>
+<td><span class="tag tag-default">Default</span></td>
+<td>工業面板電腦，含網路連線與預裝 OS。未列於 CRA Annex III/IV，屬 Default 分類。<br/>⚠️ 若用於 IACS/SCADA 環境且預裝控制軟體，可能觸及 Annex III Class I Item 12。</td>
+</tr>
+<tr style="background:#f0fdf4">
+<td>4</td>
+<td><b>Stainless Steel Panel PC（WTP 系列）</b></td>
+<td>❌ 否</td>
+<td>❌ 否</td>
+<td style="color:#166534"><b>✅ 是</b></td>
+<td><span class="tag tag-default">Default</span></td>
+<td>食品/製藥級面板電腦，含網路連線與預裝 OS。未列於 Annex III/IV。<br/>⚠️ 若部分型號用於製藥 GMP 環境且整合進 SCADA 系統，需逐案確認。</td>
+</tr>
+<tr style="background:#f0fdf4">
+<td>5</td>
+<td><b>Outdoor Wide-Temp Industrial PPC</b></td>
+<td>❌ 否</td>
+<td>❌ 否</td>
+<td style="color:#166534"><b>✅ 是</b></td>
+<td><span class="tag tag-default">Default</span></td>
+<td>戶外工業面板電腦，含網路連線與預裝 OS。<br/>⚠️ 若用於交通管理系統且整合於交通基礎設施，可能觸及更高分類。需逐案確認。</td>
+</tr>
+<tr style="background:#fff7ed">
+<td>6</td>
+<td><b>WRDM 遠端管理軟體</b><br/>(遠端設備管理)</td>
+<td>—</td>
+<td>❌ 否</td>
+<td style="color:#166534"><b>✅ 是</b></td>
+<td><span class="tag tag-default">Default</span><br/>或 <span class="tag tag-c1">Class I</span></td>
+<td><b>WRDM 作為獨立軟體產品，直接適用 CRA。</b><br/>若 WRDM 具備遠端設備管理/控制功能（如遠端韌體更新、遠端配置變更），可能觸及 Annex III Class I Item 19「remote access/sharing software」。<br/><br/>此外，WRDM 的安全性直接影響所有連接設備的安全——若 WRDM 被入侵，所有受管設備均暴露風險。</td>
+</tr>
+</table>
+
+<h3>4.3 管轄分析統計</h3>
+<div class="dual-box">
+<div class="box" style="background:#f0fdf4;border-color:#22c55e">
+<h4 style="color:#166534;margin:0 0 4pt">✅ 確定適用 CRA</h4>
+<p style="font-size:9pt;margin:0">• Industrial Panel PC（WLP 系列）<br/>• Stainless Steel Panel PC（WTP 系列）<br/>• Outdoor Wide-Temp Industrial PPC<br/>• WRDM 遠端管理軟體<br/><br/><b>至少 3 條硬體產品線 + 1 項軟體產品</b></p>
+</div>
+<div class="box" style="background:#faf5ff;border-color:#8b5cf6">
+<h4 style="color:#6d28d9;margin:0 0 4pt">⚠️ 待確認（CRA / MDR 邊界）</h4>
+<p style="font-size:9pt;margin:0">• Medical Panel PC（WMP 系列）<br/>• Medical Box PC（WPC 系列）<br/><br/><b>2 條醫療產品線</b>需由 Wincomm 提供 MDR 認證狀態資訊後方可判定</p>
+</div>
+</div>
+
+<div class="ref">
+<b>📌 Phase 0 關鍵行動：</b>Wincomm 需提供以下資訊以完成醫療產品線的管轄判定：<br/>
+① Medical Panel PC / Medical Box PC 的歐盟 CE 標示是依據哪項法規？（MDR 2017/745 or LVD/EMC?）<br/>
+② 是否有任何型號在歐盟以 MDR 醫療器材 Class I/IIa/IIb 上市？<br/>
+③ 是否有型號列入 EUDAMED 資料庫？<br/>
+④ EU Declaration of Conformity (DoC) 中引用的法規是什麼？<br/>
+⑤ 若為 ODM/OEM 代工，下游品牌商是否以 MDR 醫療器材身份上市？<br/><br/>
+<b>即使醫療產品排除於 CRA，MDR Annex I §17 仍有獨立的網路安全要求。</b>本專案建立的 Secure SDLC 將設計為可同時滿足 CRA 與 MDR 雙軌要求。
+</div>
+
+<h3>4.4 European Portwell Technology（荷蘭）的 CRA 角色</h3>
+<p>CRA Art. 16 要求「進口商」確保產品符合 CRA。對於非歐盟製造商（如 Wincomm），在歐盟須有「授權代表」（Authorised Representative, Art. 15）。</p>
+<table>
+<tr><td style="width:25%;font-weight:bold;background:#f8fafc">European Portwell Technology B.V.</td><td>位於荷蘭，為瑞傳科技的歐洲子公司。若此實體負責將 Wincomm 產品進口至歐盟市場，則其在 CRA 下扮演「進口商」角色，承擔 Art. 16 的進口商義務。<br/><br/>或者，若 Wincomm 直接授權其作為「授權代表」（Art. 15），則其代表 Wincomm 履行部分製造商義務。<br/><br/><b>建議在 Phase 0 中釐清 European Portwell 在 CRA 下的角色定位。</b></td></tr>
+</table>
+
+<!-- ===== 5. 利害關係人 ===== -->
+<h2>5. 利害關係人</h2>
+
+<table>
+<tr><th style="width:18%">利害關係人</th><th style="width:15%">代表</th><th style="width:32%">與本專案的關係</th><th style="width:13%">參與程度</th><th style="width:12%">通知方式</th></tr>
+<tr><td><b>Wincomm 管理層</b></td><td><input type="text" placeholder="代表姓名"></td><td>專案發起人、資源核准、最終決策者</td><td>關鍵決策</td><td>月報</td></tr>
+<tr><td><b>Wincomm 專案負責人</b></td><td><input type="text" placeholder="代表姓名"></td><td>日常專案管理、跨部門協調</td><td>全程</td><td>週會</td></tr>
+<tr><td><b>研發部（硬體+韌體+軟體）</b></td><td><input type="text" placeholder="代表姓名"></td><td>SDLC、SBOM、安全設計、WRDM 開發</td><td>Phase 1,3,4</td><td>週會</td></tr>
+<tr><td><b>品保 / 測試（QA）</b></td><td><input type="text" placeholder="代表姓名"></td><td>安全測試、發布簽核、ISO 13485/9001 整合</td><td>Phase 1,3,4</td><td>週會</td></tr>
+<tr><td><b>產品管理（PM）</b></td><td><input type="text" placeholder="代表姓名"></td><td>產品分類、MDR/CRA 管轄判定、支援期限</td><td>Phase 0,1</td><td>里程碑</td></tr>
+<tr><td><b>法規事務（RA）</b></td><td><input type="text" placeholder="代表姓名"></td><td>MDR 認證狀態確認、CRA DoC 法律責任</td><td>Phase 0,2</td><td>需要時</td></tr>
+<tr><td><b>資安 / IT</b></td><td><input type="text" placeholder="代表姓名"></td><td>PSIRT、漏洞監控、安全基礎設施</td><td>Phase 1,2,4</td><td>週會</td></tr>
+<tr><td><b>採購 / 供應鏈</b></td><td><input type="text" placeholder="代表姓名"></td><td>供應商安全評估、Intel/觸控模組/BIOS 供應商（AMI / Insyde / Phoenix）管理</td><td>Phase 2</td><td>里程碑</td></tr>
+<tr><td><b>製造 / 生產</b></td><td><input type="text" placeholder="代表姓名"></td><td>生產線韌體安全控制、出廠驗證</td><td>Phase 3</td><td>里程碑</td></tr>
+<tr><td><b>瑞傳科技（母公司）</b></td><td><input type="text" placeholder="代表姓名"></td><td>集團合規策略、European Portwell 角色</td><td>Phase 0</td><td>里程碑</td></tr>
+<tr><td><b>European Portwell（荷蘭）</b></td><td><input type="text" placeholder="代表姓名"></td><td>歐盟進口商/授權代表角色</td><td>Phase 0,2</td><td>需要時</td></tr>
+<tr><td><b>TheONE 顧問團隊</b></td><td><input type="text" placeholder="代表姓名"></td><td>CRA 合規顧問服務提供方</td><td>全程</td><td>週會</td></tr>
+</table>
+
+<!-- ===== 6. 組織架構 ===== -->
+<h2>6. 專案組織架構</h2>
+
+<div class="section-box">
+<pre style="font-family:inherit;font-size:9.5pt;line-height:1.8">
+                     ┌──────────────────────────┐
+                     │    專案指導委員會          │
+                     │  Wincomm 管理層           │
+                     │  + 瑞傳科技代表（如需）    │
+                     │  + TheONE 專案總監           │
+                     └────────────┬─────────────┘
+                                  │
+                     ┌────────────┴─────────────┐
+                     │    專案經理 (PM)           │
+                     │  Wincomm 專案負責人        │
+                     │  + TheONE 專案經理           │
+                     └────────────┬─────────────┘
+                                  │
+       ┌──────────┬───────────┬───┴────┬──────────┬──────────┐
+       │          │           │        │          │          │
+  ┌────┴────┐ ┌──┴──┐ ┌─────┴─────┐ ┌┴───────┐ ┌┴───────┐ ┌┴────────┐
+  │ RD/SDLC │ │ QA  │ │ PSIRT     │ │ RA     │ │ 採購   │ │ European│
+  │ +WRDM   │ │     │ │ (SEC/IT)  │ │ 法規   │ │ 供應鏈 │ │ Portwell│
+  └─────────┘ └─────┘ └───────────┘ └────────┘ └────────┘ └─────────┘
+</pre>
+</div>
+
+<!-- ===== 7. 時程 ===== -->
+<h2>7. 專案時程與里程碑</h2>
+
+<h3>7.1 整體時程</h3>
+<table>
+<tr><th style="width:12%">階段</th><th style="width:22%">名稱</th><th style="width:8%">期間</th><th style="width:8%">週次</th><th style="width:14%">開始日</th><th style="width:14%">結束日</th><th style="width:8%">交付物</th><th style="width:14%">里程碑</th></tr>
+<tr><td><b>Phase 0</b></td><td>專案啟動</td><td>1 週</td><td>W1</td><td><input type="text" placeholder="開始日" style="width:70pt"></td><td><input type="text" placeholder="結束日" style="width:70pt"></td><td style="text-align:center">4</td><td>M0, M1</td></tr>
+<tr><td><b>Phase 1</b></td><td>差距分析</td><td>1 週</td><td>W2</td><td><input type="text" placeholder="開始日" style="width:70pt"></td><td><input type="text" placeholder="結束日" style="width:70pt"></td><td style="text-align:center">3</td><td>M2</td></tr>
+<tr><td><b>Phase 2</b></td><td>PSIRT 與治理架構</td><td>4 週</td><td>W3–6</td><td><input type="text" placeholder="開始日" style="width:70pt"></td><td><input type="text" placeholder="結束日" style="width:70pt"></td><td style="text-align:center">5</td><td>M3 ← <span style="color:#dc2626">法規關鍵</span></td></tr>
+<tr><td><b>Phase 3</b></td><td>安全開發流程</td><td>6 週</td><td>W7–12</td><td><input type="text" placeholder="開始日" style="width:70pt"></td><td><input type="text" placeholder="結束日" style="width:70pt"></td><td style="text-align:center">6</td><td>M4</td></tr>
+<tr><td><b>Phase 4</b></td><td>訓練與驗證</td><td>1 週</td><td>W13</td><td><input type="text" placeholder="開始日" style="width:70pt"></td><td><input type="text" placeholder="結束日" style="width:70pt"></td><td style="text-align:center">4</td><td>M5, M6</td></tr>
+<tr style="background:#e8edf5"><td colspan="3"><b>合計</b></td><td><b>13 週</b></td><td></td><td></td><td style="text-align:center;font-weight:700;font-size:14pt;color:#1e40af">22</td><td></td></tr>
+</table>
+
+<h3>7.2 甘特圖</h3>
+<table style="font-size:8.5pt">
+<tr><th style="width:16%;text-align:left;font-size:8pt">階段</th><th style="width:6.5%">W1</th><th style="width:6.5%">W2</th><th style="width:6.5%">W3</th><th style="width:6.5%">W4</th><th style="width:6.5%">W5</th><th style="width:6.5%">W6</th><th style="width:6.5%">W7</th><th style="width:6.5%">W8</th><th style="width:6.5%">W9</th><th style="width:6.5%">W10</th><th style="width:6.5%">W11</th><th style="width:6.5%">W12</th><th style="width:6.5%">W13</th></tr>
+<tr><td><b>P0</b> 啟動</td><td style="background:#3b82f6">&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td><b>P1</b> 差距分析</td><td></td><td style="background:#10b981">&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td><b>P2</b> PSIRT</td><td></td><td></td><td style="background:#f59e0b">&nbsp;</td><td style="background:#f59e0b">&nbsp;</td><td style="background:#f59e0b">&nbsp;</td><td style="background:#f59e0b">&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td><b>P3</b> SDLC</td><td></td><td></td><td></td><td></td><td></td><td></td><td style="background:#f97316">&nbsp;</td><td style="background:#f97316">&nbsp;</td><td style="background:#f97316">&nbsp;</td><td style="background:#f97316">&nbsp;</td><td style="background:#f97316">&nbsp;</td><td style="background:#f97316">&nbsp;</td><td></td></tr>
+<tr><td><b>P4</b> 訓練</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td style="background:#8b5cf6">&nbsp;</td></tr>
+<tr><td colspan="14" style="border-top:2pt solid #dc2626;padding:4pt;font-size:7.5pt;color:#dc2626;font-weight:700;text-align:center">
+▲ M3(W6): PSIRT 完成 — 須在 2026/9/11 Art.14 通報義務生效前完成 &emsp;|&emsp; ▲ M6(W13): 專案結案
+</td></tr>
+</table>
+
+<h3>7.3 關鍵里程碑</h3>
+<table>
+<tr><th style="width:6%">ID</th><th style="width:22%">里程碑</th><th style="width:8%">週次</th><th style="width:32%">驗收準則</th><th style="width:17%">交付物</th><th style="width:15%">狀態</th></tr>
+<tr><td><b>M0</b></td><td>專案啟動</td><td>W1</td><td>啟動會議完成、章程簽署</td><td>P0-D1</td><td>☐</td></tr>
+<tr><td><b>M1</b></td><td>產品分類與基線完成</td><td>W1</td><td>CRA/MDR 管轄判定完成、RACI 確認、時程確認</td><td>P0-D2~D4</td><td>☐</td></tr>
+<tr><td><b>M2</b></td><td>差距分析完成</td><td>W2</td><td>Annex I 全 21 項逐條評估完成</td><td>P1-D1~D3</td><td>☐</td></tr>
+<tr><td style="background:#fff3cd"><b>M3</b></td><td style="color:#dc2626;font-weight:700">PSIRT 建立完成<br/>（法規關鍵截止）</td><td style="color:#dc2626;font-weight:700">W6</td><td>PSIRT 成員指定、Art.14 範本完成、CVD 可公開、24hr 通報能力具備</td><td>P2-D1~D5</td><td>☐</td></tr>
+<tr><td><b>M4</b></td><td>SDLC/SBOM 制度完成</td><td>W12</td><td>SDLC 整合 ISO 13485/9001、SBOM 管理流程完整</td><td>P3-D1~D6</td><td>☐</td></tr>
+<tr><td><b>M5</b></td><td>訓練與演練完成</td><td>W13</td><td>出席率≥80%、3 項演練完成</td><td>P4-D1~D3</td><td>☐</td></tr>
+<tr><td><b>M6</b></td><td>專案結案</td><td>W13</td><td>22 份交付物簽收、後續計畫確認</td><td>P4-D4</td><td>☐</td></tr>
+</table>
+
+<!-- ===== 8. 風險 ===== -->
+<h2>8. 風險與假設條件</h2>
+
+<h3>8.1 專案風險</h3>
+<table>
+<tr><th style="width:5%">ID</th><th style="width:28%">風險描述</th><th style="width:7%">可能性</th><th style="width:7%">影響</th><th style="width:30%">緩解措施</th><th style="width:23%">負責人</th></tr>
+<tr><td>R1</td><td><b>醫療產品 MDR 認證狀態不明確</b>，導致 CRA/MDR 管轄邊界無法在 Phase 0 內判定</td><td style="color:#dc2626"><b>高</b></td><td style="color:#dc2626"><b>高</b></td><td>W1 第一天即請 Wincomm RA（法規事務）部門提供醫療產品的 EU DoC 與 MDR 認證資料。若無法即時提供，先以「假設適用 CRA」推進，後續調整</td><td>Wincomm RA + TheONE</td></tr>
+<tr><td>R2</td><td>Wincomm 各部門人員時間不足，影響訪談與審閱進度</td><td>高</td><td>高</td><td>提前安排訪談時段；管理層發出優先配合指令</td><td>Wincomm PM</td></tr>
+<tr><td>R3</td><td><b>WRDM 軟體的 SBOM 管理</b>複雜度高（含雲端元件），超出預期</td><td>中</td><td>中</td><td>Phase 3 先建立 SBOM 流程框架，WRDM 的具體 SBOM 產生列為後續行動</td><td>Wincomm RD + TheONE</td></tr>
+<tr><td>R4</td><td><b>Intel CPU / 觸控模組供應商不配合</b>提供安全資訊或 SBOM</td><td>高</td><td>高</td><td>Phase 2 建立供應商評估機制；Intel 有公開的 PSIRT（Intel PSIRT），可建立對口；觸控模組商需透過採購關係推動</td><td>Wincomm SCM</td></tr>
+<tr><td>R5</td><td>CRA 調和標準在專案期間仍未正式公告</td><td>高</td><td>低</td><td>以 IEC 62443-4-1（安全開發）+ ETSI EN 303 645（IoT 安全）為參照基礎</td><td>TheONE</td></tr>
+<tr><td>R6</td><td><b>ISO 13485 QMS 與 Secure SDLC 整合</b>的複雜度高</td><td>中</td><td>高</td><td>Phase 3 設計 SDLC 時，以 ISO 13485 的設計管制（Design Control）流程為骨幹，將安全活動嵌入而非平行建立。需 QA 部門深度參與</td><td>TheONE + Wincomm QA</td></tr>
+<tr><td>R7</td><td>母公司瑞傳科技有不同的合規策略方向</td><td>低</td><td>中</td><td>Phase 0 啟動會議邀請瑞傳代表參與，確認集團策略對齊</td><td>Wincomm MGT</td></tr>
+</table>
+
+<h3>8.2 假設條件</h3>
+<table>
+<tr><th style="width:5%">ID</th><th>假設條件</th><th style="width:30%">若不成立的影響</th></tr>
+<tr><td>A1</td><td>Wincomm 管理層全力支持本專案，並願意分配必要人力</td><td>專案延遲或無法完成</td></tr>
+<tr><td>A2</td><td>Wincomm RA（法規事務）部門可在 W1 提供醫療產品的 MDR 認證狀態資訊</td><td>CRA/MDR 管轄判定延遲</td></tr>
+<tr><td>A3</td><td>Wincomm 已有 ISO 13485 的設計管制（Design Control）文件，可作為 SDLC 整合基礎</td><td>Phase 3 工作量增加</td></tr>
+<tr><td>A4</td><td>Wincomm 的主要嵌入式韌體開發語言為 C/C++</td><td>安全編碼指引需調整語言覆蓋</td></tr>
+<tr><td>A5</td><td>Wincomm 已有基本的版本控制（Git）與問題追蹤工具（Jira 等）</td><td>需額外時間建議工具</td></tr>
+<tr><td>A6</td><td>WRDM 軟體的開發團隊位於台灣總部，可直接參與專案</td><td>需另安排遠端工作會議</td></tr>
+<tr><td>A7</td><td>European Portwell Technology（荷蘭）願意配合 CRA 歐盟端的角色討論</td><td>歐盟授權代表/進口商角色需另行安排</td></tr>
+</table>
+
+<!-- ===== 9. 溝通 ===== -->
+<h2>9. 溝通管理計畫</h2>
+
+<table>
+<tr><th style="width:18%">溝通類型</th><th style="width:10%">頻率</th><th style="width:18%">參與者</th><th style="width:12%">方式</th><th style="width:42%">內容</th></tr>
+<tr><td><b>專案週會</b></td><td>每週</td><td>Wincomm PM + TheONE PM</td><td>線上</td><td>進度、風險、下週計畫、交付物審閱狀態</td></tr>
+<tr><td><b>里程碑審查會</b></td><td>M0–M6</td><td>雙方 PM + MGT</td><td>實體/線上</td><td>交付物審閱、驗收確認</td></tr>
+<tr><td><b>指導委員會</b></td><td>每月/需要時</td><td>MGT + PM</td><td>實體</td><td>重大決策、資源問題</td></tr>
+<tr><td><b>技術工作會議</b></td><td>視需要</td><td>TheONE 顧問 + 相關部門</td><td>實體/線上</td><td>訪談、文件審閱、技術討論</td></tr>
+<tr><td><b>進度報告</b></td><td>每兩週</td><td>TheONE → Wincomm PM</td><td>Email</td><td>書面進度、風險紀錄</td></tr>
+</table>
+
+<h3>9.1 溝通工具</h3>
+<table>
+<tr><td style="width:22%;font-weight:bold">文件共享</td><td><input type="text" placeholder="請確認：SharePoint / Google Drive / 其他"></td></tr>
+<tr><td style="font-weight:bold">即時通訊</td><td><input type="text" placeholder="請確認：Teams / Slack / LINE / 其他"></td></tr>
+<tr><td style="font-weight:bold">視訊會議</td><td><input type="text" placeholder="請確認：Teams / Google Meet / Zoom / 其他"></td></tr>
+</table>
+
+<!-- ===== 10. 變更管理 ===== -->
+<h2>10. 變更管理機制</h2>
+<table>
+<tr><th style="width:5%">#</th><th style="width:22%">步驟</th><th style="width:18%">負責人</th><th>說明</th></tr>
+<tr><td>1</td><td>提出變更請求</td><td>任一方 PM</td><td>書面提出，說明原因、影響、建議方案</td></tr>
+<tr><td>2</td><td>影響評估</td><td>TheONE PM</td><td>3 個工作天內評估對時程/成本/範圍的影響</td></tr>
+<tr><td>3</td><td>變更決策</td><td>雙方 PM 或指導委員會</td><td>小型：PM 核准；重大：指導委員會核准</td></tr>
+<tr><td>4</td><td>執行與記錄</td><td>TheONE PM</td><td>更新文件、記錄於版本歷程</td></tr>
+</table>
+
+<!-- ===== 11. 驗收 ===== -->
+<h2>11. 驗收機制</h2>
+
+<h3>11.1 交付物驗收流程</h3>
+<table>
+<tr><th style="width:5%">#</th><th style="width:25%">步驟</th><th style="width:15%">時限</th><th>說明</th></tr>
+<tr><td>1</td><td>TheONE 交付文件</td><td>依時程</td><td>電子檔提交至共享空間</td></tr>
+<tr><td>2</td><td>Wincomm 審閱</td><td>5 個工作天</td><td>PM 協調相關部門審閱，彙整回饋</td></tr>
+<tr><td>3</td><td>TheONE 修改</td><td>3 個工作天</td><td>依回饋修改，提交修訂版</td></tr>
+<tr><td>4</td><td>Wincomm 最終確認</td><td>2 個工作天</td><td>簽署驗收紀錄</td></tr>
+</table>
+
+<h3>11.2 各階段驗收準則</h3>
+<table>
+<tr><th style="width:12%">階段</th><th>驗收準則</th><th style="width:10%">交付物</th></tr>
+<tr><td><b>Phase 0</b></td><td>CRA/MDR 管轄判定完成、RACI 涵蓋所有部門（含 RA 法規事務）、章程簽署</td><td>4 份</td></tr>
+<tr><td><b>Phase 1</b></td><td>差距報告涵蓋 Annex I 全部 21 項、含 WRDM 軟體的評估、改善建議有優先排序</td><td>3 份</td></tr>
+<tr><td><b>Phase 2</b></td><td>PSIRT 已指定成員、Art. 14 範本涵蓋三階段通報、CVD 可公開、供應商範本含 Intel 等關鍵供應商</td><td>5 份</td></tr>
+<tr><td><b>Phase 3</b></td><td>SDLC 整合 ISO 13485/9001、SBOM 程序涵蓋硬體產品+WRDM 軟體、風險評估方法可同時滿足 CRA/MDR</td><td>6 份</td></tr>
+<tr><td><b>Phase 4</b></td><td>出席率≥80%、3 項演練完成、成熟度提升、後續計畫含 MDR 網路安全行動</td><td>4 份</td></tr>
+</table>
+
+<!-- ===== 12. 簽核 ===== -->
+<h2>12. 簽核</h2>
+
+<p>茲確認本專案章程所載之專案背景、目標、範圍、產品分析、時程、風險管理與驗收機制。雙方同意依本章程推動 EU CRA 組織合規制度建置專案。</p>
+
+<table style="border:none;margin-top:14pt">
+<tr>
+<td style="border:none;width:47%;padding-right:12pt;vertical-align:top">
+<p><b>服務提供方</b></p>
+<p>歐恩壹檢測技術股份有限公司<br/>The One Testing Technology Limited</p>
+<div style="border-top:1pt solid #333;margin-top:55pt;padding-top:4pt;font-size:9pt">
+簽名：<br/><br/>
+姓名：<input type="text" placeholder="姓名" style="width:150pt"><br/>
+職稱：<input type="text" placeholder="職稱" style="width:150pt"><br/>
+日期：<input type="text" placeholder="日期" style="width:150pt">
+</div>
+</td>
+<td style="border:none;width:6%"></td>
+<td style="border:none;width:47%;padding-left:12pt;vertical-align:top">
+<p><b>客戶</b></p>
+<p><input type="text" value="Wincomm Corporation" style="font-size:10pt"><br/><input type="text" value="中美萬泰科技股份有限公司" style="font-size:10pt"></p>
+<div style="border-top:1pt solid #333;margin-top:55pt;padding-top:4pt;font-size:9pt">
+簽名：<br/><br/>
+姓名：<input type="text" placeholder="姓名" style="width:150pt"><br/>
+職稱：<input type="text" placeholder="職稱" style="width:150pt"><br/>
+日期：<input type="text" placeholder="日期" style="width:150pt">
+</div>
+</td>
+</tr>
+</table>
+
+<div class="footer">
+文件編號：<input type="text" value="THEONE-WINCOMM-CRA-P0-D1-v1.0" style="width:180pt;font-size:7.5pt;text-align:center"> ｜ 機密等級：限閱<br/>
+© 歐恩壹檢測技術股份有限公司 — 未經授權不得複製或散佈
+</div>
+
+  <script src="home-fab.js"></script>
+  <script src="state-sync.js"></script>
+</body>
+</html>

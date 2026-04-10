@@ -61,6 +61,16 @@ class InMemoryRedisStore {
     return entry.value;
   }
 
+  getdel(key: string): string | null {
+    const value = this.get(key);
+    if (value === null) {
+      return null;
+    }
+
+    this.entries.delete(key);
+    return value;
+  }
+
   del(...keys: string[]): number {
     let deleted = 0;
     for (const key of keys) {
@@ -272,6 +282,27 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     }
 
     return this.client.get(key);
+  }
+
+  async getdel(key: string): Promise<string | null> {
+    if (this.useFallback) {
+      return this.fallbackStore.getdel(key);
+    }
+
+    const result = await this.client.call('GETDEL', key);
+    if (result === null) {
+      return null;
+    }
+
+    if (typeof result === 'string') {
+      return result as string;
+    }
+
+    if (Buffer.isBuffer(result)) {
+      return result.toString('utf8');
+    }
+
+    return null;
   }
 
   async del(...keys: string[]): Promise<number> {

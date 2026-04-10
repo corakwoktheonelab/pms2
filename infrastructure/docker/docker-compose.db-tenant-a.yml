@@ -1,0 +1,23 @@
+# ===========================================================
+# Tenant A DB stack (deploy on Tenant A DB server)
+# ===========================================================
+
+services:
+  tenant_a_db:
+    image: postgres:18-alpine
+    container_name: tenant_a_db
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${TENANT_A_DB_NAME}
+      POSTGRES_USER: ${TENANT_A_DB_USER}
+      POSTGRES_PASSWORD: ${TENANT_A_DB_PASS}
+    ports:
+      - "${TENANT_A_DB_BIND_PORT:-5434}:${TENANT_A_DB_CONTAINER_PORT:-5432}"
+    volumes:
+      - tenant_a_db_data:/var/lib/postgresql/data
+      - ./init/tenant/tenant_a:/docker-entrypoint-initdb.d
+
+volumes:
+  tenant_a_db_data:

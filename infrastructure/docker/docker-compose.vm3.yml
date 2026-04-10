@@ -67,7 +67,7 @@ services:
       SYSTEM_MONITOR_BACKEND_PORT: ${SYSTEM_MONITOR_BACKEND_PORT:-31003}
       SYSTEM_MONITOR_BACKEND_PUBLIC_URL: http://${VM2_HOST:-localhost}:${SYSTEM_MONITOR_BACKEND_PORT:-31003}
       SYSTEM_MONITOR_BACKEND_INTERNAL_URL: http://${VM2_HOST:-system-monitor-backend}:${SYSTEM_MONITOR_BACKEND_PORT:-31003}
-    command: ["npm", "run", "start:prod"]
+    command: ["pnpm", "run", "start:prod"]
     ports:
       - "${LOGIN_BACKEND_PORT:-39999}:5002"
     healthcheck:

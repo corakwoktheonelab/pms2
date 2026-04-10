@@ -110,6 +110,17 @@
     </div>
   </div>
 
+  <script>
+    // Listen for OS shell theme broadcast
+    window.addEventListener("message", (e) => {
+      const data = e.data;
+      if (data && data.type === "theone:theme") {
+        const t = (data.theme === "theone-dark" || data.theme === "dark") ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", t);
+        document.body.setAttribute("data-theme", t);
+      }
+    });
+  </script>
   <script type="module" src="users.js"></script>
 </body>
 </html>

@@ -1,0 +1,92 @@
+# ===========================================================
+# Local all-in-one DB stack (single host only)
+# ===========================================================
+# For production / multi-server deployment, prefer:
+# - docker-compose.db-central.yml
+# - docker-compose.db-tenant-a.yml
+# - docker-compose.db-tenant-b.yml
+# - docker-compose.db-tenant-c.yml
+# ===========================================================
+
+services:
+  central_db:
+    image: postgres:18-alpine
+    container_name: central_db
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${CENTRAL_DB_NAME}
+      POSTGRES_USER: ${CENTRAL_DB_USER}
+      POSTGRES_PASSWORD: ${CENTRAL_DB_PASS}
+    ports:
+      - "${CENTRAL_DB_BIND_PORT:-5433}:${CENTRAL_DB_CONTAINER_PORT:-5432}"
+    volumes:
+      - central_db_data:/var/lib/postgresql/data
+      - ./init/central:/docker-entrypoint-initdb.d
+    networks:
+      - pms-net
+
+  tenant_a_db:
+    image: postgres:18-alpine
+    container_name: tenant_a_db
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${TENANT_A_DB_NAME}
+      POSTGRES_USER: ${TENANT_A_DB_USER}
+      POSTGRES_PASSWORD: ${TENANT_A_DB_PASS}
+    ports:
+      - "${TENANT_A_DB_BIND_PORT:-5434}:${TENANT_A_DB_CONTAINER_PORT:-5432}"
+    volumes:
+      - tenant_a_db_data:/var/lib/postgresql/data
+      - ./init/tenant/tenant_a:/docker-entrypoint-initdb.d
+    networks:
+      - pms-net
+
+  tenant_b_db:
+    image: postgres:18-alpine
+    container_name: tenant_b_db
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${TENANT_B_DB_NAME}
+      POSTGRES_USER: ${TENANT_B_DB_USER}
+      POSTGRES_PASSWORD: ${TENANT_B_DB_PASS}
+    ports:
+      - "${TENANT_B_DB_BIND_PORT:-5435}:${TENANT_B_DB_CONTAINER_PORT:-5432}"
+    volumes:
+      - tenant_b_db_data:/var/lib/postgresql/data
+      - ./init/tenant/tenant_b:/docker-entrypoint-initdb.d
+    networks:
+      - pms-net
+
+  tenant_c_db:
+    image: postgres:18-alpine
+    container_name: tenant_c_db
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${TENANT_C_DB_NAME}
+      POSTGRES_USER: ${TENANT_C_DB_USER}
+      POSTGRES_PASSWORD: ${TENANT_C_DB_PASS}
+    ports:
+      - "${TENANT_C_DB_BIND_PORT:-5436}:${TENANT_C_DB_CONTAINER_PORT:-5432}"
+    volumes:
+      - tenant_c_db_data:/var/lib/postgresql/data
+      - ./init/tenant/tenant_c:/docker-entrypoint-initdb.d
+    networks:
+      - pms-net
+
+volumes:
+  central_db_data:
+  tenant_a_db_data:
+  tenant_b_db_data:
+  tenant_c_db_data:
+
+networks:
+  pms-net:
+    driver: bridge

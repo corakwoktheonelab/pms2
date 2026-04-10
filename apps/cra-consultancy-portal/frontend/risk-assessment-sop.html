@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CRA Product Cybersecurity Risk Assessment — SOP & Worked Example</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--pri:#0f2b5b;--pri2:#1e40af;--acc:#f59e0b;--bg:#f1f5f9;--card:#fff;--ok:#16a34a;--warn:#d97706;--fail:#dc2626}
+body{font-family:"Segoe UI","Calibri","Noto Sans TC",system-ui,sans-serif;background:var(--bg);color:#1a1a1a;line-height:1.6;font-size:10pt}
+a{color:var(--pri2);text-decoration:none}a:hover{text-decoration:underline}
+h1{font-size:15pt;color:var(--pri)}
+h2{font-size:12pt;color:var(--pri);margin:14pt 0 6pt;padding-bottom:3pt;border-bottom:2pt solid var(--pri2)}
+h3{font-size:10.5pt;color:var(--pri2);margin:10pt 0 5pt}
+h4{font-size:9.5pt;color:#333;margin:8pt 0 3pt}
+p,li{margin:2pt 0 5pt;font-size:9.5pt}
+ul,ol{padding-left:18pt;margin:4pt 0 8pt}
+table{border-collapse:collapse;width:100%;margin:6pt 0 10pt;font-size:9pt}
+th{background:var(--pri);color:#fff;padding:5pt 6pt;text-align:left;font-weight:600;border:1pt solid var(--pri)}
+td{padding:4pt 6pt;border:1pt solid #bbb;vertical-align:top}
+tr:nth-child(even){background:#f5f7fa}
+input[type=text],input[type=date]{width:100%;padding:3pt 5pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+input:focus,textarea:focus,select:focus{border-color:var(--pri2);outline:none;background:#eff6ff}
+textarea{width:100%;min-height:32pt;padding:4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:8.5pt;font-family:inherit;background:#fffff0;resize:vertical}
+select{padding:3pt 5pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+.topbar{background:var(--pri);color:#fff;padding:10px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.topbar h1{color:#fff;font-size:13pt;font-weight:700}
+.topbar .right{display:flex;align-items:center;gap:16px;font-size:9pt}
+.topbar a{color:#93c5fd}
+.tab-bar{background:#1e3a6e;position:sticky;top:44px;z-index:190;display:flex;overflow-x:auto;box-shadow:0 2px 6px rgba(0,0,0,.1);padding:0 12px}
+.tab-bar button{background:transparent;border:none;color:#a5bce0;padding:10px 14px;font-size:8.5pt;font-weight:600;cursor:pointer;white-space:nowrap;border-bottom:3px solid transparent;transition:all .15s;font-family:inherit}
+.tab-bar button:hover{color:#fff;background:rgba(255,255,255,.06)}
+.tab-bar button.active{color:#fff;border-bottom-color:#f59e0b;background:rgba(255,255,255,.08)}
+.container{max-width:1200px;margin:0 auto;padding:20px 24px}
+.tab-page{display:none;background:var(--card);border-radius:10px;padding:24px 28px;box-shadow:0 1px 6px rgba(0,0,0,.07);margin-bottom:20px}
+.tab-page.active{display:block}
+.note{background:#fffbeb;border-left:3pt solid #f59e0b;padding:6pt 8pt;margin:8pt 0;font-size:8.5pt;line-height:1.5}
+.info{background:#eff6ff;border-left:3pt solid #3b82f6;padding:6pt 8pt;margin:8pt 0;font-size:8.5pt;line-height:1.5}
+.ref{background:#f0fdf4;border-left:3pt solid #22c55e;padding:6pt 8pt;margin:8pt 0;font-size:8.5pt}
+.cra-ref{background:#faf5ff;border-left:3pt solid #8b5cf6;padding:6pt 8pt;margin:8pt 0;font-size:8.5pt;line-height:1.5}
+.example{background:#f0fdf4;border:2px solid #22c55e;border-radius:8pt;padding:14pt 16pt;margin:12pt 0}
+.example h4{color:#166534;margin:0 0 6pt;font-size:10pt}
+.example td{font-size:8.5pt}
+.flow-box{background:#f8fafc;border:1pt solid #e2e8f0;border-radius:6pt;padding:12pt;margin:8pt 0;font-family:"Cascadia Code","Fira Code",monospace;font-size:8.5pt;line-height:1.8;white-space:pre-wrap}
+.risk-crit{background:#fecaca;color:#991b1b;font-weight:700;text-align:center}
+.risk-high{background:#fed7aa;color:#9a3412;font-weight:700;text-align:center}
+.risk-med{background:#fef9c3;color:#854d0e;text-align:center}
+.risk-low{background:#dcfce7;color:#166534;text-align:center}
+.matrix td{text-align:center;font-weight:700;font-size:8pt;padding:6pt 4pt;min-width:48pt}
+.matrix th{font-size:8pt;text-align:center;padding:4pt}
+.nav-btns{display:flex;justify-content:space-between;margin-top:18pt;padding-top:12pt;border-top:1px solid #e5e7eb}
+.nav-btns button{background:var(--pri2);color:#fff;border:none;padding:8px 20px;border-radius:6px;cursor:pointer;font-size:9pt;font-weight:600;font-family:inherit}
+.nav-btns button:hover{background:var(--pri)}
+.nav-btns button:disabled{background:#cbd5e1;cursor:default}
+.checklist label{display:block;margin:4pt 0;font-size:9.5pt;cursor:pointer}
+.checklist input[type=checkbox]{margin-right:6pt;transform:scale(1.1)}
+.process-map{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:12pt 0}
+.process-map .step{background:var(--pri2);color:#fff;padding:8pt 14pt;border-radius:8pt;font-size:8.5pt;font-weight:600;text-align:center;min-width:100pt}
+.process-map .arrow{color:var(--pri2);font-size:16pt;font-weight:700}
+.print-btn{position:fixed;bottom:20px;right:20px;background:var(--pri);color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:100}
+@media print{
+  .topbar,.tab-bar,.print-btn,.nav-btns{display:none!important}
+  .tab-page{display:block!important;break-inside:avoid;box-shadow:none;border:1px solid #ccc;margin-bottom:12pt}
+  input,textarea,select{border:none!important;background:transparent!important}
+  body{background:#fff}
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div><h1>CRA Risk Assessment SOP</h1></div>
+  <div class="right">
+    <a href="index.html">Dashboard</a>
+    <a href="p3-d2-risk-assessment.html">P3-D2 Methodology</a>
+    <a href="p3-d3-risk-register.html">P3-D3 Register</a>
+    <span style="opacity:.6">|</span>
+    <span style="opacity:.7">TheONE x Wincomm</span>
+  </div>
+</div>
+
+<!-- TAB BAR -->
+<div class="tab-bar" id="tabBar">
+  <button class="active" data-tab="1">1. Overview</button>
+  <button data-tab="2">2. Security Context</button>
+  <button data-tab="3">3. Asset ID</button>
+  <button data-tab="4">4. Threat Model</button>
+  <button data-tab="5">5. Risk Estimation</button>
+  <button data-tab="6">6. Treatment</button>
+  <button data-tab="7">7. Annex I</button>
+  <button data-tab="8">8. Documentation</button>
+  <button data-tab="9">9. Quick Ref</button>
+</div>
+
+<button class="print-btn" onclick="window.print()">&#128424; Print</button>
+
+<div class="container">
+
+<!-- ==================== TAB 1: OVERVIEW ==================== -->
+<div class="tab-page active" data-tab="1">
+<h2>CRA Product Cybersecurity Risk Assessment &mdash; SOP &amp; Worked Example</h2>
+<p>This interactive SOP guides engineers through a complete CRA-compliant product cybersecurity risk assessment. Each tab represents one step of the process. The <strong>WLP-7H20 Industrial Panel PC</strong> is used as a fully worked example throughout.</p>
+
+<h3>Process Map</h3>
+<div class="process-map">
+  <div class="step">1<br/>Product<br/>Context</div><div class="arrow">&rarr;</div>
+  <div class="step">2<br/>Asset<br/>Identification</div><div class="arrow">&rarr;</div>
+  <div class="step">3<br/>Threat<br/>Modeling</div><div class="arrow">&rarr;</div>
+  <div class="step">4<br/>Risk<br/>Estimation</div><div class="arrow">&rarr;</div>
+  <div class="step">5<br/>Risk<br/>Evaluation</div><div class="arrow">&rarr;</div>
+  <div class="step">6<br/>Risk<br/>Treatment</div><div class="arrow">&rarr;</div>
+  <div class="step">7<br/>Documentation<br/>&amp; Review</div>
+</div>
+
+<h3>Legal &amp; Normative Basis</h3>
+<div class="cra-ref">
+  <strong>CRA</strong> Art. 13(2)(3) &mdash; Manufacturers shall carry out a cybersecurity risk assessment of the product and take the results into account during design, development, production, delivery, and maintenance.<br/>
+  <strong>IEC 62443-4-1 prAA</strong> SRM-1 through SRM-9 &mdash; Security Risk Management practices for product development.<br/>
+  <strong>BSI TR-03183-1</strong> &mdash; Cyber Resilience Requirements for Manufacturers, asset taxonomy and risk methodology.<br/>
+  <strong>prEN 40000-1-2</strong> &sect;6 &mdash; Risk assessment process for CRA compliance.<br/>
+  <strong>ISO/IEC 27005</strong> &mdash; Information security risk management guidance.
+</div>
+
+<h3>When to Perform</h3>
+<table>
+<tr><th>Trigger</th><th>Scope</th><th>Owner</th></tr>
+<tr><td>New Product Introduction (NPI) kickoff</td><td>Full assessment from scratch</td><td>RD Lead + PSIRT</td></tr>
+<tr><td>Major Engineering Change Notice (ECN)</td><td>Delta assessment on changed components</td><td>RD Lead</td></tr>
+<tr><td>Annual review</td><td>Full re-evaluation of risk levels</td><td>PSIRT Lead</td></tr>
+<tr><td>Post-incident / new vulnerability class</td><td>Targeted reassessment</td><td>PSIRT Lead</td></tr>
+</table>
+
+<h3>Who Participates</h3>
+<table>
+<tr><th>Role</th><th>Responsibility</th></tr>
+<tr><td>RD (Hardware/Firmware/Software)</td><td>Provide technical product context, identify assets and interfaces, propose mitigations</td></tr>
+<tr><td>PSIRT</td><td>Lead threat modeling, validate risk scores, track vulnerability intelligence</td></tr>
+<tr><td>QA</td><td>Verify mitigations, validate test coverage against identified risks</td></tr>
+<tr><td>PDM (Product/Project Manager)</td><td>Coordinate sessions, manage risk register, track treatment schedules</td></tr>
+</table>
+
+<h3>Outputs</h3>
+<ul>
+  <li><strong>Risk Register (P3-D3)</strong> &mdash; Complete threat-risk-treatment record</li>
+  <li><strong>Annex VII Documentation</strong> &mdash; Technical documentation package for conformity</li>
+  <li><strong>Statement of Applicability</strong> &mdash; Annex I mapping per IEC 62443-4-1 Annex E</li>
+</ul>
+
+<h3>About the Worked Example</h3>
+<div class="ref">
+<strong>Product:</strong> WLP-7H20-22 Industrial Panel PC<br/>
+<strong>Why this product?</strong> The WLP-7H20 is representative of Wincomm's industrial panel PC line. It has multiple interface types (Ethernet, USB, serial, HDMI), runs a general-purpose OS (Windows IoT Enterprise), operates in an OT environment, and optionally includes the WRDM remote management agent. This combination provides a comprehensive example covering most threat categories that engineers will encounter across the WLP/WMP/WPC/WTP product families.<br/>
+<strong>CRA classification:</strong> Default category (not listed in Annex III or IV). The same methodology applies to Important Class I/II products but with additional scrutiny on critical threats.
+</div>
+
+<h3>Risk Acceptance Thresholds</h3>
+<table>
+<tr><th>Risk Level</th><th>Score Range</th><th>Required Action</th><th>Approval Level</th></tr>
+<tr><td class="risk-crit">Critical</td><td>16-25</td><td>Must mitigate before release; escalate to management</td><td>VP Engineering + PSIRT Lead</td></tr>
+<tr><td class="risk-high">High</td><td>12-15</td><td>Must mitigate or formally accept with documented rationale</td><td>RD Manager + PSIRT Lead</td></tr>
+<tr><td class="risk-med">Medium</td><td>6-11</td><td>Should mitigate; may accept if cost-prohibitive with justification</td><td>RD Lead</td></tr>
+<tr><td class="risk-low">Low</td><td>1-5</td><td>May accept; document in risk register</td><td>RD Lead</td></tr>
+</table>
+
+<div class="nav-btns"><button disabled>&larr; Previous</button><button onclick="goTab(2)">Next: Security Context &rarr;</button></div>
+</div>
+
+<!-- ==================== TAB 2: PRODUCT SECURITY CONTEXT ==================== -->
+<div class="tab-page" data-tab="2">
+<h2>Step 1 &mdash; Product Security Context</h2>
+
+<div class="info"><strong>SOP Instruction:</strong> Document the product security context per prEN 40000-1-2 &sect;6.2 and IEC 62443-4-1 prAA SRM-2/SRM-3. This establishes the scope boundary, intended use, foreseeable misuse, interfaces, and operating environment. All fields must be completed before proceeding to asset identification.</div>
+
+<div class="note"><strong>Key Considerations:</strong>
+<ul style="margin:4pt 0 0 14pt;font-size:8.5pt">
+<li>Include ALL external interfaces, including debug/maintenance interfaces that may not be used in production</li>
+<li>Consider the full lifecycle: development, manufacturing, shipping, deployment, operation, maintenance, decommissioning</li>
+<li>Document both the product's own capabilities and the environment it will operate in</li>
+<li>Identify all user types and their expected skill levels &mdash; this affects threat likelihood</li>
+<li>Consider supply chain: which components come from third parties? Which have their own firmware?</li>
+</ul>
+</div>
+
+<h3>Blank Template &mdash; Fill In for Your Product</h3>
+<table>
+<tr><td style="width:28%;font-weight:600">Product Name</td><td><input type="text" placeholder="e.g., WLP-7H20-22"></td></tr>
+<tr><td style="font-weight:600">Product Line</td><td><select><option value="">-- Select --</option><option>WLP (Panel PC)</option><option>WMP (Medical Panel PC)</option><option>WPC (Box PC)</option><option>WTP (True-Flat Panel PC)</option><option>WTPE (Stainless Panel PC)</option><option>WRDM (Remote Device Mgmt)</option><option>Other</option></select></td></tr>
+<tr><td style="font-weight:600">CRA Classification</td><td><select><option value="">-- Select --</option><option>Default category</option><option>Important Class I</option><option>Important Class II</option><option>Critical</option></select></td></tr>
+<tr><td style="font-weight:600">Intended Purpose</td><td><textarea rows="3" placeholder="Describe the primary intended use of the product..."></textarea></td></tr>
+<tr><td style="font-weight:600">Reasonably Foreseeable Use</td><td><textarea rows="3" placeholder="Uses beyond intended purpose that are reasonably foreseeable..."></textarea></td></tr>
+<tr><td style="font-weight:600">Reasonably Foreseeable Misuse</td><td><textarea rows="3" placeholder="Misuses that could create security risks..."></textarea></td></tr>
+<tr><td style="font-weight:600">Product Functions</td><td><textarea rows="3" placeholder="List key functions: display, networking, USB, BIOS, etc."></textarea></td></tr>
+<tr><td style="font-weight:600">Operating Environment</td><td><textarea rows="3" placeholder="Describe physical/network environment where product operates..."></textarea></td></tr>
+<tr><td style="font-weight:600">Architecture Overview</td><td><textarea rows="3" placeholder="CPU, OS, key components, connectivity..."></textarea></td></tr>
+<tr><td style="font-weight:600">User Description</td><td><textarea rows="2" placeholder="Who uses it and their skill level..."></textarea></td></tr>
+<tr><td style="font-weight:600">Support Period</td><td><input type="text" placeholder="e.g., 5 years from date of placing on market"></td></tr>
+<tr><td style="font-weight:600">IEC 62443-4-1 Annex B Context</td><td>Persons: <select><option>Uninstructed</option><option>Instructed</option><option>Skilled</option></select> &nbsp; Physical: <select><option>Unrestricted</option><option>Limited</option><option>Restricted</option></select> &nbsp; Communication: <select><option>Unrestricted</option><option>Limited</option><option>Restricted</option></select></td></tr>
+</table>
+
+<h4>Key Interfaces Table</h4>
+<table>
+<tr><th>Interface</th><th>Type</th><th>Protocol</th><th>Trust Boundary?</th></tr>
+<tr><td><input type="text"></td><td><select><option>Network</option><option>Physical</option><option>Local</option><option>Wireless</option></select></td><td><input type="text"></td><td><select><option>Yes</option><option>No</option></select></td></tr>
+<tr><td><input type="text"></td><td><select><option>Network</option><option>Physical</option><option>Local</option><option>Wireless</option></select></td><td><input type="text"></td><td><select><option>Yes</option><option>No</option></select></td></tr>
+<tr><td><input type="text"></td><td><select><option>Network</option><option>Physical</option><option>Local</option><option>Wireless</option></select></td><td><input type="text"></td><td><select><option>Yes</option><option>No</option></select></td></tr>
+<tr><td><input type="text"></td><td><select><option>Network</option><option>Physical</option><option>Local</option><option>Wireless</option></select></td><td><input type="text"></td><td><select><option>Yes</option><option>No</option></select></td></tr>
+<tr><td><input type="text"></td><td><select><option>Network</option><option>Physical</option><option>Local</option><option>Wireless</option></select></td><td><input type="text"></td><td><select><option>Yes</option><option>No</option></select></td></tr>
+<tr><td><input type="text"></td><td><select><option>Network</option><option>Physical</option><option>Local</option><option>Wireless</option></select></td><td><input type="text"></td><td><select><option>Yes</option><option>No</option></select></td></tr>
+<tr><td><input type="text"></td><td><select><option>Network</option><option>Physical</option><option>Local</option><option>Wireless</option></select></td><td><input type="text"></td><td><select><option>Yes</option><option>No</option></select></td></tr>
+<tr><td><input type="text"></td><td><select><option>Network</option><option>Physical</option><option>Local</option><option>Wireless</option></select></td><td><input type="text"></td><td><select><option>Yes</option><option>No</option></select></td></tr>
+</table>
+
+<!-- WORKED EXAMPLE -->
+<div class="example">
+<h4>WLP-7H20 Worked Example</h4>
+<table>
+<tr><td style="width:28%;font-weight:600">Product</td><td>WLP-7H20-22 Industrial Panel PC 22"</td></tr>
+<tr><td style="font-weight:600">CRA Classification</td><td>Default category</td></tr>
+<tr><td style="font-weight:600">Intended Purpose</td><td>HMI for factory production line monitoring and control in OT network environment. Displays real-time production data, accepts operator input via P-Cap touchscreen.</td></tr>
+<tr><td style="font-weight:600">Foreseeable Use</td><td>May be connected to corporate IT network in addition to OT. May run third-party MES/SCADA client software.</td></tr>
+<tr><td style="font-weight:600">Foreseeable Misuse</td><td>Operator may connect personal USB devices. Default admin password may not be changed. Automatic updates may be disabled.</td></tr>
+<tr><td style="font-weight:600">Functions</td><td>Touch display, Ethernet networking, USB peripheral support, BIOS/UEFI management, optional WiFi, optional WRDM agent</td></tr>
+<tr><td style="font-weight:600">Environment</td><td>Factory floor, connected to isolated OT VLAN, physical access limited to operators and maintenance, temperature 0-50&deg;C</td></tr>
+<tr><td style="font-weight:600">Architecture</td><td>Intel 12th Gen Alder Lake i5-1235U, AMI BIOS, Windows IoT Enterprise or Linux, Intel I226-V Ethernet, EETI touch controller, 8GB DDR4, 128GB SSD</td></tr>
+<tr><td style="font-weight:600">Users</td><td>Factory operators (Instructed), IT administrators (Skilled), OEM integrators (Skilled)</td></tr>
+<tr><td style="font-weight:600">Annex B Context</td><td>Persons=Instructed, Physical=Limited, Communication=Limited</td></tr>
+</table>
+<h4 style="margin-top:8pt">Interfaces</h4>
+<table>
+<tr><th>Interface</th><th>Type</th><th>Protocol</th><th>Trust Boundary?</th></tr>
+<tr><td>Ethernet RJ45</td><td>Network</td><td>TCP/IP</td><td>Yes</td></tr>
+<tr><td>USB 2.0 x4</td><td>Physical</td><td>USB Mass Storage</td><td>Yes</td></tr>
+<tr><td>USB 3.0 x2</td><td>Physical</td><td>USB</td><td>Yes</td></tr>
+<tr><td>COM RS-232 x2</td><td>Physical</td><td>Serial</td><td>No</td></tr>
+<tr><td>HDMI</td><td>Physical</td><td>Video</td><td>No</td></tr>
+<tr><td>DC Power</td><td>Physical</td><td>Power</td><td>No</td></tr>
+<tr><td>BIOS Setup</td><td>Local</td><td>Keyboard</td><td>Yes</td></tr>
+<tr><td>Web UI (WRDM)</td><td>Network</td><td>HTTPS</td><td>Yes</td></tr>
+</table>
+</div>
+
+<div class="nav-btns"><button onclick="goTab(1)">&larr; Overview</button><button onclick="goTab(3)">Next: Asset ID &rarr;</button></div>
+</div>
+
+<!-- ==================== TAB 3: ASSET IDENTIFICATION ==================== -->
+<div class="tab-page" data-tab="3">
+<h2>Step 2 &mdash; Asset Identification</h2>
+
+<div class="info"><strong>SOP Instruction:</strong> Using the BSI TR-03183-1 asset taxonomy, identify all Data, Function, and Security assets in the product. Assign base Confidentiality (C), Integrity (I), and Availability (A) impact scores from 1-5 per asset category. Higher scores indicate greater damage potential if compromised.</div>
+
+<div class="note"><strong>Scoring Guide:</strong> 1=Negligible, 2=Minor, 3=Moderate, 4=Major, 5=Catastrophic. Use "-" if a CIA dimension is not applicable to the asset type.</div>
+
+<div class="cra-ref"><strong>Asset Identification Tips:</strong>
+<ul style="margin:4pt 0 0 14pt;font-size:8.5pt">
+<li>Start from the SBOM/HBOM (P3-D4) &mdash; every component with firmware/software is a potential asset</li>
+<li>Include configuration data, credentials, logs, and cryptographic material as separate assets</li>
+<li>Group related sub-components (e.g., "USB Interfaces" rather than individual USB ports) unless they have different trust properties</li>
+<li>Consider optional features (e.g., WRDM agent) as assets even if not always installed &mdash; they expand the attack surface</li>
+<li>Assets at trust boundaries (network interfaces, USB ports, management interfaces) typically have higher impact scores</li>
+</ul>
+</div>
+
+<h3>Blank Template</h3>
+<table>
+<tr><th style="width:6%">ID</th><th style="width:16%">Asset Name</th><th style="width:18%">Category</th><th style="width:14%">Sub-category</th><th style="width:5%">C</th><th style="width:5%">I</th><th style="width:5%">A</th><th>Description</th></tr>
+<tr><td><input type="text" value="A01" style="width:40pt"></td><td><input type="text"></td><td><select><option>Security.Mechanism</option><option>Security.Secrets</option><option>Security.Logs</option><option>Functions.Essential</option><option>Functions.CommunicationNetwork</option><option>Functions.CommunicationLocal</option><option>Other.Configuration</option><option>Other.UserData</option></select></td><td><input type="text"></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="A02" style="width:40pt"></td><td><input type="text"></td><td><select><option>Security.Mechanism</option><option>Security.Secrets</option><option>Security.Logs</option><option>Functions.Essential</option><option>Functions.CommunicationNetwork</option><option>Functions.CommunicationLocal</option><option>Other.Configuration</option><option>Other.UserData</option></select></td><td><input type="text"></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="A03" style="width:40pt"></td><td><input type="text"></td><td><select><option>Security.Mechanism</option><option>Security.Secrets</option><option>Security.Logs</option><option>Functions.Essential</option><option>Functions.CommunicationNetwork</option><option>Functions.CommunicationLocal</option><option>Other.Configuration</option><option>Other.UserData</option></select></td><td><input type="text"></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="A04" style="width:40pt"></td><td><input type="text"></td><td><select><option>Security.Mechanism</option><option>Security.Secrets</option><option>Security.Logs</option><option>Functions.Essential</option><option>Functions.CommunicationNetwork</option><option>Functions.CommunicationLocal</option><option>Other.Configuration</option><option>Other.UserData</option></select></td><td><input type="text"></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="A05" style="width:40pt"></td><td><input type="text"></td><td><select><option>Security.Mechanism</option><option>Security.Secrets</option><option>Security.Logs</option><option>Functions.Essential</option><option>Functions.CommunicationNetwork</option><option>Functions.CommunicationLocal</option><option>Other.Configuration</option><option>Other.UserData</option></select></td><td><input type="text"></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="A06" style="width:40pt"></td><td><input type="text"></td><td><select><option>Security.Mechanism</option><option>Security.Secrets</option><option>Security.Logs</option><option>Functions.Essential</option><option>Functions.CommunicationNetwork</option><option>Functions.CommunicationLocal</option><option>Other.Configuration</option><option>Other.UserData</option></select></td><td><input type="text"></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="A07" style="width:40pt"></td><td><input type="text"></td><td><select><option>Security.Mechanism</option><option>Security.Secrets</option><option>Security.Logs</option><option>Functions.Essential</option><option>Functions.CommunicationNetwork</option><option>Functions.CommunicationLocal</option><option>Other.Configuration</option><option>Other.UserData</option></select></td><td><input type="text"></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="A08" style="width:40pt"></td><td><input type="text"></td><td><select><option>Security.Mechanism</option><option>Security.Secrets</option><option>Security.Logs</option><option>Functions.Essential</option><option>Functions.CommunicationNetwork</option><option>Functions.CommunicationLocal</option><option>Other.Configuration</option><option>Other.UserData</option></select></td><td><input type="text"></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="A09" style="width:40pt"></td><td><input type="text"></td><td><select><option>Security.Mechanism</option><option>Security.Secrets</option><option>Security.Logs</option><option>Functions.Essential</option><option>Functions.CommunicationNetwork</option><option>Functions.CommunicationLocal</option><option>Other.Configuration</option><option>Other.UserData</option></select></td><td><input type="text"></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="A10" style="width:40pt"></td><td><input type="text"></td><td><select><option>Security.Mechanism</option><option>Security.Secrets</option><option>Security.Logs</option><option>Functions.Essential</option><option>Functions.CommunicationNetwork</option><option>Functions.CommunicationLocal</option><option>Other.Configuration</option><option>Other.UserData</option></select></td><td><input type="text"></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="A11" style="width:40pt"></td><td><input type="text"></td><td><select><option>Security.Mechanism</option><option>Security.Secrets</option><option>Security.Logs</option><option>Functions.Essential</option><option>Functions.CommunicationNetwork</option><option>Functions.CommunicationLocal</option><option>Other.Configuration</option><option>Other.UserData</option></select></td><td><input type="text"></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="A12" style="width:40pt"></td><td><input type="text"></td><td><select><option>Security.Mechanism</option><option>Security.Secrets</option><option>Security.Logs</option><option>Functions.Essential</option><option>Functions.CommunicationNetwork</option><option>Functions.CommunicationLocal</option><option>Other.Configuration</option><option>Other.UserData</option></select></td><td><input type="text"></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="A13" style="width:40pt"></td><td><input type="text"></td><td><select><option>Security.Mechanism</option><option>Security.Secrets</option><option>Security.Logs</option><option>Functions.Essential</option><option>Functions.CommunicationNetwork</option><option>Functions.CommunicationLocal</option><option>Other.Configuration</option><option>Other.UserData</option></select></td><td><input type="text"></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="A14" style="width:40pt"></td><td><input type="text"></td><td><select><option>Security.Mechanism</option><option>Security.Secrets</option><option>Security.Logs</option><option>Functions.Essential</option><option>Functions.CommunicationNetwork</option><option>Functions.CommunicationLocal</option><option>Other.Configuration</option><option>Other.UserData</option></select></td><td><input type="text"></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="A15" style="width:40pt"></td><td><input type="text"></td><td><select><option>Security.Mechanism</option><option>Security.Secrets</option><option>Security.Logs</option><option>Functions.Essential</option><option>Functions.CommunicationNetwork</option><option>Functions.CommunicationLocal</option><option>Other.Configuration</option><option>Other.UserData</option></select></td><td><input type="text"></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text"></td></tr>
+</table>
+
+<!-- WORKED EXAMPLE -->
+<div class="example">
+<h4>WLP-7H20 Worked Example &mdash; 12 Identified Assets</h4>
+<table>
+<tr><th style="width:5%">ID</th><th style="width:16%">Asset Name</th><th style="width:20%">Category</th><th style="width:4%">C</th><th style="width:4%">I</th><th style="width:4%">A</th><th>Description</th></tr>
+<tr><td>A01</td><td>BIOS/UEFI Firmware</td><td>Security.Mechanism</td><td>2</td><td>4</td><td>3</td><td>AMI BIOS &mdash; boot process integrity, Secure Boot config</td></tr>
+<tr><td>A02</td><td>Operating System</td><td>Security.Mechanism</td><td>2</td><td>4</td><td>4</td><td>Windows IoT Enterprise &mdash; core platform</td></tr>
+<tr><td>A03</td><td>Intel CPU Microcode</td><td>Security.Mechanism</td><td>1</td><td>4</td><td>3</td><td>Intel i5-1235U &mdash; hardware-level security</td></tr>
+<tr><td>A04</td><td>Network Configuration</td><td>Other.Configuration</td><td>1</td><td>3</td><td>1</td><td>IP/VLAN/firewall settings</td></tr>
+<tr><td>A05</td><td>Admin Credentials</td><td>Security.Secrets</td><td>4</td><td>4</td><td>3</td><td>BIOS password, OS admin, WRDM login</td></tr>
+<tr><td>A06</td><td>Production Data (displayed)</td><td>Other.Configuration</td><td>2</td><td>3</td><td>3</td><td>MES/SCADA data shown on HMI</td></tr>
+<tr><td>A07</td><td>Audit Logs</td><td>Security.Logs</td><td>2</td><td>3</td><td>2</td><td>Windows Event Log, security audit trail</td></tr>
+<tr><td>A08</td><td>Ethernet Interface</td><td>Functions.CommunicationNetwork</td><td>-</td><td>3</td><td>3</td><td>Intel I226-V &mdash; primary network attack surface</td></tr>
+<tr><td>A09</td><td>USB Interfaces</td><td>Functions.CommunicationLocal</td><td>-</td><td>2</td><td>2</td><td>6x USB ports &mdash; physical attack surface</td></tr>
+<tr><td>A10</td><td>Touch Display Function</td><td>Functions.Essential</td><td>-</td><td>-</td><td>3</td><td>P-Cap touchscreen &mdash; primary HMI</td></tr>
+<tr><td>A11</td><td>OTA/Manual Update Mechanism</td><td>Functions.Essential</td><td>-</td><td>4</td><td>3</td><td>Firmware/OS update channel</td></tr>
+<tr><td>A12</td><td>WRDM Agent (optional)</td><td>Security.Mechanism</td><td>3</td><td>4</td><td>3</td><td>Remote management &mdash; high-value target</td></tr>
+</table>
+</div>
+
+<div class="nav-btns"><button onclick="goTab(2)">&larr; Security Context</button><button onclick="goTab(4)">Next: Threat Model &rarr;</button></div>
+</div>
+
+<!-- ==================== TAB 4: THREAT MODELING ==================== -->
+<div class="tab-page" data-tab="4">
+<h2>Step 3 &mdash; Threat Modeling (STRIDE)</h2>
+
+<div class="info"><strong>SOP Instruction:</strong> Draw a Data Flow Diagram (DFD) identifying external entities, processes, data stores, data flows, and trust boundaries. Apply STRIDE-per-element: for each element crossing a trust boundary, systematically consider Spoofing, Tampering, Repudiation, Information Disclosure, Denial of Service, and Elevation of Privilege threats.</div>
+
+<h3>Simplified Data Flow Diagram &mdash; Panel PC</h3>
+<div class="flow-box">[Factory Operator] --touch/keyboard--> [Panel PC HMI Application] --Ethernet--> [OT Network / SCADA Server]
+                                                    |
+[IT Administrator] --remote (WRDM/RDP)-----------> [Panel PC OS / WRDM Agent]
+                                                    |
+[USB Device] --physical USB port--> [Panel PC USB Stack]
+                                                    |
+[Intel/AMI/Microsoft] --update channel--> [Panel PC Update Mechanism]
+
+Trust Boundaries:
+  TB1: Panel PC chassis (physical perimeter)
+  TB2: OT VLAN (network segment boundary)
+  TB3: BIOS Setup / OS kernel (privilege boundary)
+  TB4: WRDM management plane (remote access boundary)</div>
+
+<h3>STRIDE-per-Element Checklist</h3>
+<div class="note">For each element in the DFD that crosses a trust boundary, systematically ask:</div>
+<table>
+<tr><th>DFD Element Type</th><th>Applicable STRIDE Categories</th><th>Example Questions</th></tr>
+<tr><td>External Entity</td><td>S, R</td><td>Can the entity be spoofed? Can actions be repudiated?</td></tr>
+<tr><td>Process</td><td>S, T, R, I, D, E</td><td>Can input be tampered? Can the process be crashed? Can privileges be escalated?</td></tr>
+<tr><td>Data Flow</td><td>T, I, D</td><td>Can data in transit be modified? Can it be intercepted? Can the flow be disrupted?</td></tr>
+<tr><td>Data Store</td><td>T, I, D, R</td><td>Can stored data be modified? Can it be read without authorization? Can it be deleted?</td></tr>
+</table>
+
+<h3>Blank Template &mdash; Threat Table</h3>
+<table>
+<tr><th style="width:5%">ID</th><th style="width:10%">STRIDE</th><th style="width:12%">Affected Asset</th><th style="width:26%">Threat Description</th><th style="width:10%">Attack Vector</th><th>Preconditions</th></tr>
+<tr><td><input type="text" value="T01" style="width:36pt"></td><td><select><option>S-Spoofing</option><option>T-Tampering</option><option>R-Repudiation</option><option>I-InfoDisclosure</option><option>D-DoS</option><option>E-ElevationOfPrivilege</option></select></td><td><input type="text"></td><td><textarea rows="2"></textarea></td><td><select><option>Network</option><option>Physical</option><option>Local</option><option>Supply Chain</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="T02" style="width:36pt"></td><td><select><option>S-Spoofing</option><option>T-Tampering</option><option>R-Repudiation</option><option>I-InfoDisclosure</option><option>D-DoS</option><option>E-ElevationOfPrivilege</option></select></td><td><input type="text"></td><td><textarea rows="2"></textarea></td><td><select><option>Network</option><option>Physical</option><option>Local</option><option>Supply Chain</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="T03" style="width:36pt"></td><td><select><option>S-Spoofing</option><option>T-Tampering</option><option>R-Repudiation</option><option>I-InfoDisclosure</option><option>D-DoS</option><option>E-ElevationOfPrivilege</option></select></td><td><input type="text"></td><td><textarea rows="2"></textarea></td><td><select><option>Network</option><option>Physical</option><option>Local</option><option>Supply Chain</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="T04" style="width:36pt"></td><td><select><option>S-Spoofing</option><option>T-Tampering</option><option>R-Repudiation</option><option>I-InfoDisclosure</option><option>D-DoS</option><option>E-ElevationOfPrivilege</option></select></td><td><input type="text"></td><td><textarea rows="2"></textarea></td><td><select><option>Network</option><option>Physical</option><option>Local</option><option>Supply Chain</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="T05" style="width:36pt"></td><td><select><option>S-Spoofing</option><option>T-Tampering</option><option>R-Repudiation</option><option>I-InfoDisclosure</option><option>D-DoS</option><option>E-ElevationOfPrivilege</option></select></td><td><input type="text"></td><td><textarea rows="2"></textarea></td><td><select><option>Network</option><option>Physical</option><option>Local</option><option>Supply Chain</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="T06" style="width:36pt"></td><td><select><option>S-Spoofing</option><option>T-Tampering</option><option>R-Repudiation</option><option>I-InfoDisclosure</option><option>D-DoS</option><option>E-ElevationOfPrivilege</option></select></td><td><input type="text"></td><td><textarea rows="2"></textarea></td><td><select><option>Network</option><option>Physical</option><option>Local</option><option>Supply Chain</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="T07" style="width:36pt"></td><td><select><option>S-Spoofing</option><option>T-Tampering</option><option>R-Repudiation</option><option>I-InfoDisclosure</option><option>D-DoS</option><option>E-ElevationOfPrivilege</option></select></td><td><input type="text"></td><td><textarea rows="2"></textarea></td><td><select><option>Network</option><option>Physical</option><option>Local</option><option>Supply Chain</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="T08" style="width:36pt"></td><td><select><option>S-Spoofing</option><option>T-Tampering</option><option>R-Repudiation</option><option>I-InfoDisclosure</option><option>D-DoS</option><option>E-ElevationOfPrivilege</option></select></td><td><input type="text"></td><td><textarea rows="2"></textarea></td><td><select><option>Network</option><option>Physical</option><option>Local</option><option>Supply Chain</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="T09" style="width:36pt"></td><td><select><option>S-Spoofing</option><option>T-Tampering</option><option>R-Repudiation</option><option>I-InfoDisclosure</option><option>D-DoS</option><option>E-ElevationOfPrivilege</option></select></td><td><input type="text"></td><td><textarea rows="2"></textarea></td><td><select><option>Network</option><option>Physical</option><option>Local</option><option>Supply Chain</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="T10" style="width:36pt"></td><td><select><option>S-Spoofing</option><option>T-Tampering</option><option>R-Repudiation</option><option>I-InfoDisclosure</option><option>D-DoS</option><option>E-ElevationOfPrivilege</option></select></td><td><input type="text"></td><td><textarea rows="2"></textarea></td><td><select><option>Network</option><option>Physical</option><option>Local</option><option>Supply Chain</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="T11" style="width:36pt"></td><td><select><option>S-Spoofing</option><option>T-Tampering</option><option>R-Repudiation</option><option>I-InfoDisclosure</option><option>D-DoS</option><option>E-ElevationOfPrivilege</option></select></td><td><input type="text"></td><td><textarea rows="2"></textarea></td><td><select><option>Network</option><option>Physical</option><option>Local</option><option>Supply Chain</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="T12" style="width:36pt"></td><td><select><option>S-Spoofing</option><option>T-Tampering</option><option>R-Repudiation</option><option>I-InfoDisclosure</option><option>D-DoS</option><option>E-ElevationOfPrivilege</option></select></td><td><input type="text"></td><td><textarea rows="2"></textarea></td><td><select><option>Network</option><option>Physical</option><option>Local</option><option>Supply Chain</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="T13" style="width:36pt"></td><td><select><option>S-Spoofing</option><option>T-Tampering</option><option>R-Repudiation</option><option>I-InfoDisclosure</option><option>D-DoS</option><option>E-ElevationOfPrivilege</option></select></td><td><input type="text"></td><td><textarea rows="2"></textarea></td><td><select><option>Network</option><option>Physical</option><option>Local</option><option>Supply Chain</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="T14" style="width:36pt"></td><td><select><option>S-Spoofing</option><option>T-Tampering</option><option>R-Repudiation</option><option>I-InfoDisclosure</option><option>D-DoS</option><option>E-ElevationOfPrivilege</option></select></td><td><input type="text"></td><td><textarea rows="2"></textarea></td><td><select><option>Network</option><option>Physical</option><option>Local</option><option>Supply Chain</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="T15" style="width:36pt"></td><td><select><option>S-Spoofing</option><option>T-Tampering</option><option>R-Repudiation</option><option>I-InfoDisclosure</option><option>D-DoS</option><option>E-ElevationOfPrivilege</option></select></td><td><input type="text"></td><td><textarea rows="2"></textarea></td><td><select><option>Network</option><option>Physical</option><option>Local</option><option>Supply Chain</option></select></td><td><input type="text"></td></tr>
+</table>
+
+<!-- WORKED EXAMPLE -->
+<div class="example">
+<h4>WLP-7H20 Worked Example &mdash; 12 Identified Threats</h4>
+<table>
+<tr><th style="width:5%">ID</th><th style="width:10%">STRIDE</th><th style="width:13%">Affected Asset</th><th style="width:28%">Threat Description</th><th style="width:9%">Vector</th><th>Preconditions</th></tr>
+<tr><td>T01</td><td>S-Spoofing</td><td>A05 Admin Creds</td><td>Attacker impersonates admin via stolen/default credentials</td><td>Network</td><td>Default password not changed</td></tr>
+<tr><td>T02</td><td>T-Tampering</td><td>A01 BIOS</td><td>Malicious BIOS modification via physical access or supply chain</td><td>Physical</td><td>No Secure Boot or unsigned BIOS</td></tr>
+<tr><td>T03</td><td>T-Tampering</td><td>A02 OS</td><td>OS system files modified by malware via network exploit</td><td>Network</td><td>Unpatched OS vulnerability</td></tr>
+<tr><td>T04</td><td>T-Tampering</td><td>A11 Update</td><td>Man-in-the-middle attack on firmware update channel</td><td>Network</td><td>Unsigned/unverified updates</td></tr>
+<tr><td>T05</td><td>I-InfoDisclosure</td><td>A06 Prod. Data</td><td>Eavesdropping on unencrypted OT network traffic</td><td>Network</td><td>Plaintext protocols (Modbus TCP)</td></tr>
+<tr><td>T06</td><td>I-InfoDisclosure</td><td>A05 Credentials</td><td>Credential theft via keylogger on USB</td><td>Physical</td><td>Malicious USB device</td></tr>
+<tr><td>T07</td><td>D-DoS</td><td>A08 Ethernet</td><td>Network flooding causes HMI to become unresponsive</td><td>Network</td><td>No rate limiting</td></tr>
+<tr><td>T08</td><td>D-DoS</td><td>A10 Touch Display</td><td>Touch controller lockup via malformed input</td><td>Physical</td><td>Unvalidated touch input</td></tr>
+<tr><td>T09</td><td>E-EoP</td><td>A02 OS</td><td>Local privilege escalation via OS kernel vulnerability</td><td>Local</td><td>Unpatched kernel CVE</td></tr>
+<tr><td>T10</td><td>E-EoP</td><td>A12 WRDM</td><td>WRDM agent exploited to gain system-level access</td><td>Network</td><td>WRDM vulnerability</td></tr>
+<tr><td>T11</td><td>T-Tampering</td><td>A03 Microcode</td><td>Intel CPU side-channel attack (Spectre/Meltdown class)</td><td>Local</td><td>Hardware-level vulnerability</td></tr>
+<tr><td>T12</td><td>R-Repudiation</td><td>A07 Audit Logs</td><td>Attacker clears security logs after compromise</td><td>Local</td><td>Insufficient log protection</td></tr>
+</table>
+</div>
+
+<div class="nav-btns"><button onclick="goTab(3)">&larr; Asset ID</button><button onclick="goTab(5)">Next: Risk Estimation &rarr;</button></div>
+</div>
+
+<!-- ==================== TAB 5: RISK ESTIMATION ==================== -->
+<div class="tab-page" data-tab="5">
+<h2>Step 4 &mdash; Risk Estimation</h2>
+
+<div class="info"><strong>SOP Instruction:</strong> For each identified threat, score Likelihood (1-5) using BSI environment indicators and threat intelligence. Score Impact (1-5) using the BSI asset taxonomy CIA values with amplifiers for cascading effects. Calculate Risk = Likelihood x Impact. Classify per the 5x5 risk matrix.</div>
+
+<h3>Likelihood Scoring Guide</h3>
+<table>
+<tr><th>Score</th><th>Level</th><th>Description</th><th>Frequency Indicator</th></tr>
+<tr><td>1</td><td>Rare</td><td>Requires extraordinary circumstances; no known instances</td><td>Less than once per 10 years</td></tr>
+<tr><td>2</td><td>Unlikely</td><td>Requires specific preconditions; few known instances in industry</td><td>Once per 5-10 years</td></tr>
+<tr><td>3</td><td>Possible</td><td>Realistic attack scenario; known instances in similar products</td><td>Once per 1-5 years</td></tr>
+<tr><td>4</td><td>Likely</td><td>Common attack vector; frequently exploited vulnerability class</td><td>Multiple times per year</td></tr>
+<tr><td>5</td><td>Almost Certain</td><td>Trivially exploitable; automated attacks; internet-facing</td><td>Continuous / daily attempts</td></tr>
+</table>
+
+<h3>Impact Scoring Guide</h3>
+<table>
+<tr><th>Score</th><th>Level</th><th>Safety</th><th>Operational</th><th>Financial</th><th>Regulatory</th></tr>
+<tr><td>1</td><td>Negligible</td><td>No safety concern</td><td>No disruption</td><td>Minimal cost</td><td>No regulatory impact</td></tr>
+<tr><td>2</td><td>Minor</td><td>No injury risk</td><td>Brief disruption, quick recovery</td><td>Minor cost</td><td>Minor non-compliance</td></tr>
+<tr><td>3</td><td>Moderate</td><td>Potential minor injury</td><td>Production line stoppage &lt;1 day</td><td>Significant cost</td><td>Formal notification required</td></tr>
+<tr><td>4</td><td>Major</td><td>Potential serious injury</td><td>Extended production disruption</td><td>Major financial loss</td><td>Regulatory investigation</td></tr>
+<tr><td>5</td><td>Catastrophic</td><td>Potential loss of life</td><td>Full plant shutdown</td><td>Business-threatening loss</td><td>Product recall / market ban</td></tr>
+</table>
+
+<h3>Environment Indicator Reference</h3>
+<table>
+<tr><th>Factor</th><th>1 (Very Low)</th><th>2 (Low)</th><th>3 (Medium)</th><th>4 (High)</th><th>5 (Very High)</th></tr>
+<tr><td style="font-weight:600">Interface Exposure</td><td>Air-gapped, no ports</td><td>Serial only, no network</td><td>Isolated VLAN, limited ports</td><td>Corporate LAN, multiple ports</td><td>Internet-facing, all ports open</td></tr>
+<tr><td style="font-weight:600">Physical Access</td><td>Locked room, 24/7 guard</td><td>Restricted area, badge access</td><td>Factory floor, limited personnel</td><td>Semi-public area</td><td>Public kiosk, no supervision</td></tr>
+<tr><td style="font-weight:600">Attacker Capability</td><td>No known attackers</td><td>Opportunistic, low skill</td><td>Moderate skill, known toolkits</td><td>Skilled, targeted attacks</td><td>Nation-state / APT capability</td></tr>
+</table>
+
+<h3>Blank Template &mdash; Risk Scoring</h3>
+<table>
+<tr><th style="width:8%">Threat</th><th style="width:14%">Likelihood (1-5)</th><th style="width:14%">Impact (1-5)</th><th style="width:10%">Risk Score</th><th style="width:14%">Risk Level</th><th>Rationale</th></tr>
+<tr><td><input type="text" value="T01" style="width:40pt"></td><td><select><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" style="width:36pt"></td><td><select><option>Critical (20-25)</option><option>High (12-19)</option><option>Medium (6-11)</option><option>Low (1-5)</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="T02" style="width:40pt"></td><td><select><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" style="width:36pt"></td><td><select><option>Critical (20-25)</option><option>High (12-19)</option><option>Medium (6-11)</option><option>Low (1-5)</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="T03" style="width:40pt"></td><td><select><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" style="width:36pt"></td><td><select><option>Critical (20-25)</option><option>High (12-19)</option><option>Medium (6-11)</option><option>Low (1-5)</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="T04" style="width:40pt"></td><td><select><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" style="width:36pt"></td><td><select><option>Critical (20-25)</option><option>High (12-19)</option><option>Medium (6-11)</option><option>Low (1-5)</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="T05" style="width:40pt"></td><td><select><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" style="width:36pt"></td><td><select><option>Critical (20-25)</option><option>High (12-19)</option><option>Medium (6-11)</option><option>Low (1-5)</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="T06" style="width:40pt"></td><td><select><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" style="width:36pt"></td><td><select><option>Critical (20-25)</option><option>High (12-19)</option><option>Medium (6-11)</option><option>Low (1-5)</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="T07" style="width:40pt"></td><td><select><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" style="width:36pt"></td><td><select><option>Critical (20-25)</option><option>High (12-19)</option><option>Medium (6-11)</option><option>Low (1-5)</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="T08" style="width:40pt"></td><td><select><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" style="width:36pt"></td><td><select><option>Critical (20-25)</option><option>High (12-19)</option><option>Medium (6-11)</option><option>Low (1-5)</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="T09" style="width:40pt"></td><td><select><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" style="width:36pt"></td><td><select><option>Critical (20-25)</option><option>High (12-19)</option><option>Medium (6-11)</option><option>Low (1-5)</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="T10" style="width:40pt"></td><td><select><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" style="width:36pt"></td><td><select><option>Critical (20-25)</option><option>High (12-19)</option><option>Medium (6-11)</option><option>Low (1-5)</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="T11" style="width:40pt"></td><td><select><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" style="width:36pt"></td><td><select><option>Critical (20-25)</option><option>High (12-19)</option><option>Medium (6-11)</option><option>Low (1-5)</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="T12" style="width:40pt"></td><td><select><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><select><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></td><td><input type="text" style="width:36pt"></td><td><select><option>Critical (20-25)</option><option>High (12-19)</option><option>Medium (6-11)</option><option>Low (1-5)</option></select></td><td><input type="text"></td></tr>
+</table>
+
+<!-- WORKED EXAMPLE -->
+<div class="example">
+<h4>WLP-7H20 Worked Example &mdash; Risk Scores</h4>
+<table>
+<tr><th>Threat</th><th>Description (summary)</th><th>L</th><th>I</th><th>R</th><th>Level</th><th>Rationale</th></tr>
+<tr><td>T01</td><td>Default credential spoofing</td><td>3</td><td>4</td><td class="risk-high">12</td><td class="risk-high">High</td><td>Default passwords common in OT; full admin access if exploited</td></tr>
+<tr><td>T02</td><td>Malicious BIOS modification</td><td>2</td><td>5</td><td class="risk-high">10</td><td class="risk-high">High</td><td>Physical access limited but impact is catastrophic (persistent rootkit)</td></tr>
+<tr><td>T03</td><td>OS malware via network exploit</td><td>4</td><td>4</td><td class="risk-crit">16</td><td class="risk-crit">Critical</td><td>Network-exposed, Windows OS vulnerabilities frequent</td></tr>
+<tr><td>T04</td><td>MITM on update channel</td><td>2</td><td>4</td><td class="risk-med">8</td><td class="risk-med">Medium</td><td>Update channel attack requires MITM position on OT network</td></tr>
+<tr><td>T05</td><td>OT traffic eavesdropping</td><td>3</td><td>2</td><td class="risk-med">6</td><td class="risk-med">Medium</td><td>OT plaintext common; production data sensitivity moderate</td></tr>
+<tr><td>T06</td><td>USB keylogger credential theft</td><td>2</td><td>4</td><td class="risk-med">8</td><td class="risk-med">Medium</td><td>Requires physical access + social engineering</td></tr>
+<tr><td>T07</td><td>Network DoS on HMI</td><td>3</td><td>3</td><td class="risk-med">9</td><td class="risk-med">Medium</td><td>OT DoS disrupts production; VLAN limits exposure</td></tr>
+<tr><td>T08</td><td>Touch controller lockup</td><td>1</td><td>2</td><td class="risk-low">2</td><td class="risk-low">Low</td><td>Touch controller lockup unlikely, low impact, watchdog resets</td></tr>
+<tr><td>T09</td><td>OS kernel privilege escalation</td><td>4</td><td>4</td><td class="risk-crit">16</td><td class="risk-crit">Critical</td><td>Kernel CVEs frequent; Intel platform widely targeted</td></tr>
+<tr><td>T10</td><td>WRDM agent exploitation</td><td>3</td><td>5</td><td class="risk-high">15</td><td class="risk-high">High</td><td>WRDM controls all managed devices; high-value target</td></tr>
+<tr><td>T11</td><td>Intel CPU side-channel attack</td><td>3</td><td>3</td><td class="risk-med">9</td><td class="risk-med">Medium</td><td>Intel CPU vulns periodic; microcode updates available</td></tr>
+<tr><td>T12</td><td>Audit log deletion</td><td>2</td><td>3</td><td class="risk-med">6</td><td class="risk-med">Medium</td><td>Requires prior system access; hinders forensics</td></tr>
+</table>
+
+<h4 style="margin-top:14pt">5x5 Risk Matrix &mdash; WLP-7H20 Threats Plotted</h4>
+<table class="matrix">
+<tr><th></th><th colspan="5" style="text-align:center">Impact &rarr;</th></tr>
+<tr><th>Likelihood &darr;</th><th>1 Negligible</th><th>2 Minor</th><th>3 Moderate</th><th>4 Major</th><th>5 Catastrophic</th></tr>
+<tr><th>5 Almost Certain</th><td class="risk-med"></td><td class="risk-high"></td><td class="risk-high"></td><td class="risk-crit"></td><td class="risk-crit"></td></tr>
+<tr><th>4 Likely</th><td class="risk-low"></td><td class="risk-med"></td><td class="risk-high"></td><td class="risk-crit">T03, T09</td><td class="risk-crit"></td></tr>
+<tr><th>3 Possible</th><td class="risk-low"></td><td class="risk-med">T05</td><td class="risk-med">T07, T11</td><td class="risk-high">T01</td><td class="risk-high">T10</td></tr>
+<tr><th>2 Unlikely</th><td class="risk-low"></td><td class="risk-low"></td><td class="risk-med">T12</td><td class="risk-med">T04, T06</td><td class="risk-high">T02</td></tr>
+<tr><th>1 Rare</th><td class="risk-low"></td><td class="risk-low">T08</td><td class="risk-low"></td><td class="risk-low"></td><td class="risk-med"></td></tr>
+</table>
+</div>
+
+<div class="nav-btns"><button onclick="goTab(4)">&larr; Threat Model</button><button onclick="goTab(6)">Next: Treatment &rarr;</button></div>
+</div>
+
+<!-- ==================== TAB 6: RISK TREATMENT ==================== -->
+<div class="tab-page" data-tab="6">
+<h2>Step 5 &mdash; Risk Treatment &amp; CRA Mapping</h2>
+
+<div class="info"><strong>SOP Instruction:</strong> For each threat above the acceptable risk threshold, decide on a treatment strategy: <strong>Mitigate</strong> (reduce risk with controls), <strong>Accept</strong> (risk is within tolerance), <strong>Transfer</strong> (shift risk to user via documentation), or <strong>Avoid</strong> (remove the feature/function). Define specific control measures, calculate residual risk, and map each to the relevant CRA Annex I Part I(2) requirement.</div>
+
+<h3>Blank Template &mdash; Risk Treatment</h3>
+<table>
+<tr><th style="width:5%">Threat</th><th style="width:7%">Risk</th><th style="width:9%">Treatment</th><th style="width:28%">Control Measures</th><th style="width:8%">Residual</th><th style="width:8%">CRA Ref</th><th style="width:12%">Responsible</th><th style="width:10%">Target Date</th></tr>
+<tr><td><input type="text" style="width:36pt"></td><td><input type="text" style="width:36pt"></td><td><select><option>Mitigate</option><option>Accept</option><option>Transfer</option><option>Avoid</option></select></td><td><textarea rows="2"></textarea></td><td><select><option>Low</option><option>Medium</option><option>High</option></select></td><td><input type="text" style="width:50pt"></td><td><input type="text"></td><td><input type="date"></td></tr>
+<tr><td><input type="text" style="width:36pt"></td><td><input type="text" style="width:36pt"></td><td><select><option>Mitigate</option><option>Accept</option><option>Transfer</option><option>Avoid</option></select></td><td><textarea rows="2"></textarea></td><td><select><option>Low</option><option>Medium</option><option>High</option></select></td><td><input type="text" style="width:50pt"></td><td><input type="text"></td><td><input type="date"></td></tr>
+<tr><td><input type="text" style="width:36pt"></td><td><input type="text" style="width:36pt"></td><td><select><option>Mitigate</option><option>Accept</option><option>Transfer</option><option>Avoid</option></select></td><td><textarea rows="2"></textarea></td><td><select><option>Low</option><option>Medium</option><option>High</option></select></td><td><input type="text" style="width:50pt"></td><td><input type="text"></td><td><input type="date"></td></tr>
+<tr><td><input type="text" style="width:36pt"></td><td><input type="text" style="width:36pt"></td><td><select><option>Mitigate</option><option>Accept</option><option>Transfer</option><option>Avoid</option></select></td><td><textarea rows="2"></textarea></td><td><select><option>Low</option><option>Medium</option><option>High</option></select></td><td><input type="text" style="width:50pt"></td><td><input type="text"></td><td><input type="date"></td></tr>
+<tr><td><input type="text" style="width:36pt"></td><td><input type="text" style="width:36pt"></td><td><select><option>Mitigate</option><option>Accept</option><option>Transfer</option><option>Avoid</option></select></td><td><textarea rows="2"></textarea></td><td><select><option>Low</option><option>Medium</option><option>High</option></select></td><td><input type="text" style="width:50pt"></td><td><input type="text"></td><td><input type="date"></td></tr>
+<tr><td><input type="text" style="width:36pt"></td><td><input type="text" style="width:36pt"></td><td><select><option>Mitigate</option><option>Accept</option><option>Transfer</option><option>Avoid</option></select></td><td><textarea rows="2"></textarea></td><td><select><option>Low</option><option>Medium</option><option>High</option></select></td><td><input type="text" style="width:50pt"></td><td><input type="text"></td><td><input type="date"></td></tr>
+<tr><td><input type="text" style="width:36pt"></td><td><input type="text" style="width:36pt"></td><td><select><option>Mitigate</option><option>Accept</option><option>Transfer</option><option>Avoid</option></select></td><td><textarea rows="2"></textarea></td><td><select><option>Low</option><option>Medium</option><option>High</option></select></td><td><input type="text" style="width:50pt"></td><td><input type="text"></td><td><input type="date"></td></tr>
+<tr><td><input type="text" style="width:36pt"></td><td><input type="text" style="width:36pt"></td><td><select><option>Mitigate</option><option>Accept</option><option>Transfer</option><option>Avoid</option></select></td><td><textarea rows="2"></textarea></td><td><select><option>Low</option><option>Medium</option><option>High</option></select></td><td><input type="text" style="width:50pt"></td><td><input type="text"></td><td><input type="date"></td></tr>
+<tr><td><input type="text" style="width:36pt"></td><td><input type="text" style="width:36pt"></td><td><select><option>Mitigate</option><option>Accept</option><option>Transfer</option><option>Avoid</option></select></td><td><textarea rows="2"></textarea></td><td><select><option>Low</option><option>Medium</option><option>High</option></select></td><td><input type="text" style="width:50pt"></td><td><input type="text"></td><td><input type="date"></td></tr>
+<tr><td><input type="text" style="width:36pt"></td><td><input type="text" style="width:36pt"></td><td><select><option>Mitigate</option><option>Accept</option><option>Transfer</option><option>Avoid</option></select></td><td><textarea rows="2"></textarea></td><td><select><option>Low</option><option>Medium</option><option>High</option></select></td><td><input type="text" style="width:50pt"></td><td><input type="text"></td><td><input type="date"></td></tr>
+<tr><td><input type="text" style="width:36pt"></td><td><input type="text" style="width:36pt"></td><td><select><option>Mitigate</option><option>Accept</option><option>Transfer</option><option>Avoid</option></select></td><td><textarea rows="2"></textarea></td><td><select><option>Low</option><option>Medium</option><option>High</option></select></td><td><input type="text" style="width:50pt"></td><td><input type="text"></td><td><input type="date"></td></tr>
+<tr><td><input type="text" style="width:36pt"></td><td><input type="text" style="width:36pt"></td><td><select><option>Mitigate</option><option>Accept</option><option>Transfer</option><option>Avoid</option></select></td><td><textarea rows="2"></textarea></td><td><select><option>Low</option><option>Medium</option><option>High</option></select></td><td><input type="text" style="width:50pt"></td><td><input type="text"></td><td><input type="date"></td></tr>
+<tr><td><input type="text" style="width:36pt"></td><td><input type="text" style="width:36pt"></td><td><select><option>Mitigate</option><option>Accept</option><option>Transfer</option><option>Avoid</option></select></td><td><textarea rows="2"></textarea></td><td><select><option>Low</option><option>Medium</option><option>High</option></select></td><td><input type="text" style="width:50pt"></td><td><input type="text"></td><td><input type="date"></td></tr>
+<tr><td><input type="text" style="width:36pt"></td><td><input type="text" style="width:36pt"></td><td><select><option>Mitigate</option><option>Accept</option><option>Transfer</option><option>Avoid</option></select></td><td><textarea rows="2"></textarea></td><td><select><option>Low</option><option>Medium</option><option>High</option></select></td><td><input type="text" style="width:50pt"></td><td><input type="text"></td><td><input type="date"></td></tr>
+</table>
+
+<div class="note"><strong>Treatment Decision Criteria:</strong>
+<ul style="margin:4pt 0 0 14pt;font-size:8.5pt">
+<li><strong>Mitigate:</strong> Risk score &ge;6 and technically feasible controls exist. Define specific controls, assign owner, set target date.</li>
+<li><strong>Accept:</strong> Risk score &le;5, or residual risk after all feasible mitigations is within organizational tolerance. Document rationale and approval.</li>
+<li><strong>Transfer:</strong> Risk is partially or fully the user's responsibility (e.g., network architecture). Document in security guidelines and user manual.</li>
+<li><strong>Avoid:</strong> Remove the feature or function that creates the risk. Only when mitigation cost exceeds benefit.</li>
+</ul>
+</div>
+
+<!-- WORKED EXAMPLE -->
+<div class="example">
+<h4>WLP-7H20 Worked Example &mdash; Risk Treatment Plan</h4>
+<table>
+<tr><th style="width:5%">ID</th><th style="width:6%">Risk</th><th style="width:7%">Treat</th><th style="width:36%">Control Measures</th><th style="width:6%">Resid.</th><th style="width:7%">CRA</th></tr>
+<tr><td>T01</td><td class="risk-high">High</td><td>Mitigate</td><td>Force password change on first boot (SD-5); implement RBAC; disable default accounts; enforce password complexity policy</td><td class="risk-low">Low</td><td>(d)</td></tr>
+<tr><td>T02</td><td class="risk-high">High</td><td>Mitigate</td><td>Enable Secure Boot by default; sign all BIOS updates with Wincomm key; restrict physical BIOS access via chassis lock; verify BIOS integrity on boot</td><td class="risk-low">Low</td><td>(f)</td></tr>
+<tr><td>T03</td><td class="risk-crit">Critical</td><td>Mitigate</td><td>Monthly security patch cycle; SAST/DAST in CI pipeline; hardened OS image with unnecessary services removed; application whitelisting; Windows Defender enabled</td><td class="risk-med">Medium</td><td>(a)(c)(k)</td></tr>
+<tr><td>T04</td><td class="risk-med">Medium</td><td>Mitigate</td><td>Code-sign all firmware/BIOS/driver updates; verify digital signature before installation; HTTPS-only update channel; certificate pinning for update server</td><td class="risk-low">Low</td><td>(c)(f)</td></tr>
+<tr><td>T05</td><td class="risk-med">Medium</td><td>Mitigate</td><td>Implement TLS for OT protocols where possible; document as shared responsibility with user for legacy Modbus TCP; security guideline recommends network segmentation</td><td class="risk-low">Low</td><td>(e)</td></tr>
+<tr><td>T06</td><td class="risk-med">Medium</td><td>Mitigate</td><td>USB device whitelist policy in security guideline; hardened config option disables USB mass storage; Group Policy template provided to integrators</td><td class="risk-low">Low</td><td>(d)(j)</td></tr>
+<tr><td>T07</td><td class="risk-med">Medium</td><td>Mitigate</td><td>OS-level network stack rate limiting; SYN flood protection enabled; Windows Firewall hardened profile; security guideline recommends upstream IDS/IPS</td><td class="risk-low">Low</td><td>(h)</td></tr>
+<tr><td>T08</td><td class="risk-low">Low</td><td>Accept</td><td>Low risk accepted; EETI touch controller has built-in watchdog timer; automatic recovery within 5 seconds; documented in known limitations</td><td class="risk-low">Low</td><td>(h)</td></tr>
+<tr><td>T09</td><td class="risk-crit">Critical</td><td>Mitigate</td><td>Automated OS patching via WRDM or WSUS; SBOM-based CVE monitoring; least-privilege user accounts; ASLR/DEP/CFG enabled; kernel hardening flags set</td><td class="risk-med">Medium</td><td>(a)(c)(k)</td></tr>
+<tr><td>T10</td><td class="risk-high">High</td><td>Mitigate</td><td>WRDM agent updated on separate accelerated cycle; TLS mutual authentication; admin access requires MFA; WRDM-specific penetration testing quarterly</td><td class="risk-low">Low</td><td>(c)(d)(e)</td></tr>
+<tr><td>T11</td><td class="risk-med">Medium</td><td>Mitigate</td><td>Apply Intel microcode updates via BIOS updates; monitor Intel PSIRT advisories; include microcode version in SBOM; test mitigations for performance impact</td><td class="risk-low">Low</td><td>(a)</td></tr>
+<tr><td>T12</td><td class="risk-med">Medium</td><td>Mitigate</td><td>Forward logs to remote syslog server (security guideline); restrict log deletion to admin only; enable Windows audit policy for log access; tamper-evident log storage</td><td class="risk-low">Low</td><td>(l)</td></tr>
+</table>
+</div>
+
+<div class="nav-btns"><button onclick="goTab(5)">&larr; Risk Estimation</button><button onclick="goTab(7)">Next: Annex I Applicability &rarr;</button></div>
+</div>
+
+<!-- ==================== TAB 7: CRA ANNEX I APPLICABILITY ==================== -->
+<div class="tab-page" data-tab="7">
+<h2>Step 6 &mdash; CRA Annex I Part I(2) Applicability</h2>
+
+<div class="info"><strong>SOP Instruction:</strong> For each of the 13 essential cybersecurity requirements in Annex I Part I(2), determine applicability based on the risk assessment results. Describe the specific implementation for this product and identify the verification method and evidence. This forms the Statement of Applicability per IEC 62443-4-1 Annex E.</div>
+
+<h3>Blank Template with WLP-7H20 Example</h3>
+<table>
+<tr><th style="width:4%">Ref</th><th style="width:18%">CRA Annex I Requirement</th><th style="width:5%">Appl.</th><th style="width:30%">Implementation (WLP-7H20 Example)</th><th style="width:18%">Verification Method</th><th>Evidence Ref</th></tr>
+<tr><td>(a)</td><td>Placed on market without known exploitable vulnerabilities</td>
+  <td><select><option>Yes</option><option>No</option><option>Partial</option></select></td>
+  <td><textarea rows="2">SBOM-based CVE scan before each release; SAST/DAST in CI; monthly patch cycle for OS/BIOS; Intel microcode updates tracked. Release blocked if Critical/High CVE unresolved.</textarea></td>
+  <td><input type="text" value="SBOM CVE scan report; SAST/DAST results; release signoff checklist P3-D5"></td>
+  <td><input type="text" value="P3-D4, P3-D5, CI pipeline logs"></td></tr>
+<tr><td>(b)</td><td>Secure by default configuration</td>
+  <td><select><option>Yes</option><option>No</option><option>Partial</option></select></td>
+  <td><textarea rows="2">Hardened OS image with unnecessary services disabled; Windows Firewall enabled; USB mass storage disabled in hardened config; Secure Boot enabled by default.</textarea></td>
+  <td><input type="text" value="Hardened image audit checklist; configuration review"></td>
+  <td><input type="text" value="SD-5 hardening guide, QA test report"></td></tr>
+<tr><td>(c)</td><td>Protect against unauthorized access with appropriate mechanisms</td>
+  <td><select><option>Yes</option><option>No</option><option>Partial</option></select></td>
+  <td><textarea rows="2">RBAC with admin/operator roles; forced password change on first boot; WRDM TLS mutual auth; Windows authentication policies enforced; BIOS password protection.</textarea></td>
+  <td><input type="text" value="Penetration test; access control matrix review"></td>
+  <td><input type="text" value="Pen test report, SD-5, WRDM security spec"></td></tr>
+<tr><td>(d)</td><td>Protect confidentiality of stored, transmitted, processed data</td>
+  <td><select><option>Yes</option><option>No</option><option>Partial</option></select></td>
+  <td><textarea rows="2">Credentials stored as salted hashes; WRDM communications TLS 1.2+; BitLocker available for disk encryption; USB device whitelist policy documented for integrators.</textarea></td>
+  <td><input type="text" value="Crypto implementation review; traffic capture analysis"></td>
+  <td><input type="text" value="Security architecture doc, WRDM protocol spec"></td></tr>
+<tr><td>(e)</td><td>Protect integrity of stored, transmitted, processed data</td>
+  <td><select><option>Yes</option><option>No</option><option>Partial</option></select></td>
+  <td><textarea rows="2">Code-signed updates (BIOS, drivers, WRDM agent); Secure Boot chain; OS file integrity monitoring available (Windows Defender); TLS for management traffic.</textarea></td>
+  <td><input type="text" value="Signature verification test; Secure Boot validation"></td>
+  <td><input type="text" value="Update signing procedure, Secure Boot test report"></td></tr>
+<tr><td>(f)</td><td>Minimize processing of data necessary for intended use</td>
+  <td><select><option>Yes</option><option>No</option><option>Partial</option></select></td>
+  <td><textarea rows="2">Panel PC processes only production display data and management commands; no user telemetry collected; WRDM collects only device health metrics; data minimization by design.</textarea></td>
+  <td><input type="text" value="Data flow audit; privacy review"></td>
+  <td><input type="text" value="Data flow diagram, WRDM data spec"></td></tr>
+<tr><td>(g)</td><td>Protect availability of essential functions including resilience and DoS mitigation</td>
+  <td><select><option>Yes</option><option>No</option><option>Partial</option></select></td>
+  <td><textarea rows="2">Watchdog timer for touch controller; OS-level rate limiting; SYN flood protection; Windows Firewall; security guideline recommends upstream network protection (IDS/IPS).</textarea></td>
+  <td><input type="text" value="DoS resilience test; watchdog validation"></td>
+  <td><input type="text" value="QA test report, network stress test results"></td></tr>
+<tr><td>(h)</td><td>Minimize negative impact on availability of services by other devices</td>
+  <td><select><option>Yes</option><option>No</option><option>Partial</option></select></td>
+  <td><textarea rows="2">Panel PC configured for VLAN isolation; does not broadcast/scan network; network traffic limited to required protocols; security guideline specifies network segmentation.</textarea></td>
+  <td><input type="text" value="Network traffic analysis; broadcast audit"></td>
+  <td><input type="text" value="Network config guide, traffic capture report"></td></tr>
+<tr><td>(i)</td><td>Designed to reduce attack surfaces</td>
+  <td><select><option>Yes</option><option>No</option><option>Partial</option></select></td>
+  <td><textarea rows="2">Minimal OS image; unused services/ports disabled; USB mass storage disabled in hardened config; BIOS setup password protected; attack surface review during SDLC.</textarea></td>
+  <td><input type="text" value="Attack surface enumeration; port scan"></td>
+  <td><input type="text" value="Hardening checklist, Nmap scan results"></td></tr>
+<tr><td>(j)</td><td>Designed to mitigate impact of incidents using appropriate exploitation mitigation</td>
+  <td><select><option>Yes</option><option>No</option><option>Partial</option></select></td>
+  <td><textarea rows="2">ASLR, DEP, CFG enabled; kernel hardening; least-privilege user accounts; application whitelisting available; factory reset capability for incident recovery.</textarea></td>
+  <td><input type="text" value="Exploitation mitigation audit; binary analysis"></td>
+  <td><input type="text" value="OS hardening spec, binary security scan"></td></tr>
+<tr><td>(k)</td><td>Provide security-relevant information by recording/monitoring</td>
+  <td><select><option>Yes</option><option>No</option><option>Partial</option></select></td>
+  <td><textarea rows="2">Windows Event Log with security audit policy; login/logout tracking; configuration change logging; WRDM agent logs device events; syslog forwarding documented in security guideline.</textarea></td>
+  <td><input type="text" value="Log completeness test; audit policy review"></td>
+  <td><input type="text" value="Audit policy config, sample log output"></td></tr>
+<tr><td>(l)</td><td>Provide mechanism to securely remove all data and settings</td>
+  <td><select><option>Yes</option><option>No</option><option>Partial</option></select></td>
+  <td><textarea rows="2">Factory reset function restores hardened default image; BIOS reset to defaults; secure erase guideline for SSD decommissioning; WRDM agent de-registration procedure.</textarea></td>
+  <td><input type="text" value="Factory reset test; data remnant scan"></td>
+  <td><input type="text" value="Reset procedure doc, QA validation report"></td></tr>
+<tr><td>(m)</td><td>Enable security updates, including automatic if appropriate, with user notification</td>
+  <td><select><option>Yes</option><option>No</option><option>Partial</option></select></td>
+  <td><textarea rows="2">WRDM enables remote BIOS/OS/driver updates; update notifications via WRDM dashboard; manual update via USB for air-gapped deployments; updates code-signed and verified.</textarea></td>
+  <td><input type="text" value="Update mechanism test; signature verification"></td>
+  <td><input type="text" value="WRDM update spec, update signing cert chain"></td></tr>
+</table>
+
+<div class="nav-btns"><button onclick="goTab(6)">&larr; Treatment</button><button onclick="goTab(8)">Next: Documentation &rarr;</button></div>
+</div>
+
+<!-- ==================== TAB 8: DOCUMENTATION & REVIEW ==================== -->
+<div class="tab-page" data-tab="8">
+<h2>Step 7 &mdash; Documentation &amp; Review</h2>
+
+<div class="info"><strong>SOP Instruction:</strong> Compile all outputs from Steps 1-6 into the required documentation package. This includes the Annex VII technical documentation, Statement of Applicability (IEC 62443-4-1 Annex E), and the risk register (P3-D3). Set review schedules and define triggers for reassessment.</div>
+
+<h3>Documentation Completeness Checklist</h3>
+<div class="checklist">
+  <label><input type="checkbox"> Risk assessment report complete (this document, all tabs filled)</label>
+  <label><input type="checkbox"> Threat model documented (DFD + STRIDE table in Tab 4)</label>
+  <label><input type="checkbox"> Risk register (P3-D3) populated with all threats, scores, and treatments</label>
+  <label><input type="checkbox"> Annex I Part I(2) applicability determined (Tab 7 complete)</label>
+  <label><input type="checkbox"> Statement of Applicability (SoA) completed per IEC 62443-4-1 Annex E</label>
+  <label><input type="checkbox"> Annex VII technical documentation updated with risk assessment results</label>
+  <label><input type="checkbox"> Security guidelines for users updated with shared-responsibility items</label>
+  <label><input type="checkbox"> SBOM/HBOM cross-referenced with identified assets (P3-D4)</label>
+  <label><input type="checkbox"> Next review date set: <input type="date" style="width:130pt"></label>
+  <label><input type="checkbox"> Approved by: <input type="text" placeholder="Name / Role" style="width:200pt"></label>
+</div>
+
+<h3>Annex VII Documentation Requirements</h3>
+<table>
+<tr><th>Annex VII Item</th><th>Content Source</th><th>Status</th></tr>
+<tr><td>General description of the product</td><td>Tab 2 &mdash; Product Security Context</td><td><select><option>Not Started</option><option>In Progress</option><option>Complete</option></select></td></tr>
+<tr><td>Design and development information</td><td>Architecture overview + SDLC documentation (P3-D1)</td><td><select><option>Not Started</option><option>In Progress</option><option>Complete</option></select></td></tr>
+<tr><td>Cybersecurity risk assessment</td><td>This document (all tabs)</td><td><select><option>Not Started</option><option>In Progress</option><option>Complete</option></select></td></tr>
+<tr><td>Information on applied harmonised standards</td><td>Standards mapping + SoA</td><td><select><option>Not Started</option><option>In Progress</option><option>Complete</option></select></td></tr>
+<tr><td>EU DoC or reference thereto</td><td>P3-D6 CRA compliance checklist</td><td><select><option>Not Started</option><option>In Progress</option><option>Complete</option></select></td></tr>
+<tr><td>SBOM</td><td>P3-D4 SBOM/HBOM</td><td><select><option>Not Started</option><option>In Progress</option><option>Complete</option></select></td></tr>
+<tr><td>Vulnerability handling evidence</td><td>P2-D1 PSIRT charter + P2-D2 Vuln triage SOP</td><td><select><option>Not Started</option><option>In Progress</option><option>Complete</option></select></td></tr>
+</table>
+
+<h3>Review Triggers</h3>
+<table>
+<tr><th>Trigger</th><th>Action Required</th><th>Responsible</th></tr>
+<tr><td>Annual scheduled review</td><td>Full re-evaluation of all risk scores; update threat landscape assumptions</td><td>PSIRT Lead</td></tr>
+<tr><td>New critical vulnerability disclosed</td><td>Targeted reassessment of affected assets/threats; update risk register</td><td>PSIRT Lead</td></tr>
+<tr><td>Product change (ECN)</td><td>Delta assessment on changed components; review if new assets/threats introduced</td><td>RD Lead</td></tr>
+<tr><td>Security incident</td><td>Post-incident review; update threat model if new attack vectors identified</td><td>PSIRT Lead + RD</td></tr>
+<tr><td>Supply chain change</td><td>Reassess third-party component risks; update SBOM; review supplier security</td><td>PDM + PSIRT</td></tr>
+<tr><td>Regulatory update</td><td>Review new requirements; update Annex I applicability; adjust controls as needed</td><td>QA + PSIRT</td></tr>
+</table>
+
+<h3>Statement of Applicability (SoA) Guidance</h3>
+<div class="cra-ref">
+<strong>Per IEC 62443-4-1 prAA Annex E:</strong> The Statement of Applicability shall list all security requirements from the applicable standard(s), state whether each is applicable to the product, and provide justification for any exclusions. For CRA compliance, this means mapping every Annex I Part I(2) requirement (a)-(m) to specific product implementations. The SoA in Tab 7 serves this purpose.
+</div>
+
+<h4>SoA Completeness Criteria</h4>
+<table>
+<tr><th>Criterion</th><th>Requirement</th><th>Check</th></tr>
+<tr><td>All 13 Annex I requirements addressed</td><td>Each (a)-(m) has Applicable Y/N and implementation description</td><td><select><option>Not Checked</option><option>Pass</option><option>Fail</option></select></td></tr>
+<tr><td>Non-applicable items justified</td><td>Any "No" applicability has documented technical rationale</td><td><select><option>Not Checked</option><option>Pass</option><option>Fail</option><option>N/A</option></select></td></tr>
+<tr><td>Verification methods defined</td><td>Each applicable requirement has a test/review method</td><td><select><option>Not Checked</option><option>Pass</option><option>Fail</option></select></td></tr>
+<tr><td>Evidence references provided</td><td>Each item links to supporting documentation</td><td><select><option>Not Checked</option><option>Pass</option><option>Fail</option></select></td></tr>
+<tr><td>Traceability to risk treatment</td><td>Each control traces back to threat(s) it addresses</td><td><select><option>Not Checked</option><option>Pass</option><option>Fail</option></select></td></tr>
+</table>
+
+<h3>Review Log</h3>
+<table>
+<tr><th style="width:14%">Date</th><th style="width:14%">Trigger</th><th style="width:18%">Reviewer</th><th style="width:18%">Approver</th><th>Changes Made</th></tr>
+<tr><td><input type="date"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td></tr>
+<tr><td><input type="date"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td></tr>
+<tr><td><input type="date"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td></tr>
+<tr><td><input type="date"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td></tr>
+</table>
+
+<div class="nav-btns"><button onclick="goTab(7)">&larr; Annex I</button><button onclick="goTab(9)">Next: Quick Reference &rarr;</button></div>
+</div>
+
+<!-- ==================== TAB 9: QUICK REFERENCE ==================== -->
+<div class="tab-page" data-tab="9">
+<h2>Quick Reference</h2>
+
+<h3>BSI TR-03183-1 Asset Taxonomy</h3>
+<table>
+<tr><th>Category</th><th>Sub-category</th><th>Description</th><th>Example</th></tr>
+<tr><td rowspan="4">Security</td><td>Mechanism</td><td>Security functions: crypto, auth, access control, Secure Boot</td><td>BIOS, OS kernel, TLS stack</td></tr>
+<tr><td>Secrets.NetworkCredentials</td><td>Credentials used for network authentication</td><td>Admin passwords, TLS certs</td></tr>
+<tr><td>Secrets.CryptoKeys</td><td>Cryptographic key material</td><td>Signing keys, encryption keys</td></tr>
+<tr><td>Logs</td><td>Security audit and event logs</td><td>Windows Event Log, syslog</td></tr>
+<tr><td rowspan="3">Functions</td><td>Essential</td><td>Primary product functions</td><td>Touch display, update mechanism</td></tr>
+<tr><td>CommunicationNetwork</td><td>Network communication interfaces</td><td>Ethernet, WiFi, Bluetooth</td></tr>
+<tr><td>CommunicationLocal</td><td>Local/physical communication interfaces</td><td>USB, Serial, HDMI</td></tr>
+<tr><td rowspan="2">Other</td><td>Configuration</td><td>System and network configuration data</td><td>IP settings, VLAN config</td></tr>
+<tr><td>UserData</td><td>User-generated or user-owned data</td><td>Production data, operator settings</td></tr>
+</table>
+
+<h3>BSI Environment Indicators</h3>
+<table>
+<tr><th>Factor</th><th>1 Very Low</th><th>2 Low</th><th>3 Medium</th><th>4 High</th><th>5 Very High</th></tr>
+<tr><td style="font-weight:600">Interface Exposure</td><td>Air-gapped</td><td>Serial only</td><td>Isolated VLAN</td><td>Corporate LAN</td><td>Internet-facing</td></tr>
+<tr><td style="font-weight:600">Physical Access</td><td>Locked, guarded</td><td>Badge access</td><td>Factory floor</td><td>Semi-public</td><td>Public kiosk</td></tr>
+<tr><td style="font-weight:600">Attacker Capability</td><td>No known threat</td><td>Opportunistic</td><td>Moderate skill</td><td>Skilled/targeted</td><td>Nation-state/APT</td></tr>
+<tr><td style="font-weight:600">Exploit Availability</td><td>No known exploits</td><td>Theoretical</td><td>PoC exists</td><td>Weaponized</td><td>Actively exploited</td></tr>
+</table>
+
+<h3>5x5 Risk Matrix</h3>
+<table class="matrix">
+<tr><th></th><th colspan="5" style="text-align:center">Impact &rarr;</th></tr>
+<tr><th>Likelihood &darr;</th><th>1 Negligible</th><th>2 Minor</th><th>3 Moderate</th><th>4 Major</th><th>5 Catastrophic</th></tr>
+<tr><th>5 Almost Certain</th><td class="risk-med">5</td><td class="risk-high">10</td><td class="risk-high">15</td><td class="risk-crit">20</td><td class="risk-crit">25</td></tr>
+<tr><th>4 Likely</th><td class="risk-low">4</td><td class="risk-med">8</td><td class="risk-high">12</td><td class="risk-crit">16</td><td class="risk-crit">20</td></tr>
+<tr><th>3 Possible</th><td class="risk-low">3</td><td class="risk-med">6</td><td class="risk-med">9</td><td class="risk-high">12</td><td class="risk-high">15</td></tr>
+<tr><th>2 Unlikely</th><td class="risk-low">2</td><td class="risk-low">4</td><td class="risk-med">6</td><td class="risk-med">8</td><td class="risk-high">10</td></tr>
+<tr><th>1 Rare</th><td class="risk-low">1</td><td class="risk-low">2</td><td class="risk-low">3</td><td class="risk-low">4</td><td class="risk-med">5</td></tr>
+</table>
+<p><strong>Risk Levels:</strong> <span style="background:#dcfce7;padding:2pt 6pt;border-radius:3pt">Low (1-5)</span> <span style="background:#fef9c3;padding:2pt 6pt;border-radius:3pt">Medium (6-11)</span> <span style="background:#fed7aa;padding:2pt 6pt;border-radius:3pt">High (12-15)</span> <span style="background:#fecaca;padding:2pt 6pt;border-radius:3pt">Critical (16-25)</span></p>
+
+<h3>STRIDE Reference Card</h3>
+<table>
+<tr><th>Category</th><th>Violated Property</th><th>Description</th><th>Typical Targets</th></tr>
+<tr><td><strong>S</strong> &mdash; Spoofing</td><td>Authentication</td><td>Pretending to be someone or something else</td><td>External entities, processes</td></tr>
+<tr><td><strong>T</strong> &mdash; Tampering</td><td>Integrity</td><td>Modifying data or code without authorization</td><td>Data flows, data stores, processes</td></tr>
+<tr><td><strong>R</strong> &mdash; Repudiation</td><td>Non-repudiation</td><td>Claiming to not have performed an action</td><td>Processes, external entities</td></tr>
+<tr><td><strong>I</strong> &mdash; Info Disclosure</td><td>Confidentiality</td><td>Exposing information to unauthorized parties</td><td>Data flows, data stores</td></tr>
+<tr><td><strong>D</strong> &mdash; Denial of Service</td><td>Availability</td><td>Making a system or function unavailable</td><td>Processes, data stores, data flows</td></tr>
+<tr><td><strong>E</strong> &mdash; Elevation of Privilege</td><td>Authorization</td><td>Gaining capabilities beyond what is allowed</td><td>Processes</td></tr>
+</table>
+
+<h3>CRA Annex I Part I(2) Summary</h3>
+<table>
+<tr><th>Ref</th><th>Requirement (abbreviated)</th></tr>
+<tr><td>(a)</td><td>No known exploitable vulnerabilities at time of placing on market</td></tr>
+<tr><td>(b)</td><td>Secure by default configuration</td></tr>
+<tr><td>(c)</td><td>Protection against unauthorized access</td></tr>
+<tr><td>(d)</td><td>Protection of data confidentiality</td></tr>
+<tr><td>(e)</td><td>Protection of data integrity</td></tr>
+<tr><td>(f)</td><td>Data minimization</td></tr>
+<tr><td>(g)</td><td>Availability protection and DoS resilience</td></tr>
+<tr><td>(h)</td><td>Minimize negative impact on other devices/services</td></tr>
+<tr><td>(i)</td><td>Reduced attack surfaces</td></tr>
+<tr><td>(j)</td><td>Exploitation mitigation mechanisms</td></tr>
+<tr><td>(k)</td><td>Security-relevant monitoring and logging</td></tr>
+<tr><td>(l)</td><td>Secure data and settings removal</td></tr>
+<tr><td>(m)</td><td>Security update mechanism</td></tr>
+</table>
+
+<h3>IEC 62443-4-1 prAA SRM-1 through SRM-9 Summary</h3>
+<table>
+<tr><th>Practice</th><th>Title</th><th>Key Activity</th></tr>
+<tr><td>SRM-1</td><td>Security Risk Management Process</td><td>Establish and document the risk assessment methodology</td></tr>
+<tr><td>SRM-2</td><td>Product Security Context</td><td>Define product scope, intended use, environment, interfaces</td></tr>
+<tr><td>SRM-3</td><td>Threat Model</td><td>Create DFD, apply STRIDE, identify threats per trust boundary</td></tr>
+<tr><td>SRM-4</td><td>Risk Assessment</td><td>Score likelihood and impact; calculate risk levels</td></tr>
+<tr><td>SRM-5</td><td>Risk Treatment</td><td>Select treatment strategy; define controls; calculate residual risk</td></tr>
+<tr><td>SRM-6</td><td>Security Requirements</td><td>Derive security requirements from risk treatment decisions</td></tr>
+<tr><td>SRM-7</td><td>Security Verification</td><td>Verify that controls are implemented and effective</td></tr>
+<tr><td>SRM-8</td><td>Vulnerability Assessment</td><td>Test for vulnerabilities; validate threat model assumptions</td></tr>
+<tr><td>SRM-9</td><td>Risk Management Review</td><td>Periodic review; update assessment based on new information</td></tr>
+</table>
+
+<h3>Common CRA Risk Assessment Pitfalls</h3>
+<table>
+<tr><th style="width:30%">Pitfall</th><th>How to Avoid</th></tr>
+<tr><td>Only considering network threats</td><td>Include physical, supply chain, and local attack vectors. Industrial PCs have significant physical attack surface (USB, serial, debug ports).</td></tr>
+<tr><td>Ignoring optional/configurable features</td><td>Assess all features that could be enabled, including WRDM agent, WiFi module, Bluetooth. Users may enable features not in default config.</td></tr>
+<tr><td>Underestimating foreseeable misuse</td><td>Operators will connect personal USB devices, leave default passwords, disable updates. Design controls assuming misuse will occur.</td></tr>
+<tr><td>Treating risk assessment as one-time</td><td>New CVEs, new attack techniques, and product changes require reassessment. Build review triggers into the SDLC.</td></tr>
+<tr><td>Not mapping to CRA Annex I</td><td>Every identified risk must trace to an Annex I requirement. Use Tab 7 to verify complete coverage.</td></tr>
+<tr><td>Accepting high/critical risks without justification</td><td>All risk acceptances above Medium must have documented rationale and management approval.</td></tr>
+</table>
+
+<h3>Glossary</h3>
+<table>
+<tr><th style="width:22%">Term</th><th>Definition</th></tr>
+<tr><td>CRA</td><td>Cyber Resilience Act &mdash; EU Regulation 2024/2847 on horizontal cybersecurity requirements for products with digital elements</td></tr>
+<tr><td>Annex I</td><td>Essential cybersecurity requirements that products must meet</td></tr>
+<tr><td>Annex VII</td><td>Technical documentation requirements for conformity assessment</td></tr>
+<tr><td>STRIDE</td><td>Threat modeling methodology: Spoofing, Tampering, Repudiation, Information Disclosure, DoS, Elevation of Privilege</td></tr>
+<tr><td>DFD</td><td>Data Flow Diagram &mdash; graphical representation of data flows, processes, and trust boundaries</td></tr>
+<tr><td>SBOM</td><td>Software Bill of Materials &mdash; inventory of all software components</td></tr>
+<tr><td>HBOM</td><td>Hardware Bill of Materials &mdash; inventory of all hardware components</td></tr>
+<tr><td>SoA</td><td>Statement of Applicability &mdash; mapping of requirements to product implementation</td></tr>
+<tr><td>PSIRT</td><td>Product Security Incident Response Team</td></tr>
+<tr><td>OT</td><td>Operational Technology &mdash; industrial control systems and networks</td></tr>
+<tr><td>ECN</td><td>Engineering Change Notice &mdash; formal product modification request</td></tr>
+<tr><td>NPI</td><td>New Product Introduction &mdash; product launch process</td></tr>
+<tr><td>WRDM</td><td>Wincomm Remote Device Management &mdash; fleet management platform</td></tr>
+<tr><td>Residual Risk</td><td>Risk remaining after treatment controls are applied</td></tr>
+<tr><td>Trust Boundary</td><td>Point where data or control crosses between different trust levels</td></tr>
+</table>
+
+<div class="nav-btns"><button onclick="goTab(8)">&larr; Documentation</button><button disabled>End of SOP</button></div>
+</div>
+
+</div><!-- /container -->
+
+<script>
+function goTab(n) {
+  document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-bar button').forEach(b => b.classList.remove('active'));
+  const page = document.querySelector('.tab-page[data-tab="'+n+'"]');
+  const btn = document.querySelector('.tab-bar button[data-tab="'+n+'"]');
+  if (page) page.classList.add('active');
+  if (btn) btn.classList.add('active');
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+document.getElementById('tabBar').addEventListener('click', function(e) {
+  if (e.target.tagName === 'BUTTON' && e.target.dataset.tab) {
+    goTab(parseInt(e.target.dataset.tab));
+  }
+});
+</script>
+
+  <script src="home-fab.js"></script>
+  <script src="state-sync.js"></script>
+</body>
+</html>

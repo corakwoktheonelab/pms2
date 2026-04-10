@@ -16,12 +16,18 @@ window.AppRegistry = (function () {
 
   function normalizeEntry(entry) {
     if (!entry) return "";
-    return String(entry).trim();
+    return resolveRuntimeUrl(entry);
   }
 
   function normalizeIconUrl(v) {
     if (!v) return "";
-    return String(v).trim();
+    return resolveRuntimeUrl(v);
+  }
+
+  function resolveRuntimeUrl(value) {
+    let host;
+    try { host = window.top.location.hostname; } catch (_) { host = window.location.hostname; }
+    return String(value || "").trim().replace(/\{hostname\}/g, host);
   }
 
   function frameContent(entry) {
@@ -45,6 +51,12 @@ window.AppRegistry = (function () {
     const title = svc.nameZh || svc.title || id;
     const badge = svc.badge || svc.nameEn || "";
     const entry = normalizeEntry(svc.entry);
+    const serviceKey = String(svc.serviceKey || svc.service_key || "").trim().toLowerCase();
+    const authMode = String(
+      svc.authMode ||
+      svc.auth_mode ||
+      (serviceKey ? "sso-session-ticket" : "none"),
+    ).trim().toLowerCase();
 
     return {
       title,
@@ -59,6 +71,8 @@ window.AppRegistry = (function () {
 
       entry,
       kind: svc.kind || "micro",
+      serviceKey,
+      authMode,
 
       content: function () {
         return frameContent(this.entry);

@@ -197,6 +197,17 @@
     if(saved){
       document.documentElement.dataset.theme = saved;
     }
+
+    // Listen for OS shell theme broadcast
+    window.addEventListener("message", function(e) {
+      var data = e.data;
+      if (data && data.type === "theone:theme") {
+        var t = (data.theme === "theone-dark" || data.theme === "dark") ? "dark" : "light";
+        document.documentElement.dataset.theme = t;
+        document.body.setAttribute("data-theme", t);
+        localStorage.setItem("theme", t);
+      }
+    });
   </script>
 
 

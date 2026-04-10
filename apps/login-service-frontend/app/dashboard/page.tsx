@@ -299,6 +299,66 @@ export default function DashboardPage() {
     return () => clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    const issueServiceTicket = async (serviceKey: string): Promise<string | null> => {
+      const normalizedServiceKey = String(serviceKey || '').trim();
+      if (!normalizedServiceKey) return null;
+
+      try {
+        const response = await fetch('/api/auth/session-ticket', {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ serviceKey: normalizedServiceKey }),
+        });
+
+        const data = await response.json().catch(() => null) as
+          | { ticket?: string; data?: { ticket?: string } }
+          | null;
+        const ticket = String(data?.ticket || data?.data?.ticket || '').trim();
+        if (!response.ok || !ticket) {
+          return null;
+        }
+        return ticket;
+      } catch {
+        return null;
+      }
+    };
+
+    const onMessage = async (event: MessageEvent) => {
+      const data = (event.data || {}) as {
+        type?: string;
+        action?: string;
+        payload?: { serviceKey?: string };
+      };
+      if (data.type !== 'theone:shell' || data.action !== 'auth:request') {
+        return;
+      }
+
+      const serviceKey = String(data.payload?.serviceKey || '').trim();
+      if (!serviceKey) return;
+
+      const ticket = await issueServiceTicket(serviceKey);
+      if (!ticket || typeof event.source?.postMessage !== 'function') {
+        return;
+      }
+
+      event.source.postMessage(
+        {
+          type: 'theone:service',
+          action: 'auth',
+          payload: { serviceKey, ticket },
+        },
+        '*',
+      );
+    };
+
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
+
   const getRoleDisplayName = (role: string) => {
     switch (role) {
       case 'central_admin':
@@ -364,6 +424,35 @@ export default function DashboardPage() {
     });
   };
 
+  const createSsoBridge = async (serviceKey: string): Promise<string | null> => {
+    try {
+      const res = await fetch('/api/sso/bridge', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ serviceKey, targetService: serviceKey }),
+      });
+
+      if (!res.ok) {
+        console.error('[SSO Bridge] Failed to create bridge:', res.status);
+        return null;
+      }
+
+      const data = await res.json();
+      const bridgeId = data?.bridgeId;
+      if (!bridgeId) {
+        console.error('[SSO Bridge] No bridgeId in response');
+        return null;
+      }
+
+      console.log(`[SSO Bridge] Created bridge ${bridgeId} for ${serviceKey}`);
+      return bridgeId;
+    } catch (err) {
+      console.error('[SSO Bridge] Error creating bridge:', err);
+      return null;
+    }
+  };
+
   const openService = (service: Service) => {
     // If already open, focus it
     if (openWindows.has(service.id)) {
@@ -377,7 +466,53 @@ export default function DashboardPage() {
       return;
     }
 
-    // Create new window for internal services
+    // For CRA services, create SSO bridge first
+    const serviceId = (service.id || '').toLowerCase();
+    const entry = (service.entry || '').toLowerCase();
+    const isCraService =
+      serviceId.includes('cra') ||
+      serviceId.includes('consultancy') ||
+      entry.includes('41006') ||
+      entry.includes('41016');
+    
+    if (isCraService) {
+      const serviceKey = 'consultancy-portal';
+      
+      createSsoBridge(serviceKey).then((bridgeId) => {
+        if (!bridgeId) {
+          console.error('[SSO Bridge] Missing bridgeId, skip opening CRA window');
+          return;
+        }
+
+        let url = service.entry || '';
+        const sep = url.includes('?') ? '&' : '?';
+        url = url + sep + `auth-bridge-id=${encodeURIComponent(bridgeId)}`;
+
+        const newWindow = {
+          id: service.id,
+          title: service.nameEn,
+          badge: service.badge,
+          icon: service.iconUrl,
+          color: service.color,
+          url,
+          userRole: user?.role || 'tenant_user',
+          zIndex: getNextZIndex(),
+          left: Math.max(24, 120 + Math.random() * 160),
+          top: Math.max(24, 110 + Math.random() * 120),
+          width: Math.min(980, window.innerWidth - 80),
+          height: Math.min(620, window.innerHeight - 200),
+        };
+
+        setOpenWindows((prev) => {
+          const nextMap = new Map(prev);
+          nextMap.set(service.id, newWindow);
+          return nextMap;
+        });
+      });
+      return;
+    }
+
+    // Create new window for non-CRA internal services
     const newWindow = {
       id: service.id,
       title: service.nameEn,

@@ -10,10 +10,8 @@ if [ ! -f "package.json" ]; then
   exit 1
 fi
 
-ROOT_ENV="$(cd .. && cd .. && pwd)/.env"
-
-if [ ! -f "$ROOT_ENV" ]; then
-  echo "⚠️ WARNING: root .env not found at $ROOT_ENV"
+if [ ! -f ".env.local" ]; then
+  echo "⚠️ WARNING: .env.local not found"
   echo "   Build may not include NEXT_PUBLIC_* variables"
 fi
 
@@ -71,3 +69,4 @@ echo "✅ Environment variables baked correctly"
 # 7️⃣ 完成
 echo "🎉 Safe deploy completed successfully"
 echo "👉 You can now run: npm run start / pm2 restart"
+

@@ -21,12 +21,16 @@ import { AuthController } from './controllers/auth.controller';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
 import { CentralPrismaModule } from '../../lib/prisma/central.prisma.module';
+import { TenantPrismaModule } from '../../lib/prisma/tenant.prisma.module';
+import { OsRegistryModule } from '../core/os-registry/os-registry.module';
 import { RedisModule } from '../../shared/redis/redis.module';
 
 @Module({
   imports: [
     ConfigModule,
     CentralPrismaModule,
+    TenantPrismaModule,
+    OsRegistryModule,
     RedisModule,
     // JWT Module configuration
     JwtModule.registerAsync({
