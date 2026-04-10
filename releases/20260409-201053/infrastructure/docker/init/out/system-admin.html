@@ -1,0 +1,1148 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>LIMS Admin Desktop</title>
+  <style>
+    :root{
+      --bg:#ffffff;
+      --text:#111827;
+      --muted:#6b7280;
+      --line:#e5e7eb;
+      --card:#ffffff;
+      --shadow: 0 14px 34px rgba(17,24,39,.14);
+      --shadow2: 0 10px 22px rgba(17,24,39,.10);
+      --brand:#0ea5a4;
+      --brand2:#0891b2;
+      --danger:#ef4444;
+      --ok:#16a34a;
+      --focus: 0 0 0 4px rgba(14,165,164,.18);
+      --radius:16px;
+      --radius2:12px;
+      --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC",
+              "PingFang TC", "Heiti TC", "Microsoft JhengHei", Arial, sans-serif;
+      --glass: rgba(255,255,255,.76);
+      --glass2: rgba(255,255,255,.88);
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family:var(--font);
+      color:var(--text);
+      background:
+        radial-gradient(1200px 520px at 15% 22%, rgba(14,165,164,.16), transparent 55%),
+        radial-gradient(900px 520px at 85% 70%, rgba(8,145,178,.14), transparent 60%),
+        linear-gradient(180deg, #f7fafc, #ffffff 45%, #ffffff);
+      overflow:hidden;
+    }
+
+    /* ===== Desktop ===== */
+    .desktop{
+      position:relative;
+      width:100%;
+      height:100%;
+      padding:22px 22px 70px;
+    }
+
+    .topbar{
+      position:absolute;
+      top:14px; left:18px; right:18px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:14px;
+      pointer-events:none;
+    }
+    .brand{
+      pointer-events:auto;
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding:10px 12px;
+      border-radius:14px;
+      background: var(--glass);
+      border:1px solid rgba(229,231,235,.9);
+      box-shadow: var(--shadow2);
+      backdrop-filter: blur(10px);
+    }
+    .logo{
+      width:34px; height:34px;
+      border-radius:12px;
+      background: linear-gradient(135deg, var(--brand), var(--brand2));
+      box-shadow: 0 10px 18px rgba(14,165,164,.22);
+    }
+    .brand .title{
+      display:flex; flex-direction:column;
+      line-height:1.05;
+    }
+    .brand .title b{
+      font-size:14px; letter-spacing:.2px;
+    }
+    .brand .title span{
+      font-size:12px; color:var(--muted); font-weight:700;
+    }
+
+    .quick{
+      pointer-events:auto;
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding:10px 12px;
+      border-radius:14px;
+      background: var(--glass);
+      border:1px solid rgba(229,231,235,.9);
+      box-shadow: var(--shadow2);
+      backdrop-filter: blur(10px);
+      min-width:min(520px, 55vw);
+    }
+    .search{
+      flex:1;
+      display:flex;
+      gap:10px;
+      align-items:center;
+      padding:10px 12px;
+      border-radius:12px;
+      border:1px solid var(--line);
+      background:#fff;
+    }
+    .search input{
+      width:100%;
+      border:none;
+      outline:none;
+      font-size:14px;
+    }
+    .chip{
+      font-size:12px;
+      font-weight:800;
+      color:#0f766e;
+      background: rgba(14,165,164,.10);
+      border: 1px solid rgba(14,165,164,.20);
+      padding:6px 10px;
+      border-radius:999px;
+      white-space:nowrap;
+    }
+
+    /* Icons grid */
+    .iconGrid{
+      position:absolute;
+      top:92px;
+      left:26px;
+      display:grid;
+      grid-template-columns: repeat(6, 104px);
+      gap:18px 18px;
+      align-content:start;
+      user-select:none;
+    }
+
+    .icon{
+      width:104px;
+      padding:12px 10px 10px;
+      border-radius:16px;
+      border:1px solid transparent;
+      background: transparent;
+      cursor:pointer;
+      text-align:center;
+      outline:none;
+      transition: transform .08s ease, background .15s ease, border-color .15s ease;
+    }
+    .icon:hover{
+      background: rgba(255,255,255,.65);
+      border-color: rgba(229,231,235,.9);
+      box-shadow: 0 10px 20px rgba(17,24,39,.06);
+      backdrop-filter: blur(6px);
+    }
+    .icon:active{ transform: translateY(1px); }
+    .icon:focus{ box-shadow: var(--focus); border-color: rgba(14,165,164,.5); }
+
+    .iconPic{
+      width:52px; height:52px;
+      margin:0 auto 10px;
+      border-radius:16px;
+      background:#fff;
+      border:1px solid rgba(229,231,235,.95);
+      display:grid;
+      place-items:center;
+      box-shadow: 0 10px 18px rgba(17,24,39,.08);
+    }
+    .iconPic svg{
+      width:28px; height:28px;
+      fill:#111827;
+      opacity:.9;
+    }
+    .iconLabel{
+      font-size:13px;
+      font-weight:900;
+      letter-spacing:.1px;
+    }
+    .iconSub{
+      font-size:12px;
+      color:var(--muted);
+      margin-top:2px;
+      font-weight:700;
+    }
+
+    /* ===== Taskbar ===== */
+    .taskbar{
+      position:absolute;
+      left:14px; right:14px; bottom:12px;
+      height:52px;
+      border-radius:18px;
+      background: rgba(255,255,255,.72);
+      border:1px solid rgba(229,231,235,.95);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding:8px 10px;
+    }
+    .start{
+      width:44px; height:36px;
+      border-radius:14px;
+      border:1px solid rgba(229,231,235,.95);
+      background:#fff;
+      display:grid;
+      place-items:center;
+      cursor:pointer;
+      box-shadow: 0 10px 18px rgba(17,24,39,.08);
+    }
+    .start .dot{
+      width:14px;height:14px;border-radius:6px;
+      background: linear-gradient(135deg, var(--brand), var(--brand2));
+      box-shadow: 0 10px 14px rgba(14,165,164,.25);
+    }
+
+    .tasks{
+      flex:1;
+      display:flex;
+      gap:8px;
+      overflow:auto;
+      padding-bottom:2px;
+    }
+    .task{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      padding:8px 10px;
+      border-radius:14px;
+      border:1px solid rgba(229,231,235,.95);
+      background:#fff;
+      cursor:pointer;
+      white-space:nowrap;
+      box-shadow: 0 8px 14px rgba(17,24,39,.06);
+      font-size:13px;
+      font-weight:900;
+      transition: background .15s ease, transform .08s ease, border-color .15s ease;
+    }
+    .task:hover{ border-color: rgba(14,165,164,.35); }
+    .task.active{
+      background: rgba(14,165,164,.10);
+      border-color: rgba(14,165,164,.35);
+    }
+    .task .mini{
+      width:10px;height:10px;border-radius:4px;
+      background: linear-gradient(135deg, var(--brand), var(--brand2));
+    }
+
+    .sysTray{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding-left:8px;
+      border-left:1px solid rgba(229,231,235,.95);
+    }
+    .clock{
+      font-size:12.5px;
+      color:var(--muted);
+      font-weight:900;
+      letter-spacing:.2px;
+      text-align:right;
+      line-height:1.15;
+      min-width:92px;
+    }
+
+    /* ===== Windows ===== */
+    .window{
+      position:absolute;
+      top:140px; left:220px;
+      width:760px;
+      height:460px;
+      border-radius:18px;
+      border:1px solid rgba(229,231,235,.95);
+      background: var(--glass2);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      display:flex;
+      flex-direction:column;
+      backdrop-filter: blur(14px);
+    }
+
+    .wTitlebar{
+      height:44px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:10px 12px;
+      border-bottom:1px solid rgba(229,231,235,.95);
+      background: linear-gradient(135deg, rgba(14,165,164,.12), rgba(8,145,178,.10));
+      cursor:grab;
+    }
+    .wTitlebar:active{ cursor:grabbing; }
+
+    .wTitle{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      font-weight:950;
+      letter-spacing:.2px;
+    }
+    .wTitle .badge{
+      font-size:12px;
+      font-weight:900;
+      color:#0f766e;
+      background: rgba(255,255,255,.75);
+      border:1px solid rgba(14,165,164,.25);
+      padding:5px 10px;
+      border-radius:999px;
+    }
+
+    .wBtns{ display:flex; gap:8px; }
+    .wBtn{
+      width:34px;height:30px;
+      border-radius:10px;
+      border:1px solid rgba(229,231,235,.95);
+      background:#fff;
+      display:grid;
+      place-items:center;
+      cursor:pointer;
+      box-shadow: 0 8px 14px rgba(17,24,39,.06);
+      user-select:none;
+      font-weight:900;
+      color:#111827;
+    }
+    .wBtn.close{ color:#ef4444; }
+    .wBtn:hover{ border-color: rgba(14,165,164,.35); }
+    .wBtn:active{ transform: translateY(1px); }
+
+    .wBody{
+      flex:1;
+      overflow:auto;
+      padding:16px;
+      background: rgba(255,255,255,.75);
+    }
+
+    /* maximize */
+    .window.max{
+      top:18px !important;
+      left:18px !important;
+      width: calc(100% - 36px) !important;
+      height: calc(100% - 92px) !important;
+      border-radius:18px;
+    }
+
+    /* hidden (minimized) */
+    .window.min{ display:none; }
+
+    /* ===== Module UI ===== */
+    .grid2{
+      display:grid;
+      grid-template-columns: 1fr 340px;
+      gap:14px;
+      align-items:start;
+    }
+    .panel{
+      background:#fff;
+      border:1px solid rgba(229,231,235,.95);
+      border-radius:16px;
+      box-shadow: 0 10px 18px rgba(17,24,39,.06);
+      padding:14px;
+    }
+    .panel h3{
+      margin:0 0 10px;
+      font-size:15px;
+      font-weight:950;
+      letter-spacing:.2px;
+    }
+    .muted{ color:var(--muted); font-weight:700; font-size:13px; line-height:1.5; }
+
+    .toolbar{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      flex-wrap:wrap;
+      margin-bottom:12px;
+    }
+    .input{
+      flex:1;
+      min-width:240px;
+      display:flex;
+      align-items:center;
+      gap:8px;
+      padding:10px 12px;
+      border-radius:12px;
+      border:1px solid var(--line);
+      background:#f9fafb;
+    }
+    .input input{
+      width:100%;
+      border:none;
+      outline:none;
+      background:transparent;
+      font-size:14px;
+    }
+    .btn{
+      border:none;
+      cursor:pointer;
+      padding:10px 12px;
+      border-radius:12px;
+      font-weight:950;
+      font-size:13px;
+      color:#fff;
+      background: linear-gradient(135deg, var(--brand), var(--brand2));
+      box-shadow: 0 10px 18px rgba(14,165,164,.18);
+      white-space:nowrap;
+    }
+    .btn.ghost{
+      background:#f3f4f6;
+      color:#111827;
+      box-shadow:none;
+      border:1px solid rgba(229,231,235,.95);
+    }
+
+    table{
+      width:100%;
+      border-collapse:separate;
+      border-spacing:0;
+      overflow:hidden;
+      border-radius:14px;
+      border:1px solid rgba(229,231,235,.95);
+      background:#fff;
+      font-size:13px;
+    }
+    th, td{
+      padding:10px 10px;
+      border-bottom:1px solid rgba(229,231,235,.85);
+      text-align:left;
+      vertical-align:middle;
+      font-weight:800;
+    }
+    th{
+      color:var(--muted);
+      font-size:12px;
+      font-weight:950;
+      background: linear-gradient(180deg, rgba(249,250,251,1), rgba(255,255,255,1));
+    }
+    tr:last-child td{ border-bottom:none; }
+    .tag{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      font-size:12px;
+      font-weight:950;
+      padding:5px 10px;
+      border-radius:999px;
+      border:1px solid rgba(229,231,235,.95);
+      background:#f9fafb;
+    }
+    .dot{
+      width:8px;height:8px;border-radius:4px;
+      background: var(--ok);
+    }
+    .dot.warn{ background:#f59e0b; }
+    .dot.off{ background:#9ca3af; }
+
+    .tabs{
+      display:flex;
+      gap:8px;
+      margin-bottom:10px;
+      flex-wrap:wrap;
+    }
+    .tab{
+      padding:8px 10px;
+      border-radius:999px;
+      border:1px solid rgba(229,231,235,.95);
+      background:#fff;
+      font-size:12.5px;
+      font-weight:950;
+      cursor:pointer;
+      color:#111827;
+    }
+    .tab.active{
+      background: rgba(14,165,164,.10);
+      border-color: rgba(14,165,164,.35);
+      color:#0f766e;
+    }
+
+    .kv{
+      display:grid;
+      grid-template-columns: 140px 1fr;
+      gap:10px 12px;
+      font-size:13px;
+      font-weight:800;
+      align-items:center;
+    }
+    .kv label{
+      color:var(--muted);
+      font-weight:950;
+      font-size:12px;
+    }
+    .switch{
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      user-select:none;
+    }
+    .toggle{
+      width:44px;height:24px;border-radius:999px;
+      border:1px solid rgba(229,231,235,.95);
+      background:#e5e7eb;
+      position:relative;
+      cursor:pointer;
+      transition: background .15s ease;
+      flex:0 0 auto;
+    }
+    .toggle::after{
+      content:"";
+      position:absolute;
+      top:50%; left:3px;
+      transform:translateY(-50%);
+      width:18px;height:18px;border-radius:999px;
+      background:#fff;
+      box-shadow: 0 6px 14px rgba(17,24,39,.16);
+      transition: left .15s ease;
+    }
+    .toggle.on{
+      background: rgba(14,165,164,.35);
+      border-color: rgba(14,165,164,.35);
+    }
+    .toggle.on::after{ left:22px; }
+
+    @media (max-width: 1100px){
+      .iconGrid{ grid-template-columns: repeat(4, 104px); }
+    }
+    @media (max-width: 860px){
+      .quick{ min-width:auto; width:calc(100% - 14px); }
+      .iconGrid{ grid-template-columns: repeat(3, 104px); }
+      .window{ width: calc(100% - 40px); left:20px; }
+      .grid2{ grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="desktop" id="desktop">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo"></div>
+        <div class="title">
+          <b>LIMS Admin</b>
+          <span>The One · Backend Platform</span>
+        </div>
+      </div>
+
+      <div class="quick">
+        <div class="search" title="快速搜尋 (Demo)">
+          <span style="font-weight:900;color:var(--muted)">⌘</span>
+          <input id="globalSearch" placeholder="搜尋功能… 例如：客戶 / 使用者 / 系統設定" />
+        </div>
+        <span class="chip" id="roleChip">Role: System Admin</span>
+      </div>
+    </div>
+
+    <!-- Desktop Icons -->
+    <div class="iconGrid" id="iconGrid" aria-label="Desktop Icons">
+      <button class="icon" data-app="clients" title="客戶管理（雙擊開啟）">
+        <div class="iconPic">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h14a2 2 0 0 1 2 2v16H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm2 4v12h12V7H6Zm2 2h8v2H8V9Zm0 4h8v2H8v-2Z"/></svg>
+        </div>
+        <div class="iconLabel">客戶管理</div>
+        <div class="iconSub">Customers</div>
+      </button>
+
+      <button class="icon" data-app="services" title="服務管理（雙擊開啟）">
+        <div class="iconPic">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v4H4V6Zm0 6h10v6H4v-6Zm12 0h4v6h-4v-6Z"/></svg>
+        </div>
+        <div class="iconLabel">服務管理</div>
+        <div class="iconSub">Services</div>
+      </button>
+
+      <button class="icon" data-app="users" title="使用者管理（雙擊開啟）">
+        <div class="iconPic">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0Zm-4 6c-4.42 0-8 2-8 4v1h16v-1c0-2-3.58-4-8-4Z"/></svg>
+        </div>
+        <div class="iconLabel">使用者管理</div>
+        <div class="iconSub">Users</div>
+      </button>
+
+      <button class="icon" data-app="settings" title="系統設定（雙擊開啟）">
+        <div class="iconPic">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.1 7.1 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 13.9 1h-3.8a.5.5 0 0 0-.49.42l-.36 2.54c-.58.23-1.12.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 7.48a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94L2.83 14.5a.5.5 0 0 0-.12.64l1.92 3.32c.13.23.4.32.6.22l2.39-.96c.5.4 1.05.71 1.63.94l.36 2.54c.04.24.25.42.49.42h3.8c.24 0 .45-.18.49-.42l.36-2.54c.58-.23 1.12-.54 1.63-.94l2.39.96c.2.1.47.01.6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.56ZM12 15.5A3.5 3.5 0 1 1 12 8a3.5 3.5 0 0 1 0 7.5Z"/></svg>
+        </div>
+        <div class="iconLabel">系統設定</div>
+        <div class="iconSub">Settings</div>
+      </button>
+    </div>
+
+    <!-- Windows host -->
+    <div id="windowHost" aria-label="Windows Host"></div>
+
+    <!-- Taskbar -->
+    <div class="taskbar" aria-label="Taskbar">
+      <div class="start" id="startBtn" title="Start (Demo)">
+        <div class="dot"></div>
+      </div>
+
+      <div class="tasks" id="tasks"></div>
+
+      <div class="sysTray">
+        <div class="clock" id="clock"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ===== State =====
+    const state = {
+      z: 10,
+      windows: new Map(), // id -> { el, minimized, maximized, title }
+      activeId: null
+    };
+
+    const $ = (sel, root=document) => root.querySelector(sel);
+    const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+
+    // ===== Clock =====
+    function tick(){
+      const d = new Date();
+      const pad = n => String(n).padStart(2,"0");
+      const hh = pad(d.getHours());
+      const mm = pad(d.getMinutes());
+      const ss = pad(d.getSeconds());
+      const date = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+      $("#clock").innerHTML = `${hh}:${mm}<br><span style="font-weight:800">${date}</span>`;
+    }
+    setInterval(tick, 1000); tick();
+
+    // ===== Content templates (modules) =====
+    function clientsView(){
+      return `
+        <div class="grid2">
+          <div class="panel">
+            <h3>客戶清單</h3>
+            <div class="toolbar">
+              <div class="input"><span style="font-weight:900;color:var(--muted)">⌕</span>
+                <input data-filter placeholder="搜尋客戶（公司/代碼/國家）" />
+              </div>
+              <button class="btn" data-action="add">新增客戶</button>
+              <button class="btn ghost" data-action="export">匯出</button>
+            </div>
+            <table>
+              <thead><tr>
+                <th>Company Code</th><th>公司名稱</th><th>國家</th><th>狀態</th><th>操作</th>
+              </tr></thead>
+              <tbody data-rows>
+                ${[
+                  ["THEONE","The One Testing Technology","TW","Active"],
+                  ["GARMIN","Garmin (Supplier)","US","Active"],
+                  ["VIVOTEC","Vivotek","TW","Active"],
+                  ["ODM001","ODM Partner A","CN","Onboarding"],
+                  ["MED-UL","UL Referral (Medical)","US","Pending"]
+                ].map(r=>`
+                  <tr>
+                    <td>${r[0]}</td>
+                    <td>${r[1]}</td>
+                    <td>${r[2]}</td>
+                    <td><span class="tag"><span class="dot ${r[3]==="Active"?"":"warn"}"></span>${r[3]}</span></td>
+                    <td><button class="btn ghost" data-action="open" data-id="${r[0]}">開啟</button></td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+            <p class="muted" style="margin:10px 0 0;">Demo：表格搜尋 / 新增 / 匯出（僅示意）。</p>
+          </div>
+
+          <div class="panel">
+            <h3>客戶詳細</h3>
+            <p class="muted" data-detail>請從左側選擇客戶。</p>
+            <div class="kv" style="margin-top:10px;">
+              <label>Primary Contact</label><div data-kv="contact">—</div>
+              <label>Billing</label><div data-kv="billing">—</div>
+              <label>Risk Tier</label><div data-kv="risk">—</div>
+            </div>
+            <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
+              <button class="btn ghost" data-action="edit">編輯</button>
+              <button class="btn" data-action="createProject">建立案件</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function servicesView(){
+      return `
+        <div class="panel">
+          <h3>服務管理</h3>
+          <div class="tabs" role="tablist">
+            <button class="tab active" data-tab="cyber">資安測試</button>
+            <button class="tab" data-tab="gma">國際轉證 / GMA</button>
+            <button class="tab" data-tab="consult">顧問 / Training</button>
+          </div>
+
+          <div class="toolbar">
+            <div class="input"><span style="font-weight:900;color:var(--muted)">⌕</span>
+              <input data-filter placeholder="搜尋服務（標準/地區/項目）" />
+            </div>
+            <button class="btn" data-action="newService">新增服務</button>
+            <button class="btn ghost" data-action="pricing">價格表</button>
+          </div>
+
+          <table>
+            <thead><tr>
+              <th>Service</th><th>Standard / Region</th><th>交付</th><th>狀態</th><th></th>
+            </tr></thead>
+            <tbody data-rows>
+              ${[
+                ["EN 18031-1","EU CRA (2026)","Report + Evidence","Active"],
+                ["CNS 16120-1/-2/-3/-4","Taiwan BSMI","Report","Active"],
+                ["IEC 62443-4-2","Industrial Component","Test Report","Preparing"],
+                ["India BIS ER:01","India","Report + Submission","Active"],
+                ["MDR Cybersecurity","US/EU Medical","Evidence Package","Draft"]
+              ].map(r=>`
+                <tr>
+                  <td>${r[0]}</td>
+                  <td>${r[1]}</td>
+                  <td>${r[2]}</td>
+                  <td><span class="tag"><span class="dot ${r[3]==="Active"?"":"warn"}"></span>${r[3]}</span></td>
+                  <td><button class="btn ghost" data-action="openService" data-id="${r[0]}">開啟</button></td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function usersView(){
+      return `
+        <div class="grid2">
+          <div class="panel">
+            <h3>使用者與角色</h3>
+            <div class="toolbar">
+              <div class="input"><span style="font-weight:900;color:var(--muted)">⌕</span>
+                <input data-filter placeholder="搜尋使用者（姓名/Email/角色）" />
+              </div>
+              <button class="btn" data-action="addUser">新增使用者</button>
+              <button class="btn ghost" data-action="roles">角色權限</button>
+            </div>
+
+            <table>
+              <thead><tr>
+                <th>姓名</th><th>Email</th><th>角色</th><th>狀態</th><th></th>
+              </tr></thead>
+              <tbody data-rows>
+                ${[
+                  ["Norton","norton.yuen@theonelab.co","System Admin","Active"],
+                  ["Charles","charles@theonelab.co","Sales Admin","Active"],
+                  ["Jeans","jeans@theonelab.co","Tech Admin","Active"],
+                  ["Kim","kim@theonelab.co","Marketing","Active"],
+                  ["Intern","intern@theonelab.co","Read-only","Suspended"]
+                ].map(r=>`
+                  <tr>
+                    <td>${r[0]}</td>
+                    <td>${r[1]}</td>
+                    <td><span class="tag">${r[2]}</span></td>
+                    <td><span class="tag"><span class="dot ${r[3]==="Active"?"":"off"}"></span>${r[3]}</span></td>
+                    <td><button class="btn ghost" data-action="profile" data-id="${r[1]}">管理</button></td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="panel">
+            <h3>權限快速設定</h3>
+            <p class="muted">Demo：這裡展示常見管理員設定。</p>
+
+            <div class="kv" style="margin-top:12px;">
+              <label>強制 2FA</label>
+              <div class="switch">
+                <div class="toggle on" data-toggle="2fa"></div>
+                <span class="muted">所有後台帳號必須使用 2FA</span>
+              </div>
+
+              <label>密碼策略</label>
+              <div class="switch">
+                <div class="toggle on" data-toggle="pw"></div>
+                <span class="muted">≥12 碼 / 複雜度要求</span>
+              </div>
+
+              <label>IP 白名單</label>
+              <div class="switch">
+                <div class="toggle" data-toggle="ip"></div>
+                <span class="muted">僅允許公司網段登入</span>
+              </div>
+            </div>
+
+            <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
+              <button class="btn" data-action="savePolicy">儲存策略</button>
+              <button class="btn ghost" data-action="audit">稽核紀錄</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function settingsView(){
+      return `
+        <div class="grid2">
+          <div class="panel">
+            <h3>系統設定</h3>
+            <div class="tabs">
+              <button class="tab active" data-tab="general">General</button>
+              <button class="tab" data-tab="security">Security</button>
+              <button class="tab" data-tab="integrations">Integrations</button>
+            </div>
+
+            <div class="kv" style="margin-top:8px;">
+              <label>系統名稱</label>
+              <div class="input" style="margin:0;"><input value="LIMS Platform" /></div>
+
+              <label>時區</label>
+              <div class="input" style="margin:0;"><input value="Asia/Taipei (UTC+8)" /></div>
+
+              <label>維護模式</label>
+              <div class="switch">
+                <div class="toggle" data-toggle="maint"></div>
+                <span class="muted">啟用後僅管理員可登入</span>
+              </div>
+
+              <label>自動備份</label>
+              <div class="switch">
+                <div class="toggle on" data-toggle="backup"></div>
+                <span class="muted">每日 02:00 備份</span>
+              </div>
+            </div>
+
+            <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
+              <button class="btn" data-action="saveSettings">儲存</button>
+              <button class="btn ghost" data-action="restore">還原 / 匯入</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>系統狀態</h3>
+            <p class="muted">Demo：即時監控卡片。</p>
+
+            <div style="display:grid; gap:10px; margin-top:10px;">
+              ${[
+                ["API Status","Healthy","ok"],
+                ["Database","Online","ok"],
+                ["Queue","Lag 12","warn"],
+                ["Storage","72% Used","warn"],
+              ].map(x=>`
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:12px; border:1px solid rgba(229,231,235,.95); border-radius:14px; background:#fff;">
+                  <div style="font-weight:950">${x[0]}</div>
+                  <span class="tag"><span class="dot ${x[2]==="ok"?"":"warn"}"></span>${x[1]}</span>
+                </div>
+              `).join("")}
+            </div>
+
+            <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
+              <button class="btn ghost" data-action="logs">查看 Logs</button>
+              <button class="btn" data-action="restart">重啟服務</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    const appRegistry = {
+      clients: { title:"客戶管理", badge:"Customers", content: clientsView },
+      services:{ title:"服務管理", badge:"Services", content: servicesView },
+      users:   { title:"使用者管理", badge:"Users", content: usersView },
+      settings:{ title:"系統設定", badge:"Settings", content: settingsView }
+    };
+
+    // ===== Window factory =====
+    function createWindow(appId){
+      const app = appRegistry[appId];
+      if (!app) return;
+
+      // if already open, focus it
+      if (state.windows.has(appId)){
+        focusWindow(appId);
+        restoreWindow(appId);
+        return;
+      }
+
+      const host = $("#windowHost");
+      const w = document.createElement("div");
+      w.className = "window";
+      w.dataset.id = appId;
+
+      // initial position
+      const offset = 24 + (state.windows.size * 22);
+      w.style.top = (110 + offset) + "px";
+      w.style.left = (160 + offset) + "px";
+      w.style.zIndex = (++state.z);
+
+      w.innerHTML = `
+        <div class="wTitlebar">
+          <div class="wTitle">
+            <span>${app.title}</span>
+            <span class="badge">${app.badge}</span>
+          </div>
+          <div class="wBtns">
+            <div class="wBtn" data-win="min" title="最小化">—</div>
+            <div class="wBtn" data-win="max" title="最大化">□</div>
+            <div class="wBtn close" data-win="close" title="關閉">×</div>
+          </div>
+        </div>
+        <div class="wBody">
+          ${app.content()}
+        </div>
+      `;
+
+      host.appendChild(w);
+
+      state.windows.set(appId, { el:w, minimized:false, maximized:false, title: app.title });
+      addTask(appId, app.title);
+      focusWindow(appId);
+      bindWindowBehavior(w);
+      bindModuleBehavior(w);
+    }
+
+    function focusWindow(id){
+      const meta = state.windows.get(id);
+      if (!meta) return;
+      state.activeId = id;
+      meta.el.style.zIndex = (++state.z);
+
+      // tasks highlight
+      $$(".task").forEach(t => t.classList.toggle("active", t.dataset.id === id));
+    }
+
+    function closeWindow(id){
+      const meta = state.windows.get(id);
+      if (!meta) return;
+      meta.el.remove();
+      state.windows.delete(id);
+      removeTask(id);
+
+      // focus another
+      const next = Array.from(state.windows.keys()).pop();
+      if (next) focusWindow(next);
+      else {
+        state.activeId = null;
+        $$(".task").forEach(t => t.classList.remove("active"));
+      }
+    }
+
+    function minimizeWindow(id){
+      const meta = state.windows.get(id);
+      if (!meta) return;
+      meta.minimized = true;
+      meta.el.classList.add("min");
+      $$(".task").forEach(t => {
+        if (t.dataset.id === id) t.classList.remove("active");
+      });
+      state.activeId = null;
+    }
+
+    function restoreWindow(id){
+      const meta = state.windows.get(id);
+      if (!meta) return;
+      meta.minimized = false;
+      meta.el.classList.remove("min");
+      focusWindow(id);
+    }
+
+    function toggleMaximize(id){
+      const meta = state.windows.get(id);
+      if (!meta) return;
+      meta.maximized = !meta.maximized;
+      meta.el.classList.toggle("max", meta.maximized);
+      focusWindow(id);
+    }
+
+    // ===== Taskbar =====
+    function addTask(id, title){
+      const tasks = $("#tasks");
+      const t = document.createElement("div");
+      t.className = "task";
+      t.dataset.id = id;
+      t.innerHTML = `<span class="mini"></span>${title}`;
+      t.addEventListener("click", () => {
+        const meta = state.windows.get(id);
+        if (!meta) return;
+        if (meta.minimized) restoreWindow(id);
+        else focusWindow(id);
+      });
+      tasks.appendChild(t);
+    }
+
+    function removeTask(id){
+      const t = $(`.task[data-id="${id}"]`);
+      if (t) t.remove();
+    }
+
+    // ===== Dragging =====
+    function bindWindowBehavior(w){
+      const id = w.dataset.id;
+      w.addEventListener("mousedown", () => focusWindow(id));
+
+      const bar = $(".wTitlebar", w);
+      let dragging = false;
+      let startX=0, startY=0, startLeft=0, startTop=0;
+
+      bar.addEventListener("mousedown", (e) => {
+        // if maximized, don't drag
+        const meta = state.windows.get(id);
+        if (meta?.maximized) return;
+
+        // ignore clicks on buttons
+        if (e.target.closest(".wBtns")) return;
+
+        dragging = true;
+        focusWindow(id);
+        startX = e.clientX;
+        startY = e.clientY;
+        startLeft = parseInt(w.style.left || "0", 10);
+        startTop  = parseInt(w.style.top  || "0", 10);
+
+        e.preventDefault();
+      });
+
+      window.addEventListener("mousemove", (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        w.style.left = Math.max(8, startLeft + dx) + "px";
+        w.style.top  = Math.max(8, startTop + dy) + "px";
+      });
+
+      window.addEventListener("mouseup", () => dragging = false);
+
+      // window buttons
+      $$(".wBtn", w).forEach(btn => {
+        btn.addEventListener("click", () => {
+          const act = btn.dataset.win;
+          if (act === "min") minimizeWindow(id);
+          if (act === "max") toggleMaximize(id);
+          if (act === "close") closeWindow(id);
+        });
+      });
+    }
+
+    // ===== Module behaviors (demo interactions) =====
+    function bindModuleBehavior(w){
+      // filter rows
+      const filter = $('[data-filter]', w);
+      if (filter){
+        filter.addEventListener("input", () => {
+          const q = filter.value.trim().toLowerCase();
+          const rows = $$('[data-rows] tr', w);
+          rows.forEach(tr => {
+            const text = tr.innerText.toLowerCase();
+            tr.style.display = text.includes(q) ? "" : "none";
+          });
+        });
+      }
+
+      // tabs
+      $$(".tab", w).forEach(tab => {
+        tab.addEventListener("click", () => {
+          $$(".tab", w).forEach(t => t.classList.remove("active"));
+          tab.classList.add("active");
+        });
+      });
+
+      // toggles
+      $$(".toggle", w).forEach(tg => {
+        tg.addEventListener("click", () => tg.classList.toggle("on"));
+      });
+
+      // generic actions
+      w.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-action]");
+        if (!btn) return;
+        const action = btn.dataset.action;
+
+        if (action === "open"){
+          const id = btn.dataset.id;
+          const detail = $("[data-detail]", w);
+          if (detail) detail.textContent = `已選擇客戶：${id}（Demo）`;
+          const kvC = $('[data-kv="contact"]', w);
+          const kvB = $('[data-kv="billing"]', w);
+          const kvR = $('[data-kv="risk"]', w);
+          if (kvC) kvC.textContent = "support@customer.com";
+          if (kvB) kvB.textContent = "Net 30 · TWD";
+          if (kvR) kvR.textContent = "Tier-2";
+        } else if (action === "createProject"){
+          alert("Demo：建立案件流程（這裡接你的 LIMS project wizard）");
+        } else if (action === "saveSettings" || action === "savePolicy"){
+          alert("已儲存（Demo）");
+        } else if (action === "restart"){
+          alert("Demo：已送出重啟指令（需要後端權限與審核）");
+        } else {
+          alert(`Demo action: ${action}`);
+        }
+      });
+    }
+
+    // ===== Desktop icon open (double-click) =====
+    function attachIconHandlers(){
+      $$(".icon").forEach(icon => {
+        // double click to open
+        icon.addEventListener("dblclick", () => createWindow(icon.dataset.app));
+        // keyboard
+        icon.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") createWindow(icon.dataset.app);
+        });
+        // single click: subtle focus only
+        icon.addEventListener("click", () => icon.focus());
+      });
+    }
+    attachIconHandlers();
+
+    // ===== Global search (open matched app) =====
+    const searchMap = [
+      { k:["客戶","customer","clients"], id:"clients" },
+      { k:["服務","service","services"], id:"services" },
+      { k:["使用者","用户","user","users","account"], id:"users" },
+      { k:["系統","設定","settings","security"], id:"settings" },
+    ];
+    $("#globalSearch").addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      const q = e.target.value.trim().toLowerCase();
+      if (!q) return;
+
+      const hit = searchMap.find(x => x.k.some(k => q.includes(k)));
+      if (hit){
+        createWindow(hit.id);
+        e.target.value = "";
+      } else {
+        alert("找不到相符功能（Demo）");
+      }
+    });
+
+    // Start button (demo)
+    $("#startBtn").addEventListener("click", () => {
+      alert("Demo：Start Menu 可放快捷功能（如：建立案件 / 匯入資料 / 系統公告）");
+    });
+
+    // ===== Click desktop to clear active highlight =====
+    $("#desktop").addEventListener("mousedown", (e) => {
+      // If click on empty area, remove active task highlight
+      if (e.target.id === "desktop"){
+        state.activeId = null;
+        $$(".task").forEach(t => t.classList.remove("active"));
+      }
+    });
+  </script>
+</body>
+</html>

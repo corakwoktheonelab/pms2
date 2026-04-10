@@ -1,0 +1,2512 @@
+--
+-- PostgreSQL database dump
+--
+
+\restrict AV5sGI2t7ebX6VdHRo92Efwuq5akaoRZUnPenglgvXs2sqE5Xrm2E1RE0yiUhAU
+
+-- Dumped from database version 18.1
+-- Dumped by pg_dump version 18.3 (Debian 18.3-1.pgdg13+1)
+
+SET statement_timeout = 0;
+SET lock_timeout = 0;
+SET idle_in_transaction_session_timeout = 0;
+SET transaction_timeout = 0;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
+SELECT pg_catalog.set_config('search_path', '', false);
+SET check_function_bodies = false;
+SET xmloption = content;
+SET client_min_messages = warning;
+SET row_security = off;
+
+--
+-- Name: citext; Type: EXTENSION; Schema: -; Owner: -
+--
+
+CREATE EXTENSION IF NOT EXISTS citext WITH SCHEMA public;
+
+
+--
+-- Name: EXTENSION citext; Type: COMMENT; Schema: -; Owner: 
+--
+
+COMMENT ON EXTENSION citext IS 'data type for case-insensitive character strings';
+
+
+--
+-- Name: pgcrypto; Type: EXTENSION; Schema: -; Owner: -
+--
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA public;
+
+
+--
+-- Name: EXTENSION pgcrypto; Type: COMMENT; Schema: -; Owner: 
+--
+
+COMMENT ON EXTENSION pgcrypto IS 'cryptographic functions';
+
+
+--
+-- Name: account_type_enum; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.account_type_enum AS ENUM (
+    'central_admin',
+    'tenant_admin',
+    'tenant_user'
+);
+
+
+ALTER TYPE public.account_type_enum OWNER TO postgres;
+
+--
+-- Name: central_user_role_enum; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.central_user_role_enum AS ENUM (
+    'superadmin',
+    'central_admin',
+    'tenant_admin',
+    'tenant_user'
+);
+
+
+ALTER TYPE public.central_user_role_enum OWNER TO postgres;
+
+--
+-- Name: central_user_status_enum; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.central_user_status_enum AS ENUM (
+    'active',
+    'inactive',
+    'locked'
+);
+
+
+ALTER TYPE public.central_user_status_enum OWNER TO postgres;
+
+--
+-- Name: db_architecture_enum; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.db_architecture_enum AS ENUM (
+    'standard',
+    'external'
+);
+
+
+ALTER TYPE public.db_architecture_enum OWNER TO postgres;
+
+--
+-- Name: db_ownership_enum; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.db_ownership_enum AS ENUM (
+    'provider',
+    'client'
+);
+
+
+ALTER TYPE public.db_ownership_enum OWNER TO postgres;
+
+--
+-- Name: db_ssl_mode_enum; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.db_ssl_mode_enum AS ENUM (
+    'disable',
+    'require',
+    'verify_ca',
+    'verify_full'
+);
+
+
+ALTER TYPE public.db_ssl_mode_enum OWNER TO postgres;
+
+--
+-- Name: login_status_enum; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.login_status_enum AS ENUM (
+    'active',
+    'inactive',
+    'locked',
+    'failed',
+    'disabled',
+    'expried'
+);
+
+
+ALTER TYPE public.login_status_enum OWNER TO postgres;
+
+--
+-- Name: mfa_method_enum; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.mfa_method_enum AS ENUM (
+    'email',
+    'sms',
+    'totp'
+);
+
+
+ALTER TYPE public.mfa_method_enum OWNER TO postgres;
+
+--
+-- Name: provision_method_enum; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.provision_method_enum AS ENUM (
+    'automated',
+    'manual'
+);
+
+
+ALTER TYPE public.provision_method_enum OWNER TO postgres;
+
+--
+-- Name: tenant_db_endpoint_status_enum; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.tenant_db_endpoint_status_enum AS ENUM (
+    'active',
+    'draining',
+    'disabled'
+);
+
+
+ALTER TYPE public.tenant_db_endpoint_status_enum OWNER TO postgres;
+
+--
+-- Name: tenant_license_status_enum; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.tenant_license_status_enum AS ENUM (
+    'active',
+    'expired',
+    'revoked'
+);
+
+
+ALTER TYPE public.tenant_license_status_enum OWNER TO postgres;
+
+--
+-- Name: tenant_plan_enum; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.tenant_plan_enum AS ENUM (
+    'starter',
+    'professional',
+    'enterprise'
+);
+
+
+ALTER TYPE public.tenant_plan_enum OWNER TO postgres;
+
+--
+-- Name: tenant_provision_status_enum; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.tenant_provision_status_enum AS ENUM (
+    'pending',
+    'provisioning',
+    'ready',
+    'failed',
+    'suspended'
+);
+
+
+ALTER TYPE public.tenant_provision_status_enum OWNER TO postgres;
+
+--
+-- Name: tenant_schema_migration_status_enum; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.tenant_schema_migration_status_enum AS ENUM (
+    'applied',
+    'failed',
+    'pending'
+);
+
+
+ALTER TYPE public.tenant_schema_migration_status_enum OWNER TO postgres;
+
+--
+-- Name: tenant_status_enum; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.tenant_status_enum AS ENUM (
+    'active',
+    'suspended',
+    'terminated'
+);
+
+
+ALTER TYPE public.tenant_status_enum OWNER TO postgres;
+
+--
+-- Name: tenant_user_approval_status_enum; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.tenant_user_approval_status_enum AS ENUM (
+    'pending',
+    'approved',
+    'rejected'
+);
+
+
+ALTER TYPE public.tenant_user_approval_status_enum OWNER TO postgres;
+
+--
+-- Name: tls_min_version_enum; Type: TYPE; Schema: public; Owner: postgres
+--
+
+CREATE TYPE public.tls_min_version_enum AS ENUM (
+    'tlsv1_2',
+    'tlsv1_3'
+);
+
+
+ALTER TYPE public.tls_min_version_enum OWNER TO postgres;
+
+--
+-- Name: fn_tenant_db_endpoint_touch(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.fn_tenant_db_endpoint_touch() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  NEW.updated_at := now();
+
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.version IS NULL OR NEW.version < 1 THEN
+      NEW.version := 1;
+    END IF;
+  ELSIF TG_OP = 'UPDATE' THEN
+    IF NEW.version IS NULL OR NEW.version <= OLD.version THEN
+      NEW.version := OLD.version + 1;
+    END IF;
+  END IF;
+
+  IF NEW.updated_by IS NULL OR btrim(NEW.updated_by) = '' THEN
+    NEW.updated_by := COALESCE(current_setting('app.user_id', true), NEW.created_by, 'system');
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+
+ALTER FUNCTION public.fn_tenant_db_endpoint_touch() OWNER TO postgres;
+
+--
+-- Name: fn_tenant_db_endpoint_write_change_log(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.fn_tenant_db_endpoint_write_change_log() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    INSERT INTO tenant_db_change_log (
+      tenant_code,
+      version,
+      action,
+      changed_by,
+      before_data,
+      after_data
+    ) VALUES (
+      NEW.tenant_code,
+      NEW.version,
+      'insert',
+      COALESCE(NEW.updated_by, NEW.created_by, 'system'),
+      NULL,
+      to_jsonb(NEW)
+    );
+
+    RETURN NEW;
+  ELSIF TG_OP = 'UPDATE' THEN
+    INSERT INTO tenant_db_change_log (
+      tenant_code,
+      version,
+      action,
+      changed_by,
+      before_data,
+      after_data
+    ) VALUES (
+      NEW.tenant_code,
+      NEW.version,
+      'update',
+      COALESCE(NEW.updated_by, OLD.updated_by, 'system'),
+      to_jsonb(OLD),
+      to_jsonb(NEW)
+    );
+
+    RETURN NEW;
+  ELSE
+    INSERT INTO tenant_db_change_log (
+      tenant_code,
+      version,
+      action,
+      changed_by,
+      before_data,
+      after_data
+    ) VALUES (
+      OLD.tenant_code,
+      OLD.version,
+      'delete',
+      COALESCE(OLD.updated_by, OLD.created_by, 'system'),
+      to_jsonb(OLD),
+      NULL
+    );
+
+    RETURN OLD;
+  END IF;
+END;
+$$;
+
+
+ALTER FUNCTION public.fn_tenant_db_endpoint_write_change_log() OWNER TO postgres;
+
+--
+-- Name: fn_write_central_audit_log(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.fn_write_central_audit_log() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+  v_tenant_id TEXT;
+BEGIN
+  v_tenant_id := COALESCE(NEW.id, OLD.id);
+
+  INSERT INTO central_audit_logs (
+    tenant_id,
+    event_type,
+    summary,
+    event_time,
+    metadata,
+    created_at,
+    created_by,
+    is_deleted
+  )
+  VALUES (
+    v_tenant_id,
+    TG_OP,
+    TG_OP || ' on ' || TG_TABLE_NAME,
+    now(),
+    jsonb_build_object(
+      'table', TG_TABLE_NAME,
+      'operation', TG_OP,
+      'old', CASE WHEN TG_OP <> 'INSERT' THEN to_jsonb(OLD) ELSE NULL END,
+      'new', CASE WHEN TG_OP <> 'DELETE' THEN to_jsonb(NEW) ELSE NULL END
+    ),
+    now(),
+    current_setting('app.user_id', true),
+    false
+  );
+
+  RETURN NULL;
+END;
+$$;
+
+
+ALTER FUNCTION public.fn_write_central_audit_log() OWNER TO postgres;
+
+--
+-- Name: gen_nano_id(text); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.gen_nano_id(tbl text) RETURNS text
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+  seq_val BIGINT;
+  last_reset_date DATE;
+  today TEXT := to_char(now(), 'YYYYMMDD');
+  padded_seq TEXT;
+BEGIN
+  -- Fetch tracker row
+  SELECT current_seq, date_trunc('day', updated_at)::date
+  INTO seq_val, last_reset_date
+  FROM id_sequence_tracker
+  WHERE table_name = tbl;
+
+  IF NOT FOUND THEN
+    seq_val := 1;
+
+    INSERT INTO id_sequence_tracker (table_name,  current_seq, updated_at)
+    VALUES (tbl,  seq_val, now());
+
+  ELSE
+    IF last_reset_date < CURRENT_DATE THEN
+      seq_val := 1;
+    ELSE
+      seq_val := seq_val + 1;
+    END IF;
+
+    UPDATE id_sequence_tracker
+       SET current_seq = seq_val, updated_at = now()
+     WHERE table_name = tbl;
+  END IF;
+
+  padded_seq := LPAD(seq_val::TEXT, 5, '0');
+
+ 
+  RETURN tbl || '_' || today || '_' || padded_seq;
+
+END;
+$$;
+
+
+ALTER FUNCTION public.gen_nano_id(tbl text) OWNER TO postgres;
+
+--
+-- Name: trg_set_audit_user(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.trg_set_audit_user() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.created_by IS NULL THEN
+      NEW.created_by := current_setting('app.login_id', true);
+    END IF;
+  END IF;
+
+  IF TG_OP = 'UPDATE' THEN
+    NEW.updated_by := current_setting('app.login_id', true);
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+
+ALTER FUNCTION public.trg_set_audit_user() OWNER TO postgres;
+
+--
+-- Name: trg_set_deleted_flags(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.trg_set_deleted_flags() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  IF OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL THEN
+    IF NEW.deleted_by IS NULL THEN
+      NEW.deleted_by := current_setting('app.login_id', true);
+    END IF;
+    -- flip is_deleted if column exists
+    BEGIN
+      PERFORM 1
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = TG_TABLE_NAME
+        AND column_name = 'is_deleted';
+
+      IF FOUND THEN
+        NEW.is_deleted := TRUE;
+      END IF;
+    EXCEPTION WHEN others THEN
+      -- ignore if is_deleted does not exist or is not writable
+    END;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+
+ALTER FUNCTION public.trg_set_deleted_flags() OWNER TO postgres;
+
+SET default_tablespace = '';
+
+SET default_table_access_method = heap;
+
+--
+-- Name: tenant_license; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.tenant_license (
+    id character varying(100) DEFAULT public.gen_nano_id('tenant_license'::text) NOT NULL,
+    tenant_id character varying(100),
+    max_users integer DEFAULT 100,
+    modules jsonb DEFAULT '[]'::jsonb,
+    expires_at timestamp with time zone,
+    issued_at timestamp with time zone DEFAULT now() NOT NULL,
+    status public.tenant_license_status_enum DEFAULT 'active'::public.tenant_license_status_enum NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    deleted_at timestamp with time zone,
+    created_by character varying(100),
+    updated_by character varying(100),
+    deleted_by character varying(100),
+    is_deleted boolean DEFAULT false NOT NULL
+);
+
+
+ALTER TABLE public.tenant_license OWNER TO postgres;
+
+--
+-- Name: tenant_registry; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.tenant_registry (
+    id character varying(100) DEFAULT public.gen_nano_id('tenant_registry'::text) NOT NULL,
+    company_code text NOT NULL,
+    company_legal_name text NOT NULL,
+    company_local_name text,
+    primary_domain text,
+    country_region text,
+    business_account_number text,
+    registered_address text,
+    contact_person_name text,
+    contact_position text,
+    contact_phone_number text,
+    contact_email text,
+    company_website text,
+    plan public.tenant_plan_enum NOT NULL,
+    max_accounts integer DEFAULT 10 NOT NULL,
+    subscription_years integer NOT NULL,
+    storage_quota_gb integer NOT NULL,
+    enabled_modules jsonb DEFAULT '{}'::jsonb NOT NULL,
+    db_architecture public.db_architecture_enum DEFAULT 'standard'::public.db_architecture_enum NOT NULL,
+    db_ownership public.db_ownership_enum DEFAULT 'provider'::public.db_ownership_enum NOT NULL,
+    pg_version text,
+    db_name text NOT NULL,
+    db_host text,
+    db_user text,
+    db_password text,
+    connection_verified_at timestamp with time zone,
+    status public.tenant_status_enum DEFAULT 'active'::public.tenant_status_enum NOT NULL,
+    provisioned_at timestamp with time zone DEFAULT now() NOT NULL,
+    last_health_check timestamp with time zone,
+    last_notified_at timestamp with time zone,
+    created_by character varying(100),
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by character varying(100),
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    deleted_by character varying(100),
+    deleted_at timestamp with time zone,
+    is_deleted boolean DEFAULT false NOT NULL
+);
+
+
+ALTER TABLE public.tenant_registry OWNER TO postgres;
+
+--
+-- Name: active_tenant_license; Type: VIEW; Schema: public; Owner: postgres
+--
+
+CREATE VIEW public.active_tenant_license AS
+ SELECT tl.id,
+    tl.tenant_id,
+    tl.max_users,
+    tl.modules,
+    tl.expires_at,
+    tl.issued_at,
+    tl.status,
+    tl.created_at,
+    tl.updated_at,
+    tl.deleted_at,
+    tl.created_by,
+    tl.updated_by,
+    tl.deleted_by,
+    tl.is_deleted
+   FROM (public.tenant_license tl
+     JOIN public.tenant_registry tr ON (((tr.id)::text = (tl.tenant_id)::text)))
+  WHERE ((tl.status = 'active'::public.tenant_license_status_enum) AND (tl.expires_at > now()) AND (tr.status = 'active'::public.tenant_status_enum));
+
+
+ALTER VIEW public.active_tenant_license OWNER TO postgres;
+
+--
+-- Name: central_audit_logs; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.central_audit_logs (
+    id character varying(100) DEFAULT public.gen_nano_id('central_audit_logs'::text) NOT NULL,
+    tenant_id character varying(100),
+    event_type text NOT NULL,
+    summary text,
+    event_time timestamp with time zone DEFAULT now() NOT NULL,
+    metadata jsonb DEFAULT '{}'::jsonb,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by character varying(100),
+    is_deleted boolean DEFAULT false NOT NULL
+);
+
+
+ALTER TABLE public.central_audit_logs OWNER TO postgres;
+
+--
+-- Name: TABLE central_audit_logs; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON TABLE public.central_audit_logs IS 'Tracks applied. Maintained centrally in the central_db.';
+
+
+--
+-- Name: central_login_history; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.central_login_history (
+    id character varying(100) DEFAULT public.gen_nano_id('central_login_history'::text) NOT NULL,
+    login_id character varying(100),
+    ip_address character varying(50),
+    central_user_id character varying(100),
+    user_agent text,
+    login_at timestamp with time zone DEFAULT now() NOT NULL,
+    success boolean NOT NULL,
+    failure_reason text,
+    created_by character varying(100),
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    attempted_company_code text,
+    attempted_account public.citext
+);
+
+
+ALTER TABLE public.central_login_history OWNER TO postgres;
+
+--
+-- Name: central_user; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.central_user (
+    id character varying(100) DEFAULT public.gen_nano_id('central_user'::text) NOT NULL,
+    login_id character varying(100),
+    username text NOT NULL,
+    email text NOT NULL,
+    display_name text,
+    role public.central_user_role_enum DEFAULT 'superadmin'::public.central_user_role_enum NOT NULL,
+    status public.central_user_status_enum DEFAULT 'active'::public.central_user_status_enum NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    deleted_at timestamp with time zone,
+    created_by character varying(100),
+    updated_by character varying(100),
+    deleted_by character varying(100),
+    is_deleted boolean DEFAULT false NOT NULL,
+    company_code text DEFAULT 'GLOBAL'::text NOT NULL,
+    full_name text,
+    phone_number text,
+    tenant_id character varying(100),
+    mfa_enabled boolean DEFAULT false NOT NULL,
+    failed_attempts integer DEFAULT 0 NOT NULL,
+    locked_at timestamp with time zone,
+    administrative_privileges jsonb,
+    notes text
+);
+
+
+ALTER TABLE public.central_user OWNER TO postgres;
+
+--
+-- Name: login; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.login (
+    id character varying(50) DEFAULT public.gen_nano_id('login'::text) NOT NULL,
+    company_code text NOT NULL,
+    account_type public.account_type_enum NOT NULL,
+    email public.citext NOT NULL,
+    password_hash text NOT NULL,
+    status public.login_status_enum DEFAULT 'active'::public.login_status_enum NOT NULL,
+    mfa_skip boolean DEFAULT false NOT NULL,
+    mfa_skip_reason text,
+    mfa_method public.mfa_method_enum DEFAULT 'email'::public.mfa_method_enum,
+    last_login_at timestamp with time zone,
+    failed_attempts integer DEFAULT 0 NOT NULL,
+    locked_at timestamp with time zone,
+    created_by character varying(50),
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+ALTER TABLE public.login OWNER TO postgres;
+
+--
+-- Name: mfa_token; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.mfa_token (
+    id text DEFAULT public.gen_nano_id('mfa_token'::text) NOT NULL,
+    _id text NOT NULL,
+    token text NOT NULL,
+    used boolean DEFAULT false NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by text
+);
+
+
+ALTER TABLE public.mfa_token OWNER TO postgres;
+
+--
+-- Name: central_login_history_view; Type: VIEW; Schema: public; Owner: postgres
+--
+
+CREATE VIEW public.central_login_history_view AS
+ SELECT clh.id AS login_history_id,
+    clh.login_at,
+    clh.success AS login_success,
+        CASE
+            WHEN clh.success THEN 'SUCCESS'::text
+            ELSE 'FAILED'::text
+        END AS login_result,
+    clh.failure_reason,
+    clh.ip_address,
+    clh.user_agent,
+    l.id AS login_id,
+    l.company_code,
+    l.account_type,
+    l.email AS login_email,
+    l.status AS login_status,
+    l.mfa_method,
+    l.mfa_skip,
+    l.mfa_skip_reason,
+    mt.used AS mfa_token_used,
+    mt.expires_at AS mfa_token_expires_at,
+        CASE
+            WHEN l.mfa_skip THEN 'SKIPPED'::text
+            WHEN (mt.id IS NULL) THEN 'NOT_TRIGGERED'::text
+            WHEN mt.used THEN 'VERIFIED'::text
+            ELSE 'PENDING_OR_EXPIRED'::text
+        END AS mfa_status,
+    cu.id AS central_user_id,
+    cu.username AS central_username,
+    cu.display_name AS central_display_name,
+    cu.role AS central_user_role,
+    cu.status AS central_user_status,
+    clh.created_at AS record_created_at
+   FROM (((public.central_login_history clh
+     LEFT JOIN public.login l ON (((l.id)::text = (clh.login_id)::text)))
+     LEFT JOIN public.central_user cu ON ((((cu.id)::text = (clh.central_user_id)::text) AND (cu.is_deleted = false))))
+     LEFT JOIN LATERAL ( SELECT mt_1.id,
+            mt_1._id,
+            mt_1.token,
+            mt_1.used,
+            mt_1.expires_at,
+            mt_1.created_at,
+            mt_1.created_by
+           FROM public.mfa_token mt_1
+          WHERE ((mt_1._id = (clh.login_id)::text) AND ((mt_1.created_at >= (clh.login_at - '00:02:00'::interval)) AND (mt_1.created_at <= (clh.login_at + '00:05:00'::interval))))
+          ORDER BY mt_1.created_at DESC
+         LIMIT 1) mt ON (true));
+
+
+ALTER VIEW public.central_login_history_view OWNER TO postgres;
+
+--
+-- Name: id_sequence_tracker; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.id_sequence_tracker (
+    id integer NOT NULL,
+    table_name text NOT NULL,
+    current_seq bigint DEFAULT 0 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+ALTER TABLE public.id_sequence_tracker OWNER TO postgres;
+
+--
+-- Name: id_sequence_tracker_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.id_sequence_tracker_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.id_sequence_tracker_id_seq OWNER TO postgres;
+
+--
+-- Name: id_sequence_tracker_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.id_sequence_tracker_id_seq OWNED BY public.id_sequence_tracker.id;
+
+
+--
+-- Name: monitor_alert_log; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.monitor_alert_log (
+    id bigint NOT NULL,
+    profile_code text NOT NULL,
+    vm_id text NOT NULL,
+    vm_label text NOT NULL,
+    host text NOT NULL,
+    severity text NOT NULL,
+    event_type text NOT NULL,
+    message text NOT NULL,
+    available_percent numeric(6,2),
+    threshold_percent numeric(6,2),
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by text DEFAULT 'system-monitor'::text NOT NULL,
+    CONSTRAINT monitor_alert_log_severity_check CHECK ((severity = ANY (ARRAY['info'::text, 'warning'::text, 'critical'::text])))
+);
+
+
+ALTER TABLE public.monitor_alert_log OWNER TO postgres;
+
+--
+-- Name: monitor_alert_log_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.monitor_alert_log_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.monitor_alert_log_id_seq OWNER TO postgres;
+
+--
+-- Name: monitor_alert_log_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.monitor_alert_log_id_seq OWNED BY public.monitor_alert_log.id;
+
+
+--
+-- Name: monitor_service_edge_profile; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.monitor_service_edge_profile (
+    profile_code text NOT NULL,
+    edge_id text NOT NULL,
+    source_node_id text NOT NULL,
+    target_node_id text NOT NULL,
+    is_active boolean DEFAULT true NOT NULL,
+    sort_order integer DEFAULT 100 NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by text DEFAULT 'system'::text NOT NULL
+);
+
+
+ALTER TABLE public.monitor_service_edge_profile OWNER TO postgres;
+
+--
+-- Name: monitor_service_target_profile; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.monitor_service_target_profile (
+    profile_code text NOT NULL,
+    node_id text NOT NULL,
+    layer character varying(8) NOT NULL,
+    group_name text NOT NULL,
+    label text NOT NULL,
+    check_type text NOT NULL,
+    endpoint_url text,
+    host text,
+    port integer,
+    is_active boolean DEFAULT true NOT NULL,
+    sort_order integer DEFAULT 100 NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by text DEFAULT 'system'::text NOT NULL,
+    CONSTRAINT monitor_service_target_profile_check_type_check CHECK ((check_type = ANY (ARRAY['http'::text, 'tcp'::text])))
+);
+
+
+ALTER TABLE public.monitor_service_target_profile OWNER TO postgres;
+
+--
+-- Name: monitor_vm_storage_state; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.monitor_vm_storage_state (
+    profile_code text NOT NULL,
+    vm_id text NOT NULL,
+    last_status text NOT NULL,
+    last_available_percent numeric(6,2),
+    last_checked_at timestamp with time zone DEFAULT now() NOT NULL,
+    last_alert_at timestamp with time zone,
+    CONSTRAINT monitor_vm_storage_state_last_status_check CHECK ((last_status = ANY (ARRAY['healthy'::text, 'critical'::text, 'unknown'::text])))
+);
+
+
+ALTER TABLE public.monitor_vm_storage_state OWNER TO postgres;
+
+--
+-- Name: monitor_vm_storage_target_profile; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.monitor_vm_storage_target_profile (
+    profile_code text NOT NULL,
+    vm_id text NOT NULL,
+    label text NOT NULL,
+    mode text NOT NULL,
+    host text NOT NULL,
+    path text DEFAULT '/'::text NOT NULL,
+    ssh_user text,
+    ssh_port integer,
+    is_active boolean DEFAULT true NOT NULL,
+    sort_order integer DEFAULT 100 NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by text DEFAULT 'system'::text NOT NULL,
+    CONSTRAINT monitor_vm_storage_target_profile_mode_check CHECK ((mode = ANY (ARRAY['local'::text, 'ssh'::text])))
+);
+
+
+ALTER TABLE public.monitor_vm_storage_target_profile OWNER TO postgres;
+
+--
+-- Name: os_service_i18n; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.os_service_i18n (
+    id character varying(100) DEFAULT public.gen_nano_id('os_service_i18n'::text) NOT NULL,
+    service_id character varying(100) NOT NULL,
+    locale text NOT NULL,
+    title text NOT NULL,
+    badge text,
+    description text,
+    search_keywords jsonb DEFAULT '[]'::jsonb NOT NULL,
+    created_by character varying(100),
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by character varying(100),
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    deleted_by character varying(100),
+    deleted_at timestamp with time zone,
+    is_deleted boolean DEFAULT false NOT NULL
+);
+
+
+ALTER TABLE public.os_service_i18n OWNER TO postgres;
+
+--
+-- Name: os_service_registry; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.os_service_registry (
+    id character varying(100) DEFAULT public.gen_nano_id('os_service_registry'::text) NOT NULL,
+    service_key text,
+    app_id text NOT NULL,
+    kind text DEFAULT 'micro'::text NOT NULL,
+    launch_url text NOT NULL,
+    icon_url text,
+    auth_mode text DEFAULT 'none'::text NOT NULL,
+    sort_order integer DEFAULT 1000 NOT NULL,
+    requires_central_admin boolean DEFAULT false NOT NULL,
+    allowed_account_types jsonb DEFAULT '[]'::jsonb NOT NULL,
+    allowed_display_role_keys jsonb DEFAULT '[]'::jsonb NOT NULL,
+    allowed_company_codes jsonb DEFAULT '[]'::jsonb NOT NULL,
+    allowed_tenant_role_names jsonb DEFAULT '[]'::jsonb NOT NULL,
+    search_keywords jsonb DEFAULT '[]'::jsonb NOT NULL,
+    is_enabled boolean DEFAULT true NOT NULL,
+    created_by character varying(100),
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by character varying(100),
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    deleted_by character varying(100),
+    deleted_at timestamp with time zone,
+    is_deleted boolean DEFAULT false NOT NULL
+);
+
+
+ALTER TABLE public.os_service_registry OWNER TO postgres;
+
+--
+-- Name: service_catalog_release; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.service_catalog_release (
+    id character varying(100) DEFAULT public.gen_nano_id('service_catalog_release'::text) NOT NULL,
+    source_provider text DEFAULT 'gitea'::text NOT NULL,
+    repo_owner text NOT NULL,
+    repo_name text NOT NULL,
+    repo_full_name text NOT NULL,
+    release_external_id text,
+    release_tag text NOT NULL,
+    release_name text,
+    release_body text,
+    release_page_url text,
+    release_api_url text,
+    tarball_url text,
+    zipball_url text,
+    manifest_path text DEFAULT 'theone-service.manifest.json'::text NOT NULL,
+    manifest_status text DEFAULT 'missing'::text NOT NULL,
+    manifest_error text,
+    manifest_json jsonb DEFAULT '{}'::jsonb NOT NULL,
+    service_slug text,
+    service_key text,
+    display_name_zh text,
+    display_name_en text,
+    icon_url text,
+    auth_mode text,
+    kind text,
+    route_mode text,
+    route_slug text,
+    frontend_image text,
+    frontend_internal_port integer,
+    backend_image text,
+    backend_internal_port integer,
+    is_prerelease boolean DEFAULT false NOT NULL,
+    is_draft boolean DEFAULT false NOT NULL,
+    published_at timestamp with time zone,
+    synced_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by character varying(100),
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by character varying(100),
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    deleted_by character varying(100),
+    deleted_at timestamp with time zone,
+    is_deleted boolean DEFAULT false NOT NULL
+);
+
+
+ALTER TABLE public.service_catalog_release OWNER TO postgres;
+
+--
+-- Name: service_install_operation; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.service_install_operation (
+    id character varying(100) DEFAULT public.gen_nano_id('service_install_operation'::text) NOT NULL,
+    installation_id character varying(100),
+    operation_type text NOT NULL,
+    status text DEFAULT 'queued'::text NOT NULL,
+    progress_percent integer DEFAULT 0 NOT NULL,
+    current_step text,
+    started_at timestamp with time zone,
+    finished_at timestamp with time zone,
+    error_code text,
+    error_message text,
+    recovery_hint text,
+    rollback_status text DEFAULT 'not_required'::text NOT NULL,
+    rollback_plan jsonb DEFAULT '{}'::jsonb NOT NULL,
+    rollback_completed_at timestamp with time zone,
+    metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
+    created_by character varying(100),
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by character varying(100),
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    deleted_by character varying(100),
+    deleted_at timestamp with time zone,
+    is_deleted boolean DEFAULT false NOT NULL
+);
+
+
+ALTER TABLE public.service_install_operation OWNER TO postgres;
+
+--
+-- Name: service_install_operation_log; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.service_install_operation_log (
+    id character varying(100) DEFAULT public.gen_nano_id('service_install_operation_log'::text) NOT NULL,
+    operation_id character varying(100) NOT NULL,
+    log_order integer DEFAULT 1 NOT NULL,
+    level text DEFAULT 'info'::text NOT NULL,
+    phase text,
+    message text NOT NULL,
+    details jsonb DEFAULT '{}'::jsonb NOT NULL,
+    occurred_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by character varying(100),
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by character varying(100),
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    deleted_by character varying(100),
+    deleted_at timestamp with time zone,
+    is_deleted boolean DEFAULT false NOT NULL
+);
+
+
+ALTER TABLE public.service_install_operation_log OWNER TO postgres;
+
+--
+-- Name: service_installation; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.service_installation (
+    id character varying(100) DEFAULT public.gen_nano_id('service_installation'::text) NOT NULL,
+    environment_code text NOT NULL,
+    service_slug text NOT NULL,
+    app_id text,
+    service_key text,
+    catalog_release_id character varying(100),
+    desired_state text DEFAULT 'installed'::text NOT NULL,
+    install_status text DEFAULT 'draft'::text NOT NULL,
+    planned_launch_url text,
+    install_values jsonb DEFAULT '{}'::jsonb NOT NULL,
+    notes text,
+    last_error text,
+    created_by character varying(100),
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by character varying(100),
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    deleted_by character varying(100),
+    deleted_at timestamp with time zone,
+    is_deleted boolean DEFAULT false NOT NULL
+);
+
+
+ALTER TABLE public.service_installation OWNER TO postgres;
+
+--
+-- Name: service_route_binding; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.service_route_binding (
+    id character varying(100) DEFAULT public.gen_nano_id('service_route_binding'::text) NOT NULL,
+    installation_id character varying(100) NOT NULL,
+    route_mode text DEFAULT 'port'::text NOT NULL,
+    route_host text,
+    route_path text,
+    public_url text,
+    ingress_provider text,
+    binding_metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
+    is_active boolean DEFAULT true NOT NULL,
+    created_by character varying(100),
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by character varying(100),
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    deleted_by character varying(100),
+    deleted_at timestamp with time zone,
+    is_deleted boolean DEFAULT false NOT NULL
+);
+
+
+ALTER TABLE public.service_route_binding OWNER TO postgres;
+
+--
+-- Name: service_runtime_allocation; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.service_runtime_allocation (
+    id character varying(100) DEFAULT public.gen_nano_id('service_runtime_allocation'::text) NOT NULL,
+    installation_id character varying(100),
+    component text NOT NULL,
+    runtime_name text,
+    container_name text,
+    internal_port integer,
+    host_port integer,
+    health_url text,
+    health_status text DEFAULT 'unknown'::text NOT NULL,
+    runtime_metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
+    created_by character varying(100),
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by character varying(100),
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    deleted_by character varying(100),
+    deleted_at timestamp with time zone,
+    is_deleted boolean DEFAULT false NOT NULL
+);
+
+
+ALTER TABLE public.service_runtime_allocation OWNER TO postgres;
+
+--
+-- Name: tenant_db_change_log; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.tenant_db_change_log (
+    id character varying(100) DEFAULT public.gen_nano_id('tenant_db_change_log'::text) NOT NULL,
+    tenant_code character varying(32) NOT NULL,
+    version bigint NOT NULL,
+    action text NOT NULL,
+    changed_by text,
+    changed_at timestamp with time zone DEFAULT now() NOT NULL,
+    before_data jsonb,
+    after_data jsonb
+);
+
+
+ALTER TABLE public.tenant_db_change_log OWNER TO postgres;
+
+--
+-- Name: tenant_db_connection; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.tenant_db_connection (
+    id character varying(100) DEFAULT public.gen_nano_id('tenant_db_connection'::text) NOT NULL,
+    tenant_id character varying(100) NOT NULL,
+    company_code text NOT NULL,
+    connection_name text DEFAULT 'primary'::text NOT NULL,
+    db_host text NOT NULL,
+    db_port integer DEFAULT 5432 NOT NULL,
+    db_name text NOT NULL,
+    db_user text NOT NULL,
+    db_password text NOT NULL,
+    db_schema text DEFAULT 'public'::text NOT NULL,
+    ssl_mode public.db_ssl_mode_enum DEFAULT 'require'::public.db_ssl_mode_enum NOT NULL,
+    tls_min_version public.tls_min_version_enum DEFAULT 'tlsv1_3'::public.tls_min_version_enum NOT NULL,
+    tls_verify_server_cert boolean DEFAULT true NOT NULL,
+    tls_server_name text,
+    tls_ca_cert_pem text,
+    version bigint DEFAULT 1 NOT NULL,
+    connection_verified_at timestamp with time zone,
+    is_active boolean DEFAULT true NOT NULL,
+    is_deleted boolean DEFAULT false NOT NULL,
+    created_by character varying(100),
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by character varying(100),
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    deleted_by character varying(100),
+    deleted_at timestamp with time zone
+);
+
+
+ALTER TABLE public.tenant_db_connection OWNER TO postgres;
+
+--
+-- Name: tenant_db_endpoint; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.tenant_db_endpoint (
+    tenant_code character varying(32) NOT NULL,
+    db_host text NOT NULL,
+    db_port integer DEFAULT 5432 NOT NULL,
+    db_name text NOT NULL,
+    db_user text NOT NULL,
+    db_password text,
+    credential_ref text DEFAULT 'inline_encrypted'::text NOT NULL,
+    ssl_mode public.db_ssl_mode_enum DEFAULT 'require'::public.db_ssl_mode_enum NOT NULL,
+    tls_min_version public.tls_min_version_enum DEFAULT 'tlsv1_3'::public.tls_min_version_enum NOT NULL,
+    tls_verify_server_cert boolean DEFAULT true NOT NULL,
+    tls_server_name text,
+    ca_cert_ref text,
+    tls_ca_cert_pem text,
+    connect_timeout_ms integer DEFAULT 3000 NOT NULL,
+    pool_min integer DEFAULT 1 NOT NULL,
+    pool_max integer DEFAULT 20 NOT NULL,
+    status public.tenant_db_endpoint_status_enum DEFAULT 'active'::public.tenant_db_endpoint_status_enum NOT NULL,
+    version bigint DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by text,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by text DEFAULT 'system'::text NOT NULL,
+    deleted_at timestamp with time zone,
+    is_deleted boolean DEFAULT false NOT NULL,
+    CONSTRAINT ck_tenant_db_endpoint_credential_ref_nonempty CHECK ((length(TRIM(BOTH FROM credential_ref)) > 0)),
+    CONSTRAINT ck_tenant_db_endpoint_pool_bounds CHECK (((pool_min >= 0) AND (pool_max >= 1) AND (pool_max >= pool_min))),
+    CONSTRAINT ck_tenant_db_endpoint_timeout_positive CHECK ((connect_timeout_ms > 0)),
+    CONSTRAINT ck_tenant_db_endpoint_version_positive CHECK ((version >= 1))
+);
+
+
+ALTER TABLE public.tenant_db_endpoint OWNER TO postgres;
+
+--
+-- Name: tenant_db_provision; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.tenant_db_provision (
+    id character varying(50) DEFAULT public.gen_nano_id('tenant_db_provision'::text) NOT NULL,
+    tenant_id character varying(50) NOT NULL,
+    company_code text NOT NULL,
+    db_name text NOT NULL,
+    db_host text,
+    provision_method public.provision_method_enum DEFAULT 'automated'::public.provision_method_enum NOT NULL,
+    status public.tenant_provision_status_enum DEFAULT 'pending'::public.tenant_provision_status_enum NOT NULL,
+    init_sql_version text,
+    init_sql_checksum text,
+    started_at timestamp with time zone,
+    completed_at timestamp with time zone,
+    failed_at timestamp with time zone,
+    failure_reason text,
+    executed_by text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    deleted_at timestamp with time zone,
+    created_by character varying(100),
+    updated_by character varying(100),
+    deleted_by character varying(100),
+    is_deleted boolean DEFAULT false NOT NULL
+);
+
+
+ALTER TABLE public.tenant_db_provision OWNER TO postgres;
+
+--
+-- Name: tenant_schema_migration; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.tenant_schema_migration (
+    id character varying(100) DEFAULT public.gen_nano_id('tenant_schema_migration'::text) NOT NULL,
+    tenant_id character varying(100) NOT NULL,
+    company_code text NOT NULL,
+    migration_name text NOT NULL,
+    migration_file text,
+    status public.tenant_schema_migration_status_enum DEFAULT 'applied'::public.tenant_schema_migration_status_enum NOT NULL,
+    applied_at timestamp with time zone DEFAULT now() NOT NULL,
+    notes text,
+    applied_by character varying(100),
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    deleted_at timestamp with time zone,
+    created_by character varying(100),
+    updated_by character varying(100),
+    deleted_by character varying(100),
+    is_deleted boolean DEFAULT false NOT NULL
+);
+
+
+ALTER TABLE public.tenant_schema_migration OWNER TO postgres;
+
+--
+-- Name: tenant_user_approval_request; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.tenant_user_approval_request (
+    id character varying(100) DEFAULT public.gen_nano_id('tenant_user_approval'::text) NOT NULL,
+    tenant_id character varying(100) NOT NULL,
+    company_code text NOT NULL,
+    tenant_user_id text NOT NULL,
+    requested_by character varying(100) NOT NULL,
+    reviewed_by character varying(100),
+    payload jsonb NOT NULL,
+    status public.tenant_user_approval_status_enum DEFAULT 'pending'::public.tenant_user_approval_status_enum NOT NULL,
+    reviewed_at timestamp with time zone,
+    review_comment text,
+    created_by character varying(100),
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by character varying(100),
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    deleted_by character varying(100),
+    deleted_at timestamp with time zone,
+    is_deleted boolean DEFAULT false NOT NULL
+);
+
+
+ALTER TABLE public.tenant_user_approval_request OWNER TO postgres;
+
+--
+-- Name: id_sequence_tracker id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.id_sequence_tracker ALTER COLUMN id SET DEFAULT nextval('public.id_sequence_tracker_id_seq'::regclass);
+
+
+--
+-- Name: monitor_alert_log id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.monitor_alert_log ALTER COLUMN id SET DEFAULT nextval('public.monitor_alert_log_id_seq'::regclass);
+
+
+--
+-- Name: central_audit_logs central_audit_logs_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.central_audit_logs
+    ADD CONSTRAINT central_audit_logs_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: central_login_history central_login_history_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.central_login_history
+    ADD CONSTRAINT central_login_history_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: central_user central_user_email_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.central_user
+    ADD CONSTRAINT central_user_email_key UNIQUE (email);
+
+
+--
+-- Name: central_user central_user_login_id_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.central_user
+    ADD CONSTRAINT central_user_login_id_key UNIQUE (login_id);
+
+
+--
+-- Name: central_user central_user_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.central_user
+    ADD CONSTRAINT central_user_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: central_user central_user_username_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.central_user
+    ADD CONSTRAINT central_user_username_key UNIQUE (username);
+
+
+--
+-- Name: id_sequence_tracker id_sequence_tracker_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.id_sequence_tracker
+    ADD CONSTRAINT id_sequence_tracker_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: id_sequence_tracker id_sequence_tracker_table_name_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.id_sequence_tracker
+    ADD CONSTRAINT id_sequence_tracker_table_name_key UNIQUE (table_name);
+
+
+--
+-- Name: login login_email_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.login
+    ADD CONSTRAINT login_email_key UNIQUE (email);
+
+
+--
+-- Name: login login_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.login
+    ADD CONSTRAINT login_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: mfa_token mfa_token_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.mfa_token
+    ADD CONSTRAINT mfa_token_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: monitor_alert_log monitor_alert_log_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.monitor_alert_log
+    ADD CONSTRAINT monitor_alert_log_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: monitor_service_edge_profile monitor_service_edge_profile_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.monitor_service_edge_profile
+    ADD CONSTRAINT monitor_service_edge_profile_pkey PRIMARY KEY (profile_code, edge_id);
+
+
+--
+-- Name: monitor_service_target_profile monitor_service_target_profile_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.monitor_service_target_profile
+    ADD CONSTRAINT monitor_service_target_profile_pkey PRIMARY KEY (profile_code, node_id);
+
+
+--
+-- Name: monitor_vm_storage_state monitor_vm_storage_state_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.monitor_vm_storage_state
+    ADD CONSTRAINT monitor_vm_storage_state_pkey PRIMARY KEY (profile_code, vm_id);
+
+
+--
+-- Name: monitor_vm_storage_target_profile monitor_vm_storage_target_profile_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.monitor_vm_storage_target_profile
+    ADD CONSTRAINT monitor_vm_storage_target_profile_pkey PRIMARY KEY (profile_code, vm_id);
+
+
+--
+-- Name: os_service_i18n os_service_i18n_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.os_service_i18n
+    ADD CONSTRAINT os_service_i18n_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: os_service_registry os_service_registry_app_id_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.os_service_registry
+    ADD CONSTRAINT os_service_registry_app_id_key UNIQUE (app_id);
+
+
+--
+-- Name: os_service_registry os_service_registry_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.os_service_registry
+    ADD CONSTRAINT os_service_registry_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: service_catalog_release service_catalog_release_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.service_catalog_release
+    ADD CONSTRAINT service_catalog_release_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: service_install_operation_log service_install_operation_log_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.service_install_operation_log
+    ADD CONSTRAINT service_install_operation_log_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: service_install_operation service_install_operation_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.service_install_operation
+    ADD CONSTRAINT service_install_operation_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: service_installation service_installation_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.service_installation
+    ADD CONSTRAINT service_installation_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: service_route_binding service_route_binding_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.service_route_binding
+    ADD CONSTRAINT service_route_binding_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: service_runtime_allocation service_runtime_allocation_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.service_runtime_allocation
+    ADD CONSTRAINT service_runtime_allocation_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: tenant_db_change_log tenant_db_change_log_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tenant_db_change_log
+    ADD CONSTRAINT tenant_db_change_log_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: tenant_db_connection tenant_db_connection_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tenant_db_connection
+    ADD CONSTRAINT tenant_db_connection_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: tenant_db_endpoint tenant_db_endpoint_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tenant_db_endpoint
+    ADD CONSTRAINT tenant_db_endpoint_pkey PRIMARY KEY (tenant_code);
+
+
+--
+-- Name: tenant_db_provision tenant_db_provision_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tenant_db_provision
+    ADD CONSTRAINT tenant_db_provision_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: tenant_license tenant_license_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tenant_license
+    ADD CONSTRAINT tenant_license_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: tenant_registry tenant_registry_company_code_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tenant_registry
+    ADD CONSTRAINT tenant_registry_company_code_key UNIQUE (company_code);
+
+
+--
+-- Name: tenant_registry tenant_registry_db_name_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tenant_registry
+    ADD CONSTRAINT tenant_registry_db_name_key UNIQUE (db_name);
+
+
+--
+-- Name: tenant_registry tenant_registry_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tenant_registry
+    ADD CONSTRAINT tenant_registry_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: tenant_schema_migration tenant_schema_migration_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tenant_schema_migration
+    ADD CONSTRAINT tenant_schema_migration_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: tenant_user_approval_request tenant_user_approval_request_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tenant_user_approval_request
+    ADD CONSTRAINT tenant_user_approval_request_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: os_service_i18n uq_os_service_i18n_active; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.os_service_i18n
+    ADD CONSTRAINT uq_os_service_i18n_active UNIQUE (service_id, locale, is_deleted);
+
+
+--
+-- Name: tenant_db_provision uq_tenant_db_provision_tenant; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tenant_db_provision
+    ADD CONSTRAINT uq_tenant_db_provision_tenant UNIQUE (tenant_id);
+
+
+--
+-- Name: idx_approval_status; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_approval_status ON public.tenant_user_approval_request USING btree (status);
+
+
+--
+-- Name: idx_approval_tenant; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_approval_tenant ON public.tenant_user_approval_request USING btree (tenant_id);
+
+
+--
+-- Name: idx_idseqtracker_table; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_idseqtracker_table ON public.id_sequence_tracker USING btree (table_name);
+
+
+--
+-- Name: idx_login_company_account_type; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_login_company_account_type ON public.login USING btree (company_code, email, account_type);
+
+
+--
+-- Name: idx_mfa_token_login_id; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_mfa_token_login_id ON public.mfa_token USING btree (_id);
+
+
+--
+-- Name: idx_mfa_token_token; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_mfa_token_token ON public.mfa_token USING btree (token);
+
+
+--
+-- Name: idx_mfa_token_used; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_mfa_token_used ON public.mfa_token USING btree (used);
+
+
+--
+-- Name: idx_monitor_alert_log_profile_created_at; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_monitor_alert_log_profile_created_at ON public.monitor_alert_log USING btree (profile_code, created_at DESC);
+
+
+--
+-- Name: idx_os_service_i18n_locale_active; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_os_service_i18n_locale_active ON public.os_service_i18n USING btree (locale, service_id) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: idx_os_service_registry_active; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_os_service_registry_active ON public.os_service_registry USING btree (sort_order, app_id) WHERE ((is_enabled = true) AND (deleted_at IS NULL));
+
+
+--
+-- Name: idx_os_service_registry_service_key_active; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_os_service_registry_service_key_active ON public.os_service_registry USING btree (service_key) WHERE ((service_key IS NOT NULL) AND (is_enabled = true) AND (deleted_at IS NULL));
+
+
+--
+-- Name: idx_service_catalog_release_slug_active; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_service_catalog_release_slug_active ON public.service_catalog_release USING btree (service_slug, published_at DESC) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: idx_service_install_operation_installation_active; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_service_install_operation_installation_active ON public.service_install_operation USING btree (installation_id, created_at DESC) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: idx_service_install_operation_log_operation_active; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_service_install_operation_log_operation_active ON public.service_install_operation_log USING btree (operation_id, log_order, occurred_at) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: idx_service_install_operation_status_active; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_service_install_operation_status_active ON public.service_install_operation USING btree (status, rollback_status, created_at DESC) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: idx_service_installation_env_slug_active; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_service_installation_env_slug_active ON public.service_installation USING btree (environment_code, service_slug, created_at DESC) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: idx_service_installation_status_active; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_service_installation_status_active ON public.service_installation USING btree (install_status, desired_state) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: idx_service_route_binding_installation_active; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_service_route_binding_installation_active ON public.service_route_binding USING btree (installation_id, route_mode) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: idx_service_runtime_allocation_installation_active; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_service_runtime_allocation_installation_active ON public.service_runtime_allocation USING btree (installation_id, component) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: idx_tenant_db_change_log_tenant_changed_at; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_tenant_db_change_log_tenant_changed_at ON public.tenant_db_change_log USING btree (tenant_code, changed_at DESC);
+
+
+--
+-- Name: idx_tenant_db_connection_company_active; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_tenant_db_connection_company_active ON public.tenant_db_connection USING btree (company_code, is_active, is_deleted);
+
+
+--
+-- Name: idx_tenant_db_connection_tenant_id; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_tenant_db_connection_tenant_id ON public.tenant_db_connection USING btree (tenant_id);
+
+
+--
+-- Name: idx_tenant_db_endpoint_status; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_tenant_db_endpoint_status ON public.tenant_db_endpoint USING btree (status, is_deleted);
+
+
+--
+-- Name: idx_tenant_db_endpoint_updated_at; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_tenant_db_endpoint_updated_at ON public.tenant_db_endpoint USING btree (updated_at DESC);
+
+
+--
+-- Name: idx_tenant_db_provision_company_code; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_tenant_db_provision_company_code ON public.tenant_db_provision USING btree (company_code);
+
+
+--
+-- Name: idx_tenant_db_provision_status; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_tenant_db_provision_status ON public.tenant_db_provision USING btree (status);
+
+
+--
+-- Name: idx_tenant_migration_unique; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE UNIQUE INDEX idx_tenant_migration_unique ON public.tenant_schema_migration USING btree (company_code, migration_name);
+
+
+--
+-- Name: idx_tenant_registry_company_code_active; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE UNIQUE INDEX idx_tenant_registry_company_code_active ON public.tenant_registry USING btree (company_code) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: uq_service_catalog_release_source_repo_tag_active; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE UNIQUE INDEX uq_service_catalog_release_source_repo_tag_active ON public.service_catalog_release USING btree (source_provider, repo_full_name, release_tag) WHERE (is_deleted = false);
+
+
+--
+-- Name: uq_tenant_db_connection_company_conn_deleted; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE UNIQUE INDEX uq_tenant_db_connection_company_conn_deleted ON public.tenant_db_connection USING btree (company_code, connection_name, is_deleted);
+
+
+--
+-- Name: central_user trg_central_user_audit; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER trg_central_user_audit BEFORE INSERT OR UPDATE ON public.central_user FOR EACH ROW EXECUTE FUNCTION public.trg_set_audit_user();
+
+
+--
+-- Name: central_user trg_central_user_deleted; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER trg_central_user_deleted BEFORE UPDATE ON public.central_user FOR EACH ROW WHEN (((old.deleted_at IS NULL) AND (new.deleted_at IS NOT NULL))) EXECUTE FUNCTION public.trg_set_deleted_flags();
+
+
+--
+-- Name: tenant_db_connection trg_tenant_db_connection_audit; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER trg_tenant_db_connection_audit BEFORE INSERT OR UPDATE ON public.tenant_db_connection FOR EACH ROW EXECUTE FUNCTION public.trg_set_audit_user();
+
+
+--
+-- Name: tenant_db_connection trg_tenant_db_connection_deleted; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER trg_tenant_db_connection_deleted BEFORE UPDATE ON public.tenant_db_connection FOR EACH ROW WHEN (((old.deleted_at IS NULL) AND (new.deleted_at IS NOT NULL))) EXECUTE FUNCTION public.trg_set_deleted_flags();
+
+
+--
+-- Name: tenant_db_endpoint trg_tenant_db_endpoint_audit; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER trg_tenant_db_endpoint_audit AFTER INSERT OR DELETE OR UPDATE ON public.tenant_db_endpoint FOR EACH ROW EXECUTE FUNCTION public.fn_tenant_db_endpoint_write_change_log();
+
+
+--
+-- Name: tenant_db_endpoint trg_tenant_db_endpoint_touch; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER trg_tenant_db_endpoint_touch BEFORE INSERT OR UPDATE ON public.tenant_db_endpoint FOR EACH ROW EXECUTE FUNCTION public.fn_tenant_db_endpoint_touch();
+
+
+--
+-- Name: tenant_db_provision trg_tenant_db_provision_audit; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER trg_tenant_db_provision_audit BEFORE INSERT OR UPDATE ON public.tenant_db_provision FOR EACH ROW EXECUTE FUNCTION public.trg_set_audit_user();
+
+
+--
+-- Name: tenant_db_provision trg_tenant_db_provision_deleted; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER trg_tenant_db_provision_deleted BEFORE UPDATE ON public.tenant_db_provision FOR EACH ROW WHEN (((old.deleted_at IS NULL) AND (new.deleted_at IS NOT NULL))) EXECUTE FUNCTION public.trg_set_deleted_flags();
+
+
+--
+-- Name: tenant_license trg_tenant_license_audit; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER trg_tenant_license_audit BEFORE INSERT OR UPDATE ON public.tenant_license FOR EACH ROW EXECUTE FUNCTION public.trg_set_audit_user();
+
+
+--
+-- Name: tenant_license trg_tenant_license_deleted; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER trg_tenant_license_deleted BEFORE UPDATE ON public.tenant_license FOR EACH ROW WHEN (((old.deleted_at IS NULL) AND (new.deleted_at IS NOT NULL))) EXECUTE FUNCTION public.trg_set_deleted_flags();
+
+
+--
+-- Name: tenant_registry trg_tenant_registry_audit; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER trg_tenant_registry_audit BEFORE INSERT OR UPDATE ON public.tenant_registry FOR EACH ROW EXECUTE FUNCTION public.trg_set_audit_user();
+
+
+--
+-- Name: tenant_registry trg_tenant_registry_audit_log; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER trg_tenant_registry_audit_log AFTER UPDATE ON public.tenant_registry FOR EACH ROW EXECUTE FUNCTION public.fn_write_central_audit_log();
+
+
+--
+-- Name: tenant_registry trg_tenant_registry_deleted; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER trg_tenant_registry_deleted BEFORE UPDATE ON public.tenant_registry FOR EACH ROW WHEN (((old.deleted_at IS NULL) AND (new.deleted_at IS NOT NULL))) EXECUTE FUNCTION public.trg_set_deleted_flags();
+
+
+--
+-- Name: tenant_schema_migration trg_tenant_schema_migration_audit; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER trg_tenant_schema_migration_audit BEFORE INSERT OR UPDATE ON public.tenant_schema_migration FOR EACH ROW EXECUTE FUNCTION public.trg_set_audit_user();
+
+
+--
+-- Name: tenant_schema_migration trg_tenant_schema_migration_deleted; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER trg_tenant_schema_migration_deleted BEFORE UPDATE ON public.tenant_schema_migration FOR EACH ROW WHEN (((old.deleted_at IS NULL) AND (new.deleted_at IS NOT NULL))) EXECUTE FUNCTION public.trg_set_deleted_flags();
+
+
+--
+-- Name: tenant_user_approval_request trg_tenant_user_approval_request_audit; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER trg_tenant_user_approval_request_audit BEFORE INSERT OR UPDATE ON public.tenant_user_approval_request FOR EACH ROW EXECUTE FUNCTION public.trg_set_audit_user();
+
+
+--
+-- Name: tenant_user_approval_request trg_tenant_user_approval_request_deleted; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER trg_tenant_user_approval_request_deleted BEFORE UPDATE ON public.tenant_user_approval_request FOR EACH ROW WHEN (((old.deleted_at IS NULL) AND (new.deleted_at IS NOT NULL))) EXECUTE FUNCTION public.trg_set_deleted_flags();
+
+
+--
+-- Name: central_audit_logs central_audit_logs_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.central_audit_logs
+    ADD CONSTRAINT central_audit_logs_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenant_registry(id) ON DELETE SET NULL;
+
+
+--
+-- Name: tenant_user_approval_request fk_approval_created_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tenant_user_approval_request
+    ADD CONSTRAINT fk_approval_created_by FOREIGN KEY (created_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: tenant_user_approval_request fk_approval_deleted_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tenant_user_approval_request
+    ADD CONSTRAINT fk_approval_deleted_by FOREIGN KEY (deleted_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: tenant_user_approval_request fk_approval_requested_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tenant_user_approval_request
+    ADD CONSTRAINT fk_approval_requested_by FOREIGN KEY (requested_by) REFERENCES public.central_user(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: tenant_user_approval_request fk_approval_reviewed_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tenant_user_approval_request
+    ADD CONSTRAINT fk_approval_reviewed_by FOREIGN KEY (reviewed_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: tenant_user_approval_request fk_approval_tenant; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tenant_user_approval_request
+    ADD CONSTRAINT fk_approval_tenant FOREIGN KEY (tenant_id) REFERENCES public.tenant_registry(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: tenant_user_approval_request fk_approval_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tenant_user_approval_request
+    ADD CONSTRAINT fk_approval_updated_by FOREIGN KEY (updated_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: central_audit_logs fk_central_audit_logs_tenant_id; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.central_audit_logs
+    ADD CONSTRAINT fk_central_audit_logs_tenant_id FOREIGN KEY (tenant_id) REFERENCES public.tenant_registry(id) ON DELETE SET NULL;
+
+
+--
+-- Name: central_login_history fk_central_login_history_created_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.central_login_history
+    ADD CONSTRAINT fk_central_login_history_created_by FOREIGN KEY (created_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: central_login_history fk_central_login_history_login; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.central_login_history
+    ADD CONSTRAINT fk_central_login_history_login FOREIGN KEY (login_id) REFERENCES public.login(id) ON DELETE SET NULL;
+
+
+--
+-- Name: central_user fk_central_user_created_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.central_user
+    ADD CONSTRAINT fk_central_user_created_by FOREIGN KEY (created_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: central_user fk_central_user_deleted_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.central_user
+    ADD CONSTRAINT fk_central_user_deleted_by FOREIGN KEY (deleted_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: central_user fk_central_user_login; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.central_user
+    ADD CONSTRAINT fk_central_user_login FOREIGN KEY (login_id) REFERENCES public.login(id) ON DELETE SET NULL;
+
+
+--
+-- Name: central_user fk_central_user_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.central_user
+    ADD CONSTRAINT fk_central_user_updated_by FOREIGN KEY (updated_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: os_service_i18n fk_os_service_i18n_created_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.os_service_i18n
+    ADD CONSTRAINT fk_os_service_i18n_created_by FOREIGN KEY (created_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: os_service_i18n fk_os_service_i18n_deleted_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.os_service_i18n
+    ADD CONSTRAINT fk_os_service_i18n_deleted_by FOREIGN KEY (deleted_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: os_service_i18n fk_os_service_i18n_service_id; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.os_service_i18n
+    ADD CONSTRAINT fk_os_service_i18n_service_id FOREIGN KEY (service_id) REFERENCES public.os_service_registry(id) ON DELETE CASCADE;
+
+
+--
+-- Name: os_service_i18n fk_os_service_i18n_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.os_service_i18n
+    ADD CONSTRAINT fk_os_service_i18n_updated_by FOREIGN KEY (updated_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: os_service_registry fk_os_service_registry_created_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.os_service_registry
+    ADD CONSTRAINT fk_os_service_registry_created_by FOREIGN KEY (created_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: os_service_registry fk_os_service_registry_deleted_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.os_service_registry
+    ADD CONSTRAINT fk_os_service_registry_deleted_by FOREIGN KEY (deleted_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: os_service_registry fk_os_service_registry_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.os_service_registry
+    ADD CONSTRAINT fk_os_service_registry_updated_by FOREIGN KEY (updated_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: service_catalog_release fk_service_catalog_release_created_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.service_catalog_release
+    ADD CONSTRAINT fk_service_catalog_release_created_by FOREIGN KEY (created_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: service_catalog_release fk_service_catalog_release_deleted_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.service_catalog_release
+    ADD CONSTRAINT fk_service_catalog_release_deleted_by FOREIGN KEY (deleted_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: service_catalog_release fk_service_catalog_release_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.service_catalog_release
+    ADD CONSTRAINT fk_service_catalog_release_updated_by FOREIGN KEY (updated_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: service_install_operation fk_service_install_operation_created_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.service_install_operation
+    ADD CONSTRAINT fk_service_install_operation_created_by FOREIGN KEY (created_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: service_install_operation fk_service_install_operation_deleted_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.service_install_operation
+    ADD CONSTRAINT fk_service_install_operation_deleted_by FOREIGN KEY (deleted_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: service_install_operation fk_service_install_operation_installation_id; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.service_install_operation
+    ADD CONSTRAINT fk_service_install_operation_installation_id FOREIGN KEY (installation_id) REFERENCES public.service_installation(id) ON DELETE CASCADE;
+
+
+--
+-- Name: service_install_operation_log fk_service_install_operation_log_created_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.service_install_operation_log
+    ADD CONSTRAINT fk_service_install_operation_log_created_by FOREIGN KEY (created_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: service_install_operation_log fk_service_install_operation_log_deleted_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.service_install_operation_log
+    ADD CONSTRAINT fk_service_install_operation_log_deleted_by FOREIGN KEY (deleted_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: service_install_operation_log fk_service_install_operation_log_operation_id; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.service_install_operation_log
+    ADD CONSTRAINT fk_service_install_operation_log_operation_id FOREIGN KEY (operation_id) REFERENCES public.service_install_operation(id) ON DELETE CASCADE;
+
+
+--
+-- Name: service_install_operation_log fk_service_install_operation_log_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.service_install_operation_log
+    ADD CONSTRAINT fk_service_install_operation_log_updated_by FOREIGN KEY (updated_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: service_install_operation fk_service_install_operation_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.service_install_operation
+    ADD CONSTRAINT fk_service_install_operation_updated_by FOREIGN KEY (updated_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: service_installation fk_service_installation_catalog_release_id; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.service_installation
+    ADD CONSTRAINT fk_service_installation_catalog_release_id FOREIGN KEY (catalog_release_id) REFERENCES public.service_catalog_release(id) ON DELETE SET NULL;
+
+
+--
+-- Name: service_installation fk_service_installation_created_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.service_installation
+    ADD CONSTRAINT fk_service_installation_created_by FOREIGN KEY (created_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: service_installation fk_service_installation_deleted_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.service_installation
+    ADD CONSTRAINT fk_service_installation_deleted_by FOREIGN KEY (deleted_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: service_installation fk_service_installation_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.service_installation
+    ADD CONSTRAINT fk_service_installation_updated_by FOREIGN KEY (updated_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: service_route_binding fk_service_route_binding_created_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.service_route_binding
+    ADD CONSTRAINT fk_service_route_binding_created_by FOREIGN KEY (created_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: service_route_binding fk_service_route_binding_deleted_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.service_route_binding
+    ADD CONSTRAINT fk_service_route_binding_deleted_by FOREIGN KEY (deleted_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: service_route_binding fk_service_route_binding_installation_id; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.service_route_binding
+    ADD CONSTRAINT fk_service_route_binding_installation_id FOREIGN KEY (installation_id) REFERENCES public.service_installation(id) ON DELETE CASCADE;
+
+
+--
+-- Name: service_route_binding fk_service_route_binding_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.service_route_binding
+    ADD CONSTRAINT fk_service_route_binding_updated_by FOREIGN KEY (updated_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: service_runtime_allocation fk_service_runtime_allocation_created_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.service_runtime_allocation
+    ADD CONSTRAINT fk_service_runtime_allocation_created_by FOREIGN KEY (created_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: service_runtime_allocation fk_service_runtime_allocation_deleted_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.service_runtime_allocation
+    ADD CONSTRAINT fk_service_runtime_allocation_deleted_by FOREIGN KEY (deleted_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: service_runtime_allocation fk_service_runtime_allocation_installation_id; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.service_runtime_allocation
+    ADD CONSTRAINT fk_service_runtime_allocation_installation_id FOREIGN KEY (installation_id) REFERENCES public.service_installation(id) ON DELETE CASCADE;
+
+
+--
+-- Name: service_runtime_allocation fk_service_runtime_allocation_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.service_runtime_allocation
+    ADD CONSTRAINT fk_service_runtime_allocation_updated_by FOREIGN KEY (updated_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: tenant_db_provision fk_tenant_db_provision_tenant; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tenant_db_provision
+    ADD CONSTRAINT fk_tenant_db_provision_tenant FOREIGN KEY (tenant_id) REFERENCES public.tenant_registry(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: tenant_license fk_tenant_license_created_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tenant_license
+    ADD CONSTRAINT fk_tenant_license_created_by FOREIGN KEY (created_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: tenant_license fk_tenant_license_deleted_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tenant_license
+    ADD CONSTRAINT fk_tenant_license_deleted_by FOREIGN KEY (deleted_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: tenant_license fk_tenant_license_tenant_id; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tenant_license
+    ADD CONSTRAINT fk_tenant_license_tenant_id FOREIGN KEY (tenant_id) REFERENCES public.tenant_registry(id) ON DELETE CASCADE;
+
+
+--
+-- Name: tenant_license fk_tenant_license_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tenant_license
+    ADD CONSTRAINT fk_tenant_license_updated_by FOREIGN KEY (updated_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: tenant_registry fk_tenant_registry_created_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tenant_registry
+    ADD CONSTRAINT fk_tenant_registry_created_by FOREIGN KEY (created_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: tenant_registry fk_tenant_registry_deleted_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tenant_registry
+    ADD CONSTRAINT fk_tenant_registry_deleted_by FOREIGN KEY (deleted_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: tenant_registry fk_tenant_registry_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tenant_registry
+    ADD CONSTRAINT fk_tenant_registry_updated_by FOREIGN KEY (updated_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: tenant_schema_migration fk_tenant_schema_migration_created_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tenant_schema_migration
+    ADD CONSTRAINT fk_tenant_schema_migration_created_by FOREIGN KEY (created_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: tenant_schema_migration fk_tenant_schema_migration_deleted_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tenant_schema_migration
+    ADD CONSTRAINT fk_tenant_schema_migration_deleted_by FOREIGN KEY (deleted_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: tenant_schema_migration fk_tenant_schema_migration_tenant_id; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tenant_schema_migration
+    ADD CONSTRAINT fk_tenant_schema_migration_tenant_id FOREIGN KEY (tenant_id) REFERENCES public.tenant_registry(id) ON DELETE CASCADE;
+
+
+--
+-- Name: tenant_schema_migration fk_tenant_schema_migration_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tenant_schema_migration
+    ADD CONSTRAINT fk_tenant_schema_migration_updated_by FOREIGN KEY (updated_by) REFERENCES public.central_user(id) ON DELETE SET NULL;
+
+
+--
+-- Name: mfa_token mfa_token__id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.mfa_token
+    ADD CONSTRAINT mfa_token__id_fkey FOREIGN KEY (_id) REFERENCES public.login(id) ON DELETE CASCADE;
+
+
+--
+-- Name: tenant_db_connection tenant_db_connection_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tenant_db_connection
+    ADD CONSTRAINT tenant_db_connection_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenant_registry(id) ON DELETE CASCADE;
+
+
+--
+-- Name: tenant_db_endpoint tenant_db_endpoint_tenant_code_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tenant_db_endpoint
+    ADD CONSTRAINT tenant_db_endpoint_tenant_code_fkey FOREIGN KEY (tenant_code) REFERENCES public.tenant_registry(company_code) ON DELETE CASCADE;
+
+
+--
+-- Name: tenant_license tenant_license_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.tenant_license
+    ADD CONSTRAINT tenant_license_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenant_registry(id) ON DELETE CASCADE;
+
+
+--
+-- PostgreSQL database dump complete
+--
+
+\unrestrict AV5sGI2t7ebX6VdHRo92Efwuq5akaoRZUnPenglgvXs2sqE5Xrm2E1RE0yiUhAU
+

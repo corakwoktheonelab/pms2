@@ -1,0 +1,38 @@
+services:
+  system-monitor-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: system-monitor-backend
+    ports:
+      - "${BACKEND_PORT:-31003}:31003"
+    environment:
+      - PORT=31003
+      - JWT_SECRET=${JWT_SECRET:-replace_with_strong_secret}
+      - LOGIN_HISTORY_URL=${LOGIN_HISTORY_URL:-http://host.docker.internal:39999/api/services/login-history?page=1&limit=50}
+      - CENTRAL_DATABASE_URL=${CENTRAL_DATABASE_URL:?Set CENTRAL_DATABASE_URL via .env.local or .env.uat}
+      - MONITOR_PROFILE=${MONITOR_PROFILE:-development}
+      - VM_STORAGE_TARGETS=${VM_STORAGE_TARGETS:-}
+      - VM_STORAGE_LOCAL_PATH=${VM_STORAGE_LOCAL_PATH:-/}
+      - VM_STORAGE_CRITICAL_FREE_PERCENT=${VM_STORAGE_CRITICAL_FREE_PERCENT:-10}
+      - VM_STORAGE_SSH_USER=${VM_STORAGE_SSH_USER:-}
+      - VM_STORAGE_SSH_KEY_PATH=${VM_STORAGE_SSH_KEY_PATH:-}
+      - VM_STORAGE_SSH_CONNECT_TIMEOUT_SEC=${VM_STORAGE_SSH_CONNECT_TIMEOUT_SEC:-4}
+      - VM_STORAGE_SSH_STRICT_HOST_KEY_CHECKING=${VM_STORAGE_SSH_STRICT_HOST_KEY_CHECKING:-false}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  system-monitor-frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: system-monitor-frontend
+    ports:
+      - "${FRONTEND_PORT:-41003}:41003"
+    environment:
+      - PORT=41003
+      - BACKEND_URL=${BACKEND_URL:-http://10.14.1.21:31003}
+    depends_on:
+      - system-monitor-backend
+    restart: unless-stopped

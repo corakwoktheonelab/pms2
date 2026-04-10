@@ -1,0 +1,66 @@
+pms-backend.zip
+pms-frontend.zip
+.env
+# Basic Jekyll gitignores (synchronize to Jekyll.gitignore)
+_site/
+.sass-cache/
+.jekyll-cache/
+.jekyll-metadata
+
+# Additional Ruby/bundler ignore for when you run: bundle install
+/vendor
+
+# Specific ignore for GitHub Pages
+# GitHub Pages will always use its own deployed version of pages-gem 
+# This means GitHub Pages will NOT use your Gemfile.lock and therefore it is
+# counterproductive to check this file into the repository.
+# Details at https://github.com/github/pages-gem/issues/768
+Gemfile.lock
+
+node_modules/
+dist/
+.env
+.env.*
+*.log
+
+.prisma/client
+generated/
+coverage/
+packages/prisma/tenant/.composed.schema.prisma
+
+.DS_Store
+
+*.pub
+*.key
+*.pem
+*.theonelab
+
+/.next/
+/out/
+
+# production
+/build
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files
+.env*
+!services/system-monitor-service/.env.example
+!services/system-monitor-service/.env.uat.vm2.example
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+*.entity.ts
+*_data.sql
+
+_remote_snapshot/
+_merge_backup/
+_sync_auth_20260225_011231/

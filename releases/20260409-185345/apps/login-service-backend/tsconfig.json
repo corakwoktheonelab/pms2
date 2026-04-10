@@ -1,0 +1,59 @@
+// pms-backend/tsconfig.json
+// TypeScript configuration file for the PMS backend project
+// Configures compiler options, paths, and includes/excludes
+// necessary for building a NestJS application with decorators.
+// See: https://www.typescriptlang.org/tsconfig
+
+{
+  "compilerOptions": {
+    "module": "Node16",
+    "moduleResolution": "Node16",
+
+    "declaration": false,
+    "removeComments": true,
+
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+
+    "allowSyntheticDefaultImports": true,
+    "target": "ES2017",
+    "sourceMap": true,
+    "outDir": "./dist",
+
+    "baseUrl": "./",
+    "incremental": true,
+    "strict": false,
+
+    "esModuleInterop": true,
+    "useDefineForClassFields": false,
+
+    "types": ["node", "express"],
+
+    "paths": {
+      "@/*": ["src/*"],
+      "@lib/*": ["src/lib/*"],
+      "@os/prisma-tools/central": [
+        "../../packages/prisma/generated/central"
+      ],
+      "@os/prisma-tools/tenant": [
+        "../../packages/prisma/generated/tenant"
+      ]
+    }
+  },
+
+  "include": [
+    "src/**/*.ts",
+    "src/types/**/*.d.ts",
+    "src/smtp-test.js"
+  ],
+
+  "exclude": [
+    "node_modules",
+    "dist",
+    "src/generated",
+    "src/test-setup.ts",
+    "src/**/*.spec.ts",
+    "src/**/*.test.ts",
+    "src/**/__tests__/**"
+  ]
+}

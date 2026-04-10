@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Users • The One LIMS</title>
+  <link rel="stylesheet" href="users.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div class="title">
+        <h1>使用者管理</h1>
+        <p>Central IAM（Demo）— email 唯一、綁定單一 company code；password hash 只作顯示。</p>
+      </div>
+
+      <div class="actions">
+        <div class="pill" id="authPill">Auth: 未連線</div>
+        <button class="btn primary" id="btnAdd">＋ 新增使用者</button>
+      </div>
+    </header>
+
+    <section class="panel">
+      <div class="filters">
+        <div class="field">
+          <label>搜尋</label>
+          <input id="q" type="text" placeholder="例如：norton@ / @theonelab.co / A-LAB" />
+        </div>
+
+        <div class="field">
+          <label>Company Code</label>
+          <select id="companyFilter">
+            <option value="">全部</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>操作</label>
+          <div class="btnRow">
+            <button class="btn" id="btnSeed">載入示範資料</button>
+            <button class="btn ghost" id="btnClear">清空</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tableWrap">
+        <table class="table" id="tbl">
+          <thead>
+            <tr>
+              <th>Email</th>
+              <th>Password Hash</th>
+              <th>Company Code</th>
+              <th class="right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tbody">
+            <!-- rows -->
+          </tbody>
+        </table>
+
+        <div class="empty" id="empty">
+          目前沒有使用者。你可以按「載入示範資料」或「新增使用者」開始。
+        </div>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <span>Tip：呢個 service 係獨立 HTML（micro-frontend）。完成後可改成 call NestJS API。</span>
+      <a href="#" id="btnPing">測試通知 OS（toast）</a>
+    </footer>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal" id="modal" aria-hidden="true">
+    <div class="modalCard">
+      <div class="modalHead">
+        <div>
+          <div class="modalTitle" id="modalTitle">新增使用者</div>
+          <div class="modalSub">Email 必須唯一，且一個 email 只屬於一間公司。</div>
+        </div>
+        <button class="iconBtn" id="btnClose" title="關閉">×</button>
+      </div>
+
+      <div class="modalBody">
+        <div class="grid">
+          <div class="field">
+            <label>Email（唯一）</label>
+            <input id="fEmail" type="email" placeholder="user@company.com" autocomplete="off"/>
+            <div class="hint" id="hintEmail"></div>
+          </div>
+
+          <div class="field">
+            <label>Company Code</label>
+            <input id="fCompany" type="text" placeholder="例如：A-LAB" autocomplete="off"/>
+          </div>
+
+          <div class="field full">
+            <label>Password Hash（demo）</label>
+            <input id="fHash" type="text" placeholder="例如：$2b$10$...." autocomplete="off"/>
+            <div class="hint">⚠️ Demo 只顯示/儲存 hash。真實產品應由後端產生/更新。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modalFoot">
+        <button class="btn ghost" id="btnCancel">取消</button>
+        <button class="btn danger" id="btnDelete" style="display:none;">刪除</button>
+        <button class="btn primary" id="btnSave">儲存</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="users.js"></script>
+</body>
+</html>

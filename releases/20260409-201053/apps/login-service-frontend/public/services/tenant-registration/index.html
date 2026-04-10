@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tenant Registration Form</title>
+  <style>
+    :root{
+      --c-navy:#3E4065;
+      --c-teal:#388083;
+      --c-red:#CB295D;
+      --c-purple:#8B5CF6;
+      --c-gray:#6B7280;
+      --c-green:#10B981;
+      --stroke:rgba(62,64,101,.12);
+      --muted:rgba(29,35,48,.65);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:system-ui,-apple-system,"Segoe UI",Arial,"Noto Sans TC";
+      background:#fff;
+    }
+    .header{
+      padding:14px 16px;
+      border-bottom:1px solid var(--stroke);
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+    }
+    .h1{font-weight:900;font-size:16px}
+    .badge{
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid rgba(62,64,101,.14);
+      background:rgba(62,64,101,.06);
+      font-weight:800
+    }
+    .main{padding:16px}
+    .card{
+      border:1px solid var(--stroke);
+      border-radius:14px;
+      padding:14px;
+      background:rgba(255,255,255,.9);
+      margin-bottom:12px
+    }
+    .btn{
+      padding:10px 12px;
+      border-radius:12px;
+      border:1px solid rgba(62,64,101,.14);
+      background:var(--c-teal);
+      color:#fff;
+      font-weight:900;
+      cursor:pointer;
+      border:none;
+    }
+    .btn:hover{background:#2d6a6c}
+    .btn-secondary{
+      background:white;
+      color:var(--c-navy);
+      border:1px solid var(--stroke);
+    }
+    .btn-secondary:hover{background:#f8f9fa}
+    .muted{color:var(--muted);font-size:12px;line-height:1.4}
+    .form-step{display:none}
+    .form-step.active{display:block}
+    input, select, textarea{
+      width:100%;
+      padding:8px;
+      border:1px solid var(--stroke);
+      border-radius:6px;
+      font-family:inherit;
+    }
+    label{
+      display:block;
+      font-weight:700;
+      margin-bottom:4px;
+    }
+    .grid-2{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:16px;
+      margin-bottom:16px;
+    }
+    .mb-16{margin-bottom:16px}
+    .mb-20{margin-bottom:20px}
+    .text-success{color:var(--c-green);font-weight:700}
+    .text-warning{color:#F59E0B;font-weight:700}
+    .notice{
+      background:rgba(56,128,131,.06);
+      border:1px solid rgba(56,128,131,.20);
+      border-radius:8px;
+      padding:12px;
+      margin-bottom:20px;
+    }
+    .notice-title{
+      font-weight:700;
+      margin-bottom:8px;
+      color:var(--c-teal);
+    }
+    .plan-option{
+      border:1px solid var(--stroke);
+      border-radius:8px;
+      padding:16px;
+      margin-bottom:12px;
+      cursor:pointer;
+      transition:all 0.2s;
+    }
+    .plan-option:hover{
+      border-color:var(--c-teal);
+      background:rgba(56,128,131,.02);
+    }
+    .plan-option input[type="radio"]{
+      width:auto;
+      margin-right:8px;
+    }
+    .flex{display:flex}
+    .gap-12{gap:12px}
+    .w-full{width:100%}
+  </style>
+</head>
+
+<body>
+  <div class="header">
+    <div class="h1">Tenant Registration Form</div>
+    <div class="badge" id="roleBadge">Tenant Admin</div>
+  </div>
+  
+  <div class="main">
+    <!-- Status Display (for submitted registrations) -->
+    <div id="statusDisplay" style="display:none">
+      <div class="card">
+        <div class="text-success mb-16">✓ Registration Submitted</div>
+        <div class="muted">Your tenant registration has been submitted and is under review.</div>
+        <div style="height:16px"></div>
+        <div style="display:grid;grid-template-columns:1fr 2fr;gap:12px;margin-bottom:8px">
+          <div style="font-weight:700">Organization Name:</div>
+          <div>EC Test Laboratory</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 2fr;gap:12px;margin-bottom:8px">
+          <div style="font-weight:700">Contact Email:</div>
+          <div>admin@ectest.com</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 2fr;gap:12px;margin-bottom:8px">
+          <div style="font-weight:700">License Type:</div>
+          <div>Enterprise</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 2fr;gap:12px;margin-bottom:8px">
+          <div style="font-weight:700">Status:</div>
+          <div class="text-warning">Under Review</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 2fr;gap:12px;margin-bottom:8px">
+          <div style="font-weight:700">Submitted:</div>
+          <div>2026-01-25 14:30:00</div>
+        </div>
+        <div style="height:12px"></div>
+        <button class="btn btn-secondary" onclick="editRegistration()">Edit Registration</button>
+      </div>
+    </div>
+
+    <!-- Registration Form -->
+    <div id="registrationForm">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+          <div>
+            <div style="font-weight:900;margin-bottom:4px">🏢 <span id="stepTitle">公司資訊</span></div>
+            <div class="muted" id="stepSubtitle">Company Information</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)">
+            <span>繁體中文</span>
+            <select style="padding:4px;border:1px solid var(--stroke);border-radius:4px;font-size:12px;width:auto">
+              <option>繁體中文</option>
+              <option>English</option>
+            </select>
+          </div>
+        </div>
+        
+        <form id="tenantForm">
+          <!-- Step 1: Company Information -->
+          <div id="step1" class="form-step active">
+            <div class="grid-2">
+              <div>
+                <label>公司英文名稱 * <span class="muted" style="font-weight:400">Company Legal Name (English)</span></label>
+                <input type="text" name="companyLegalName" placeholder="ECTest Company Limited" required/>
+              </div>
+              <div>
+                <label>公司本地名稱 <span class="muted" style="font-weight:400">Company Local Name</span></label>
+                <input type="text" name="companyLocalName" placeholder="ECTest"/>
+              </div>
+            </div>
+            
+            <div class="grid-2">
+              <div>
+                <label>公司代碼 * <span class="muted" style="font-weight:400">Company Code</span></label>
+                <input type="text" name="companyCode" placeholder="ECTEST" required/>
+                <div class="muted" style="margin-top:2px">僅限英數字母，建議字母大寫數字</div>
+              </div>
+              <div>
+                <label>統一編號 * <span class="muted" style="font-weight:400">Business Account Number</span></label>
+                <input type="text" name="businessNumber" placeholder="91069344" required/>
+                <div class="muted" style="margin-top:2px">台灣營業登記號碼</div>
+              </div>
+            </div>
+            
+            <div class="mb-16">
+              <label>主要網域名稱 * <span class="muted" style="font-weight:400">Primary Domain Name</span></label>
+              <input type="text" name="primaryDomain" placeholder="ectest.com.tw" required/>
+              <div class="muted" style="margin-top:2px">電子信箱主要網域名稱 (例如：example.com)</div>
+            </div>
+            
+            <div class="mb-16">
+              <label>註冊國家/地區 * <span class="muted" style="font-weight:400">Country/Region of Incorporation</span></label>
+              <select name="country" required>
+                <option value="">Select Country/Region</option>
+                <option value="taiwan">Taiwan / 台灣</option>
+                <option value="hongkong">Hong Kong / 香港</option>
+                <option value="singapore">Singapore / 新加坡</option>
+                <option value="other">Other / 其他</option>
+              </select>
+            </div>
+            
+            <div class="grid-2">
+              <div>
+                <label>聯絡人姓名 * <span class="muted" style="font-weight:400">Contact Person Name</span></label>
+                <input type="text" name="contactName" placeholder="Cora Kwok" required/>
+              </div>
+              <div>
+                <label>聯絡電話 * <span class="muted" style="font-weight:400">Telephone Number</span></label>
+                <input type="tel" name="contactPhone" placeholder="+886906352873" required/>
+              </div>
+            </div>
+            
+            <div class="mb-16">
+              <label>電子郵件 * <span class="muted" style="font-weight:400">Email Address</span></label>
+              <input type="email" name="contactEmail" placeholder="corakwok.ectest@gmail.com" required/>
+            </div>
+            
+            <div class="mb-16">
+              <label>註冊地址 * <span class="muted" style="font-weight:400">Registered Address</span></label>
+              <textarea name="registeredAddress" placeholder="New Taipei City" rows="3" required></textarea>
+            </div>
+            
+            <div class="mb-20">
+              <label>網站 (選填) <span class="muted" style="font-weight:400">Website (Optional)</span></label>
+              <input type="text" name="website" placeholder="https://www.ectest.com.tw"/>
+            </div>
+            
+            <button type="button" onclick="nextStep()" class="btn w-full">下一步</button>
+          </div>
+          
+          <!-- Step 2: Registration Plan -->
+          <div id="step2" class="form-step">
+            <div class="mb-20">
+              <div style="font-weight:700;margin-bottom:8px">註冊方案 * Registration Plan</div>
+              
+              <div class="plan-option">
+                <label class="flex" style="align-items:flex-start;gap:8px;cursor:pointer;margin:0">
+                  <input type="radio" name="plan" value="basic" required/>
+                  <div>
+                    <div style="font-weight:700">入門版 - 適合小型團隊 - 適合LIMS用戶 - 電子簽署支援</div>
+                    <div class="muted" style="margin-top:4px">Basic plan for small teams with LIMS integration and e-signature support</div>
+                  </div>
+                </label>
+              </div>
+              
+              <div class="plan-option">
+                <label class="flex" style="align-items:flex-start;gap:8px;cursor:pointer;margin:0">
+                  <input type="radio" name="plan" value="professional"/>
+                  <div>
+                    <div style="font-weight:700">專業版 - 適合中型團隊 - 進階LIMS功能 - 客製支援</div>
+                    <div class="muted" style="margin-top:4px">Professional plan for medium teams with advanced LIMS features and custom support</div>
+                  </div>
+                </label>
+              </div>
+              
+              <div class="plan-option">
+                <label class="flex" style="align-items:flex-start;gap:8px;cursor:pointer;margin:0">
+                  <input type="radio" name="plan" value="enterprise"/>
+                  <div>
+                    <div style="font-weight:700">企業版 - 無限制用戶 - 完整功能 - 專屬支援</div>
+                    <div class="muted" style="margin-top:4px">Enterprise plan with unlimited users, full features, and dedicated support</div>
+                  </div>
+                </label>
+              </div>
+            </div>
+            
+            <div class="grid-2">
+              <div>
+                <label>訂閱期間 * Subscription Period</label>
+                <select name="subscriptionPeriod" required>
+                  <option value="">Select Period</option>
+                  <option value="1">1年</option>
+                  <option value="2">2年</option>
+                  <option value="3">3年</option>
+                </select>
+              </div>
+              <div>
+                <label>授權帳戶數量 * Number of Authorized Account</label>
+                <input type="number" name="authorizedAccounts" value="10" min="1" required/>
+              </div>
+            </div>
+            
+            <div class="mb-20">
+              <div style="font-weight:700;margin-bottom:8px">核心服務 * Core Services</div>
+              <div style="border:1px solid var(--stroke);border-radius:8px;padding:12px;margin-bottom:8px">
+                <label class="flex" style="align-items:center;gap:8px;margin:0">
+                  <input type="checkbox" name="coreServices" value="lims" checked disabled/>
+                  <div>
+                    <div style="font-weight:600">LIMS核心</div>
+                    <div class="muted" style="font-size:11px">核心服務 - 數據管理 - 報告生成</div>
+                  </div>
+                </label>
+              </div>
+              <div style="border:1px solid var(--stroke);border-radius:8px;padding:12px">
+                <label class="flex" style="align-items:center;gap:8px;margin:0">
+                  <input type="checkbox" name="coreServices" value="project" checked disabled/>
+                  <div>
+                    <div style="font-weight:600">專案管理</div>
+                    <div class="muted" style="font-size:11px">專案追蹤 - 進度管理</div>
+                  </div>
+                </label>
+              </div>
+            </div>
+            
+            <div class="notice">
+              <div class="notice-title">⚠️ 重要事項</div>
+              <ul style="margin:0;padding-left:16px;font-size:12px;color:var(--muted)">
+                <li>註冊後將進行帳戶審核</li>
+                <li>審核通過後會發送啟用通知信件</li>
+                <li>服務價格將另行報價並個別洽談</li>
+              </ul>
+              <div style="font-size:11px;color:var(--muted);margin-top:8px">
+                I understand that pricing will be quoted separately 我了解價格將個別洽談報價
+              </div>
+            </div>
+            
+            <div class="flex gap-12">
+              <button type="button" onclick="prevStep()" class="btn btn-secondary" style="flex:1">上一步</button>
+              <button type="submit" class="btn" style="flex:2">提交註冊</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Check if user has already submitted (simulate with localStorage for demo)
+    const hasSubmitted = localStorage.getItem('tenantRegistrationSubmitted') === 'true';
+    
+    // Resolve role from local auth or shell postMessage auth
+    let userRole = 'tenant_admin';
+
+    function readStoredUserRole() {
+      try {
+        const raw = localStorage.getItem('userInfo');
+        if (!raw) return null;
+        const userInfo = JSON.parse(raw);
+        return userInfo.role || null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    const roleBadge = document.getElementById('roleBadge');
+
+    function renderByRole() {
+      if (userRole === 'central_admin') {
+        roleBadge.textContent = 'Central Admin';
+        showManagementInterface();
+      } else if (userRole === 'tenant_admin') {
+        roleBadge.textContent = 'Tenant Admin';
+        if (hasSubmitted) {
+          showSubmittedStatus();
+        } else {
+          showRegistrationForm();
+        }
+      } else {
+        roleBadge.textContent = 'Tenant User';
+        showAccessDenied();
+      }
+    }
+
+    const storedRole = readStoredUserRole();
+    if (storedRole) {
+      userRole = storedRole;
+    }
+
+    window.addEventListener('message', (event) => {
+      const msg = event.data;
+      if (!msg || msg.type !== 'theone:service' || msg.action !== 'auth') {
+        return;
+      }
+
+      const payload = msg.payload && typeof msg.payload === 'object' ? msg.payload : {};
+      const nextRole = payload.role || payload.systemRole || payload.accountType || null;
+
+      if (payload.token) {
+        try {
+          localStorage.setItem('authToken', payload.token);
+        } catch (_) {}
+      }
+
+      if (Object.keys(payload).length > 0) {
+        try {
+          localStorage.setItem('userInfo', JSON.stringify(payload));
+        } catch (_) {}
+      }
+
+      if (nextRole) {
+        userRole = String(nextRole);
+      }
+
+      renderByRole();
+    });
+
+    renderByRole();
+
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage(
+        {
+          type: 'theone:shell',
+          action: 'auth:request',
+          payload: { appId: 'tenant-registration' }
+        },
+        '*'
+      );
+    }
+    
+    function showRegistrationForm() {
+      document.getElementById('statusDisplay').style.display = 'none';
+      document.getElementById('registrationForm').style.display = 'block';
+    }
+    
+    function showSubmittedStatus() {
+      document.getElementById('statusDisplay').style.display = 'block';
+      document.getElementById('registrationForm').style.display = 'none';
+    }
+    
+    function showManagementInterface() {
+      // For central admin, show all tenant registrations
+      document.getElementById('statusDisplay').style.display = 'none';
+      document.getElementById('registrationForm').innerHTML = `
+        <div class="card">
+          <div style="font-weight:900;margin-bottom:10px">Tenant Registration Management</div>
+          <div class="muted">Review and manage all tenant registration submissions across the system.</div>
+          <div style="height:12px"></div>
+          <div style="display:flex;gap:8px;margin-bottom:16px">
+            <button class="btn" onclick="alert('Approve selected registrations')">Approve Selected</button>
+            <button class="btn" style="background:#F59E0B" onclick="alert('Request more information')">Request Info</button>
+            <button class="btn" style="background:#EF4444" onclick="alert('Reject selected registrations')">Reject Selected</button>
+          </div>
+          <div style="border:1px solid var(--stroke);border-radius:8px;padding:16px">
+            <div style="font-weight:700;margin-bottom:8px">Recent Submissions</div>
+            <div style="font-size:12px;color:var(--muted)">
+              • ECTEST - EC Test Laboratory (Enterprise) - Under Review<br>
+              • LAB-A - Laboratory A (Professional) - Approved<br>
+              • LAB-B - Laboratory B (Basic) - Pending Info
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    
+    function showAccessDenied() {
+      document.getElementById('statusDisplay').style.display = 'none';
+      document.getElementById('registrationForm').innerHTML = `
+        <div class="card">
+          <div style="font-weight:900;margin-bottom:10px;color:var(--c-red)">Access Denied</div>
+          <div class="muted">You do not have permission to access the tenant registration form. Please contact your administrator.</div>
+        </div>
+      `;
+    }
+    
+    function nextStep() {
+      // Validate step 1
+      const form = document.getElementById('tenantForm');
+      const step1Inputs = form.querySelectorAll('#step1 input[required], #step1 select[required], #step1 textarea[required]');
+      let isValid = true;
+      
+      step1Inputs.forEach(input => {
+        if (!input.value.trim()) {
+          isValid = false;
+          input.style.borderColor = 'var(--c-red)';
+        } else {
+          input.style.borderColor = 'var(--stroke)';
+        }
+      });
+      
+      if (!isValid) {
+        alert('Please fill in all required fields');
+        return;
+      }
+      
+      document.getElementById('step1').classList.remove('active');
+      document.getElementById('step2').classList.add('active');
+      document.getElementById('stepTitle').textContent = '註冊方案';
+      document.getElementById('stepSubtitle').textContent = 'Registration Plan';
+    }
+    
+    function prevStep() {
+      document.getElementById('step2').classList.remove('active');
+      document.getElementById('step1').classList.add('active');
+      document.getElementById('stepTitle').textContent = '公司資訊';
+      document.getElementById('stepSubtitle').textContent = 'Company Information';
+    }
+    
+    function editRegistration() {
+      localStorage.removeItem('tenantRegistrationSubmitted');
+      showRegistrationForm();
+    }
+    
+    // Form submission
+    document.getElementById('tenantForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      
+      // Validate step 2
+      const planSelected = document.querySelector('input[name="plan"]:checked');
+      const subscriptionPeriod = document.querySelector('select[name="subscriptionPeriod"]').value;
+      const authorizedAccounts = document.querySelector('input[name="authorizedAccounts"]').value;
+      
+      if (!planSelected || !subscriptionPeriod || !authorizedAccounts) {
+        alert('Please complete all required fields in the registration plan');
+        return;
+      }
+
+      const formData = new FormData(this);
+      const rawPlan = String(formData.get('plan') || 'starter').toLowerCase();
+      const mappedPlan = rawPlan === 'basic' ? 'starter' : (rawPlan === 'premium' ? 'enterprise' : rawPlan);
+
+      const payload = {
+        companyNameEn: String(formData.get('companyLegalName') || ''),
+        companyNameZh: String(formData.get('companyLocalName') || ''),
+        companyCode: String(formData.get('companyCode') || '').toUpperCase(),
+        ubn: String(formData.get('businessNumber') || ''),
+        primaryDomain: String(formData.get('primaryDomain') || ''),
+        country: String(formData.get('country') || ''),
+        contactPersonName: String(formData.get('contactName') || ''),
+        contactTelephone: String(formData.get('contactPhone') || ''),
+        contactEmail: String(formData.get('contactEmail') || ''),
+        email: String(formData.get('contactEmail') || ''),
+        registeredAddress: String(formData.get('registeredAddress') || ''),
+        website: String(formData.get('website') || ''),
+        plan: mappedPlan,
+        subscriptionPeriod: String(formData.get('subscriptionPeriod') || '1'),
+        numberOfUsers: String(formData.get('authorizedAccounts') || '10'),
+        coreServices: {
+          projectManagementSystem: true,
+          basicWorkflowManagementSystem: true
+        },
+        additionalServices: {
+          documentManagementSystem: false,
+          equipmentManagementSystem: false,
+          sampleManagementSystem: false,
+          testSuiteManagementSystem: false,
+          customizeWorkflowManagementSystem: false
+        },
+        databaseHostingType: 'service-provider',
+        preferredLanguage: 'zh-Hant',
+        createLoginAccount: false
+      };
+
+      const submitButton = this.querySelector('button[type="submit"]');
+      const originalLabel = submitButton.textContent;
+
+      try {
+        submitButton.disabled = true;
+        submitButton.textContent = 'Submitting...';
+
+        const response = await fetch('/api/services/tenant-registry', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await response.json().catch(() => null);
+        if (!response.ok) {
+          throw new Error((data && data.message) || 'Registration submission failed');
+        }
+        
+        localStorage.setItem('tenantRegistrationSubmitted', 'true');
+        if (data && data.tenant && data.tenant.id) {
+          localStorage.setItem('tenantRegistrationId', data.tenant.id);
+        }
+        alert('Registration submitted successfully! 註冊申請已提交成功！');
+        showSubmittedStatus();
+      } catch (error) {
+        alert(`Submission failed: ${error.message || 'Unknown error'}`);
+      } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = originalLabel;
+      }
+    });
+  </script>
+</body>
+</html>

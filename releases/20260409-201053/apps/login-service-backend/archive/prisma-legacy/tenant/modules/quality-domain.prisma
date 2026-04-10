@@ -1,0 +1,42 @@
+// ---------------------------------------------------------------------------
+// STANDARD + REQUIRED DOCUMENT
+// ---------------------------------------------------------------------------
+
+model Standard {
+  id          String  @id @default(dbgenerated("gen_nano_id('standards')"))
+  code        String
+  title       String
+  description String?
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  requiredDocuments RequiredDocumentForStandard[]
+
+  @@map("standards")
+}
+
+model RequiredDocumentForStandard {
+  id             String @id @default(dbgenerated("gen_nano_id('required_document_for_standard')"))
+  standardId     String @map("standard_id")
+  documentTypeId String @map("document_type_id")
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  standard     Standard     @relation(fields: [standardId], references: [id])
+  documentType DocumentType @relation(fields: [documentTypeId], references: [id])
+
+  @@map("required_documents_for_standards")
+}

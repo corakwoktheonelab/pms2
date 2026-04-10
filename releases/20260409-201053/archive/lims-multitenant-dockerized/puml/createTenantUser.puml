@@ -1,0 +1,24 @@
+@startuml
+actor TenantAdmin
+participant "Tenant UI" as UI
+participant "Central API" as Central
+database "Central DB" as CentralDB
+participant "Tenant API" as Tenant
+database "Tenant DB" as TenantDB
+
+TenantAdmin -> UI : Create Tenant User
+UI -> Central : POST /central/users
+Central -> CentralDB : insert central.user
+Central -> CentralDB : insert audit_log
+Central --> UI : central_user_id
+
+UI -> Tenant : POST /tenant/users
+Tenant -> TenantDB : insert tenant_user
+Tenant -> TenantDB : audit(created_by = tenant_admin)
+
+UI -> Tenant : POST /tenant/personals
+Tenant -> TenantDB : insert personal
+Tenant -> TenantDB : audit(created_by = tenant_admin)
+
+Tenant --> UI : success
+@enduml

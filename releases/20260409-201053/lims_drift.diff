@@ -1,0 +1,222 @@
+diff --git a/dev.sql b/lims.sql
+index 0181bed..c8a05f6 100644
+--- a/dev.sql
++++ b/lims.sql
+@@ -2,7 +2,7 @@
+ -- PostgreSQL database dump
+ --
+ 
+-\restrict tb03qtUe6zOwIIIh9pVW4I9fFqs5vwyNPFCxsgmp2M5rLbMohych4HO91KI6WAV
++\restrict 1EQnbzCOPhtyZtMdd5mfKZb8ulp1N0ecaUByMa0npAuEXr8rMN4NVCSI4LBDmjL
+ 
+ -- Dumped from database version 18.1
+ -- Dumped by pg_dump version 18.3 (Debian 18.3-1.pgdg13+1)
+@@ -639,6 +639,10 @@ CREATE TABLE public.tenant_registry (
+     db_ownership public.db_ownership_enum DEFAULT 'provider'::public.db_ownership_enum NOT NULL,
+     pg_version text,
+     tenant_seq bigint,
++    db_name text NOT NULL,
++    db_host text,
++    db_user text,
++    db_password text,
+     connection_verified_at timestamp with time zone,
+     status public.tenant_status_enum DEFAULT 'active'::public.tenant_status_enum NOT NULL,
+     provisioned_at timestamp with time zone DEFAULT now() NOT NULL,
+@@ -1027,21 +1031,6 @@ CREATE TABLE public.monitor_vm_storage_target_profile (
+ 
+ ALTER TABLE public.monitor_vm_storage_target_profile OWNER TO postgres;
+ 
+---
+--- Name: mq_request_log; Type: TABLE; Schema: public; Owner: postgres
+---
+-
+-CREATE TABLE public.mq_request_log (
+-    request_id text NOT NULL,
+-    status text NOT NULL,
+-    response_payload jsonb,
+-    created_at timestamp with time zone DEFAULT now() NOT NULL,
+-    updated_at timestamp with time zone DEFAULT now() NOT NULL
+-);
+-
+-
+-ALTER TABLE public.mq_request_log OWNER TO postgres;
+-
+ --
+ -- Name: tenant_db_change_log; Type: TABLE; Schema: public; Owner: postgres
+ --
+@@ -1061,39 +1050,39 @@ CREATE TABLE public.tenant_db_change_log (
+ ALTER TABLE public.tenant_db_change_log OWNER TO postgres;
+ 
+ --
+--- Name: tenant_db_connection_legacy; Type: TABLE; Schema: public; Owner: postgres
++-- Name: tenant_db_connection; Type: TABLE; Schema: public; Owner: postgres
+ --
+ 
+-CREATE TABLE public.tenant_db_connection_legacy (
+-    id character varying(100) DEFAULT public.gen_nano_id('tenant_db_connection'::text) CONSTRAINT tenant_db_connection_id_not_null NOT NULL,
+-    tenant_id character varying(100) CONSTRAINT tenant_db_connection_tenant_id_not_null NOT NULL,
+-    company_code text CONSTRAINT tenant_db_connection_company_code_not_null NOT NULL,
+-    connection_name text DEFAULT 'primary'::text CONSTRAINT tenant_db_connection_connection_name_not_null NOT NULL,
+-    db_host text CONSTRAINT tenant_db_connection_db_host_not_null NOT NULL,
+-    db_port integer DEFAULT 5432 CONSTRAINT tenant_db_connection_db_port_not_null NOT NULL,
+-    db_name text CONSTRAINT tenant_db_connection_db_name_not_null NOT NULL,
+-    db_user text CONSTRAINT tenant_db_connection_db_user_not_null NOT NULL,
+-    db_password text CONSTRAINT tenant_db_connection_db_password_not_null NOT NULL,
+-    db_schema text DEFAULT 'public'::text CONSTRAINT tenant_db_connection_db_schema_not_null NOT NULL,
+-    ssl_mode public.db_ssl_mode_enum DEFAULT 'require'::public.db_ssl_mode_enum CONSTRAINT tenant_db_connection_ssl_mode_not_null NOT NULL,
+-    tls_min_version public.tls_min_version_enum DEFAULT 'tlsv1_3'::public.tls_min_version_enum CONSTRAINT tenant_db_connection_tls_min_version_not_null NOT NULL,
+-    tls_verify_server_cert boolean DEFAULT true CONSTRAINT tenant_db_connection_tls_verify_server_cert_not_null NOT NULL,
++CREATE TABLE public.tenant_db_connection (
++    id character varying(100) DEFAULT public.gen_nano_id('tenant_db_connection'::text) NOT NULL,
++    tenant_id character varying(100) NOT NULL,
++    company_code text NOT NULL,
++    connection_name text DEFAULT 'primary'::text NOT NULL,
++    db_host text NOT NULL,
++    db_port integer DEFAULT 5432 NOT NULL,
++    db_name text NOT NULL,
++    db_user text NOT NULL,
++    db_password text NOT NULL,
++    db_schema text DEFAULT 'public'::text NOT NULL,
++    ssl_mode public.db_ssl_mode_enum DEFAULT 'require'::public.db_ssl_mode_enum NOT NULL,
++    tls_min_version public.tls_min_version_enum DEFAULT 'tlsv1_3'::public.tls_min_version_enum NOT NULL,
++    tls_verify_server_cert boolean DEFAULT true NOT NULL,
+     tls_server_name text,
+     tls_ca_cert_pem text,
+-    version bigint DEFAULT 1 CONSTRAINT tenant_db_connection_version_not_null NOT NULL,
++    version bigint DEFAULT 1 NOT NULL,
+     connection_verified_at timestamp with time zone,
+-    is_active boolean DEFAULT true CONSTRAINT tenant_db_connection_is_active_not_null NOT NULL,
+-    is_deleted boolean DEFAULT false CONSTRAINT tenant_db_connection_is_deleted_not_null NOT NULL,
++    is_active boolean DEFAULT true NOT NULL,
++    is_deleted boolean DEFAULT false NOT NULL,
+     created_by character varying(100),
+-    created_at timestamp with time zone DEFAULT now() CONSTRAINT tenant_db_connection_created_at_not_null NOT NULL,
++    created_at timestamp with time zone DEFAULT now() NOT NULL,
+     updated_by character varying(100),
+-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT tenant_db_connection_updated_at_not_null NOT NULL,
++    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+     deleted_by character varying(100),
+     deleted_at timestamp with time zone
+ );
+ 
+ 
+-ALTER TABLE public.tenant_db_connection_legacy OWNER TO postgres;
++ALTER TABLE public.tenant_db_connection OWNER TO postgres;
+ 
+ --
+ -- Name: tenant_db_endpoint; Type: TABLE; Schema: public; Owner: postgres
+@@ -1351,14 +1340,6 @@ ALTER TABLE ONLY public.monitor_vm_storage_target_profile
+     ADD CONSTRAINT monitor_vm_storage_target_profile_pkey PRIMARY KEY (profile_code, vm_id);
+ 
+ 
+---
+--- Name: mq_request_log mq_request_log_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+---
+-
+-ALTER TABLE ONLY public.mq_request_log
+-    ADD CONSTRAINT mq_request_log_pkey PRIMARY KEY (request_id);
+-
+-
+ --
+ -- Name: tenant_db_change_log tenant_db_change_log_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+ --
+@@ -1368,10 +1349,10 @@ ALTER TABLE ONLY public.tenant_db_change_log
+ 
+ 
+ --
+--- Name: tenant_db_connection_legacy tenant_db_connection_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
++-- Name: tenant_db_connection tenant_db_connection_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+ --
+ 
+-ALTER TABLE ONLY public.tenant_db_connection_legacy
++ALTER TABLE ONLY public.tenant_db_connection
+     ADD CONSTRAINT tenant_db_connection_pkey PRIMARY KEY (id);
+ 
+ 
+@@ -1407,6 +1388,14 @@ ALTER TABLE ONLY public.tenant_registry
+     ADD CONSTRAINT tenant_registry_company_code_key UNIQUE (company_code);
+ 
+ 
++--
++-- Name: tenant_registry tenant_registry_db_name_key; Type: CONSTRAINT; Schema: public; Owner: postgres
++--
++
++ALTER TABLE ONLY public.tenant_registry
++    ADD CONSTRAINT tenant_registry_db_name_key UNIQUE (db_name);
++
++
+ --
+ -- Name: tenant_registry tenant_registry_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+ --
+@@ -1440,10 +1429,10 @@ ALTER TABLE ONLY public.tenant_user_approval_request
+ 
+ 
+ --
+--- Name: tenant_db_connection_legacy uq_tenant_db_connection_company_conn_deleted; Type: CONSTRAINT; Schema: public; Owner: postgres
++-- Name: tenant_db_connection uq_tenant_db_connection_company_conn_deleted; Type: CONSTRAINT; Schema: public; Owner: postgres
+ --
+ 
+-ALTER TABLE ONLY public.tenant_db_connection_legacy
++ALTER TABLE ONLY public.tenant_db_connection
+     ADD CONSTRAINT uq_tenant_db_connection_company_conn_deleted UNIQUE (company_code, connection_name, is_deleted);
+ 
+ 
+@@ -1529,14 +1518,14 @@ CREATE INDEX idx_tenant_db_change_log_tenant_changed_at ON public.tenant_db_chan
+ -- Name: idx_tenant_db_connection_company_active; Type: INDEX; Schema: public; Owner: postgres
+ --
+ 
+-CREATE INDEX idx_tenant_db_connection_company_active ON public.tenant_db_connection_legacy USING btree (company_code, is_active, is_deleted);
++CREATE INDEX idx_tenant_db_connection_company_active ON public.tenant_db_connection USING btree (company_code, is_active, is_deleted);
+ 
+ 
+ --
+ -- Name: idx_tenant_db_connection_tenant_id; Type: INDEX; Schema: public; Owner: postgres
+ --
+ 
+-CREATE INDEX idx_tenant_db_connection_tenant_id ON public.tenant_db_connection_legacy USING btree (tenant_id);
++CREATE INDEX idx_tenant_db_connection_tenant_id ON public.tenant_db_connection USING btree (tenant_id);
+ 
+ 
+ --
+@@ -1603,17 +1592,17 @@ CREATE TRIGGER trg_central_user_deleted BEFORE UPDATE ON public.central_user FOR
+ 
+ 
+ --
+--- Name: tenant_db_connection_legacy trg_tenant_db_connection_audit; Type: TRIGGER; Schema: public; Owner: postgres
++-- Name: tenant_db_connection trg_tenant_db_connection_audit; Type: TRIGGER; Schema: public; Owner: postgres
+ --
+ 
+-CREATE TRIGGER trg_tenant_db_connection_audit BEFORE INSERT OR UPDATE ON public.tenant_db_connection_legacy FOR EACH ROW EXECUTE FUNCTION public.trg_set_audit_user();
++CREATE TRIGGER trg_tenant_db_connection_audit BEFORE INSERT OR UPDATE ON public.tenant_db_connection FOR EACH ROW EXECUTE FUNCTION public.trg_set_audit_user();
+ 
+ 
+ --
+--- Name: tenant_db_connection_legacy trg_tenant_db_connection_deleted; Type: TRIGGER; Schema: public; Owner: postgres
++-- Name: tenant_db_connection trg_tenant_db_connection_deleted; Type: TRIGGER; Schema: public; Owner: postgres
+ --
+ 
+-CREATE TRIGGER trg_tenant_db_connection_deleted BEFORE UPDATE ON public.tenant_db_connection_legacy FOR EACH ROW WHEN (((old.deleted_at IS NULL) AND (new.deleted_at IS NOT NULL))) EXECUTE FUNCTION public.trg_set_deleted_flags();
++CREATE TRIGGER trg_tenant_db_connection_deleted BEFORE UPDATE ON public.tenant_db_connection FOR EACH ROW WHEN (((old.deleted_at IS NULL) AND (new.deleted_at IS NOT NULL))) EXECUTE FUNCTION public.trg_set_deleted_flags();
+ 
+ 
+ --
+@@ -1945,10 +1934,10 @@ ALTER TABLE ONLY public.mfa_token
+ 
+ 
+ --
+--- Name: tenant_db_connection_legacy tenant_db_connection_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
++-- Name: tenant_db_connection tenant_db_connection_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+ --
+ 
+-ALTER TABLE ONLY public.tenant_db_connection_legacy
++ALTER TABLE ONLY public.tenant_db_connection
+     ADD CONSTRAINT tenant_db_connection_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenant_registry(id) ON DELETE CASCADE;
+ 
+ 
+@@ -1972,5 +1961,5 @@ ALTER TABLE ONLY public.tenant_license
+ -- PostgreSQL database dump complete
+ --
+ 
+-\unrestrict tb03qtUe6zOwIIIh9pVW4I9fFqs5vwyNPFCxsgmp2M5rLbMohych4HO91KI6WAV
++\unrestrict 1EQnbzCOPhtyZtMdd5mfKZb8ulp1N0ecaUByMa0npAuEXr8rMN4NVCSI4LBDmjL
+ 

@@ -1,0 +1,5106 @@
+[{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffccb"
+  },
+  "ServiceItemCode": "IN-ISI0-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "Wendy Hong/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "ISI",
+  "CertificationRequirement": "",
+  "Country": "INDIA",
+  "InCountryTesting": "Yes(In Country Testing)",
+  "ItemName": "BIS Product Certification  (ISI Mark) :",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "South Asia",
+  "ServiceCode": "IN-ISI0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffb79"
+  },
+  "ServiceItemCode": "TW-ITAV-AS-003",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "BSMI-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "TAIWAN",
+  "InCountryTesting": "NA",
+  "ItemName": "BSMI Application fee:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "East Asia",
+  "ServiceCode": "TW-ITAV",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc99"
+  },
+  "ServiceItemCode": "UL-ITAV-AS-012",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "InCountryTesting": "Yes",
+  "ItemName": "UL  Application  :UL 62368-1, 3rd Edition, 2021-10-22 / CAN/CSA C22.2 No. 62368-1:19, 3rd Edition, 2021-10-22",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "UL-ITAV-SD-002",
+  "ServiceCode": "UL-ITAV",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc3a"
+  },
+  "ServiceItemCode": "IN-WPC0-AS-003",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "WPC",
+  "CertificationRequirement": "",
+  "Country": "INDIA",
+  "InCountryTesting": "NA",
+  "ItemName": "WPC  Application for ETA- Self declaration approval (per model) :",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "South Asia",
+  "ServiceCode": "IN-WPC0",
+  "Status": "Draft",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffb1d"
+  },
+  "ServiceItemCode": "UL-UMED-AS-006",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-MED",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "InCountryTesting": "Yes",
+  "ItemName": "UL Application, Upgrade standard:ANSI/AAMI ES60601-1:2005/(R)2012 and A1:2012, C1:2009/(R)2012 and A2:2010/(R)2012 / CAN/CSA-C22.2 No. 60601-1:14",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "UL-UMED-SD-002",
+  "ServiceCode": "UL-UMED",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc03"
+  },
+  "ServiceItemCode": "IN-BIS0-AS-007",
+  "AppliedTests_StandardName": [],
+  "CSM": "Wendy Hong/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "BIS",
+  "CertificationRequirement": "",
+  "Country": "INDIA",
+  "InCountryTesting": "Yes",
+  "ItemName": "BIS Registration, Update :",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "South Asia",
+  "SDCode": "IN-BIS0-SD-003",
+  "ServiceCode": "IN-BIS0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffd31"
+  },
+  "ServiceItemCode": "UL-IDS0-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-Industrial",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "InCountryTesting": "Yes",
+  "ItemName": "UL 61010-1-1 3rd Application :UL 61010-1,3rd Edition,2012-05-11,CAN/CSA-C22.2 No. 61010-1,3rd Edition,2012-05-01",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "UL-IDS0-SD-001",
+  "ServiceCode": "UL-IDS0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc5c"
+  },
+  "ServiceItemCode": "TW-EMC0-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "Jessica Chang/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "BSMI-EMC",
+  "CertificationRequirement": "",
+  "Country": "TAIWAN",
+  "InCountryTesting": "Yes",
+  "ItemName": "BSMI-EMC Test Report:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "East Asia",
+  "ServiceCode": "TW-EMC0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffaf5"
+  },
+  "ServiceItemCode": "UL-UMED-AS-004",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-MED",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "InCountryTesting": "Yes",
+  "ItemName": "UL Application :ANSI/AAMI ES60601-1:2005/(R)2012 and A1:2012, C1:2009/(R)2012 and A2:2010/(R)2012 / CAN/CSA-C22.2 No. 60601-1:14",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "UL-UMED-SD-002",
+  "ServiceCode": "UL-UMED",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc9e"
+  },
+  "ServiceItemCode": "TW-ITAV-AS-006",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "BSMI-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "TAIWAN",
+  "InCountryTesting": "Yes",
+  "ItemName": "BSMI CNS 14336-1 Test Report:CNS 14336 (104版)",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "East Asia",
+  "SDCode": "TW-ITAV-SD-003",
+  "ServiceCode": "TW-ITAV",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc20"
+  },
+  "ServiceItemCode": "UL-BAT0-AS-005",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-Battery",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "InCountryTesting": "Yes",
+  "ItemName": "UL 4200A Test  Report issued by PTC  (含結構review, Marking review):UL 4200A Ed1 2023",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "UL-BAT0-SD-003",
+  "ServiceCode": "UL-BAT0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffb20"
+  },
+  "ServiceItemCode": "UL-ITAV-AS-005",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "InCountryTesting": "Yes",
+  "ItemName": "UL Application:UL 62368-1, 2nd Edition, 2014-12-01 / CAN/CSA C22.2 No. 62368-1-14, 2nd Edition, 2014-12",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "UL-ITAV-SD-001",
+  "ServiceCode": "UL-ITAV",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffb82"
+  },
+  "ServiceItemCode": "CE-MED0-AS-002",
+  "AppliedTests_StandardName": [],
+  "Authority": "歐盟",
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CE-MED",
+  "CertificationRequirement": "",
+  "Country": "CE",
+  "InCountryTesting": "Yes",
+  "ItemName": "MDR  Safety Test Report :EN 60601-1:2006/A2:2021",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CE-MED0-SD-003",
+  "ServiceCode": "CE-MED0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffd42"
+  },
+  "ServiceItemCode": "CE-LVD0-AS-005",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CE-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "CE",
+  "InCountryTesting": "Yes",
+  "ItemName": "Test :",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CE-LVD0-SD-007",
+  "ServiceCode": "CE-LVD0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc4f"
+  },
+  "ServiceItemCode": "EP-LOT6-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "EE-ERP Speaker or Hub",
+  "CertificationRequirement": "",
+  "Country": "EE",
+  "InCountryTesting": "Yes",
+  "ItemName": "ERP Lot 6 Test  Report:COMMISSION REGULATION (EC) No 1275_2008",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "EP-LOT6-SD-001",
+  "ServiceCode": "EP-LOT6",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc28"
+  },
+  "ServiceItemCode": "CE-MED0-AS-006",
+  "AppliedTests_StandardName": [],
+  "Authority": "歐盟",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CE-MED",
+  "CertificationRequirement": "",
+  "Country": "CE",
+  "InCountryTesting": "Depend on Product",
+  "ItemName": "CE- EMCTest report  (EN60601-1-2) :",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CE-MED0-SD-005",
+  "ServiceCode": "CE-MED0",
+  "Status": "Draft",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffcab"
+  },
+  "ServiceItemCode": "RU-EAC0-AS-002",
+  "AppliedTests_StandardName": [],
+  "CSM": "Wendy Hong/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "EAC",
+  "CertificationRequirement": "",
+  "Country": "RUSSIAN FEDERATION",
+  "InCountryTesting": "NA",
+  "ItemName": "EAC Application:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "Eastern Europe",
+  "ServiceCode": "RU-EAC0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffb5c"
+  },
+  "ServiceItemCode": "UL-ITAV-AS-008",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "InCountryTesting": "Yes",
+  "ItemName": "UL Application, Alt :UL 62368-1, 2nd Edition, 2014-12-01 / CAN/CSA C22.2 No. 62368-1-14, 2nd Edition, 2014-12",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "UL-ITAV-SD-001",
+  "ServiceCode": "UL-ITAV",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffd15"
+  },
+  "ServiceItemCode": "TW-BATS-AS-002",
+  "AppliedTests_StandardName": [],
+  "Authority": "BSMI",
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "BSMI-3C battery",
+  "CertificationRequirement": "",
+  "Country": "TAIWAN",
+  "InCountryTesting": "No",
+  "ItemName": "BSMI  申請,   延展/ 授權:CNS 15364 (102年版) ",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "East Asia",
+  "SDCode": "TW-BATS-SD-001",
+  "ServiceCode": "TW-BATS",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffac3"
+  },
+  "ServiceItemCode": "UL-UMED-AS-002",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-MED",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "InCountryTesting": "Yes",
+  "ItemName": "UL Application  :ANSI/AAMI ES60601-1:2005/(R)2012 and A1:2012, C1:2009/(R)2012 and A2:2010/(R)2012 / CAN/CSA-C22.2 No. 60601-1:14",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "UL-UMED-SD-002",
+  "ServiceCode": "UL-UMED",
+  "Status": "VOID",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffb74"
+  },
+  "ServiceItemCode": "CB-ITAV-AS-006",
+  "AppliedTests_StandardName": [],
+  "Authority": "IECEE",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CB-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "CB",
+  "InCountryTesting": "Yes",
+  "ItemName": "Additional  Demko CB (950) :IEC 60950-1:2005 (Second Edition),Am1:2009 + Am2:2013",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CB-ITAV-SD-004",
+  "ServiceCode": "CB-ITAV",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc47"
+  },
+  "ServiceItemCode": "EP-NRCB-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "EE- NRCan BC",
+  "CertificationRequirement": "",
+  "Country": "EE",
+  "InCountryTesting": "Yes",
+  "ItemName": "NRCan for BCS:CAN/CSA C381.2-17",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "EP-NRCB-SD-001",
+  "ServiceCode": "EP-NRCB",
+  "Status": "Draft",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc7b"
+  },
+  "ServiceItemCode": "CE-EMC0-AS-002",
+  "AppliedTests_StandardName": [],
+  "CSM": "Jessica Chang/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CE-EMC",
+  "CertificationRequirement": "",
+  "Country": "CE",
+  "InCountryTesting": "Yes",
+  "ItemName": "IEC 62471 Test Report :",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "ServiceCode": "CE-EMC0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffabb"
+  },
+  "ServiceItemCode": "UL-UMED-LR-001",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-MED",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "ItemName": "UL-MED Application Fee:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "ServiceCode": "UL-UMED",
+  "Status": "VOID",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffccf"
+  },
+  "ServiceItemCode": "CE-EMC0-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "Jessica Chang/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CE-EMC",
+  "CertificationRequirement": "",
+  "Country": "CE",
+  "InCountryTesting": "Yes",
+  "ItemName": "CE - EMC Test Report :",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "ServiceCode": "CE-EMC0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffbeb"
+  },
+  "ServiceItemCode": "MP-MP11-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "Md used in the home healthcare_家用醫療",
+  "CertificationRequirement": "",
+  "Country": "MED Particular",
+  "InCountryTesting": "Yes",
+  "ItemName": "IEC/EN 60601-1-11   test report (Home Care):IEC 60601-1-11:2015/AMD1:2020,EN 60601-1-11:2015/A1:2021",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "MP-MP11-SD-001",
+  "ServiceCode": "MP-MP11",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc94"
+  },
+  "ServiceItemCode": "TW-BIKE-AS-004",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "BSMI-E-bike",
+  "CertificationRequirement": "",
+  "Country": "TAIWAN",
+  "InCountryTesting": "Yes",
+  "ItemName": "BSMI CNS 15425-1  Safety Test  Report   :CNS 15424-2(104年版)",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "East Asia",
+  "SDCode": "TW-BIKE-SD-003",
+  "ServiceCode": "TW-BIKE",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffb14"
+  },
+  "ServiceItemCode": "UL-ITAV-AS-004",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "InCountryTesting": "Yes",
+  "ItemName": "UL  Application :UL 62368-1, 2nd Edition, 2014-12-01 / CAN/CSA C22.2 No. 62368-1-14, 2nd Edition, 2014-12",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "UL-ITAV-SD-001",
+  "ServiceCode": "UL-ITAV",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffd6c"
+  },
+  "ServiceItemCode": "TW-UPS0-AS-002",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "BSMI-UPS",
+  "CertificationRequirement": "",
+  "Country": "TAIWAN",
+  "InCountryTesting": "Yes",
+  "ItemName": "BSMI  Application :",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "East Asia",
+  "SDCode": "TW-UPS0-SD-001",
+  "ServiceCode": "TW-UPS0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffbc6"
+  },
+  "ServiceItemCode": "PU-PU85-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "Judy Lin/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "61850",
+  "CertificationRequirement": "",
+  "Country": "61850",
+  "InCountryTesting": "Yes",
+  "ItemName": "IEC 61850-3/IEEE 1613 informative report (via UL), New Project:IEC 61850-3:2013 Ed 2,IEEE 1613-2009",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "PU-PU85-SD-001 , PU-PU85-SD-005",
+  "ServiceCode": "PU-PU85",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc05"
+  },
+  "ServiceItemCode": "PU-PU85-AS-003",
+  "AppliedTests_StandardName": [],
+  "CSM": "Jessica Chang/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "61850",
+  "CertificationRequirement": "",
+  "Country": "61850",
+  "InCountryTesting": "Yes",
+  "ItemName": "EMC  IEEE1613.1 Test  Report, New Project:IEEE 1613.1 2013",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "PU-PU85-SD-006",
+  "ServiceCode": "PU-PU85",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffce2"
+  },
+  "ServiceItemCode": "PS-PSEB-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "Wendy Hong/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "PSE-BATT",
+  "CertificationRequirement": "",
+  "Country": "PSE BATT",
+  "InCountryTesting": "Yes",
+  "ItemName": "PSE DoC Test  Report:PSE_JIS C 62133-2:2020 別表12",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "PS-PSEB-SD-001",
+  "ServiceCode": "PS-PSEB",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffcf8"
+  },
+  "ServiceItemCode": "UL-IDS0-AS-003",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-Industrial",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "InCountryTesting": "Yes",
+  "ItemName": "PTC Service:UL 61010-1, 3rd Edition, 2012-05-11, CAN/CSA-C22.2 No. 61010-1, 3rd Edition, 2012-05-01,UL 61010-2-201, 2nd Edition, Revised 2018/05/14, CSA C22.2 NO. 61010-2-201:18, 2nd Edition, 2018/02/01",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "UL-IDS0-SD-001 , UL-IDS0-SD-003",
+  "ServiceCode": "UL-IDS0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffd51"
+  },
+  "ServiceItemCode": "TW-UPS0-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "BSMI-UPS",
+  "CertificationRequirement": "",
+  "Country": "TAIWAN",
+  "InCountryTesting": "Yes",
+  "ItemName": "BSMI  CNS 14843-1 Safety  Test Report:CNS 14843-1 93年版",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "East Asia",
+  "SDCode": "TW-UPS0-SD-001",
+  "ServiceCode": "TW-UPS0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffbc0"
+  },
+  "ServiceItemCode": "CB-BAT0-AS-003",
+  "AppliedTests_StandardName": [],
+  "CSM": "Angus Hsu/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CB-Battery",
+  "CertificationRequirement": "",
+  "Country": "CB",
+  "InCountryTesting": "Yes",
+  "ItemName": "Demko CB  (bundle UL)  for Cell:IEC 62133-2 Ed1 AM1 2021-07",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CB-BAT0-SD-002",
+  "ServiceCode": "CB-BAT0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffd4a"
+  },
+  "ServiceItemCode": "EP-CECC-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "EE-CEC Computer",
+  "CertificationRequirement": "",
+  "Country": "EE",
+  "InCountryTesting": "Yes",
+  "ItemName": "Energy Efficiency, CEC  Test  :",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "ServiceCode": "EP-CECC",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffd20"
+  },
+  "ServiceItemCode": "AU-RCM0-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "Wendy Hong/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "RCM",
+  "CertificationRequirement": "",
+  "Country": "AUSTRALIA",
+  "InCountryTesting": "No",
+  "ItemName": "RCM - EMC DoC :",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "Oceania",
+  "ServiceCode": "AU-RCM0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffbdd"
+  },
+  "ServiceItemCode": "CE-MED0-AS-003",
+  "AppliedTests_StandardName": [],
+  "Authority": "歐盟",
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CE-MED",
+  "CertificationRequirement": "",
+  "Country": "CE",
+  "InCountryTesting": "Depend on Product",
+  "ItemName": "Review Risk Management File by PTC:ISO 14971 Ed3 2019",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CE-MED0-SD-005",
+  "ServiceCode": "CE-MED0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffafb"
+  },
+  "ServiceItemCode": "CB-ITAV-AS-002",
+  "AppliedTests_StandardName": [],
+  "Authority": "IECEE",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CB-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "CB",
+  "InCountryTesting": "Yes",
+  "ItemName": "Demko CB only :IEC 62368-1:2014 (Second Edition)",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CB-ITAV-SD-002",
+  "ServiceCode": "CB-ITAV",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffadd"
+  },
+  "ServiceItemCode": "IN-BIS0-AS-002",
+  "AppliedTests_StandardName": [],
+  "CSM": "Wendy Hong/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "BIS",
+  "CertificationRequirement": "",
+  "Country": "INDIA",
+  "InCountryTesting": "No",
+  "ItemName": "BIS Registration, Update CCL:IS 16046:2018",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "South Asia",
+  "SDCode": "IN-BIS0-SD-001",
+  "ServiceCode": "IN-BIS0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffb18"
+  },
+  "ServiceItemCode": "CB-ITAV-AS-003",
+  "AppliedTests_StandardName": [],
+  "Authority": "IECEE",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CB-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "CB",
+  "InCountryTesting": "Yes",
+  "ItemName": "TUV/R CB Only :IEC 62368-1: 2018,(Third Edition)",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CB-ITAV-SD-001",
+  "ServiceCode": "CB-ITAV",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc51"
+  },
+  "ServiceItemCode": "TW-ITAV-AS-008",
+  "AppliedTests_StandardName": [],
+  "CSM": "Jessica Chang/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "BSMI-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "TAIWAN",
+  "InCountryTesting": "Yes",
+  "ItemName": "BSMI - EMC Test Report:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "East Asia",
+  "SDCode": "TW-ITAV-SD-001",
+  "ServiceCode": "TW-ITAV",
+  "Status": "InActive",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffafd"
+  },
+  "ServiceItemCode": "TW-BIKE-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "BSMI-E-bike",
+  "CertificationRequirement": "",
+  "Country": "TAIWAN",
+  "InCountryTesting": "Yes",
+  "ItemName": "BSMI CNS 15387 Test  Report:CNS 15387(104年版)",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "East Asia",
+  "SDCode": "TW-BIKE-SD-001",
+  "ServiceCode": "TW-BIKE",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc07"
+  },
+  "ServiceItemCode": "MX-NOM0-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "Wendy Hong/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "NOM",
+  "CertificationRequirement": "",
+  "Country": "MEXICO",
+  "InCountryTesting": "NA",
+  "ItemName": "Mexico NOM  Mark by NYCE:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "North America",
+  "ServiceCode": "MX-NOM0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffb47"
+  },
+  "ServiceItemCode": "UL-UMED-AS-010",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-MED",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "InCountryTesting": "NA",
+  "ItemName": "PTC Service fee :",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "ServiceCode": "UL-UMED",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffbd6"
+  },
+  "ServiceItemCode": "CB-ITAV-AS-007",
+  "AppliedTests_StandardName": [],
+  "Authority": "IECEE",
+  "CSM": "Angus Hsu/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CB-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "CB",
+  "InCountryTesting": "Yes",
+  "ItemName": "Demko CB  :IEC 62368-1: 2018,(Third Edition)",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CB-ITAV-SD-001",
+  "ServiceCode": "CB-ITAV",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc11"
+  },
+  "ServiceItemCode": "CB-MED0-AS-002",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CB-MED",
+  "CertificationRequirement": "",
+  "Country": "CB",
+  "InCountryTesting": "NA",
+  "ItemName": "Risk Management File  Process :ISO 14971:2019",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CB-MED0-SD-005",
+  "ServiceCode": "CB-MED0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc9b"
+  },
+  "ServiceItemCode": "TW-ITAV-AS-005",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "BSMI-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "TAIWAN",
+  "InCountryTesting": "NA",
+  "ItemName": "BSMI  Application :",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "East Asia",
+  "ServiceCode": "TW-ITAV",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffbe5"
+  },
+  "ServiceItemCode": "MP-EC53-AS-003",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "ECG Trunk Cables and Patient Leadwires_心電圖主(幹)線電纜和患者導程線",
+  "CertificationRequirement": "",
+  "Country": "MED Particular",
+  "InCountryTesting": "Yes",
+  "ItemName": "Test Report according to ANSI/AAMI EC53  (不評估section 5.3.2):ANSI/AAMI EC53:2013/(R2020)",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "MP-EC53-SD-001",
+  "ServiceCode": "MP-EC53",
+  "Status": "Draft",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffd2b"
+  },
+  "ServiceItemCode": "MA-MRCO-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "Wendy Hong/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "Morocco",
+  "CertificationRequirement": "",
+  "Country": "MOROCCO",
+  "InCountryTesting": "NA",
+  "ItemName": "Morocco SDOC Application:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "Africa",
+  "ServiceCode": "MA-MRCO",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffad4"
+  },
+  "ServiceItemCode": "UL-ITAV-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "InCountryTesting": "Yes",
+  "ItemName": "PTC Service fee:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "ServiceCode": "UL-ITAV",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffca5"
+  },
+  "ServiceItemCode": "TW-ITAV-AS-007",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "BSMI-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "TAIWAN",
+  "InCountryTesting": "NA",
+  "ItemName": "BSMI Application fee:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "East Asia",
+  "ServiceCode": "TW-ITAV",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffcc3"
+  },
+  "ServiceItemCode": "TH-TISI-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "Wendy Hong/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "TISI",
+  "CertificationRequirement": "",
+  "Country": "THAILAND",
+  "InCountryTesting": "NA",
+  "ItemName": "TISI Certification (update factory name):",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "Southeast Asia",
+  "ServiceCode": "TH-TISI",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffd5c"
+  },
+  "ServiceItemCode": "CE-RELY-AS-002",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CE-Reliability (環測/IP/震動/衝擊)",
+  "CertificationRequirement": "",
+  "Country": "CE",
+  "InCountryTesting": "NA",
+  "ItemName": "鹽水噴霧測試:CNS 8886(101年版)",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CE-RELY-SD-010",
+  "ServiceCode": "CE-RELY",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334fface"
+  },
+  "ServiceItemCode": "UL-UMED-LR-003",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-MED",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "ItemName": "UL-MED Application Fee:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "ServiceCode": "UL-UMED",
+  "Status": "VOID",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffb3e"
+  },
+  "ServiceItemCode": "UL-UMED-AS-008",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-MED",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "InCountryTesting": "NA",
+  "ItemName": "PTC Service  for UL :",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "ServiceCode": "UL-UMED",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffad6"
+  },
+  "ServiceItemCode": "UL-ITAV-AS-002",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "InCountryTesting": "Yes",
+  "ItemName": "UL Application :UL 62368-1, 3rd Edition, 2021-10-22 / CAN/CSA C22.2 No. 62368-1:19, 3rd Edition, 2021-10-22",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "UL-ITAV-SD-002",
+  "ServiceCode": "UL-ITAV",
+  "Status": "InActive",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffaed"
+  },
+  "ServiceItemCode": "IN-BIS0-AS-004",
+  "AppliedTests_StandardName": [],
+  "CSM": "Wendy Hong/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "BIS",
+  "CertificationRequirement": "",
+  "Country": "INDIA",
+  "InCountryTesting": "No",
+  "ItemName": "BIS Registration, Inclusion:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "South Asia",
+  "SDCode": "IN-BIS0-SD-001",
+  "ServiceCode": "IN-BIS0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc26"
+  },
+  "ServiceItemCode": "CE-MDD0-AS-002",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CE-Medical Test report",
+  "CertificationRequirement": "",
+  "Country": "CE",
+  "InCountryTesting": "Yes",
+  "ItemName": "IEC 60601-1 V3.2 Safety Test Report:EN 60601-1:2006/A2:2021",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CE-MDD0-SD-003",
+  "ServiceCode": "CE-MDD0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffaf6"
+  },
+  "ServiceItemCode": "UL-UMED-AS-005",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-MED",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "InCountryTesting": "Yes",
+  "ItemName": "UL Application:ANSI/AAMI ES60601-1:2005 and A1:2012 and A2:2021,CAN/CSA C22.2 No. 60601-1-9-15 (R2019) +A2-21",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "UL-UMED-SD-001",
+  "ServiceCode": "UL-UMED",
+  "Status": "InActive",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffb99"
+  },
+  "ServiceItemCode": "IN-TEC0-AS-001",
+  "AppliedTests_StandardName": [],
+  "Authority": "TEC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "TEC",
+  "CertificationRequirement": "",
+  "Country": "INDIA",
+  "InCountryTesting": "Yes(In Country Testing)",
+  "ItemName": "TEC Application:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "South Asia",
+  "ServiceCode": "IN-TEC0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffaca"
+  },
+  "ServiceItemCode": "UL-UMED-AS-003",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-MED",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "InCountryTesting": "Yes",
+  "ItemName": "UL-MED:UL 62304,UL 60601-1-6,UL 60601-1 Ed.3.2,ANSI/AAMI ES60601-1:2005 and A1:2012 and A2:2021,CAN/CSA C22.2 No. 60601-1-9-15 (R2019) +A2-21",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "UL-UMED-SD-004 , UL-UMED-SD-003 , UL-UMED-SD-002 , UL-UMED-SD-001",
+  "ServiceCode": "UL-UMED",
+  "Status": "VOID",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc68"
+  },
+  "ServiceItemCode": "CE-LVD0-AS-004",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CE-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "CE",
+  "InCountryTesting": "Yes",
+  "ItemName": "LVD Test Report:EN 62368-1: 2014 +A11:2017",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CE-LVD0-SD-007",
+  "ServiceCode": "CE-LVD0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffcd5"
+  },
+  "ServiceItemCode": "TW-BATS-AS-001",
+  "AppliedTests_StandardName": [],
+  "Authority": "BSMI",
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "BSMI-3C battery",
+  "CertificationRequirement": "",
+  "Country": "TAIWAN",
+  "InCountryTesting": "Yes",
+  "ItemName": "BSMI  CNS 15364 Test Report:CNS 15364 (102年版) ",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "East Asia",
+  "SDCode": "TW-BATS-SD-001",
+  "ServiceCode": "TW-BATS",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc8a"
+  },
+  "ServiceItemCode": "EP-ESDP-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "EE-Energy star Display/Monitor",
+  "CertificationRequirement": "",
+  "Country": "EE",
+  "InCountryTesting": "Yes",
+  "ItemName": "Energy Star Certification Mark for Display/Monitor,  by PTC Test and UL Registration:ENERGY STAR® Display 8.0",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "EP-ESDP-SD-001",
+  "ServiceCode": "EP-ESDP",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffae6"
+  },
+  "ServiceItemCode": "CB-BAT0-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CB-Battery",
+  "CertificationRequirement": "",
+  "Country": "CB",
+  "InCountryTesting": "Yes",
+  "ItemName": "Demko CB only:IEC 62133-2:2017+ AM1:2021",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CB-BAT0-SD-002",
+  "ServiceCode": "CB-BAT0",
+  "Status": "InActive",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffcfb"
+  },
+  "ServiceItemCode": "UL-BIKE-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-E-bike",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "InCountryTesting": "Yes",
+  "ItemName": "UL 2271 Application  :UL 2271 3rd 2023",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "UL-BIKE-SD-001",
+  "ServiceCode": "UL-BIKE",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffbe7"
+  },
+  "ServiceItemCode": "CE-MED0-AS-004",
+  "AppliedTests_StandardName": [],
+  "Authority": "歐盟",
+  "CSM": "Tony Hsu/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CE-MED",
+  "CertificationRequirement": "",
+  "Country": "CE",
+  "InCountryTesting": "Depend on Product",
+  "ItemName": "軟體確效報告輔導服務費, According to IEC 62304:2015 Software life cycle processes:EN 62304:2015 Ed1",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CE-MED0-SD-004",
+  "ServiceCode": "CE-MED0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffd4f"
+  },
+  "ServiceItemCode": "CB-BAT0-AS-005",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CB-Battery",
+  "CertificationRequirement": "",
+  "Country": "CB",
+  "InCountryTesting": "Yes",
+  "ItemName": "IEC/EN 62133-2 Test Report   :IEC 62133-2:2017+ AM1:2021",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CB-BAT0-SD-002",
+  "ServiceCode": "CB-BAT0",
+  "Status": "Rejected",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffb07"
+  },
+  "ServiceItemCode": "KR-KC00-AS-002",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "KC_Korea",
+  "CertificationRequirement": "",
+  "Country": "SOUTH KOREA",
+  "InCountryTesting": "Yes(In Country Testing)",
+  "ItemName": "KC EMC Test (MSIP)  for Desktop PC:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "East Asia",
+  "ServiceCode": "KR-KC00",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffbfc"
+  },
+  "ServiceItemCode": "MP-EC12-AS-002",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "Disposable ECG electrodes_一次性ECG電極貼片",
+  "CertificationRequirement": "",
+  "Country": "MED Particular",
+  "InCountryTesting": "Yes",
+  "ItemName": "架存時間測試(shelf life)  for 一次性ECG電極貼片:ANSI/AAMI EC12:2000/(R)2020",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "MP-EC12-SD-001",
+  "ServiceCode": "MP-EC12",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffb43"
+  },
+  "ServiceItemCode": "UL-UMED-AS-009",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-MED",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "InCountryTesting": "Yes",
+  "ItemName": "UL only, Upgrade Standard, after add:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "UL-UL00-SD-001",
+  "ServiceCode": "UL-UMED",
+  "Status": "InActive",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffd24"
+  },
+  "ServiceItemCode": "CB-BAT0-AS-004",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CB-Battery",
+  "CertificationRequirement": "",
+  "Country": "CB",
+  "InCountryTesting": "Yes",
+  "ItemName": "PTC Service :",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CB-BAT0-SD-001",
+  "ServiceCode": "CB-BAT0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffd39"
+  },
+  "ServiceItemCode": "CB-IDS0-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CB-Industrial",
+  "CertificationRequirement": "",
+  "Country": "CB",
+  "InCountryTesting": "Yes",
+  "ItemName": "Demko CB Test Report/Test Certificate:IEC 61010-2-201:2017 Ed2,IEC 61010-1:2010/AMD1:2016",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CB-IDS0-SD-002 , CB-IDS0-SD-009",
+  "ServiceCode": "CB-IDS0",
+  "Status": "Draft",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffcca"
+  },
+  "ServiceItemCode": "CE-RELY-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CE-Reliability (環測/IP/震動/衝擊)",
+  "CertificationRequirement": "",
+  "Country": "CE",
+  "InCountryTesting": "Yes",
+  "ItemName": "IP Test Report:IEC 60529:2013 Ed 2.2",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CE-RELY-SD-001",
+  "ServiceCode": "CE-RELY",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffca4"
+  },
+  "ServiceItemCode": "UL-C1D2-AS-001",
+  "AppliedTests_StandardName": [],
+  "Authority": "ANSI/UL",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-CIDII",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "InCountryTesting": "Yes",
+  "ItemName": "UL-CIDII:UL 121201 (Ninth Edition),CSA C22.2 No. 213-17(Third Edition)",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "UL-C1D2-SD-001",
+  "ServiceCode": "UL-C1D2",
+  "Status": "Draft",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffcae"
+  },
+  "ServiceItemCode": "CE-BAT0-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "David Peng/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CE-Battery",
+  "CertificationRequirement": "",
+  "Country": "CE",
+  "InCountryTesting": "Yes",
+  "ItemName": "EN50604-1 Test Report (In-Tube):EN 50604-1: 2016+A1: 2021",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CE-BAT0-SD-002",
+  "ServiceCode": "CE-BAT0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc64"
+  },
+  "ServiceItemCode": "KR-KC00-AS-003",
+  "AppliedTests_StandardName": [],
+  "CSM": "Wendy Hong/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "KC_Korea",
+  "CertificationRequirement": "",
+  "Country": "SOUTH KOREA",
+  "InCountryTesting": "No",
+  "ItemName": "KC Mark in Korea:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "East Asia",
+  "ServiceCode": "KR-KC00",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffb62"
+  },
+  "ServiceItemCode": "IN-BIS0-AS-005",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "BIS",
+  "CertificationRequirement": "",
+  "Country": "INDIA",
+  "InCountryTesting": "Yes",
+  "ItemName": "BIS Registration, New R-Number:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "South Asia",
+  "SDCode": "IN-BIS0-SD-003 , IN-BIS0-SD-004",
+  "ServiceCode": "IN-BIS0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffbb9"
+  },
+  "ServiceItemCode": "RU-EAC0-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "EAC",
+  "CertificationRequirement": "",
+  "Country": "RUSSIAN FEDERATION",
+  "InCountryTesting": "No",
+  "ItemName": "EAEU-EAC DOC Certification Fee:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "Eastern Europe",
+  "ServiceCode": "RU-EAC0",
+  "Status": "Draft",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc02"
+  },
+  "ServiceItemCode": "TW-ITAV-AS-004",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "BSMI-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "TAIWAN",
+  "InCountryTesting": "Depend on Product",
+  "ItemName": "BSMI  DoC report (CNS15598-1), New Project:CNS 15598-1:2020(109年版)",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "East Asia",
+  "SDCode": "TW-ITAV-SD-001",
+  "ServiceCode": "TW-ITAV",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffb55"
+  },
+  "ServiceItemCode": "CB-ITAV-AS-004",
+  "AppliedTests_StandardName": [],
+  "Authority": "IECEE",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CB-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "CB",
+  "InCountryTesting": "Yes",
+  "ItemName": "Demko CB application & PTC service   :IEC 62368-1: 2018,(Third Edition)",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CB-ITAV-SD-001",
+  "ServiceCode": "CB-ITAV",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffbe0"
+  },
+  "ServiceItemCode": "MP-EC53-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "ECG Trunk Cables and Patient Leadwires_心電圖主(幹)線電纜和患者導程線",
+  "CertificationRequirement": "",
+  "Country": "MED Particular",
+  "InCountryTesting": "Yes",
+  "ItemName": "Test Report according to ANSI/AAMI EC53  (不評估section 5.3.2):ANSI/AAMI EC53:2013/(R2020)",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "MP-EC53-SD-001",
+  "ServiceCode": "MP-EC53",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffd70"
+  },
+  "ServiceItemCode": "TW-UPS0-AS-003",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "BSMI-UPS",
+  "CertificationRequirement": "",
+  "Country": "TAIWAN",
+  "InCountryTesting": "Yes",
+  "ItemName": "BSMI  Application:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "East Asia",
+  "SDCode": "TW-UPS0-SD-001",
+  "ServiceCode": "TW-UPS0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffafa"
+  },
+  "ServiceItemCode": "CB-ITAV-AS-001",
+  "AppliedTests_StandardName": [],
+  "Authority": "IECEE",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CB-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "CB",
+  "InCountryTesting": "Yes",
+  "ItemName": "Demko CB only  :IEC 62368-1: 2018,(Third Edition)",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CB-ITAV-SD-001",
+  "ServiceCode": "CB-ITAV",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc67"
+  },
+  "ServiceItemCode": "TW-EMC0-AS-002",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "BSMI-EMC",
+  "CertificationRequirement": "",
+  "Country": "TAIWAN",
+  "InCountryTesting": "Yes",
+  "ItemName": "BSMI-EMC Test Report:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "East Asia",
+  "ServiceCode": "TW-EMC0",
+  "Status": "Draft",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffb32"
+  },
+  "ServiceItemCode": "UL-ITAV-AS-006",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "ItemName": "PTC Service fee:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "ServiceCode": "UL-ITAV",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffbf8"
+  },
+  "ServiceItemCode": "MP-EC12-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "Disposable ECG electrodes_一次性ECG電極貼片",
+  "CertificationRequirement": "",
+  "Country": "MED Particular",
+  "InCountryTesting": "Yes",
+  "ItemName": "功能性試驗(Performance test)  for 一次性ECG電極貼片:ANSI/AAMI EC12:2000/(R)2020",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "MP-EC12-SD-001",
+  "ServiceCode": "MP-EC12",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc85"
+  },
+  "ServiceItemCode": "PU-PU85-AS-005",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "61850",
+  "CertificationRequirement": "",
+  "Country": "61850",
+  "InCountryTesting": "Yes",
+  "ItemName": "Vibration Test  Report :EN 60255-21-2 Ed1 1995",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "PU-PU85-SD-003",
+  "ServiceCode": "PU-PU85",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffb92"
+  },
+  "ServiceItemCode": "EP-ESPC-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "EE-Energy star Computer",
+  "CertificationRequirement": "",
+  "Country": "EE",
+  "InCountryTesting": "Yes",
+  "ItemName": "Energy Star Certification Mark for Computer, by PTC Test and UL Registration :ENERGY STAR® Program Requirements for Computers 8.0",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "EP-ESPC-SD-001",
+  "ServiceCode": "EP-ESPC",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffbf5"
+  },
+  "ServiceItemCode": "FA-TFDA-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "TW-FDA",
+  "CertificationRequirement": "",
+  "Country": "FDA",
+  "InCountryTesting": "NA",
+  "ItemName": "TFDA台灣衛福部醫療器材許可證申請:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "ServiceCode": "FA-TFDA",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffcdb"
+  },
+  "ServiceItemCode": "TW-BATS-LR-001",
+  "AppliedTests_StandardName": [],
+  "Authority": "BSMI",
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "BSMI-3C battery",
+  "CertificationRequirement": "",
+  "Country": "TAIWAN",
+  "ItemName": "BSMI Application Fee:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "East Asia",
+  "ServiceCode": "TW-BATS",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffd53"
+  },
+  "ServiceItemCode": "CB-ITAV-AS-009",
+  "AppliedTests_StandardName": [],
+  "Authority": "IECEE",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CB-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "CB",
+  "InCountryTesting": "Yes",
+  "ItemName": "PTC Service:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CB-ITAV-SD-002",
+  "ServiceCode": "CB-ITAV",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffabf"
+  },
+  "ServiceItemCode": "UL-UMED-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-MED",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "InCountryTesting": "Yes",
+  "ItemName": "UL Application:ANSI/AAMI ES60601-1:2005/(R)2012 and A1:2012, C1:2009/(R)2012 and A2:2010/(R)2012 / CAN/CSA-C22.2 No. 60601-1:14",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "UL-UMED-SD-002",
+  "ServiceCode": "UL-UMED",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffac6"
+  },
+  "ServiceItemCode": "IN-BIS0-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "BIS",
+  "CertificationRequirement": "",
+  "Country": "INDIA",
+  "InCountryTesting": "Yes",
+  "ItemName": "BIS Registration, New R-number:IS 16046:2018",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "South Asia",
+  "SDCode": "IN-BIS0-SD-001",
+  "ServiceCode": "IN-BIS0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffcbf"
+  },
+  "ServiceItemCode": "CN-CCC0-AS-001",
+  "AppliedTests_StandardName": [],
+  "Authority": "CQC",
+  "CSM": "Wendy Hong/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CCC_China",
+  "CertificationRequirement": "",
+  "Country": "CHINA",
+  "InCountryTesting": "Yes(In Country Testing)",
+  "ItemName": "China CCC mark (GB4943.1-2022, GB/T9254.1-2021, GB 17625.1-2022):",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "East Asia",
+  "SDCode": "CN-CCC0-SD-002",
+  "ServiceCode": "CN-CCC0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffcc2"
+  },
+  "ServiceItemCode": "IN-BIS0-AS-009",
+  "AppliedTests_StandardName": [],
+  "CSM": "Wendy Hong/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "BIS",
+  "CertificationRequirement": "",
+  "Country": "INDIA",
+  "InCountryTesting": "No",
+  "ItemName": "BIS Renewal :",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "South Asia",
+  "SDCode": "IN-BIS0-SD-001 , IN-BIS0-SD-002 , IN-BIS0-SD-003 , IN-BIS0-SD-004",
+  "ServiceCode": "IN-BIS0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffba4"
+  },
+  "ServiceItemCode": "RU-GOST-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "Wendy Hong/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "GOST-R",
+  "CertificationRequirement": "",
+  "Country": "RUSSIAN FEDERATION",
+  "InCountryTesting": "NA",
+  "ItemName": "GOST-R Doc, New project :",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "Eastern Europe",
+  "ServiceCode": "RU-GOST",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffbba"
+  },
+  "ServiceItemCode": "UL-BAT0-AS-003",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-Battery",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "InCountryTesting": "Yes",
+  "ItemName": "UL 62133 Application :UL 62133-2 Ed1 2020",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "UL-BAT0-SD-002",
+  "ServiceCode": "UL-BAT0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffb9d"
+  },
+  "ServiceItemCode": "IN-WPC0-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "Wendy Hong/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "WPC",
+  "CertificationRequirement": "",
+  "Country": "INDIA",
+  "InCountryTesting": "NA",
+  "ItemName": "WPC  Application for ETA- Self declaration approval (per model) :",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "South Asia",
+  "ServiceCode": "IN-WPC0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffbb2"
+  },
+  "ServiceItemCode": "UL-BAT0-AS-002",
+  "AppliedTests_StandardName": [],
+  "CSM": "Tony Hsu/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-Battery",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "InCountryTesting": "Yes",
+  "ItemName": "UL 2054 Application:UL 2054 Ed3 2021",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "UL-BAT0-SD-001",
+  "ServiceCode": "UL-BAT0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffba8"
+  },
+  "ServiceItemCode": "CE-MDD0-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CE-Medical Test report",
+  "CertificationRequirement": "",
+  "Country": "CE",
+  "InCountryTesting": "Yes",
+  "ItemName": "Medical Safety Test  Report:EN 60601-1:2006/A2:2021",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CE-MDD0-SD-003",
+  "ServiceCode": "CE-MDD0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc2f"
+  },
+  "ServiceItemCode": "IN-WPC0-AS-002",
+  "AppliedTests_StandardName": [],
+  "CSM": "Wendy Hong/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "WPC",
+  "CertificationRequirement": "",
+  "Country": "INDIA",
+  "InCountryTesting": "No",
+  "ItemName": "WPC  Application for ETA- Self declaration approval (per model) :",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "South Asia",
+  "ServiceCode": "IN-WPC0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc1e"
+  },
+  "ServiceItemCode": "RU-GOST-AS-002",
+  "AppliedTests_StandardName": [],
+  "CSM": "Wendy Hong/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "GOST-R",
+  "CertificationRequirement": "",
+  "Country": "RUSSIAN FEDERATION",
+  "InCountryTesting": "No",
+  "ItemName": "GOST-R  DoC Application:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "Eastern Europe",
+  "ServiceCode": "RU-GOST",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc0b"
+  },
+  "ServiceItemCode": "UL-UMED-AS-011",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-MED",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "InCountryTesting": "Yes",
+  "ItemName": "UL Application  :ANSI/AAMI ES60601-1:2005/A2:2021",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "UL-UMED-SD-002",
+  "ServiceCode": "UL-UMED",
+  "Status": "Rejected",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc44"
+  },
+  "ServiceItemCode": "IN-WPC0-AS-004",
+  "AppliedTests_StandardName": [],
+  "CSM": "Wendy Hong/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "WPC",
+  "CertificationRequirement": "",
+  "Country": "INDIA",
+  "InCountryTesting": "No",
+  "ItemName": "WPC Application for ETA- Self declaration approval (per model) :",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "South Asia",
+  "ServiceCode": "IN-WPC0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffcea"
+  },
+  "ServiceItemCode": "UL-IDS0-AS-002",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-Industrial",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "InCountryTesting": "Yes",
+  "ItemName": "UL 61010-1-1 3rd  & UL 61010-2-101  Application :UL 61010-1, 3rd Edition, 2012-05-11, CAN/CSA-C22.2 No. 61010-1, 3rd Edition, 2012-05-01,UL 61010-2-201, 2nd Edition, Revised 2018/05/14, CSA C22.2 NO. 61010-2-201:18, 2nd Edition, 2018/02/01",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "UL-IDS0-SD-001 , UL-IDS0-SD-003",
+  "ServiceCode": "UL-IDS0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffb35"
+  },
+  "ServiceItemCode": "UL-UMED-AS-007",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-MED",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "InCountryTesting": "NA",
+  "ItemName": "UL  Multiple Listing (ML) Application:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "ServiceCode": "UL-UMED",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffb60"
+  },
+  "ServiceItemCode": "TW-BIKE-AS-002",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "BSMI-E-bike",
+  "CertificationRequirement": "",
+  "Country": "TAIWAN",
+  "InCountryTesting": "Yes",
+  "ItemName": "BSMI CNS 15424-1 Test  Report :CNS 15424-1(104年版)",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "East Asia",
+  "SDCode": "TW-BIKE-SD-002",
+  "ServiceCode": "TW-BIKE",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffcdd"
+  },
+  "ServiceItemCode": "EP-LOT9-AS-001",
+  "AppliedTests_StandardName": [],
+  "Authority": "EU",
+  "CSM": "Tony Hsu/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "EE-ERP Server",
+  "CertificationRequirement": "",
+  "Country": "EE",
+  "InCountryTesting": "Depend on Product",
+  "ItemName": "ERP Lot 9 Test Report:Commision Regulation (EU) 2019/424",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "EP-LOT9-RG-001",
+  "ServiceCode": "EP-LOT9",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffb0e"
+  },
+  "ServiceItemCode": "CB-BAT0-AS-002",
+  "AppliedTests_StandardName": [],
+  "CSM": "Angus Hsu/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CB-Battery",
+  "CertificationRequirement": "",
+  "Country": "CB",
+  "InCountryTesting": "Yes",
+  "ItemName": "TUV  SUD  CB only, (Battery):IEC 62133-2 Ed1 AM1 2021-07",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CB-BAT0-SD-002",
+  "ServiceCode": "CB-BAT0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffb67"
+  },
+  "ServiceItemCode": "MP-MP18-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "Endoscopic_內視鏡",
+  "CertificationRequirement": "",
+  "Country": "MED Particular",
+  "InCountryTesting": "Yes",
+  "ItemName": "Endoscopic_內視鏡:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "ServiceCode": "MP-MP18",
+  "Status": "Draft",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc81"
+  },
+  "ServiceItemCode": "PU-PU85-AS-004",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "61850",
+  "CertificationRequirement": "",
+  "Country": "61850",
+  "InCountryTesting": "Yes",
+  "ItemName": "Shock Test  Report :EN 60255-21-2 Ed1 1995",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "PU-PU85-SD-003",
+  "ServiceCode": "PU-PU85",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffb71"
+  },
+  "ServiceItemCode": "TW-ITAV-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "BSMI-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "TAIWAN",
+  "InCountryTesting": "Yes",
+  "ItemName": "BSMI Safety Report, Modify:CNS 15598-1:2020(109年版)",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "East Asia",
+  "SDCode": "TW-ITAV-SD-001",
+  "ServiceCode": "TW-ITAV",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffbc9"
+  },
+  "ServiceItemCode": "CE-MED0-AS-005",
+  "AppliedTests_StandardName": [],
+  "Authority": "歐盟",
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CE-MED",
+  "CertificationRequirement": "",
+  "Country": "CE",
+  "InCountryTesting": "Depend on Product",
+  "ItemName": "Usability Verification Testing  :EN 60601-1-6 AM2 2021,EN 62366-1:2015+A1:2020",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CE-MED0-SD-006 , CE-MED0-SD-007",
+  "ServiceCode": "CE-MED0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc33"
+  },
+  "ServiceItemCode": "TW-BIKE-LR-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "BSMI-E-bike",
+  "CertificationRequirement": "",
+  "Country": "TAIWAN",
+  "ItemName": "BSMI Application fee for E-bike:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "East Asia",
+  "ServiceCode": "TW-BIKE",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffbd9"
+  },
+  "ServiceItemCode": "DN-MDNV-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "Marine-DNV",
+  "CertificationRequirement": "",
+  "Country": "DNV",
+  "InCountryTesting": "Yes",
+  "ItemName": "EN 60945-1 Test Report:IEC 60945 Ed4 2002",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "DN-MDNV-SD-001",
+  "ServiceCode": "DN-MDNV",
+  "Status": "Draft",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffbc7"
+  },
+  "ServiceItemCode": "IN-BIS0-AS-006",
+  "AppliedTests_StandardName": [],
+  "CSM": "Wendy Hong/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "BIS",
+  "CertificationRequirement": "",
+  "Country": "INDIA",
+  "InCountryTesting": "Yes",
+  "ItemName": "BIS Registration, Inclusion:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "South Asia",
+  "SDCode": "IN-BIS0-SD-003 , IN-BIS0-SD-004",
+  "ServiceCode": "IN-BIS0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc0d"
+  },
+  "ServiceItemCode": "CB-MED0-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CB-MED",
+  "CertificationRequirement": "",
+  "Country": "CB",
+  "InCountryTesting": "Yes",
+  "ItemName": "Demko CB  (Medical) :IEC 60601-1:2005/AMD2:2020",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CB-MED0-SD-004",
+  "ServiceCode": "CB-MED0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffb78"
+  },
+  "ServiceItemCode": "TW-ITAV-AS-002",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "BSMI-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "TAIWAN",
+  "InCountryTesting": "Yes",
+  "ItemName": "BSMI Safety Report , New Project:CNS 15598-1:2020(109年版)",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "East Asia",
+  "SDCode": "TW-ITAV-SD-001",
+  "ServiceCode": "TW-ITAV",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffb01"
+  },
+  "ServiceItemCode": "KR-KC00-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "KC_Korea",
+  "CertificationRequirement": "",
+  "Country": "SOUTH KOREA",
+  "InCountryTesting": "Yes(In Country Testing)",
+  "ItemName": "KC ENERGY EFFICIENCY  for Desktop PC:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "East Asia",
+  "ServiceCode": "KR-KC00",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc16"
+  },
+  "ServiceItemCode": "CB-MED0-AS-003",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CB-MED",
+  "CertificationRequirement": "",
+  "Country": "CB",
+  "InCountryTesting": "Yes",
+  "ItemName": "Usability Engineering t File process to medical device:IEC 60601-1-6 Ed3.2 2020,IEC 62366-1 Ed1.1 2020",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CB-MED0-SD-006 , CB-MED0-SD-007",
+  "ServiceCode": "CB-MED0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc6f"
+  },
+  "ServiceItemCode": "TW-NCC0-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "Jessica Chang/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "TW-NCC",
+  "CertificationRequirement": "",
+  "Country": "TAIWAN",
+  "InCountryTesting": "Yes",
+  "ItemName": "TW-NCC Test  Report & Application Fee:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "East Asia",
+  "ServiceCode": "TW-NCC0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffcb5"
+  },
+  "ServiceItemCode": "CB-ITAV-AS-008",
+  "AppliedTests_StandardName": [],
+  "Authority": "IECEE",
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CB-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "CB",
+  "InCountryTesting": "Yes",
+  "ItemName": "Demko CB  :IEC 62368-1:2014 (Second Edition)",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CB-ITAV-SD-002",
+  "ServiceCode": "CB-ITAV",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc77"
+  },
+  "ServiceItemCode": "CB-IDS0-AS-002",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CB-Industrial",
+  "CertificationRequirement": "",
+  "Country": "CB",
+  "InCountryTesting": "Yes",
+  "ItemName": "TUV R CB  application:IEC 61010-1:2010 (Third Edition)",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CB-IDS0-SD-001",
+  "ServiceCode": "CB-IDS0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffd74"
+  },
+  "ServiceItemCode": "FA-TFDA-AS-002",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "TW-FDA",
+  "CertificationRequirement": "",
+  "Country": "FDA",
+  "InCountryTesting": "Special",
+  "ItemName": "資訊安全檢測英文報告,\r\r\n項目: 軟體的弱點測試 (含原碼掃描):",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "ServiceCode": "FA-TFDA",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffaf4"
+  },
+  "ServiceItemCode": "UL-ITAV-AS-003",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "InCountryTesting": "Yes",
+  "ItemName": "UL Application :UL 62368-1, 3rd Edition, 2021-10-22 / CAN/CSA C22.2 No. 62368-1:19, 3rd Edition, 2021-10-22",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "UL-ITAV-SD-002",
+  "ServiceCode": "UL-ITAV",
+  "Status": "InActive",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc08"
+  },
+  "ServiceItemCode": "MP-MP10-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "Nerve and Muscle Stimulator_神經刺激器",
+  "CertificationRequirement": "",
+  "Country": "MED Particular",
+  "InCountryTesting": "Yes",
+  "ItemName": "PTC  Test  Report  for Nerve and Muscle Stimulator:IEC 60601-2-10:2012/AMD2 2023",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "MP-MP10-SD-001",
+  "ServiceCode": "MP-MP10",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffcec"
+  },
+  "ServiceItemCode": "UL-BAT0-AS-004",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-Battery",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "InCountryTesting": "Yes",
+  "ItemName": "PTC Service fee:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "ServiceCode": "UL-BAT0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffb0a"
+  },
+  "ServiceItemCode": "CE-MED0-AS-001",
+  "AppliedTests_StandardName": [],
+  "Authority": "歐盟",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CE-MED",
+  "CertificationRequirement": "",
+  "Country": "CE",
+  "InCountryTesting": "Depend on Product",
+  "ItemName": "Risk Management File Process :ISO 14971 Ed3 2019",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CE-MED0-SD-005",
+  "ServiceCode": "CE-MED0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffb4b"
+  },
+  "ServiceItemCode": "CE-LVD0-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CE-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "CE",
+  "InCountryTesting": "Yes",
+  "ItemName": "LVD Test Report :EN 62368-1:2020",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CE-LVD0-SD-008",
+  "ServiceCode": "CE-LVD0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffb58"
+  },
+  "ServiceItemCode": "UL-ITAV-AS-007",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "InCountryTesting": "Yes",
+  "ItemName": "UL Application, Alt :UL 62368-1, 3rd Edition, 2021-10-22 / CAN/CSA C22.2 No. 62368-1:19, 3rd Edition, 2021-10-22",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "UL-ITAV-SD-002",
+  "ServiceCode": "UL-ITAV",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffb8d"
+  },
+  "ServiceItemCode": "CE-LVD0-AS-002",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CE-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "CE",
+  "InCountryTesting": "Yes",
+  "ItemName": "LVD Test Report:EN 62368-1: 2014 +A11:2017",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CE-LVD0-SD-007",
+  "ServiceCode": "CE-LVD0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffd16"
+  },
+  "ServiceItemCode": "UN-U383-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UN38.3 Test report",
+  "CertificationRequirement": "",
+  "Country": "UN38.3",
+  "InCountryTesting": "Yes",
+  "ItemName": "UN38.3 Test Report issued by  PTC:ST-SG-AC10-11 REV7 AM1",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "UN-U383-SD-001",
+  "ServiceCode": "UN-U383",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffbff"
+  },
+  "ServiceItemCode": "PU-PU85-AS-002",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "61850",
+  "CertificationRequirement": "",
+  "Country": "61850",
+  "InCountryTesting": "Yes",
+  "ItemName": "IEC 61850-3/IEEE 1613 Test Report, New Project:IEC 61850-3:2013 Ed 2,IEEE 1613-2009",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "PU-PU85-SD-001 , PU-PU85-SD-005",
+  "ServiceCode": "PU-PU85",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffcd1"
+  },
+  "ServiceItemCode": "IN-ISI0-AS-002",
+  "AppliedTests_StandardName": [],
+  "CSM": "Wendy Hong/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "ISI",
+  "CertificationRequirement": "",
+  "Country": "INDIA",
+  "InCountryTesting": "Yes",
+  "ItemName": "BIS Product Certification  (ISI Mark) :",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "South Asia",
+  "ServiceCode": "IN-ISI0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc70"
+  },
+  "ServiceItemCode": "UL-ITAV-AS-010",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "InCountryTesting": "Yes",
+  "ItemName": "UL Application, Alt :UL 62368-1, 2nd Edition, 2014-12-01 / CAN/CSA C22.2 No. 62368-1-14, 2nd Edition, 2014-12",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "UL-ITAV-SD-001",
+  "ServiceCode": "UL-ITAV",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc78"
+  },
+  "ServiceItemCode": "UL-ITAV-AS-011",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "InCountryTesting": "Yes",
+  "ItemName": "UL Application :UL 62368-1, 2nd Edition, 2014-12-01 / CAN/CSA C22.2 No. 62368-1-14, 2nd Edition, 2014-12",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "UL-ITAV-SD-001",
+  "ServiceCode": "UL-ITAV",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffb85"
+  },
+  "ServiceItemCode": "UL-BAT0-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-Battery",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "InCountryTesting": "Yes",
+  "ItemName": "UL 1642 Application:UL 1642 Ed.6",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "UL-BAT0-SD-004",
+  "ServiceCode": "UL-BAT0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffd1b"
+  },
+  "ServiceItemCode": "CE-IDS0-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CE-Industrial",
+  "CertificationRequirement": "",
+  "Country": "CE",
+  "InCountryTesting": "Yes",
+  "ItemName": "CE-Industrial:EN 61010-1:2010/A1:2019",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CE-IDS0-SD-001",
+  "ServiceCode": "CE-IDS0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffba1"
+  },
+  "ServiceItemCode": "CE-LVD0-AS-003",
+  "AppliedTests_StandardName": [],
+  "CSM": "David Peng/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CE-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "CE",
+  "InCountryTesting": "Yes",
+  "ItemName": "LVD Test Report,:EN 62368-1:2020",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CE-LVD0-SD-008",
+  "ServiceCode": "CE-LVD0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffbb1"
+  },
+  "ServiceItemCode": "CB-ITAV-AS-011",
+  "AppliedTests_StandardName": [],
+  "Authority": "IECEE",
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CB-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "CB",
+  "InCountryTesting": "Yes",
+  "ItemName": "Demko CB  :IEC 62368-1: 2018,(Third Edition)",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CB-ITAV-SD-001",
+  "ServiceCode": "CB-ITAV",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffbe3"
+  },
+  "ServiceItemCode": "UL-ITAV-AS-009",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "InCountryTesting": "Yes",
+  "ItemName": "UL  Application, Alt  :UL 62368-1, 3rd Edition, 2021-10-22 / CAN/CSA C22.2 No. 62368-1:19, 3rd Edition, 2021-10-22",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "UL-ITAV-SD-002",
+  "ServiceCode": "UL-ITAV",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffd0e"
+  },
+  "ServiceItemCode": "MP-EC12-AS-003",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "Disposable ECG electrodes_一次性ECG電極貼片",
+  "CertificationRequirement": "",
+  "Country": "MED Particular",
+  "InCountryTesting": "Yes",
+  "ItemName": "Test Report according ANSI/AAMI EC12:2000/(R)2020,New project:ANSI/AAMI EC12:2000/(R)2020",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "MP-EC12-SD-001",
+  "ServiceCode": "MP-EC12",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffba9"
+  },
+  "ServiceItemCode": "CB-ITAV-AS-010",
+  "AppliedTests_StandardName": [],
+  "Authority": "IECEE",
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CB-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "CB",
+  "InCountryTesting": "Yes",
+  "ItemName": "Demko CB  :IEC 62368-1:2014 (Second Edition)",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CB-ITAV-SD-002",
+  "ServiceCode": "CB-ITAV",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffac0"
+  },
+  "ServiceItemCode": "UL-UMED-LR-002",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UL-MED",
+  "CertificationRequirement": "",
+  "Country": "UL",
+  "ItemName": "UL-MED Application Fee:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "ServiceCode": "UL-UMED",
+  "Status": "VOID",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffd04"
+  },
+  "ServiceItemCode": "UN-U383-AS-002",
+  "AppliedTests_StandardName": [],
+  "CSM": "Tony Hsu/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "UN38.3 Test report",
+  "CertificationRequirement": "",
+  "Country": "UN38.3",
+  "InCountryTesting": "Yes",
+  "ItemName": "3M Stack  Test  Report issued by  PTC:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "UN-U383-SD-001",
+  "ServiceCode": "UN-U383",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc8e"
+  },
+  "ServiceItemCode": "EP-ESPC-AS-002",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "EE-Energy star Computer",
+  "CertificationRequirement": "",
+  "Country": "EE",
+  "InCountryTesting": "Yes",
+  "ItemName": "Service fee  for Energy Star:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "EP-ESPC-SD-001",
+  "ServiceCode": "EP-ESPC",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffcb7"
+  },
+  "ServiceItemCode": "CE-BAT0-AS-002",
+  "AppliedTests_StandardName": [],
+  "CSM": "David Peng/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CE-Battery",
+  "CertificationRequirement": "",
+  "Country": "CE",
+  "InCountryTesting": "Yes",
+  "ItemName": "EN50604-1 Test Report (Outer-Tube):EN 50604-1: 2016+A1: 2021",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CE-BAT0-SD-002",
+  "ServiceCode": "CE-BAT0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffc3e"
+  },
+  "ServiceItemCode": "CB-ITAV-AS-012",
+  "AppliedTests_StandardName": [],
+  "Authority": "IECEE",
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CB-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "CB",
+  "InCountryTesting": "Yes",
+  "ItemName": "Demko CB application & PTC service   :IEC 62368-1:2014 (Second Edition)",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CB-ITAV-SD-002",
+  "ServiceCode": "CB-ITAV",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffae1"
+  },
+  "ServiceItemCode": "IN-BIS0-AS-003",
+  "AppliedTests_StandardName": [],
+  "CSM": "Wendy Hong/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "BIS",
+  "CertificationRequirement": "",
+  "Country": "INDIA",
+  "InCountryTesting": "Yes",
+  "ItemName": "BIS Registration,  Inclusion into existed R_no:IS 16046:2018",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "South Asia",
+  "SDCode": "IN-BIS0-SD-001",
+  "ServiceCode": "IN-BIS0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffb6c"
+  },
+  "ServiceItemCode": "CB-ITAV-AS-005",
+  "AppliedTests_StandardName": [],
+  "Authority": "IECEE",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "CB-ITE/AV",
+  "CertificationRequirement": "",
+  "Country": "CB",
+  "InCountryTesting": "Yes",
+  "ItemName": "TUV SUD CB Only :IEC 62368-1: 2018,(Third Edition)",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "CB-ITAV-SD-001",
+  "ServiceCode": "CB-ITAV",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffd3c"
+  },
+  "ServiceItemCode": "MX-NOM0-AS-002",
+  "AppliedTests_StandardName": [],
+  "CSM": "Wendy Hong/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "NOM",
+  "CertificationRequirement": "",
+  "Country": "MEXICO",
+  "InCountryTesting": "NA",
+  "ItemName": "Mexico NOM  Mark by UL:",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "North America",
+  "ServiceCode": "MX-NOM0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffb52"
+  },
+  "ServiceItemCode": "EP-LOT3-AS-001",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "EE-ERP Computer",
+  "CertificationRequirement": "",
+  "Country": "EE",
+  "InCountryTesting": "Yes",
+  "ItemName": "ERP Lot 3 Test Report (2009/125/EC):",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "ServiceCode": "EP-LOT3",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffbac"
+  },
+  "ServiceItemCode": "TW-BIKE-AS-003",
+  "AppliedTests_StandardName": [],
+  "CSM": "Mandy Tai/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "BSMI-E-bike",
+  "CertificationRequirement": "",
+  "Country": "TAIWAN",
+  "InCountryTesting": "Yes",
+  "ItemName": "BSMI CNS 15424-2 Test  Report:CNS 15424-2(104年版)",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "East Asia",
+  "SDCode": "TW-BIKE-SD-003",
+  "ServiceCode": "TW-BIKE",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffbcb"
+  },
+  "ServiceItemCode": "MP-EC53-AS-002",
+  "AppliedTests_StandardName": [],
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "ECG Trunk Cables and Patient Leadwires_心電圖主(幹)線電纜和患者導程線",
+  "CertificationRequirement": "",
+  "Country": "MED Particular",
+  "InCountryTesting": "Yes",
+  "ItemName": "Test Report according to ANSI/AAMI EC53  (不評估section 5.3.2):ANSI/AAMI EC53:2013/(R2020)",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "NA",
+  "SDCode": "MP-EC53-SD-001",
+  "ServiceCode": "MP-EC53",
+  "Status": "Draft",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.680Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "6614e3a5c9e833d1334ffcaa"
+  },
+  "ServiceItemCode": "IN-BIS0-AS-008",
+  "AppliedTests_StandardName": [],
+  "CSM": "Wendy Hong/PTC",
+  "CSM_Backup": "",
+  "CSM_BackupChinese": "",
+  "CSM_Chinese": "",
+  "CertificateValidity": "",
+  "CertificationName": "BIS",
+  "CertificationRequirement": "",
+  "Country": "INDIA",
+  "InCountryTesting": "Yes",
+  "ItemName": "BIS Registration,  Amend Test Report :",
+  "ItemNumber": "",
+  "LabelMarkingRequirement": "",
+  "LocalRepRequired": "",
+  "MainCertField": "",
+  "Recycled": false,
+  "Region": "South Asia",
+  "SDCode": "IN-BIS0-SD-001",
+  "ServiceCode": "IN-BIS0",
+  "Status": "Active",
+  "Title": "",
+  "createdAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  },
+  "updatedAt": {
+    "$date": "2024-04-09T06:43:48.645Z"
+  }
+}]

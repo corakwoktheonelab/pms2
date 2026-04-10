@@ -1,0 +1,499 @@
+name: UAT Deploy v2 (Release-based + Rollback)
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Deploy target"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - vm1_frontend
+          - vm2_service
+          - vm3_core
+          - sync_db_hosts_only
+          - rollback
+      image_tag:
+        description: "Release tag (leave empty for auto-timestamp)"
+        required: false
+        default: ""
+        type: string
+      health_mode:
+        description: "Health check mode"
+        required: false
+        default: "plain"
+        type: choice
+        options:
+          - plain
+          - json
+  push:
+    branches:
+      - uat
+    paths:
+      - ".gitea/workflows/uat-deploy-v2.yml"
+      - "scripts/deploy-uat-v2.sh"
+      - "scripts/tenant-migrate-remote.sh"
+      - "scripts/start-uat-v2.sh"
+      - ".env.uat"
+      - "apps/**"
+      - "packages/**"
+      - "services/**"
+      - "infrastructure/docker/**"
+      - "cra-reporting/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+
+env:
+  IMAGE_TAG: ${{ github.event.inputs.image_tag || '' }}
+  HEALTH_MODE: ${{ github.event.inputs.health_mode || 'plain' }}
+
+jobs:
+  # ── Resolve VM hosts ─────────────────────────────────────────────────────
+  resolve-hosts:
+    runs-on: ubuntu-latest
+    outputs:
+      vm1_host: ${{ steps.resolve.outputs.vm1_host }}
+      vm2_host: ${{ steps.resolve.outputs.vm2_host }}
+      vm3_host: ${{ steps.resolve.outputs.vm3_host }}
+      deploy_path: ${{ steps.resolve.outputs.deploy_path }}
+      min_free_percent: ${{ steps.resolve.outputs.min_free_percent }}
+      image_tag: ${{ steps.resolve.outputs.image_tag }}
+    env:
+      PRIMARY_HOST: ${{ secrets.UAT_OS_PRIMARY_DEPLOY_HOST }}
+      DEPLOY_HOSTS: ${{ secrets.UAT_OS_DEPLOY_HOSTS }}
+      VM1_HOST: ${{ secrets.UAT_VM1_HOST }}
+      VM2_HOST: ${{ secrets.UAT_VM2_HOST }}
+      VM3_HOST: ${{ secrets.UAT_VM3_HOST }}
+      DEPLOY_PATH: ${{ secrets.UAT_OS_DEPLOY_PATH }}
+      MIN_FREE_PERCENT: ${{ secrets.UAT_MIN_FREE_PERCENT }}
+    steps:
+      - name: Resolve VM hosts
+        id: resolve
+        run: |
+          set -euo pipefail
+
+          parse_csv_nth() {
+            printf '%s' "$1" | tr ',' '\n' | sed 's/^ *//;s/ *$//' | sed '/^$/d' | sed -n "${2}p"
+          }
+
+          resolved_vm1="${VM1_HOST:-}"
+          resolved_vm2="${VM2_HOST:-}"
+          resolved_vm3="${VM3_HOST:-${PRIMARY_HOST:-}}"
+
+          if [ -z "$resolved_vm1" ]; then resolved_vm1="$(parse_csv_nth "${DEPLOY_HOSTS:-}" 1)"; fi
+          if [ -z "$resolved_vm2" ]; then resolved_vm2="$(parse_csv_nth "${DEPLOY_HOSTS:-}" 2)"; fi
+          if [ -z "$resolved_vm3" ]; then resolved_vm3="$(parse_csv_nth "${DEPLOY_HOSTS:-}" 3)"; fi
+
+          : "${resolved_vm1:?Missing VM1 host}"
+          : "${resolved_vm2:?Missing VM2 host}"
+          : "${resolved_vm3:?Missing VM3 host}"
+
+          resolved_deploy_path="${DEPLOY_PATH:-/home/theone/src/OS}"
+          resolved_min_free_percent="${MIN_FREE_PERCENT:-15}"
+
+          # Auto-generate image tag if not provided
+          tag="${IMAGE_TAG:-$(date -u +%Y%m%d-%H%M%S)}"
+
+          echo "vm1_host=$resolved_vm1" >> "$GITHUB_OUTPUT"
+          echo "vm2_host=$resolved_vm2" >> "$GITHUB_OUTPUT"
+          echo "vm3_host=$resolved_vm3" >> "$GITHUB_OUTPUT"
+          echo "deploy_path=$resolved_deploy_path" >> "$GITHUB_OUTPUT"
+          echo "min_free_percent=$resolved_min_free_percent" >> "$GITHUB_OUTPUT"
+          echo "image_tag=$tag" >> "$GITHUB_OUTPUT"
+
+  # ── VM3: Core (redis, rabbitmq, login-service-backend) + migrations ──────
+  deploy-vm3-core:
+    if: >-
+      github.event_name == 'push' ||
+      github.event.inputs.target == 'all' ||
+      github.event.inputs.target == 'vm3_core' ||
+      github.event.inputs.target == 'sync_db_hosts_only'
+    needs: [resolve-hosts]
+    runs-on: ubuntu-latest
+    outputs:
+      tenant_db_hosts_csv: ${{ steps.manifest.outputs.tenant_db_hosts_csv }}
+    env:
+      SSH_USER: ${{ secrets.UAT_SSH_USER }}
+      SSH_PRIVATE_KEY: ${{ secrets.UAT_SSH_PRIVATE_KEY }}
+      TARGET_HOST: ${{ needs.resolve-hosts.outputs.vm3_host }}
+      DEPLOY_PATH: ${{ needs.resolve-hosts.outputs.deploy_path }}
+      MIN_FREE_PERCENT: ${{ needs.resolve-hosts.outputs.min_free_percent }}
+      TAG: ${{ needs.resolve-hosts.outputs.image_tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup SSH key
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H "$TARGET_HOST" >> ~/.ssh/known_hosts
+
+      - name: Preflight disk check
+        run: |
+          set -euo pipefail
+          ssh "$SSH_USER@$TARGET_HOST" "
+            set -e
+            required='${MIN_FREE_PERCENT}'
+            free=\$(df -P / | awk 'NR==2 {gsub(/%/,\"\",\$5); print 100-\$5}')
+            if [ \"\$free\" -lt \"\$required\" ]; then
+              rm -f /tmp/os-uat-deploy.tgz || true
+              docker container prune -f || true
+              docker image prune -af || true
+              docker builder prune -af || true
+              docker volume prune -f || true
+              docker system prune -af || true
+              free=\$(df -P / | awk 'NR==2 {gsub(/%/,\"\",\$5); print 100-\$5}')
+            fi
+            [ \"\$free\" -ge \"\$required\" ]
+          "
+
+      - name: Create deploy archive
+        run: |
+          set -euo pipefail
+          tar \
+            --exclude='.git' \
+            --exclude='node_modules' \
+            --exclude='**/node_modules' \
+            --exclude='**/.next' \
+            --exclude='**/dist' \
+            --exclude='**/.cache' \
+            --exclude='tmp' \
+            --exclude='releases' \
+            -czf /tmp/os-uat-deploy.tgz .
+
+      - name: Upload and extract
+        run: |
+          set -euo pipefail
+          scp /tmp/os-uat-deploy.tgz "$SSH_USER@$TARGET_HOST:/tmp/os-uat-deploy.tgz"
+
+          ssh "$SSH_USER@$TARGET_HOST" "
+            set -e
+            target='${DEPLOY_PATH}'
+            mkdir -p \"\$target\"
+            tar -xzf /tmp/os-uat-deploy.tgz -C \"\$target\"
+            chmod +x \"\$target/scripts/deploy-uat-v2.sh\" \
+                     \"\$target/scripts/start-uat-v2.sh\" \
+                     \"\$target/scripts/tenant-migrate-remote.sh\" \
+                     \"\$target/scripts/deploy-uat-safe.sh\" \
+                     \"\$target/scripts/start-uat.sh\" 2>/dev/null || true
+          "
+
+      - name: Deploy VM3 core
+        run: |
+          set -euo pipefail
+          ACTION="${{ github.event.inputs.target == 'rollback' && 'rollback' || 'deploy' }}"
+
+          if ! ssh "$SSH_USER@$TARGET_HOST" "
+            set -e
+            cd '${DEPLOY_PATH}'
+            ./scripts/deploy-uat-v2.sh \
+              --app-dir '${DEPLOY_PATH}' \
+              --env-file '${DEPLOY_PATH}/.env.uat' \
+              --role vm3_core \
+              --image-tag '${TAG}' \
+              --action '$ACTION' \
+              --health-mode '${HEALTH_MODE}'
+          "; then
+            echo '::error::VM3 core deploy failed, attempting rollback...'
+            ssh "$SSH_USER@$TARGET_HOST" "
+              set -e
+              cd '${DEPLOY_PATH}'
+              ./scripts/deploy-uat-v2.sh \
+                --app-dir '${DEPLOY_PATH}' \
+                --env-file '${DEPLOY_PATH}/.env.uat' \
+                --role vm3_core \
+                --action rollback \
+                --health-mode '${HEALTH_MODE}' || true
+            "
+            exit 1
+          fi
+
+      - name: Export tenant DB hosts
+        id: manifest
+        run: |
+          set -euo pipefail
+          TENANT_DB_HOSTS_CSV="$(ssh "$SSH_USER@$TARGET_HOST" "
+            set -e
+            cd '${DEPLOY_PATH}'
+            ./scripts/deploy-uat-v2.sh \
+              --app-dir '${DEPLOY_PATH}' \
+              --env-file '${DEPLOY_PATH}/.env.uat' \
+              --role manifest-tenant-db-hosts \
+              --image-tag '${TAG}' >/dev/null
+            if [ -f tmp/tenant-db-hosts.txt ]; then
+              paste -sd, tmp/tenant-db-hosts.txt
+            fi
+          " | tr -d '\r')"
+          echo "tenant_db_hosts_csv=$TENANT_DB_HOSTS_CSV" >> "$GITHUB_OUTPUT"
+
+  # ── VM2: Service backends ────────────────────────────────────────────────
+  deploy-vm2-service:
+    if: >-
+      github.event_name == 'push' ||
+      github.event.inputs.target == 'all' ||
+      github.event.inputs.target == 'vm2_service'
+    needs: [resolve-hosts]
+    runs-on: ubuntu-latest
+    env:
+      SSH_USER: ${{ secrets.UAT_SSH_USER }}
+      SSH_PRIVATE_KEY: ${{ secrets.UAT_SSH_PRIVATE_KEY }}
+      TARGET_HOST: ${{ needs.resolve-hosts.outputs.vm2_host }}
+      DEPLOY_PATH: ${{ needs.resolve-hosts.outputs.deploy_path }}
+      MIN_FREE_PERCENT: ${{ needs.resolve-hosts.outputs.min_free_percent }}
+      TAG: ${{ needs.resolve-hosts.outputs.image_tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup SSH key
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H "$TARGET_HOST" >> ~/.ssh/known_hosts
+
+      - name: Preflight disk check
+        run: |
+          set -euo pipefail
+          ssh "$SSH_USER@$TARGET_HOST" "
+            set -e
+            required='${MIN_FREE_PERCENT}'
+            free=\$(df -P / | awk 'NR==2 {gsub(/%/,\"\",\$5); print 100-\$5}')
+            if [ \"\$free\" -lt \"\$required\" ]; then
+              docker system prune -af || true
+              free=\$(df -P / | awk 'NR==2 {gsub(/%/,\"\",\$5); print 100-\$5}')
+            fi
+            [ \"\$free\" -ge \"\$required\" ]
+          "
+
+      - name: Create and upload archive
+        run: |
+          set -euo pipefail
+          tar \
+            --exclude='.git' \
+            --exclude='node_modules' \
+            --exclude='**/node_modules' \
+            --exclude='**/.next' \
+            --exclude='**/dist' \
+            --exclude='**/.cache' \
+            --exclude='tmp' \
+            --exclude='releases' \
+            -czf /tmp/os-uat-deploy.tgz .
+          scp /tmp/os-uat-deploy.tgz "$SSH_USER@$TARGET_HOST:/tmp/os-uat-deploy.tgz"
+
+      - name: Extract and deploy VM2
+        run: |
+          set -euo pipefail
+          ACTION="${{ github.event.inputs.target == 'rollback' && 'rollback' || 'deploy' }}"
+
+          ssh "$SSH_USER@$TARGET_HOST" "
+            set -e
+            target='${DEPLOY_PATH}'
+            mkdir -p \"\$target\"
+            tar -xzf /tmp/os-uat-deploy.tgz -C \"\$target\"
+            chmod +x \"\$target/scripts/deploy-uat-v2.sh\" 2>/dev/null || true
+            cd \"\$target\"
+            ./scripts/deploy-uat-v2.sh \
+              --app-dir \"\$target\" \
+              --env-file \"\$target/.env.uat\" \
+              --role vm2_service \
+              --image-tag '${TAG}' \
+              --action '$ACTION' \
+              --health-mode '${HEALTH_MODE}'
+          "
+
+  # ── VM1: Frontend services ──────────────────────────────────────────────
+  deploy-vm1-frontend:
+    if: >-
+      github.event_name == 'push' ||
+      github.event.inputs.target == 'all' ||
+      github.event.inputs.target == 'vm1_frontend'
+    needs: [resolve-hosts]
+    runs-on: ubuntu-latest
+    env:
+      SSH_USER: ${{ secrets.UAT_SSH_USER }}
+      SSH_PRIVATE_KEY: ${{ secrets.UAT_SSH_PRIVATE_KEY }}
+      TARGET_HOST: ${{ needs.resolve-hosts.outputs.vm1_host }}
+      DEPLOY_PATH: ${{ needs.resolve-hosts.outputs.deploy_path }}
+      MIN_FREE_PERCENT: ${{ needs.resolve-hosts.outputs.min_free_percent }}
+      TAG: ${{ needs.resolve-hosts.outputs.image_tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup SSH key
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H "$TARGET_HOST" >> ~/.ssh/known_hosts
+
+      - name: Preflight disk check
+        run: |
+          set -euo pipefail
+          ssh "$SSH_USER@$TARGET_HOST" "
+            set -e
+            required='${MIN_FREE_PERCENT}'
+            free=\$(df -P / | awk 'NR==2 {gsub(/%/,\"\",\$5); print 100-\$5}')
+            if [ \"\$free\" -lt \"\$required\" ]; then
+              docker system prune -af || true
+              free=\$(df -P / | awk 'NR==2 {gsub(/%/,\"\",\$5); print 100-\$5}')
+            fi
+            [ \"\$free\" -ge \"\$required\" ]
+          "
+
+      - name: Create and upload archive
+        run: |
+          set -euo pipefail
+          tar \
+            --exclude='.git' \
+            --exclude='node_modules' \
+            --exclude='**/node_modules' \
+            --exclude='**/.next' \
+            --exclude='**/dist' \
+            --exclude='**/.cache' \
+            --exclude='tmp' \
+            --exclude='releases' \
+            -czf /tmp/os-uat-deploy.tgz .
+          scp /tmp/os-uat-deploy.tgz "$SSH_USER@$TARGET_HOST:/tmp/os-uat-deploy.tgz"
+
+      - name: Extract and deploy VM1
+        run: |
+          set -euo pipefail
+          ACTION="${{ github.event.inputs.target == 'rollback' && 'rollback' || 'deploy' }}"
+
+          ssh "$SSH_USER@$TARGET_HOST" "
+            set -e
+            target='${DEPLOY_PATH}'
+            mkdir -p \"\$target\"
+            tar -xzf /tmp/os-uat-deploy.tgz -C \"\$target\"
+            chmod +x \"\$target/scripts/deploy-uat-v2.sh\" 2>/dev/null || true
+            cd \"\$target\"
+            ./scripts/deploy-uat-v2.sh \
+              --app-dir \"\$target\" \
+              --env-file \"\$target/.env.uat\" \
+              --role vm1_frontend \
+              --image-tag '${TAG}' \
+              --action '$ACTION' \
+              --health-mode '${HEALTH_MODE}'
+          "
+
+  # ── Tenant DB host code sync + migration fan-out ─────────────────────────
+  sync-tenant-db-hosts:
+    if: >-
+      github.event_name == 'push' ||
+      github.event.inputs.target == 'all' ||
+      github.event.inputs.target == 'sync_db_hosts_only'
+    needs: [resolve-hosts, deploy-vm3-core]
+    runs-on: ubuntu-latest
+    env:
+      SSH_USER: ${{ secrets.UAT_SSH_USER }}
+      SSH_PRIVATE_KEY: ${{ secrets.UAT_SSH_PRIVATE_KEY }}
+      DEPLOY_PATH: ${{ needs.resolve-hosts.outputs.deploy_path }}
+      TENANT_DB_HOSTS_CSV: ${{ needs.deploy-vm3-core.outputs.tenant_db_hosts_csv }}
+      TAG: ${{ needs.resolve-hosts.outputs.image_tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup SSH key
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+
+      - name: Create deploy archive
+        run: |
+          set -euo pipefail
+          tar \
+            --exclude='.git' \
+            --exclude='node_modules' \
+            --exclude='**/node_modules' \
+            --exclude='**/.next' \
+            --exclude='**/dist' \
+            --exclude='**/.cache' \
+            --exclude='tmp' \
+            --exclude='releases' \
+            -czf /tmp/os-uat-deploy.tgz .
+
+      - name: Fan-out: sync code & run tenant migrations
+        run: |
+          set -euo pipefail
+          if [ -z "${TENANT_DB_HOSTS_CSV:-}" ]; then
+            echo "No tenant DB hosts found; skip fan-out"
+            exit 0
+          fi
+
+          IFS=',' read -ra hosts <<< "$TENANT_DB_HOSTS_CSV"
+          for host in "${hosts[@]}"; do
+            host="$(echo "$host" | xargs)"
+            [ -z "$host" ] && continue
+
+            echo "--- Syncing code to $host ---"
+            ssh-keyscan -H "$host" >> ~/.ssh/known_hosts
+
+            scp /tmp/os-uat-deploy.tgz "$SSH_USER@$host:/tmp/os-uat-deploy.tgz"
+            ssh "$SSH_USER@$host" "
+              set -e
+              target='${DEPLOY_PATH}'
+              mkdir -p \"\$target\"
+              tar -xzf /tmp/os-uat-deploy.tgz -C \"\$target\"
+              chmod +x \"\$target/scripts/deploy-uat-v2.sh\" \
+                       \"\$target/scripts/tenant-migrate-remote.sh\" 2>/dev/null || true
+            "
+            echo "--- Done: $host ---"
+          done
+
+  # ── Rollback (manual trigger only) ───────────────────────────────────────
+  rollback:
+    if: github.event.inputs.target == 'rollback'
+    needs: [resolve-hosts]
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - role: vm3_core
+            host_key: vm3_host
+          - role: vm2_service
+            host_key: vm2_host
+          - role: vm1_frontend
+            host_key: vm1_host
+      max-parallel: 1
+    env:
+      SSH_USER: ${{ secrets.UAT_SSH_USER }}
+      SSH_PRIVATE_KEY: ${{ secrets.UAT_SSH_PRIVATE_KEY }}
+      DEPLOY_PATH: ${{ needs.resolve-hosts.outputs.deploy_path }}
+    steps:
+      - name: Setup SSH key
+        run: |
+          set -euo pipefail
+          TARGET_HOST="${{ needs.resolve-hosts.outputs[matrix.host_key] }}"
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H "$TARGET_HOST" >> ~/.ssh/known_hosts
+
+      - name: Rollback ${{ matrix.role }}
+        run: |
+          set -euo pipefail
+          TARGET_HOST="${{ needs.resolve-hosts.outputs[matrix.host_key] }}"
+
+          ssh "$SSH_USER@$TARGET_HOST" "
+            set -e
+            cd '${DEPLOY_PATH}'
+            ./scripts/deploy-uat-v2.sh \
+              --app-dir '${DEPLOY_PATH}' \
+              --env-file '${DEPLOY_PATH}/.env.uat' \
+              --role '${{ matrix.role }}' \
+              --action rollback \
+              --health-mode '${HEALTH_MODE}'
+          "

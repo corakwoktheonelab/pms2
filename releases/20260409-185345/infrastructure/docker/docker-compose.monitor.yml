@@ -1,0 +1,80 @@
+services:
+  system-monitor-backend:
+    build:
+      context: ../../services/system-monitor-service/backend
+      dockerfile: Dockerfile
+    container_name: os_auth_system_monitor_backend
+    restart: unless-stopped
+    depends_on:
+      login-service-backend:
+        condition: service_started
+    environment:
+      PORT: ${SYSTEM_MONITOR_BACKEND_PORT:-31003}
+      JWT_SECRET: ${JWT_SECRET:-replace_with_strong_secret}
+      LOGIN_HISTORY_URL: ${SYSTEM_MONITOR_LOGIN_HISTORY_URL:-http://login-service-backend:5002/api/services/login-history?page=1&limit=50}
+      CENTRAL_DATABASE_URL: ${CENTRAL_DATABASE_URL:?Set CENTRAL_DATABASE_URL via .env.local or .env.uat}
+      LOGIN_BACKEND_PORT: ${LOGIN_BACKEND_PORT:-39999}
+      LOGIN_FRONTEND_PORT: ${LOGIN_FRONTEND_PORT:-49999}
+      OS_FRONTEND_PORT: ${OS_FRONTEND_PORT:-40000}
+      TENANT_MGMT_BACKEND_PORT: ${TENANT_MGMT_BACKEND_PORT:-31001}
+      TENANT_MGMT_FRONTEND_PORT: ${TENANT_MGMT_FRONTEND_PORT:-41002}
+      SYSTEM_MONITOR_BACKEND_PORT: ${SYSTEM_MONITOR_BACKEND_PORT:-31003}
+      SYSTEM_MONITOR_FRONTEND_PORT: ${SYSTEM_MONITOR_FRONTEND_PORT:-41003}
+      MONITOR_PROFILE: ${MONITOR_PROFILE:-development}
+      MONITOR_LOGIN_FRONTEND_URL: http://login-service-frontend:3100/auth/login
+      MONITOR_OS_FRONTEND_URL: http://os-frontend-app/
+      MONITOR_TENANT_MGMT_FRONTEND_URL: http://tenant-management-frontend:41001/
+      MONITOR_SYSTEM_MONITOR_FRONTEND_URL: http://system-monitor-frontend:${SYSTEM_MONITOR_FRONTEND_PORT:-41003}/
+      MONITOR_LOGIN_BACKEND_HOST: login-service-backend
+      MONITOR_LOGIN_BACKEND_PORT: 5002
+      MONITOR_TENANT_MGMT_BACKEND_URL: http://tenant-management-backend:${TENANT_MGMT_BACKEND_PORT:-31001}/health
+      MONITOR_SYSTEM_MONITOR_BACKEND_URL: http://system-monitor-backend:${SYSTEM_MONITOR_BACKEND_PORT:-31003}/health
+      MONITOR_REDIS_HOST: redis
+      MONITOR_REDIS_PORT: 6379
+      MONITOR_CENTRAL_DB_HOST: ${MONITOR_CENTRAL_DB_HOST:-central_db}
+      MONITOR_CENTRAL_DB_PORT: ${MONITOR_CENTRAL_DB_PORT:-5432}
+      MONITOR_CENTRAL_DB_DISPLAY_PORT: ${MONITOR_CENTRAL_DB_DISPLAY_PORT:-5443}
+      MONITOR_TENANT_00001_DB_HOST: ${MONITOR_TENANT_00001_DB_HOST:-tenant_00001_db}
+      MONITOR_TENANT_00001_DB_PORT: ${MONITOR_TENANT_00001_DB_PORT:-5432}
+      MONITOR_TENANT_00001_DB_DISPLAY_PORT: ${MONITOR_TENANT_00001_DB_DISPLAY_PORT:-5444}
+      MONITOR_TENANT_00002_DB_HOST: ${MONITOR_TENANT_00002_DB_HOST:-tenant_00002_db}
+      MONITOR_TENANT_00002_DB_PORT: ${MONITOR_TENANT_00002_DB_PORT:-5432}
+      MONITOR_TENANT_00002_DB_DISPLAY_PORT: ${MONITOR_TENANT_00002_DB_DISPLAY_PORT:-5445}
+      MONITOR_TENANT_00003_DB_HOST: ${MONITOR_TENANT_00003_DB_HOST:-tenant_00003_db}
+      MONITOR_TENANT_00003_DB_PORT: ${MONITOR_TENANT_00003_DB_PORT:-5432}
+      MONITOR_TENANT_00003_DB_DISPLAY_PORT: ${MONITOR_TENANT_00003_DB_DISPLAY_PORT:-5446}
+      VM_STORAGE_TARGETS: ${VM_STORAGE_TARGETS:-}
+      VM_STORAGE_LOCAL_PATH: ${VM_STORAGE_LOCAL_PATH:-/}
+      VM_STORAGE_CRITICAL_FREE_PERCENT: ${VM_STORAGE_CRITICAL_FREE_PERCENT:-10}
+      VM_STORAGE_SSH_USER: ${VM_STORAGE_SSH_USER:-}
+      VM_STORAGE_SSH_KEY_PATH: ${VM_STORAGE_SSH_KEY_PATH:-}
+      VM_STORAGE_SSH_CONNECT_TIMEOUT_SEC: ${VM_STORAGE_SSH_CONNECT_TIMEOUT_SEC:-4}
+      VM_STORAGE_SSH_STRICT_HOST_KEY_CHECKING: ${VM_STORAGE_SSH_STRICT_HOST_KEY_CHECKING:-false}
+      VM_STORAGE_ALERT_COOLDOWN_MINUTES: ${VM_STORAGE_ALERT_COOLDOWN_MINUTES:-30}
+    ports:
+      - "${SYSTEM_MONITOR_BACKEND_PORT:-31003}:${SYSTEM_MONITOR_BACKEND_PORT:-31003}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - pms-net
+
+  system-monitor-frontend:
+    build:
+      context: ../../services/system-monitor-service/frontend
+      dockerfile: Dockerfile
+    container_name: os_auth_system_monitor_frontend
+    restart: unless-stopped
+    depends_on:
+      system-monitor-backend:
+        condition: service_started
+    environment:
+      PORT: ${SYSTEM_MONITOR_FRONTEND_PORT:-41003}
+      BACKEND_URL: "http://{hostname}:${SYSTEM_MONITOR_BACKEND_PORT:-31003}"
+    ports:
+      - "${SYSTEM_MONITOR_FRONTEND_PORT:-41003}:${SYSTEM_MONITOR_FRONTEND_PORT:-41003}"
+    networks:
+      - pms-net
+
+networks:
+  pms-net:
+    external: false

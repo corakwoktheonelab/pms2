@@ -1,0 +1,278 @@
+// ---------------------------------------------------------------------------
+// BUSINESS OBJECT
+// ---------------------------------------------------------------------------
+
+model BusinessObject {
+  id          String  @id @default(dbgenerated("gen_nano_id('business_object')"))
+  module      String
+  objectName  String? @map("object_name")
+  description String?
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  uploadedDocuments  UploadedDocument[]     @relation("uploadeddoc_businessobject")
+  prfList            ProjectRequestForm[]   @relation("prf_businessobject")
+  projectList        Project[]              @relation("project_businessobject")
+  subProjectList     SubProject[]           @relation("subproject_businessobject")
+  statusHistory      StatusHistory[]        @relation("statushistory_businessobject")
+  documentList       Document[]             @relation("document_businessobject")
+  sampleList         Sample[]               @relation("sample_businessobject")
+  equipmentList      Equipment[]            @relation("equipment_businessobject")
+  equipmentCalList   EquipmentCalibration[] @relation("equipmentcal_businessobject")
+  equipmentMaintList EquipmentMaintenance[] @relation("equipmentmaint_businessobject")
+  testSuiteList      TestSuite[]            @relation("testsuite_businessobject")
+  testTaskList       TestTask[]             @relation("testtask_businessobject")
+  testReportList     TestReport[]           @relation("testreport_businessobject")
+  workflowInstances  WorkflowInstance[]     @relation("workflowinstance_businessobject")
+
+  @@map("business_object")
+}
+
+// ---------------------------------------------------------------------------
+// PROJECT REQUEST FORM (PRF)
+// ---------------------------------------------------------------------------
+
+model ProjectRequestForm {
+  id               String  @id @default(dbgenerated("gen_nano_id('project_request_form')"))
+  title            String
+  clientName       String? @map("client_name")
+  applicant        String?
+  description      String?
+  prfStatusId      String? @map("prf_status_id")
+  businessObjectId String? @map("business_object_id")
+  // Audit
+  createdBy        String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  prfStatus      PRFStatus?      @relation(fields: [prfStatusId], references: [id])
+  businessObject BusinessObject? @relation("prf_businessobject", fields: [businessObjectId], references: [id])
+
+  projects Project[]
+
+  @@map("project_request_form")
+}
+
+model PRFStatus {
+  id    String @id @default(dbgenerated("gen_nano_id('prf_status')"))
+  name  String
+  order Int?
+
+  prfs ProjectRequestForm[]
+
+  @@map("prf_status")
+}
+
+// ---------------------------------------------------------------------------
+// PROJECT
+// ---------------------------------------------------------------------------
+
+model Project {
+  id               String    @id @default(dbgenerated("gen_nano_id('project')"))
+  prfId            String?   @map("prf_id")
+  projectStatusId  String?   @map("project_status_id")
+  startDate        DateTime? @map("start_date")
+  endDate          DateTime? @map("end_date")
+  businessObjectId String?   @map("business_object_id")
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  prf            ProjectRequestForm? @relation(fields: [prfId], references: [id])
+  projectStatus  ProjectStatus?      @relation(fields: [projectStatusId], references: [id])
+  businessObject BusinessObject?     @relation("project_businessobject", fields: [businessObjectId], references: [id])
+
+  subProjects   SubProject[]
+  testSuites    SubProjectTestSuite[] @relation("project_testsuites")
+  statusHistory StatusHistory[]       @relation("project_statushistory")
+
+  @@map("project")
+}
+
+model ProjectStatus {
+  id    String @id @default(dbgenerated("gen_nano_id('project_status')"))
+  name  String
+  order Int?
+
+  projects Project[]
+
+  @@map("project_status")
+}
+
+// ---------------------------------------------------------------------------
+// SUB PROJECT
+// ---------------------------------------------------------------------------
+
+model SubProject {
+  id                 String    @id @default(dbgenerated("gen_nano_id('sub_project')"))
+  projectId          String    @map("project_id")
+  serviceCatalogId   String?   @map("service_catalog_id")
+  subProjectStatusId String?   @map("sub_project_status_id")
+  businessObjectId   String?   @map("business_object_id")
+  startDate          DateTime? @map("start_date")
+  endDate            DateTime? @map("end_date")
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  project        Project                   @relation(fields: [projectId], references: [id])
+  serviceCatalog ServiceAndCountryCatalog? @relation(fields: [serviceCatalogId], references: [id])
+  status         SubProjectStatus?         @relation(fields: [subProjectStatusId], references: [id])
+  businessObject BusinessObject?           @relation("subproject_businessobject", fields: [businessObjectId], references: [id])
+
+  subProjectTestSuites SubProjectTestSuite[]
+  samples              Sample[]
+  statusHistory        StatusHistory[]       @relation("subproject_statushistory")
+  documents            Document[]
+
+  @@map("sub_project")
+}
+
+model ServiceAndCountryCatalog {
+  id                       String  @id @default(dbgenerated("gen_nano_id('service_and_country_catalog')"))
+  sourceOid                String  @unique @map("source_oid")
+  serviceCode              String? @map("service_code")
+  serviceItemCode          String? @map("service_item_code")
+  sdCode                   String? @map("sd_code")
+  country                  String?
+  region                   String?
+  certificationName        String? @map("certification_name")
+  itemName                 String? @map("item_name")
+  appliedTestsStandardName Json?   @map("applied_tests_standard_name")
+  authority                String?
+  certificateValidity      String? @map("certificate_validity")
+  certificationRequirement String? @map("certification_requirement")
+  inCountryTesting         String? @map("in_country_testing")
+  itemNumber               String? @map("item_number")
+  labelMarkingRequirement  String? @map("label_marking_requirement")
+  localRepRequired         String? @map("local_rep_required")
+  mainCertField            String? @map("main_cert_field")
+  sourceStatus             String? @map("source_status")
+  title                    String?
+  csm                      String?
+  csmBackup                String? @map("csm_backup")
+  sourcePayload            Json    @map("source_payload")
+
+  createdBy String?   @map("created_by")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedBy String?   @map("updated_by")
+  updatedAt DateTime? @map("updated_at")
+  deletedBy String?   @map("deleted_by")
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("isDeleted")
+
+  subProjects SubProject[]
+
+  @@index([serviceCode], map: "idx_service_country_service_code")
+  @@index([serviceItemCode], map: "idx_service_country_service_item_code")
+  @@index([country], map: "idx_service_country_country")
+  @@map("service_and_country_catalog")
+}
+
+model SubProjectDocumentTemplate {
+  id               String  @id @default(dbgenerated("gen_nano_id('sub_project_document_template')"))
+  sourceOid        String  @unique @map("source_oid")
+  serviceCode      String? @map("service_code")
+  groupName        String? @map("group_name")
+  groupDescription String? @map("group_description")
+  documentCategory String? @map("document_category")
+  documentType     String? @map("document_type")
+  name             String?
+  certName         String? @map("cert_name")
+  country          String?
+  projectType      String? @map("project_type")
+  documentFeature  String? @map("document_feature")
+  certField        String? @map("cert_field")
+  remarkToClient   String? @map("remark_to_client")
+  sourcePayload    Json    @map("source_payload")
+
+  createdBy String?   @map("created_by")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedBy String?   @map("updated_by")
+  updatedAt DateTime? @map("updated_at")
+  deletedBy String?   @map("deleted_by")
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("isDeleted")
+
+  @@index([serviceCode, country, projectType], map: "idx_subproj_doc_template_lookup")
+  @@index([documentCategory, documentType], map: "idx_subproj_doc_template_category")
+  @@map("sub_project_document_template")
+}
+
+model SubProjectStatus {
+  id    String @id @default(dbgenerated("gen_nano_id('sub_project_status')"))
+  name  String
+  order Int?
+
+  subProjects SubProject[]
+
+  @@map("sub_project_status")
+}
+
+model SubProjectTestSuite {
+  id           String  @id @default(dbgenerated("gen_nano_id('sub_project_test_suite')"))
+  subProjectId String  @map("sub_project_id")
+  testSuiteId  String  @map("test_suite_id")
+  projectId    String? @map("project_id")
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  subProject SubProject @relation(fields: [subProjectId], references: [id])
+  testSuite  TestSuite  @relation("subproject_testsuite", fields: [testSuiteId], references: [id])
+  project    Project?   @relation("project_testsuites", fields: [projectId], references: [id])
+
+  @@unique([subProjectId, testSuiteId])
+  @@map("sub_project_test_suite")
+}
+
+// ---------------------------------------------------------------------------
+// STATUS HISTORY
+// ---------------------------------------------------------------------------
+
+model StatusHistory {
+  id               String   @id @default(dbgenerated("gen_nano_id('status_history')"))
+  businessObjectId String   @map("business_object_id")
+  projectId        String?  @map("project_id")
+  subProjectId     String?  @map("sub_project_id")
+  oldStatus        String?  @map("old_status")
+  newStatus        String?  @map("new_status")
+  changedBy        String?  @map("changed_by")
+  changedAt        DateTime @default(now()) @map("changed_at")
+
+  businessObject BusinessObject @relation("statushistory_businessobject", fields: [businessObjectId], references: [id])
+  project        Project?       @relation("project_statushistory", fields: [projectId], references: [id])
+  subProject     SubProject?    @relation("subproject_statushistory", fields: [subProjectId], references: [id])
+
+  @@map("status_history")
+}

@@ -1,0 +1,48 @@
+services:
+  tenant-management-backend:
+    build:
+      context: ../../
+      dockerfile: services/tenant-management-service/backend/Dockerfile
+    container_name: os_auth_tenant_management_backend
+    restart: unless-stopped
+    depends_on:
+      login-service-backend:
+        condition: service_started
+    environment:
+      PORT: ${TENANT_MGMT_BACKEND_PORT:-31001}
+      JWT_SECRET: ${JWT_SECRET:-replace_with_strong_secret}
+      CENTRAL_DATABASE_URL: ${CENTRAL_DATABASE_URL:?Set CENTRAL_DATABASE_URL via .env.local or .env.uat}
+      CENTRAL_CONTROL_BASE_URL: http://login-service-backend:5002
+      TENANT_DB_ALLOW_LEGACY_FALLBACK: "false"
+      TENANT_DB_CLIENT_DRAIN_MS: ${TENANT_DB_CLIENT_DRAIN_MS:-30000}
+      TENANT_DB_CLIENT_IDLE_TTL_MS: ${TENANT_DB_CLIENT_IDLE_TTL_MS:-600000}
+      TENANT_DB_CONFIG_POLL_INTERVAL_MS: ${TENANT_DB_CONFIG_POLL_INTERVAL_MS:-15000}
+      TENANT_DB_PASSWORD_ENCRYPTION_KEY: ${TENANT_DB_PASSWORD_ENCRYPTION_KEY:-}
+    ports:
+      - "${TENANT_MGMT_BACKEND_PORT:-31001}:${TENANT_MGMT_BACKEND_PORT:-31001}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - pms-net
+
+  tenant-management-frontend:
+    build:
+      context: ../../services/tenant-management-service/frontend
+      dockerfile: Dockerfile
+    container_name: os_auth_tenant_management_frontend
+    restart: unless-stopped
+    depends_on:
+      tenant-management-backend:
+        condition: service_started
+    environment:
+      PORT: 41001
+      NEXT_PUBLIC_BACKEND_URL: ${TENANT_MGMT_BACKEND_PUBLIC_URL:-}
+      RUNTIME_BACKEND_URL: ${TENANT_MGMT_BACKEND_PUBLIC_URL:-}
+    ports:
+      - "${TENANT_MGMT_FRONTEND_PORT:-41002}:41001"
+    networks:
+      - pms-net
+
+networks:
+  pms-net:
+    external: false

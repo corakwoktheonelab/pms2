@@ -1,0 +1,26 @@
+@startuml
+actor User
+participant AuthController
+participant AuthService
+participant MfaService
+participant CentralDB
+participant JWTService
+
+User -> AuthController : POST /api/auth/verify-mfa
+AuthController -> AuthService : verifyMfa()
+
+AuthService -> CentralDB : find Login
+AuthService -> MfaService : validateOtp()
+
+MfaService -> CentralDB : find MfaToken
+
+alt token invalid or expired
+    MfaService --> AuthService : false
+    AuthService --> User : 401 Unauthorized
+else valid
+    MfaService -> CentralDB : mark used=true
+    AuthService -> JWTService : sign JWT
+    AuthService --> User : success + JWT
+end
+
+@enduml

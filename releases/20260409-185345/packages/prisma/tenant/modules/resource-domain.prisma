@@ -1,0 +1,81 @@
+// ---------------------------------------------------------------------------
+// EQUIPMENT MODULE
+// ---------------------------------------------------------------------------
+
+model Equipment {
+  id               String  @id @default(dbgenerated("gen_nano_id('equipment')"))
+  equipmentName    String  @map("equipment_name")
+  equipmentSerial  String? @map("equipment_serial")
+  description      String?
+  businessObjectId String? @map("business_object_id")
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  businessObject BusinessObject?        @relation("equipment_businessobject", fields: [businessObjectId], references: [id])
+  calibrations   EquipmentCalibration[]
+  maintenance    EquipmentMaintenance[]
+
+  @@map("equipment")
+}
+
+model EquipmentCalibration {
+  id               String   @id @default(dbgenerated("gen_nano_id('equipment_calibration')"))
+  equipmentId      String   @map("equipment_id")
+  businessObjectId String?  @map("business_object_id")
+  calibrationDate  DateTime @map("calibration_date")
+  result           String?
+  remarks          String?
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  equipment      Equipment       @relation(fields: [equipmentId], references: [id])
+  businessObject BusinessObject? @relation("equipmentcal_businessobject", fields: [businessObjectId], references: [id])
+
+  @@map("equipment_calibration")
+}
+
+model EquipmentMaintenance {
+  id               String   @id @default(dbgenerated("gen_nano_id('equipment_maintenance')"))
+  equipmentId      String   @map("equipment_id")
+  businessObjectId String?  @map("business_object_id")
+  maintenanceDate  DateTime @map("maintenance_date")
+  maintenanceType  String   @map("maintenance_type")
+  remarks          String?
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  equipment      Equipment       @relation(fields: [equipmentId], references: [id])
+  businessObject BusinessObject? @relation("equipmentmaint_businessobject", fields: [businessObjectId], references: [id])
+
+  @@map("equipment_maintenance")
+}

@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<!-- saved from url=(0078)https://preview-navigation-bar-redesign-kzmh4m7a2cmhwz7nzb5j.vusercontent.net/ -->
+<html class="font-sans antialiased geistsans_d5a4f12f-module__d5eIiG__variable geistmono_157ca88a-module__Xha_gq__variable geist_dec5edc0-module__D_hiDG__variable geist_mono_8de74166-module__L7xxPG__variable" style="--font-serif:__fallback" lang="en" data-loaded="true"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="./e4e45e70dbc4e922.css" data-precedence="next"><link rel="stylesheet" href="./d0db55013639a171.css" data-precedence="next"><link rel="stylesheet" href="./a7881ae792104705.css" data-precedence="next"><link rel="preload" as="script" fetchpriority="low" href="./d700f48569ca8877.js"><script src="./24d6d2e5e7064a5e.js" async=""></script><script src="./7e49062c9d1db76b.js" async=""></script><script src="./c6b3f3c397bb91b1.js" async=""></script><script src="./12052afb24631a79.js" async=""></script><script src="./ee5162985ebe2c52.js" async=""></script><script src="./turbopack-5fd4c00000d37d46.js" async=""></script><script src="./78b403f34399dd2d.js" async=""></script><script src="./b41acf2e66dcf090.js" async=""></script><script src="./cec8439e03fd1076.js" async=""></script><script src="./4f7c02ce1aa015db.js" async=""></script><script src="./b64e7fd93be18ebc.js" async=""></script><script src="./a1bdbd1d2d4456d3.js" async=""></script><script src="./87db30144dc5b636.js" async=""></script><link rel="expect" href="https://preview-navigation-bar-redesign-kzmh4m7a2cmhwz7nzb5j.vusercontent.net/#_R_" blocking="render"><link rel="preconnect" href="https://fonts.gstatic.com/"><title>v0</title><meta name="next-size-adjust" content=""><script src="./a6dad97d9634a72d.js" nomodule=""></script><style>/*! tailwindcss v4.1.11 | MIT License | https://tailwindcss.com */
+@layer properties;
+@layer theme, base, components, utilities;
+@layer theme {
+  :root, :host {
+    --color-yellow-500: oklch(79.5% 0.184 86.047);
+    --color-yellow-600: oklch(68.1% 0.162 75.834);
+    --color-green-600: oklch(62.7% 0.194 149.214);
+    --spacing: 0.25rem;
+    --container-2xl: 42rem;
+    --text-xs: 0.75rem;
+    --text-xs--line-height: calc(1 / 0.75);
+    --text-sm: 0.875rem;
+    --text-sm--line-height: calc(1.25 / 0.875);
+    --text-base: 1rem;
+    --text-base--line-height: calc(1.5 / 1);
+    --text-lg: 1.125rem;
+    --text-lg--line-height: calc(1.75 / 1.125);
+    --text-3xl: 1.875rem;
+    --text-3xl--line-height: calc(2.25 / 1.875);
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --font-weight-bold: 700;
+    --default-transition-duration: 150ms;
+    --default-transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    --default-font-family: var(--font-geist-sans);
+    --default-mono-font-family: var(--font-geist-mono);
+  }
+}
+@layer base {
+  *, ::after, ::before, ::backdrop, ::file-selector-button {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
+  }
+  html, :host {
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+    tab-size: 4;
+    font-family: var(--default-font-family, ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji');
+    font-feature-settings: var(--default-font-feature-settings, normal);
+    font-variation-settings: var(--default-font-variation-settings, normal);
+    -webkit-tap-highlight-color: transparent;
+  }
+  hr {
+    height: 0;
+    color: inherit;
+    border-top-width: 1px;
+  }
+  abbr:where([title]) {
+    -webkit-text-decoration: underline dotted;
+    text-decoration: underline dotted;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-size: inherit;
+    font-weight: inherit;
+  }
+  a {
+    color: inherit;
+    -webkit-text-decoration: inherit;
+    text-decoration: inherit;
+  }
+  b, strong {
+    font-weight: bolder;
+  }
+  code, kbd, samp, pre {
+    font-family: var(--default-mono-font-family, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace);
+    font-feature-settings: var(--default-mono-font-feature-settings, normal);
+    font-variation-settings: var(--default-mono-font-variation-settings, normal);
+    font-size: 1em;
+  }
+  small {
+    font-size: 80%;
+  }
+  sub, sup {
+    font-size: 75%;
+    line-height: 0;
+    position: relative;
+    vertical-align: baseline;
+  }
+  sub {
+    bottom: -0.25em;
+  }
+  sup {
+    top: -0.5em;
+  }
+  table {
+    text-indent: 0;
+    border-color: inherit;
+    border-collapse: collapse;
+  }
+  :-moz-focusring {
+    outline: auto;
+  }
+  progress {
+    vertical-align: baseline;
+  }
+  summary {
+    display: list-item;
+  }
+  ol, ul, menu {
+    list-style: none;
+  }
+  img, svg, video, canvas, audio, iframe, embed, object {
+    display: block;
+    vertical-align: middle;
+  }
+  img, video {
+    max-width: 100%;
+    height: auto;
+  }
+  button, input, select, optgroup, textarea, ::file-selector-button {
+    font: inherit;
+    font-feature-settings: inherit;
+    font-variation-settings: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    border-radius: 0;
+    background-color: transparent;
+    opacity: 1;
+  }
+  :where(select:is([multiple], [size])) optgroup {
+    font-weight: bolder;
+  }
+  :where(select:is([multiple], [size])) optgroup option {
+    padding-inline-start: 20px;
+  }
+  ::file-selector-button {
+    margin-inline-end: 4px;
+  }
+  ::placeholder {
+    opacity: 1;
+  }
+  @supports (not (-webkit-appearance: -apple-pay-button))  or (contain-intrinsic-size: 1px) {
+    ::placeholder {
+      color: currentcolor;
+      @supports (color: color-mix(in lab, red, red)) {
+        color: color-mix(in oklab, currentcolor 50%, transparent);
+      }
+    }
+  }
+  textarea {
+    resize: vertical;
+  }
+  ::-webkit-search-decoration {
+    -webkit-appearance: none;
+  }
+  ::-webkit-date-and-time-value {
+    min-height: 1lh;
+    text-align: inherit;
+  }
+  ::-webkit-datetime-edit {
+    display: inline-flex;
+  }
+  ::-webkit-datetime-edit-fields-wrapper {
+    padding: 0;
+  }
+  ::-webkit-datetime-edit, ::-webkit-datetime-edit-year-field, ::-webkit-datetime-edit-month-field, ::-webkit-datetime-edit-day-field, ::-webkit-datetime-edit-hour-field, ::-webkit-datetime-edit-minute-field, ::-webkit-datetime-edit-second-field, ::-webkit-datetime-edit-millisecond-field, ::-webkit-datetime-edit-meridiem-field {
+    padding-block: 0;
+  }
+  :-moz-ui-invalid {
+    box-shadow: none;
+  }
+  button, input:where([type='button'], [type='reset'], [type='submit']), ::file-selector-button {
+    appearance: button;
+  }
+  ::-webkit-inner-spin-button, ::-webkit-outer-spin-button {
+    height: auto;
+  }
+  [hidden]:where(:not([hidden='until-found'])) {
+    display: none !important;
+  }
+}
+@layer utilities {
+  .pointer-events-none {
+    pointer-events: none;
+  }
+  .invisible {
+    visibility: hidden;
+  }
+  .absolute {
+    position: absolute;
+  }
+  .fixed {
+    position: fixed;
+  }
+  .relative {
+    position: relative;
+  }
+  .top-0 {
+    top: calc(var(--spacing) * 0);
+  }
+  .top-1\/2 {
+    top: calc(1/2 * 100%);
+  }
+  .left-0 {
+    left: calc(var(--spacing) * 0);
+  }
+  .left-3 {
+    left: calc(var(--spacing) * 3);
+  }
+  .mx-1 {
+    margin-inline: calc(var(--spacing) * 1);
+  }
+  .mx-8 {
+    margin-inline: calc(var(--spacing) * 8);
+  }
+  .mt-1 {
+    margin-top: calc(var(--spacing) * 1);
+  }
+  .mt-2 {
+    margin-top: calc(var(--spacing) * 2);
+  }
+  .mb-1 {
+    margin-bottom: calc(var(--spacing) * 1);
+  }
+  .mb-2 {
+    margin-bottom: calc(var(--spacing) * 2);
+  }
+  .mb-3 {
+    margin-bottom: calc(var(--spacing) * 3);
+  }
+  .mb-4 {
+    margin-bottom: calc(var(--spacing) * 4);
+  }
+  .mb-6 {
+    margin-bottom: calc(var(--spacing) * 6);
+  }
+  .ml-1 {
+    margin-left: calc(var(--spacing) * 1);
+  }
+  .flex {
+    display: flex;
+  }
+  .grid {
+    display: grid;
+  }
+  .inline-block {
+    display: inline-block;
+  }
+  .inline-flex {
+    display: inline-flex;
+  }
+  .size-1 {
+    width: calc(var(--spacing) * 1);
+    height: calc(var(--spacing) * 1);
+  }
+  .size-9 {
+    width: calc(var(--spacing) * 9);
+    height: calc(var(--spacing) * 9);
+  }
+  .h-4 {
+    height: calc(var(--spacing) * 4);
+  }
+  .h-5 {
+    height: calc(var(--spacing) * 5);
+  }
+  .h-6 {
+    height: calc(var(--spacing) * 6);
+  }
+  .h-9 {
+    height: calc(var(--spacing) * 9);
+  }
+  .h-10 {
+    height: calc(var(--spacing) * 10);
+  }
+  .min-h-screen {
+    min-height: 100vh;
+  }
+  .w-4 {
+    width: calc(var(--spacing) * 4);
+  }
+  .w-5 {
+    width: calc(var(--spacing) * 5);
+  }
+  .w-6 {
+    width: calc(var(--spacing) * 6);
+  }
+  .w-10 {
+    width: calc(var(--spacing) * 10);
+  }
+  .w-80 {
+    width: calc(var(--spacing) * 80);
+  }
+  .w-full {
+    width: 100%;
+  }
+  .w-px {
+    width: 1px;
+  }
+  .max-w-2xl {
+    max-width: var(--container-2xl);
+  }
+  .min-w-0 {
+    min-width: calc(var(--spacing) * 0);
+  }
+  .flex-1 {
+    flex: 1;
+  }
+  .shrink-0 {
+    flex-shrink: 0;
+  }
+  .-translate-y-1\/2 {
+    --tw-translate-y: calc(calc(1/2 * 100%) * -1);
+    translate: var(--tw-translate-x) var(--tw-translate-y);
+  }
+  .flex-col {
+    flex-direction: column;
+  }
+  .items-center {
+    align-items: center;
+  }
+  .items-start {
+    align-items: flex-start;
+  }
+  .justify-between {
+    justify-content: space-between;
+  }
+  .justify-center {
+    justify-content: center;
+  }
+  .gap-2 {
+    gap: calc(var(--spacing) * 2);
+  }
+  .gap-3 {
+    gap: calc(var(--spacing) * 3);
+  }
+  .gap-4 {
+    gap: calc(var(--spacing) * 4);
+  }
+  .gap-6 {
+    gap: calc(var(--spacing) * 6);
+  }
+  .space-y-2 {
+    :where(& > :not(:last-child)) {
+      --tw-space-y-reverse: 0;
+      margin-block-start: calc(calc(var(--spacing) * 2) * var(--tw-space-y-reverse));
+      margin-block-end: calc(calc(var(--spacing) * 2) * calc(1 - var(--tw-space-y-reverse)));
+    }
+  }
+  .space-y-3 {
+    :where(& > :not(:last-child)) {
+      --tw-space-y-reverse: 0;
+      margin-block-start: calc(calc(var(--spacing) * 3) * var(--tw-space-y-reverse));
+      margin-block-end: calc(calc(var(--spacing) * 3) * calc(1 - var(--tw-space-y-reverse)));
+    }
+  }
+  .space-y-6 {
+    :where(& > :not(:last-child)) {
+      --tw-space-y-reverse: 0;
+      margin-block-start: calc(calc(var(--spacing) * 6) * var(--tw-space-y-reverse));
+      margin-block-end: calc(calc(var(--spacing) * 6) * calc(1 - var(--tw-space-y-reverse)));
+    }
+  }
+  .overflow-auto {
+    overflow: auto;
+  }
+  .overflow-hidden {
+    overflow: hidden;
+  }
+  .rounded {
+    border-radius: 0.25rem;
+  }
+  .rounded-lg {
+    border-radius: var(--radius);
+  }
+  .rounded-md {
+    border-radius: calc(var(--radius) - 2px);
+  }
+  .border {
+    border-style: var(--tw-border-style);
+    border-width: 1px;
+  }
+  .border-t {
+    border-top-style: var(--tw-border-style);
+    border-top-width: 1px;
+  }
+  .border-r {
+    border-right-style: var(--tw-border-style);
+    border-right-width: 1px;
+  }
+  .border-b {
+    border-bottom-style: var(--tw-border-style);
+    border-bottom-width: 1px;
+  }
+  .border-border {
+    border-color: var(--border);
+  }
+  .border-input {
+    border-color: var(--input);
+  }
+  .bg-background {
+    background-color: var(--background);
+  }
+  .bg-border {
+    background-color: var(--border);
+  }
+  .bg-card {
+    background-color: var(--card);
+  }
+  .bg-destructive\/10 {
+    background-color: var(--destructive);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--destructive) 10%, transparent);
+    }
+  }
+  .bg-primary {
+    background-color: var(--primary);
+  }
+  .bg-transparent {
+    background-color: transparent;
+  }
+  .bg-yellow-500\/10 {
+    background-color: color-mix(in srgb, oklch(79.5% 0.184 86.047) 10%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-yellow-500) 10%, transparent);
+    }
+  }
+  .p-3 {
+    padding: calc(var(--spacing) * 3);
+  }
+  .p-6 {
+    padding: calc(var(--spacing) * 6);
+  }
+  .px-2 {
+    padding-inline: calc(var(--spacing) * 2);
+  }
+  .px-3 {
+    padding-inline: calc(var(--spacing) * 3);
+  }
+  .px-4 {
+    padding-inline: calc(var(--spacing) * 4);
+  }
+  .px-6 {
+    padding-inline: calc(var(--spacing) * 6);
+  }
+  .py-1 {
+    padding-block: calc(var(--spacing) * 1);
+  }
+  .py-2 {
+    padding-block: calc(var(--spacing) * 2);
+  }
+  .py-3 {
+    padding-block: calc(var(--spacing) * 3);
+  }
+  .pl-9 {
+    padding-left: calc(var(--spacing) * 9);
+  }
+  .font-sans {
+    font-family: var(--font-geist-sans);
+  }
+  .text-3xl {
+    font-size: var(--text-3xl);
+    line-height: var(--tw-leading, var(--text-3xl--line-height));
+  }
+  .text-base {
+    font-size: var(--text-base);
+    line-height: var(--tw-leading, var(--text-base--line-height));
+  }
+  .text-lg {
+    font-size: var(--text-lg);
+    line-height: var(--tw-leading, var(--text-lg--line-height));
+  }
+  .text-sm {
+    font-size: var(--text-sm);
+    line-height: var(--tw-leading, var(--text-sm--line-height));
+  }
+  .text-xs {
+    font-size: var(--text-xs);
+    line-height: var(--tw-leading, var(--text-xs--line-height));
+  }
+  .font-bold {
+    --tw-font-weight: var(--font-weight-bold);
+    font-weight: var(--font-weight-bold);
+  }
+  .font-medium {
+    --tw-font-weight: var(--font-weight-medium);
+    font-weight: var(--font-weight-medium);
+  }
+  .font-semibold {
+    --tw-font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-semibold);
+  }
+  .whitespace-nowrap {
+    white-space: nowrap;
+  }
+  .text-destructive {
+    color: var(--destructive);
+  }
+  .text-green-600 {
+    color: var(--color-green-600);
+  }
+  .text-muted-foreground {
+    color: var(--muted-foreground);
+  }
+  .text-primary-foreground {
+    color: var(--primary-foreground);
+  }
+  .text-yellow-600 {
+    color: var(--color-yellow-600);
+  }
+  .antialiased {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  .opacity-0 {
+    opacity: 0%;
+  }
+  .shadow-xs {
+    --tw-shadow: 0 1px 2px 0 var(--tw-shadow-color, rgb(0 0 0 / 0.05));
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
+  .transition-\[color\,box-shadow\] {
+    transition-property: color,box-shadow;
+    transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+    transition-duration: var(--tw-duration, var(--default-transition-duration));
+  }
+  .transition-all {
+    transition-property: all;
+    transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+    transition-duration: var(--tw-duration, var(--default-transition-duration));
+  }
+  .transition-colors {
+    transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to;
+    transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+    transition-duration: var(--tw-duration, var(--default-transition-duration));
+  }
+  .duration-300 {
+    --tw-duration: 300ms;
+    transition-duration: 300ms;
+  }
+  .outline-none {
+    --tw-outline-style: none;
+    outline-style: none;
+  }
+  .selection\:bg-primary {
+    & *::selection {
+      background-color: var(--primary);
+    }
+    &::selection {
+      background-color: var(--primary);
+    }
+  }
+  .selection\:text-primary-foreground {
+    & *::selection {
+      color: var(--primary-foreground);
+    }
+    &::selection {
+      color: var(--primary-foreground);
+    }
+  }
+  .file\:inline-flex {
+    &::file-selector-button {
+      display: inline-flex;
+    }
+  }
+  .file\:h-7 {
+    &::file-selector-button {
+      height: calc(var(--spacing) * 7);
+    }
+  }
+  .file\:border-0 {
+    &::file-selector-button {
+      border-style: var(--tw-border-style);
+      border-width: 0px;
+    }
+  }
+  .file\:bg-transparent {
+    &::file-selector-button {
+      background-color: transparent;
+    }
+  }
+  .file\:text-sm {
+    &::file-selector-button {
+      font-size: var(--text-sm);
+      line-height: var(--tw-leading, var(--text-sm--line-height));
+    }
+  }
+  .file\:font-medium {
+    &::file-selector-button {
+      --tw-font-weight: var(--font-weight-medium);
+      font-weight: var(--font-weight-medium);
+    }
+  }
+  .file\:text-foreground {
+    &::file-selector-button {
+      color: var(--foreground);
+    }
+  }
+  .placeholder\:text-muted-foreground {
+    &::placeholder {
+      color: var(--muted-foreground);
+    }
+  }
+  .hover\:bg-accent {
+    &:hover {
+      @media (hover: hover) {
+        background-color: var(--accent);
+      }
+    }
+  }
+  .hover\:text-accent-foreground {
+    &:hover {
+      @media (hover: hover) {
+        color: var(--accent-foreground);
+      }
+    }
+  }
+  .hover\:text-foreground {
+    &:hover {
+      @media (hover: hover) {
+        color: var(--foreground);
+      }
+    }
+  }
+  .focus-visible\:border-ring {
+    &:focus-visible {
+      border-color: var(--ring);
+    }
+  }
+  .focus-visible\:ring-\[3px\] {
+    &:focus-visible {
+      --tw-ring-shadow: var(--tw-ring-inset,) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);
+      box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+    }
+  }
+  .focus-visible\:ring-ring\/50 {
+    &:focus-visible {
+      --tw-ring-color: var(--ring);
+      @supports (color: color-mix(in lab, red, red)) {
+        --tw-ring-color: color-mix(in oklab, var(--ring) 50%, transparent);
+      }
+    }
+  }
+  .disabled\:pointer-events-none {
+    &:disabled {
+      pointer-events: none;
+    }
+  }
+  .disabled\:cursor-not-allowed {
+    &:disabled {
+      cursor: not-allowed;
+    }
+  }
+  .disabled\:opacity-50 {
+    &:disabled {
+      opacity: 50%;
+    }
+  }
+  .has-\[\>svg\]\:px-3 {
+    &:has(>svg) {
+      padding-inline: calc(var(--spacing) * 3);
+    }
+  }
+  .aria-invalid\:border-destructive {
+    &[aria-invalid="true"] {
+      border-color: var(--destructive);
+    }
+  }
+  .aria-invalid\:ring-destructive\/20 {
+    &[aria-invalid="true"] {
+      --tw-ring-color: var(--destructive);
+      @supports (color: color-mix(in lab, red, red)) {
+        --tw-ring-color: color-mix(in oklab, var(--destructive) 20%, transparent);
+      }
+    }
+  }
+  .sm\:size-0 {
+    @media (width >= 40rem) {
+      width: calc(var(--spacing) * 0);
+      height: calc(var(--spacing) * 0);
+    }
+  }
+  .md\:size-0 {
+    @media (width >= 48rem) {
+      width: calc(var(--spacing) * 0);
+      height: calc(var(--spacing) * 0);
+    }
+  }
+  .md\:grid-cols-2 {
+    @media (width >= 48rem) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .md\:text-sm {
+    @media (width >= 48rem) {
+      font-size: var(--text-sm);
+      line-height: var(--tw-leading, var(--text-sm--line-height));
+    }
+  }
+  .lg\:size-0 {
+    @media (width >= 64rem) {
+      width: calc(var(--spacing) * 0);
+      height: calc(var(--spacing) * 0);
+    }
+  }
+  .lg\:grid-cols-4 {
+    @media (width >= 64rem) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .xl\:size-0 {
+    @media (width >= 80rem) {
+      width: calc(var(--spacing) * 0);
+      height: calc(var(--spacing) * 0);
+    }
+  }
+  .\32 xl\:size-0 {
+    @media (width >= 96rem) {
+      width: calc(var(--spacing) * 0);
+      height: calc(var(--spacing) * 0);
+    }
+  }
+  .dark\:bg-input\/30 {
+    &:is(.dark *) {
+      background-color: var(--input);
+      @supports (color: color-mix(in lab, red, red)) {
+        background-color: color-mix(in oklab, var(--input) 30%, transparent);
+      }
+    }
+  }
+  .dark\:hover\:bg-accent\/50 {
+    &:is(.dark *) {
+      &:hover {
+        @media (hover: hover) {
+          background-color: var(--accent);
+          @supports (color: color-mix(in lab, red, red)) {
+            background-color: color-mix(in oklab, var(--accent) 50%, transparent);
+          }
+        }
+      }
+    }
+  }
+  .dark\:aria-invalid\:ring-destructive\/40 {
+    &:is(.dark *) {
+      &[aria-invalid="true"] {
+        --tw-ring-color: var(--destructive);
+        @supports (color: color-mix(in lab, red, red)) {
+          --tw-ring-color: color-mix(in oklab, var(--destructive) 40%, transparent);
+        }
+      }
+    }
+  }
+  .\[\&_svg\]\:pointer-events-none {
+    & svg {
+      pointer-events: none;
+    }
+  }
+  .\[\&_svg\]\:shrink-0 {
+    & svg {
+      flex-shrink: 0;
+    }
+  }
+  .\[\&_svg\:not\(\[class\*\=\'size-\'\]\)\]\:size-4 {
+    & svg:not([class*='size-']) {
+      width: calc(var(--spacing) * 4);
+      height: calc(var(--spacing) * 4);
+    }
+  }
+}
+:root {
+  @property --tw-animation-delay {
+    syntax: "*";
+    inherits: false;
+    initial-value: 0s;
+  }
+  @property --tw-animation-direction {
+    syntax: "*";
+    inherits: false;
+    initial-value: normal;
+  }
+  @property --tw-animation-duration {
+    syntax: "*";
+    inherits: false;
+  }
+  @property --tw-animation-fill-mode {
+    syntax: "*";
+    inherits: false;
+    initial-value: none;
+  }
+  @property --tw-animation-iteration-count {
+    syntax: "*";
+    inherits: false;
+    initial-value: 1;
+  }
+  @property --tw-enter-opacity {
+    syntax: "*";
+    inherits: false;
+    initial-value: 1;
+  }
+  @property --tw-enter-rotate {
+    syntax: "*";
+    inherits: false;
+    initial-value: 0;
+  }
+  @property --tw-enter-scale {
+    syntax: "*";
+    inherits: false;
+    initial-value: 1;
+  }
+  @property --tw-enter-translate-x {
+    syntax: "*";
+    inherits: false;
+    initial-value: 0;
+  }
+  @property --tw-enter-translate-y {
+    syntax: "*";
+    inherits: false;
+    initial-value: 0;
+  }
+  @property --tw-exit-opacity {
+    syntax: "*";
+    inherits: false;
+    initial-value: 1;
+  }
+  @property --tw-exit-rotate {
+    syntax: "*";
+    inherits: false;
+    initial-value: 0;
+  }
+  @property --tw-exit-scale {
+    syntax: "*";
+    inherits: false;
+    initial-value: 1;
+  }
+  @property --tw-exit-translate-x {
+    syntax: "*";
+    inherits: false;
+    initial-value: 0;
+  }
+  @property --tw-exit-translate-y {
+    syntax: "*";
+    inherits: false;
+    initial-value: 0;
+  }
+}
+:root {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --radius: 0.625rem;
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+}
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.145 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.145 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.985 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.396 0.141 25.723);
+  --destructive-foreground: oklch(0.637 0.237 25.331);
+  --border: oklch(0.269 0 0);
+  --input: oklch(0.269 0 0);
+  --ring: oklch(0.439 0 0);
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(0.269 0 0);
+  --sidebar-ring: oklch(0.439 0 0);
+}
+@layer base {
+  * {
+    border-color: var(--border);
+    outline-color: var(--ring);
+    @supports (color: color-mix(in lab, red, red)) {
+      outline-color: color-mix(in oklab, var(--ring) 50%, transparent);
+    }
+  }
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+}
+@property --tw-translate-x {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
+@property --tw-translate-y {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
+@property --tw-translate-z {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
+@property --tw-space-y-reverse {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
+@property --tw-border-style {
+  syntax: "*";
+  inherits: false;
+  initial-value: solid;
+}
+@property --tw-font-weight {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-shadow-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-shadow-alpha {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+@property --tw-inset-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-inset-shadow-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-inset-shadow-alpha {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+@property --tw-ring-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-ring-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-inset-ring-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-inset-ring-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-ring-inset {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-ring-offset-width {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --tw-ring-offset-color {
+  syntax: "*";
+  inherits: false;
+  initial-value: #fff;
+}
+@property --tw-ring-offset-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-duration {
+  syntax: "*";
+  inherits: false;
+}
+@layer properties {
+  @supports ((-webkit-hyphens: none) and (not (margin-trim: inline))) or ((-moz-orient: inline) and (not (color:rgb(from red r g b)))) {
+    *, ::before, ::after, ::backdrop {
+      --tw-translate-x: 0;
+      --tw-translate-y: 0;
+      --tw-translate-z: 0;
+      --tw-space-y-reverse: 0;
+      --tw-border-style: solid;
+      --tw-font-weight: initial;
+      --tw-shadow: 0 0 #0000;
+      --tw-shadow-color: initial;
+      --tw-shadow-alpha: 100%;
+      --tw-inset-shadow: 0 0 #0000;
+      --tw-inset-shadow-color: initial;
+      --tw-inset-shadow-alpha: 100%;
+      --tw-ring-color: initial;
+      --tw-ring-shadow: 0 0 #0000;
+      --tw-inset-ring-color: initial;
+      --tw-inset-ring-shadow: 0 0 #0000;
+      --tw-ring-inset: initial;
+      --tw-ring-offset-width: 0px;
+      --tw-ring-offset-color: #fff;
+      --tw-ring-offset-shadow: 0 0 #0000;
+      --tw-duration: initial;
+    }
+  }
+}
+</style><link rel="preload" href="https://preview-navigation-bar-redesign-kzmh4m7a2cmhwz7nzb5j.vusercontent.net/_next/static/media/7178b3e590c64307-s.p.b97b3418.woff2" as="font" crossorigin="" type="font/woff2"><link rel="preload" href="https://preview-navigation-bar-redesign-kzmh4m7a2cmhwz7nzb5j.vusercontent.net/_next/static/media/GeistMono_Variable.p.f130cd20.woff2" as="font" crossorigin="" type="font/woff2"><link rel="preload" href="https://preview-navigation-bar-redesign-kzmh4m7a2cmhwz7nzb5j.vusercontent.net/_next/static/media/Geist_Variable-s.p.70416cc0.woff2" as="font" crossorigin="" type="font/woff2"><link rel="preload" href="https://preview-navigation-bar-redesign-kzmh4m7a2cmhwz7nzb5j.vusercontent.net/_next/static/media/bbc41e54d2fcbd21-s.p.799d8ef8.woff2" as="font" crossorigin="" type="font/woff2"><script src="./80f998487527c8be.js"></script><script src="./7f2e25637c269fe4.js"></script><script src="./f2fbe9bfb8068c9b.js"></script><script src="./33f39542a371badc.js"></script><script src="./9238e1cda9e50e11.js"></script><script src="./ccdf2bd87c6b0e29.js"></script><script src="./3a85d9bb908c62ad.js"></script><script src="./8a6c3e8761d3c4a7.js"></script><script src="./4a88cdb0f7b0bd99.js"></script><script src="./4e001527f4c296dd.js"></script><script src="./809ab576e6d80e10.js"></script><script src="./114f7503f5eb0163.js"></script><script src="./3606e62392906545.js"></script><script src="./52e70c224c748910.js"></script><script src="./6808ee3ddf345ce3.js"></script><script src="./afd2073e9e4b0e51.js"></script><script src="./20b8411c214411b3.js"></script><script src="./b40f3efd405a78c4.js"></script><script src="./763d6f37ccd21ab9.js"></script></head><body class=""><div hidden=""><!--$--><!--/$--></div><style>
+            /* Loading backgrounds to prevent white flash */
+            body.v0-loading {
+              background-color: white;
+            }
+            
+            /* Dark mode background during load */
+            @media (prefers-color-scheme: dark) {
+              body.v0-loading {
+                background-color: black;
+              }
+            }
+          </style><script src="./lite-runtime.js"></script><!--$--><style id="default-global-styles" type="text/tailwindcss">
+:root{@property --tw-animation-delay{syntax:"*";inherits:false;initial-value:0s}@property --tw-animation-direction{syntax:"*";inherits:false;initial-value:normal}@property --tw-animation-duration{syntax:"*";inherits:false}@property --tw-animation-fill-mode{syntax:"*";inherits:false;initial-value:none}@property --tw-animation-iteration-count{syntax:"*";inherits:false;initial-value:1}@property --tw-enter-opacity{syntax:"*";inherits:false;initial-value:1}@property --tw-enter-rotate{syntax:"*";inherits:false;initial-value:0}@property --tw-enter-scale{syntax:"*";inherits:false;initial-value:1}@property --tw-enter-translate-x{syntax:"*";inherits:false;initial-value:0}@property --tw-enter-translate-y{syntax:"*";inherits:false;initial-value:0}@property --tw-exit-opacity{syntax:"*";inherits:false;initial-value:1}@property --tw-exit-rotate{syntax:"*";inherits:false;initial-value:0}@property --tw-exit-scale{syntax:"*";inherits:false;initial-value:1}@property --tw-exit-translate-x{syntax:"*";inherits:false;initial-value:0}@property --tw-exit-translate-y{syntax:"*";inherits:false;initial-value:0}}@theme inline{--animation-delay-0:0s;--animation-delay-75:75ms;--animation-delay-100:0.1s;--animation-delay-150:0.15s;--animation-delay-200:0.2s;--animation-delay-300:0.3s;--animation-delay-500:0.5s;--animation-delay-700:0.7s;--animation-delay-1000:1s;--animation-repeat-0:0;--animation-repeat-1:1;--animation-repeat-infinite:infinite;--animation-direction-normal:normal;--animation-direction-reverse:reverse;--animation-direction-alternate:alternate;--animation-direction-alternate-reverse:alternate-reverse;--animation-fill-mode-none:none;--animation-fill-mode-forwards:forwards;--animation-fill-mode-backwards:backwards;--animation-fill-mode-both:both;--percentage-0:0;--percentage-5:0.05;--percentage-10:0.1;--percentage-15:0.15;--percentage-20:0.2;--percentage-25:0.25;--percentage-30:0.3;--percentage-35:0.35;--percentage-40:0.4;--percentage-45:0.45;--percentage-50:0.5;--percentage-55:0.55;--percentage-60:0.6;--percentage-65:0.65;--percentage-70:0.7;--percentage-75:0.75;--percentage-80:0.8;--percentage-85:0.85;--percentage-90:0.9;--percentage-95:0.95;--percentage-100:1;--percentage-translate-full:1;--animate-in:enter var(--tw-animation-duration, var(--tw-duration, 150ms)) var(--tw-ease, ease)
+  var(--tw-animation-delay, 0s) var(--tw-animation-iteration-count, 1)
+  var(--tw-animation-direction, normal) var(--tw-animation-fill-mode, none);--animate-out:exit var(--tw-animation-duration, var(--tw-duration, 150ms)) var(--tw-ease, ease)
+  var(--tw-animation-delay, 0s) var(--tw-animation-iteration-count, 1)
+  var(--tw-animation-direction, normal) var(--tw-animation-fill-mode, none);@keyframes enter{from{opacity:var(--tw-enter-opacity,1);transform:translate3d(var(--tw-enter-translate-x,0),var(--tw-enter-translate-y,0),0) scale3d(var(--tw-enter-scale,1),var(--tw-enter-scale,1),var(--tw-enter-scale,1)) rotate(var(--tw-enter-rotate,0))}}@keyframes exit{to{opacity:var(--tw-exit-opacity,1);transform:translate3d(var(--tw-exit-translate-x,0),var(--tw-exit-translate-y,0),0) scale3d(var(--tw-exit-scale,1),var(--tw-exit-scale,1),var(--tw-exit-scale,1)) rotate(var(--tw-exit-rotate,0))}}--animate-accordion-down:accordion-down var(--tw-animation-duration, var(--tw-duration, 200ms))
+  ease-out;--animate-accordion-up:accordion-up var(--tw-animation-duration, var(--tw-duration, 200ms))
+  ease-out;--animate-collapsible-down:collapsible-down
+  var(--tw-animation-duration, var(--tw-duration, 200ms)) ease-out;--animate-collapsible-up:collapsible-up var(--tw-animation-duration, var(--tw-duration, 200ms))
+  ease-out;@keyframes accordion-down{from{height:0}to{height:var(--radix-accordion-content-height,var(--bits-accordion-content-height,var(--reka-accordion-content-height,var(--kb-accordion-content-height,auto))))}}@keyframes accordion-up{from{height:var(--radix-accordion-content-height,var(--bits-accordion-content-height,var(--reka-accordion-content-height,var(--kb-accordion-content-height,auto))))}to{height:0}}@keyframes collapsible-down{from{height:0}to{height:var(--radix-collapsible-content-height,var(--bits-collapsible-content-height,var(--reka-collapsible-content-height,var(--kb-collapsible-content-height,auto))))}}@keyframes collapsible-up{from{height:var(--radix-collapsible-content-height,var(--bits-collapsible-content-height,var(--reka-collapsible-content-height,var(--kb-collapsible-content-height,auto))))}to{height:0}}--animate-caret-blink:caret-blink 1.25s ease-out infinite;@keyframes caret-blink{0%,70%,100%{opacity:1}20%,50%{opacity:0}}}@utility animation-duration-*{--tw-animation-duration:calc(--value(number) * 1ms);--tw-animation-duration:--value(--animation-duration- *, [duration], "initial", [ *]);animation-duration:calc(--value(number) * 1ms);animation-duration:--value(--animation-duration- *,[duration],"initial",[*])}@utility delay-*{animation-delay:calc(--value(number) * 1ms);animation-delay:--value(--animation-delay- *,[duration],"initial",[*]);--tw-animation-delay:calc(--value(number) * 1ms);--tw-animation-delay:--value(--animation-delay- *, [duration], "initial", [ *])}@utility repeat-*{animation-iteration-count:--value(--animation-repeat- *,number,"initial",[*]);--tw-animation-iteration-count:--value(--animation-repeat- *, number, "initial", [ *])}@utility direction-*{animation-direction:--value(--animation-direction- *,"initial",[*]);--tw-animation-direction:--value(--animation-direction- *, "initial", [ *])}@utility fill-mode-*{animation-fill-mode:--value(--animation-fill-mode- *,"initial",[*]);--tw-animation-fill-mode:--value(--animation-fill-mode- *, "initial", [ *])}@utility running{animation-play-state:running}@utility paused{animation-play-state:paused}@utility play-state-*{animation-play-state:--value("initial",[*])}@utility fade-in{--tw-enter-opacity:0}@utility fade-in-*{--tw-enter-opacity:calc(--value(number) / 100);--tw-enter-opacity:--value(--percentage- *, [ *])}@utility fade-out{--tw-exit-opacity:0}@utility fade-out-*{--tw-exit-opacity:calc(--value(number) / 100);--tw-exit-opacity:--value(--percentage- *, [ *])}@utility zoom-in{--tw-enter-scale:0}@utility zoom-in-*{--tw-enter-scale:calc(--value(number) * 1%);--tw-enter-scale:calc(--value(ratio));--tw-enter-scale:--value(--percentage- *, [ *])}@utility -zoom-in-*{--tw-enter-scale:calc(--value(number) * -1%);--tw-enter-scale:calc(--value(ratio) * -1);--tw-enter-scale:--value(--percentage- *, [ *])}@utility zoom-out{--tw-exit-scale:0}@utility zoom-out-*{--tw-exit-scale:calc(--value(number) * 1%);--tw-exit-scale:calc(--value(ratio));--tw-exit-scale:--value(--percentage- *, [ *])}@utility -zoom-out-*{--tw-exit-scale:calc(--value(number) * -1%);--tw-exit-scale:calc(--value(ratio) * -1);--tw-exit-scale:--value(--percentage- *, [ *])}@utility spin-in{--tw-enter-rotate:30deg}@utility spin-in-*{--tw-enter-rotate:calc(--value(number) * 1deg);--tw-enter-rotate:calc(--value(ratio) * 360deg);--tw-enter-rotate:--value(--rotate- *, [ *])}@utility -spin-in{--tw-enter-rotate:-30deg}@utility -spin-in-*{--tw-enter-rotate:calc(--value(number) * -1deg);--tw-enter-rotate:calc(--value(ratio) * -360deg);--tw-enter-rotate:--value(--rotate- *, [ *])}@utility spin-out{--tw-exit-rotate:30deg}@utility spin-out-*{--tw-exit-rotate:calc(--value(number) * 1deg);--tw-exit-rotate:calc(--value(ratio) * 360deg);--tw-exit-rotate:--value(--rotate- *, [ *])}@utility -spin-out{--tw-exit-rotate:-30deg}@utility -spin-out-*{--tw-exit-rotate:calc(--value(number) * -1deg);--tw-exit-rotate:calc(--value(ratio) * -360deg);--tw-exit-rotate:--value(--rotate- *, [ *])}@utility slide-in-from-top{--tw-enter-translate-y:-100%}@utility slide-in-from-top-*{--tw-enter-translate-y:calc(--value(integer) * var(--spacing) * -1);--tw-enter-translate-y:calc(--value(--percentage- *, --percentage-translate- *) * -100%);--tw-enter-translate-y:calc(--value(ratio) * -100%);--tw-enter-translate-y:calc(--value(--translate- *, [percentage], [length]) * -1)}@utility slide-in-from-bottom{--tw-enter-translate-y:100%}@utility slide-in-from-bottom-*{--tw-enter-translate-y:calc(--value(integer) * var(--spacing));--tw-enter-translate-y:calc(--value(--percentage- *, --percentage-translate- *) * 100%);--tw-enter-translate-y:calc(--value(ratio) * 100%);--tw-enter-translate-y:--value(--translate- *, [percentage], [length])}@utility slide-in-from-left{--tw-enter-translate-x:-100%}@utility slide-in-from-left-*{--tw-enter-translate-x:calc(--value(integer) * var(--spacing) * -1);--tw-enter-translate-x:calc(--value(--percentage- *, --percentage-translate- *) * -100%);--tw-enter-translate-x:calc(--value(ratio) * -100%);--tw-enter-translate-x:calc(--value(--translate- *, [percentage], [length]) * -1)}@utility slide-in-from-right{--tw-enter-translate-x:100%}@utility slide-in-from-right-*{--tw-enter-translate-x:calc(--value(integer) * var(--spacing));--tw-enter-translate-x:calc(--value(--percentage- *, --percentage-translate- *) * 100%);--tw-enter-translate-x:calc(--value(ratio) * 100%);--tw-enter-translate-x:--value(--translate- *, [percentage], [length])}@utility slide-in-from-start{&:dir(ltr){--tw-enter-translate-x:-100%}&:dir(rtl){--tw-enter-translate-x:100%}}@utility slide-in-from-start-*{&:where(:dir(ltr),[dir="ltr"],[dir="ltr"] *){--tw-enter-translate-x:calc(--value(integer) * var(--spacing) * -1);--tw-enter-translate-x:calc(--value(--percentage- *, --percentage-translate- *) * -100%);--tw-enter-translate-x:calc(--value(ratio) * -100%);--tw-enter-translate-x:calc(--value(--translate- *, [percentage], [length]) * -1)}&:where(:dir(rtl),[dir="rtl"],[dir="rtl"] *){--tw-enter-translate-x:calc(--value(integer) * var(--spacing));--tw-enter-translate-x:calc(--value(--percentage- *, --percentage-translate- *) * 100%);--tw-enter-translate-x:calc(--value(ratio) * 100%);--tw-enter-translate-x:--value(--translate- *, [percentage], [length])}}@utility slide-in-from-end{&:dir(ltr){--tw-enter-translate-x:100%}&:dir(rtl){--tw-enter-translate-x:-100%}}@utility slide-in-from-end-*{&:where(:dir(ltr),[dir="ltr"],[dir="ltr"] *){--tw-enter-translate-x:calc(--value(integer) * var(--spacing));--tw-enter-translate-x:calc(--value(--percentage- *, --percentage-translate- *) * 100%);--tw-enter-translate-x:calc(--value(ratio) * 100%);--tw-enter-translate-x:--value(--translate- *, [percentage], [length])}&:where(:dir(rtl),[dir="rtl"],[dir="rtl"] *){--tw-enter-translate-x:calc(--value(integer) * var(--spacing) * -1);--tw-enter-translate-x:calc(--value(--percentage- *, --percentage-translate- *) * -100%);--tw-enter-translate-x:calc(--value(ratio) * -100%);--tw-enter-translate-x:calc(--value(--translate- *, [percentage], [length]) * -1)}}@utility slide-out-to-top{--tw-exit-translate-y:-100%}@utility slide-out-to-top-*{--tw-exit-translate-y:calc(--value(integer) * var(--spacing) * -1);--tw-exit-translate-y:calc(--value(--percentage- *, --percentage-translate- *) * -100%);--tw-exit-translate-y:calc(--value(ratio) * -100%);--tw-exit-translate-y:calc(--value(--translate- *, [percentage], [length]) * -1)}@utility slide-out-to-bottom{--tw-exit-translate-y:100%}@utility slide-out-to-bottom-*{--tw-exit-translate-y:calc(--value(integer) * var(--spacing));--tw-exit-translate-y:calc(--value(--percentage- *, --percentage-translate- *) * 100%);--tw-exit-translate-y:calc(--value(ratio) * 100%);--tw-exit-translate-y:--value(--translate- *, [percentage], [length])}@utility slide-out-to-left{--tw-exit-translate-x:-100%}@utility slide-out-to-left-*{--tw-exit-translate-x:calc(--value(integer) * var(--spacing) * -1);--tw-exit-translate-x:calc(--value(--percentage- *, --percentage-translate- *) * -100%);--tw-exit-translate-x:calc(--value(ratio) * -100%);--tw-exit-translate-x:calc(--value(--translate- *, [percentage], [length]) * -1)}@utility slide-out-to-right{--tw-exit-translate-x:100%}@utility slide-out-to-right-*{--tw-exit-translate-x:calc(--value(integer) * var(--spacing));--tw-exit-translate-x:calc(--value(--percentage- *, --percentage-translate- *) * 100%);--tw-exit-translate-x:calc(--value(ratio) * 100%);--tw-exit-translate-x:--value(--translate- *, [percentage], [length])}@utility slide-out-to-start{&:dir(ltr){--tw-exit-translate-x:-100%}&:dir(rtl){--tw-exit-translate-x:100%}}@utility slide-out-to-start-*{&:where(:dir(ltr),[dir="ltr"],[dir="ltr"] *){--tw-exit-translate-x:calc(--value(integer) * var(--spacing) * -1);--tw-exit-translate-x:calc(--value(--percentage- *, --percentage-translate- *) * -100%);--tw-exit-translate-x:calc(--value(ratio) * -100%);--tw-exit-translate-x:calc(--value(--translate- *, [percentage], [length]) * -1)}&:where(:dir(rtl),[dir="rtl"],[dir="rtl"] *){--tw-exit-translate-x:calc(--value(integer) * var(--spacing));--tw-exit-translate-x:calc(--value(--percentage- *, --percentage-translate- *) * 100%);--tw-exit-translate-x:calc(--value(ratio) * 100%);--tw-exit-translate-x:--value(--translate- *, [percentage], [length])}}@utility slide-out-to-end{&:dir(ltr){--tw-exit-translate-x:100%}&:dir(rtl){--tw-exit-translate-x:-100%}}@utility slide-out-to-end-*{&:where(:dir(ltr),[dir="ltr"],[dir="ltr"] *){--tw-exit-translate-x:calc(--value(integer) * var(--spacing));--tw-exit-translate-x:calc(--value(--percentage- *, --percentage-translate- *) * 100%);--tw-exit-translate-x:calc(--value(ratio) * 100%);--tw-exit-translate-x:--value(--translate- *, [percentage], [length])}&:where(:dir(rtl),[dir="rtl"],[dir="rtl"] *){--tw-exit-translate-x:calc(--value(integer) * var(--spacing) * -1);--tw-exit-translate-x:calc(--value(--percentage- *, --percentage-translate- *) * -100%);--tw-exit-translate-x:calc(--value(ratio) * -100%);--tw-exit-translate-x:calc(--value(--translate- *, [percentage], [length]) * -1)}}
+
+@custom-variant dark (&:is(.dark *));
+ 
+:root {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --radius: 0.625rem;
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+}
+ 
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.145 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.145 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.985 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.396 0.141 25.723);
+  --destructive-foreground: oklch(0.637 0.237 25.331);
+  --border: oklch(0.269 0 0);
+  --input: oklch(0.269 0 0);
+  --ring: oklch(0.439 0 0);
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(0.269 0 0);
+  --sidebar-ring: oklch(0.439 0 0);
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+ 
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}</style><script>if (window.parent == window) {
+            window.location.href = "https://v0.app/chat/" + "irCcZZB8EIX"
+          }</script><script>window.__v0_ts=1759376637564</script><!--$--><!--/$--><!--$--><!--/$--><!--/$--><script>requestAnimationFrame(function(){$RT=performance.now()});</script><script src="./d700f48569ca8877.js" id="_R_" async=""></script><script>(self.__next_f=self.__next_f||[]).push([0])</script><script>self.__next_f.push([1,"b:I[701493,[\"/_next/static/chunks/78b403f34399dd2d.js?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\",\"/_next/static/chunks/b41acf2e66dcf090.js?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\"],\"default\"]\nc:\"$Sreact.fragment\"\nd:I[244446,[\"/_next/static/chunks/78b403f34399dd2d.js?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\",\"/_next/static/chunks/b41acf2e66dcf090.js?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\"],\"default\"]\ne:I[261107,[\"/_next/static/chunks/78b403f34399dd2d.js?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\",\"/_next/static/chunks/b41acf2e66dcf090.js?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\"],\"default\"]\n10:I[437645,[\"/_next/static/chunks/78b403f34399dd2d.js?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\",\"/_next/static/chunks/b41acf2e66dcf090.js?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\"],\"OutletBoundary\"]\n11:\"$Sreact.suspense\"\n13:I[437645,[\"/_next/static/chunks/78b403f34399dd2d.js?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\",\"/_next/static/chunks/b41acf2e66dcf090.js?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\"],\"ViewportBoundary\"]\n15:I[437645,[\"/_next/static/chunks/78b403f34399dd2d.js?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\",\"/_next/static/chunks/b41acf2e66dcf090.js?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\"],\"MetadataBoundary\"]\n:HL[\"/_next/static/chunks/e4e45e70dbc4e922.css?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\",\"style\"]\n:HL[\"/_next/static/chunks/d0db55013639a171.css?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\",\"style\"]\n:HL[\"/_next/static/chunks/a7881ae792104705.css?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\",\"style\"]\n:HL[\"/_next/static/media/7178b3e590c64307-s.p.b97b3418.woff2\",\"font\",{\"crossOrigin\":\"\",\"type\":\"font/woff2\"}]\n:HL[\"/_next/static/media/GeistMono_Variable.p.f130cd20.woff2\",\"font\",{\"crossOrigin\":\"\",\"type\":\"font/woff2\"}]\n:HL[\"/_next/static/media/Geist_Variable-s.p.70416cc0.woff2\",\"font\",{\"crossOrigin\":\"\",\"type\":\"font/woff2\"}]\n:HL[\"/_next/static/media/bbc41e54d2fcbd21-s.p.799d8ef8.woff2\",\"font\",{\"crossOrigin\":\"\",\"type\":\"font/woff2\"}]\n1:T44c,?__v0_token=eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIn0..0-LcqgMcMZwtPYqe.MaRWA_CLChuaUin-HlHMmR27JR2JSS5O5JpB-ctO8Ok65pxUXz7kGvDvg23fqUxgLxTYSGcghJd7cQHSbqvndSX3JZ9_h4HE5dUgOybj3LIL43qiXO5KFGJE1C3sjQ2ikLaNfNsi8mwLPqGSZ8I0Qs59y0sbMSrXXgzvFFISe7TVenzi8p9Zelrp5sHYNA6y-8K_cbVCIVrEy_adK4lK_XSUI8o.AvJh3khK9WlzCzMsFtRq0Q\u0026token=eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIn0..0-LcqgMcMZwtPYqe.MaRWA_CLChuaUin-HlHMmR27JR2JSS5O5JpB-ctO8Ok65pxUXz7kGvDvg23fqUxgLxTYSGcghJd7cQHSbqvndSX3JZ9_h4HE5dUgOybj3LIL43qiXO5KFGJE1C3sjQ2ikLaNfNsi8mwLPqGSZ8I0Qs59y0sbMSrXXgzvFFISe7TVenzi8p9Zelrp5sHYNA6y-8K_cbVCIVrEy_adK4lK_XSUI8o.AvJh3khK9WlzCzMsFtRq0Q\u0026path=%2F%3F__v0_token%3DeyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIn0..0-LcqgMcMZwtPYqe.MaRWA_CLChuaUin-HlHMmR27JR2JSS5O5JpB-ctO8Ok65pxUXz7kGvDvg23fqUxgLxTYSGcghJd7cQHSbqvndSX3JZ9_h4HE5dUgOybj3LIL43qiXO5KFGJE1C3sjQ2ikLaNfNsi8mwLPqGSZ8I0Qs59y0sbMSrXXgzvFFISe7TVenzi8p9Zelrp5sHYNA6y-8K_cbVCIVrEy_adK4lK_XSUI8o.AvJh3khK9WlzCzMsFtRq0Q%26__v0_vercel_project_id%3D\u0026originalHost=preview-navigation-bar-redesign-kzmh4m7a2cmhwz7nzb5j.vusercontent.net\u0026bid=b_9Rlhg0NP1F7\u0026maybeRealUserButNoIframe=12:T44c,?__v0_token=eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIn0..0-LcqgMcMZwtPYqe.MaRWA_CLChuaUin-HlHMmR27JR2JSS5O5JpB-ctO8Ok65pxUXz7kGvDvg23fqUxgLxTYSGcghJd7cQHSbqvndSX3JZ9_h4HE5dUgOybj3LIL43qiXO5KFGJE1C3sjQ2ikLaNfNsi8mwLPqGSZ8I0Qs59y0sbMSrXXgzvFFISe7TVenzi8p9Zelrp5sHYNA6y-8K_cbVCIVrEy_adK4lK_XSUI8o.AvJh3khK9WlzCzMsFtRq0Q\u0026token=eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIn0..0-LcqgMcMZwtPYqe.MaRWA_CLChuaUin-HlHMmR27JR2JSS5O5JpB-ctO8Ok65pxUXz7kGvDvg23fqUxgLxTYSGcghJd7cQHSbqvndSX3JZ9_h4HE5dUgOybj3LIL43qiXO5KFGJE1C3sjQ2ikLaNfNsi8mwLPqGSZ8I0Qs59y0sbMSrXXgzvFFISe7TVenzi8p9Zelrp5sHYNA6y-8K_cbVCIVrEy_adK4lK_XSUI8o.AvJh3khK9WlzCzMsFtRq0Q\u0026path=%2F%3F__v0_token%3DeyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIn0..0-LcqgMcMZwtPYqe.MaRWA_CLChuaUin-HlHMmR27JR2JSS5O5JpB-ctO8Ok65pxUXz7kGvDvg23fqUxgLxTYSGcghJd7cQHSbqvndSX3JZ9_h4HE5dUgOybj3LIL43qiXO5KFGJE1C3sjQ2ikLaNfNsi8mwLPqGSZ8I0Qs59y0sbMSrXXgzvFFISe7TVenzi8p9Zelrp5sHYNA6y-8K_cbVCIVrEy_adK4lK_XSUI8o.AvJh3khK9WlzCzMsFtRq0Q%26__v0_vercel_project_id%3D\u0026originalHost=preview-navigation-bar-redesign-kzmh4m7a2cmhwz7nzb5j.vusercontent.net\u0026bid=b_9Rlhg0NP1F7\u0026maybeRealUserButN"])</script><script>self.__next_f.push([1,"oIframe=13:T464,__PAGE__?{\"__v0_token\":\"eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIn0..0-LcqgMcMZwtPYqe.MaRWA_CLChuaUin-HlHMmR27JR2JSS5O5JpB-ctO8Ok65pxUXz7kGvDvg23fqUxgLxTYSGcghJd7cQHSbqvndSX3JZ9_h4HE5dUgOybj3LIL43qiXO5KFGJE1C3sjQ2ikLaNfNsi8mwLPqGSZ8I0Qs59y0sbMSrXXgzvFFISe7TVenzi8p9Zelrp5sHYNA6y-8K_cbVCIVrEy_adK4lK_XSUI8o.AvJh3khK9WlzCzMsFtRq0Q\",\"token\":\"eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIn0..0-LcqgMcMZwtPYqe.MaRWA_CLChuaUin-HlHMmR27JR2JSS5O5JpB-ctO8Ok65pxUXz7kGvDvg23fqUxgLxTYSGcghJd7cQHSbqvndSX3JZ9_h4HE5dUgOybj3LIL43qiXO5KFGJE1C3sjQ2ikLaNfNsi8mwLPqGSZ8I0Qs59y0sbMSrXXgzvFFISe7TVenzi8p9Zelrp5sHYNA6y-8K_cbVCIVrEy_adK4lK_XSUI8o.AvJh3khK9WlzCzMsFtRq0Q\",\"path\":\"/?__v0_token=eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIn0..0-LcqgMcMZwtPYqe.MaRWA_CLChuaUin-HlHMmR27JR2JSS5O5JpB-ctO8Ok65pxUXz7kGvDvg23fqUxgLxTYSGcghJd7cQHSbqvndSX3JZ9_h4HE5dUgOybj3LIL43qiXO5KFGJE1C3sjQ2ikLaNfNsi8mwLPqGSZ8I0Qs59y0sbMSrXXgzvFFISe7TVenzi8p9Zelrp5sHYNA6y-8K_cbVCIVrEy_adK4lK_XSUI8o.AvJh3khK9WlzCzMsFtRq0Q\u0026__v0_vercel_project_id=\",\"originalHost\":\"preview-navigation-bar-redesign-kzmh4m7a2cmhwz7nzb5j.vusercontent.net\",\"bid\":\"b_9Rlhg0NP1F7\",\"maybeRealUserButNoIframe\":\"1\"}0:{\"P\":null,\"b\":\"P0GvPvtx8ARXYXdW6Ag1f\",\"c\":[\"\",\"$1\"],\"q\":\"$2\",\"i\":false,\"f\":[[[\"\",{\"children\":[\"(lite)\",{\"children\":[\"render\",{\"children\":[\"next\",{\"children\":[\"$3\",{}]}]}]},\"$undefined\",\"$undefined\",true]}],[\"$L4\",{\"children\":[\"$L5\",{\"children\":[\"$L6\",{\"children\":[\"$L7\",{\"children\":[\"$L8\",{},null,false,false]},[\"$L9\",[],[]],false,false]},null,false,false]},null,false,false]},null,false,false],\"$La\",false]],\"m\":\"$undefined\",\"G\":[\"$b\",[]],\"S\":false}\n"])</script><script>self.__next_f.push([1,"4:[\"$\",\"$c\",\"c\",{\"children\":[null,[\"$\",\"$Ld\",null,{\"parallelRouterKey\":\"children\",\"error\":\"$undefined\",\"errorStyles\":\"$undefined\",\"errorScripts\":\"$undefined\",\"template\":[\"$\",\"$Le\",null,{}],\"templateStyles\":\"$undefined\",\"templateScripts\":\"$undefined\",\"notFound\":[[[\"$\",\"title\",null,{\"children\":\"404: This page could not be found.\"}],[\"$\",\"div\",null,{\"style\":{\"fontFamily\":\"system-ui,\\\"Segoe UI\\\",Roboto,Helvetica,Arial,sans-serif,\\\"Apple Color Emoji\\\",\\\"Segoe UI Emoji\\\"\",\"height\":\"100vh\",\"textAlign\":\"center\",\"display\":\"flex\",\"flexDirection\":\"column\",\"alignItems\":\"center\",\"justifyContent\":\"center\"},\"children\":[\"$\",\"div\",null,{\"children\":[[\"$\",\"style\",null,{\"dangerouslySetInnerHTML\":{\"__html\":\"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}\"}}],[\"$\",\"h1\",null,{\"className\":\"next-error-h1\",\"style\":{\"display\":\"inline-block\",\"margin\":\"0 20px 0 0\",\"padding\":\"0 23px 0 0\",\"fontSize\":24,\"fontWeight\":500,\"verticalAlign\":\"top\",\"lineHeight\":\"49px\"},\"children\":404}],[\"$\",\"div\",null,{\"style\":{\"display\":\"inline-block\"},\"children\":[\"$\",\"h2\",null,{\"style\":{\"fontSize\":14,\"fontWeight\":400,\"lineHeight\":\"49px\",\"margin\":0},\"children\":\"This page could not be found.\"}]}]]}]}]],[]],\"forbidden\":\"$undefined\",\"unauthorized\":\"$undefined\"}]]}]\n"])</script><script>self.__next_f.push([1,"5:[\"$\",\"$c\",\"c\",{\"children\":[[[\"$\",\"link\",\"0\",{\"rel\":\"stylesheet\",\"href\":\"/_next/static/chunks/e4e45e70dbc4e922.css?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\",\"precedence\":\"next\",\"crossOrigin\":\"$undefined\",\"nonce\":\"$undefined\"}],[\"$\",\"link\",\"1\",{\"rel\":\"stylesheet\",\"href\":\"/_next/static/chunks/d0db55013639a171.css?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\",\"precedence\":\"next\",\"crossOrigin\":\"$undefined\",\"nonce\":\"$undefined\"}],[\"$\",\"link\",\"2\",{\"rel\":\"stylesheet\",\"href\":\"/_next/static/chunks/a7881ae792104705.css?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\",\"precedence\":\"next\",\"crossOrigin\":\"$undefined\",\"nonce\":\"$undefined\"}]],[\"$\",\"html\",null,{\"className\":\"font-sans antialiased geistsans_d5a4f12f-module__d5eIiG__variable geistmono_157ca88a-module__Xha_gq__variable geist_dec5edc0-module__D_hiDG__variable geist_mono_8de74166-module__L7xxPG__variable\",\"style\":{\"--font-serif\":\"__fallback\"},\"lang\":\"en\",\"children\":[[\"$\",\"head\",null,{\"children\":[\"$\",\"link\",null,{\"rel\":\"preconnect\",\"href\":\"https://fonts.gstatic.com\"}]}],[\"$\",\"body\",null,{\"suppressHydrationWarning\":true,\"className\":\"v0-loading\",\"children\":[[\"$\",\"style\",null,{\"dangerouslySetInnerHTML\":{\"__html\":\"\\n            /* Loading backgrounds to prevent white flash */\\n            body.v0-loading {\\n              background-color: white;\\n            }\\n            \\n            /* Dark mode background during load */\\n            @media (prefers-color-scheme: dark) {\\n              body.v0-loading {\\n                background-color: black;\\n              }\\n            }\\n          \"}}],[\"$\",\"script\",null,{\"src\":\"/assets/lite-runtime.js?v=3\"}],[\"$\",\"$Ld\",null,{\"parallelRouterKey\":\"children\",\"error\":\"$undefined\",\"errorStyles\":\"$undefined\",\"errorScripts\":\"$undefined\",\"template\":[\"$\",\"$Le\",null,{}],\"templateStyles\":\"$undefined\",\"templateScripts\":\"$undefined\",\"notFound\":[[[\"$\",\"title\",null,{\"children\":\"404: This page could not be found.\"}],[\"$\",\"div\",null,{\"style\":\"$4:props:children:1:props:notFound:0:1:props:style\",\"children\":[\"$\",\"div\",null,{\"children\":[[\"$\",\"style\",null,{\"dangerouslySetInnerHTML\":{\"__html\":\"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}\"}}],[\"$\",\"h1\",null,{\"className\":\"next-error-h1\",\"style\":\"$4:props:children:1:props:notFound:0:1:props:children:props:children:1:props:style\",\"children\":404}],[\"$\",\"div\",null,{\"style\":\"$4:props:children:1:props:notFound:0:1:props:children:props:children:2:props:style\",\"children\":[\"$\",\"h2\",null,{\"style\":\"$4:props:children:1:props:notFound:0:1:props:children:props:children:2:props:children:props:style\",\"children\":\"This page could not be found.\"}]}]]}]}]],[]],\"forbidden\":\"$undefined\",\"unauthorized\":\"$undefined\"}]]}]]}]]}]\n"])</script><script>self.__next_f.push([1,"6:[\"$\",\"$c\",\"c\",{\"children\":[null,[\"$\",\"$Ld\",null,{\"parallelRouterKey\":\"children\",\"error\":\"$undefined\",\"errorStyles\":\"$undefined\",\"errorScripts\":\"$undefined\",\"template\":[\"$\",\"$Le\",null,{}],\"templateStyles\":\"$undefined\",\"templateScripts\":\"$undefined\",\"notFound\":\"$undefined\",\"forbidden\":\"$undefined\",\"unauthorized\":\"$undefined\"}]]}]\n7:[\"$\",\"$c\",\"c\",{\"children\":[null,[\"$\",\"$Ld\",null,{\"parallelRouterKey\":\"children\",\"error\":\"$undefined\",\"errorStyles\":\"$undefined\",\"errorScripts\":\"$undefined\",\"template\":[\"$\",\"$Le\",null,{}],\"templateStyles\":\"$undefined\",\"templateScripts\":\"$undefined\",\"notFound\":\"$undefined\",\"forbidden\":\"$undefined\",\"unauthorized\":\"$undefined\"}]]}]\n8:[\"$\",\"$c\",\"c\",{\"children\":[\"$Lf\",[[\"$\",\"script\",\"script-0\",{\"src\":\"/_next/static/chunks/cec8439e03fd1076.js?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\",\"async\":true,\"nonce\":\"$undefined\"}],[\"$\",\"script\",\"script-1\",{\"src\":\"/_next/static/chunks/4f7c02ce1aa015db.js?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\",\"async\":true,\"nonce\":\"$undefined\"}],[\"$\",\"script\",\"script-2\",{\"src\":\"/_next/static/chunks/b64e7fd93be18ebc.js?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\",\"async\":true,\"nonce\":\"$undefined\"}],[\"$\",\"script\",\"script-3\",{\"src\":\"/_next/static/chunks/a1bdbd1d2d4456d3.js?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\",\"async\":true,\"nonce\":\"$undefined\"}],[\"$\",\"script\",\"script-4\",{\"src\":\"/_next/static/chunks/87db30144dc5b636.js?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\",\"async\":true,\"nonce\":\"$undefined\"}]],[\"$\",\"$L10\",null,{\"children\":[\"$\",\"$11\",null,{\"name\":\"Next.MetadataOutlet\",\"children\":\"$@12\"}]}]]}]\n9:null\na:[\"$\",\"$c\",\"h\",{\"children\":[null,[\"$\",\"$L13\",null,{\"children\":\"$L14\"}],[\"$\",\"div\",null,{\"hidden\":true,\"children\":[\"$\",\"$L15\",null,{\"children\":[\"$\",\"$11\",null,{\"name\":\"Next.Metadata\",\"children\":\"$L16\"}]}]}],[\"$\",\"meta\",null,{\"name\":\"next-size-adjust\",\"content\":\"\"}]]}]\n14:[[\"$\",\"meta\",\"0\",{\"charSet\":\"utf-8\"}],[\"$\",\"meta\",\"1\",{\"name\":\"viewport\",\"content\":\"width=device-width, initial-scale=1\"}]]\n12:null\n16:[[\"$\",\"title\",\"0\",{\"children\":\"v0\"}]]\n"])</script><script>self.__next_f.push([1,"17:I[697391,[\"/_next/static/chunks/cec8439e03fd1076.js?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\",\"/_next/static/chunks/4f7c02ce1aa015db.js?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\",\"/_next/static/chunks/b64e7fd93be18ebc.js?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\",\"/_next/static/chunks/a1bdbd1d2d4456d3.js?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\",\"/_next/static/chunks/87db30144dc5b636.js?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\"],\"TailwindVersionSetter\"]\n:HX[\"/assets/tailwind-v4.js?v=1\",{\"fetchPriority\":\"high\"}]\n18:T4628,"])</script><script>self.__next_f.push([1,"\n:root{@property --tw-animation-delay{syntax:\"*\";inherits:false;initial-value:0s}@property --tw-animation-direction{syntax:\"*\";inherits:false;initial-value:normal}@property --tw-animation-duration{syntax:\"*\";inherits:false}@property --tw-animation-fill-mode{syntax:\"*\";inherits:false;initial-value:none}@property --tw-animation-iteration-count{syntax:\"*\";inherits:false;initial-value:1}@property --tw-enter-opacity{syntax:\"*\";inherits:false;initial-value:1}@property --tw-enter-rotate{syntax:\"*\";inherits:false;initial-value:0}@property --tw-enter-scale{syntax:\"*\";inherits:false;initial-value:1}@property --tw-enter-translate-x{syntax:\"*\";inherits:false;initial-value:0}@property --tw-enter-translate-y{syntax:\"*\";inherits:false;initial-value:0}@property --tw-exit-opacity{syntax:\"*\";inherits:false;initial-value:1}@property --tw-exit-rotate{syntax:\"*\";inherits:false;initial-value:0}@property --tw-exit-scale{syntax:\"*\";inherits:false;initial-value:1}@property --tw-exit-translate-x{syntax:\"*\";inherits:false;initial-value:0}@property --tw-exit-translate-y{syntax:\"*\";inherits:false;initial-value:0}}@theme inline{--animation-delay-0:0s;--animation-delay-75:75ms;--animation-delay-100:0.1s;--animation-delay-150:0.15s;--animation-delay-200:0.2s;--animation-delay-300:0.3s;--animation-delay-500:0.5s;--animation-delay-700:0.7s;--animation-delay-1000:1s;--animation-repeat-0:0;--animation-repeat-1:1;--animation-repeat-infinite:infinite;--animation-direction-normal:normal;--animation-direction-reverse:reverse;--animation-direction-alternate:alternate;--animation-direction-alternate-reverse:alternate-reverse;--animation-fill-mode-none:none;--animation-fill-mode-forwards:forwards;--animation-fill-mode-backwards:backwards;--animation-fill-mode-both:both;--percentage-0:0;--percentage-5:0.05;--percentage-10:0.1;--percentage-15:0.15;--percentage-20:0.2;--percentage-25:0.25;--percentage-30:0.3;--percentage-35:0.35;--percentage-40:0.4;--percentage-45:0.45;--percentage-50:0.5;--percentage-55:0.55;--percentage-60:0.6;--percentage-65:0.65;--percentage-70:0.7;--percentage-75:0.75;--percentage-80:0.8;--percentage-85:0.85;--percentage-90:0.9;--percentage-95:0.95;--percentage-100:1;--percentage-translate-full:1;--animate-in:enter var(--tw-animation-duration, var(--tw-duration, 150ms)) var(--tw-ease, ease)\n  var(--tw-animation-delay, 0s) var(--tw-animation-iteration-count, 1)\n  var(--tw-animation-direction, normal) var(--tw-animation-fill-mode, none);--animate-out:exit var(--tw-animation-duration, var(--tw-duration, 150ms)) var(--tw-ease, ease)\n  var(--tw-animation-delay, 0s) var(--tw-animation-iteration-count, 1)\n  var(--tw-animation-direction, normal) var(--tw-animation-fill-mode, none);@keyframes enter{from{opacity:var(--tw-enter-opacity,1);transform:translate3d(var(--tw-enter-translate-x,0),var(--tw-enter-translate-y,0),0) scale3d(var(--tw-enter-scale,1),var(--tw-enter-scale,1),var(--tw-enter-scale,1)) rotate(var(--tw-enter-rotate,0))}}@keyframes exit{to{opacity:var(--tw-exit-opacity,1);transform:translate3d(var(--tw-exit-translate-x,0),var(--tw-exit-translate-y,0),0) scale3d(var(--tw-exit-scale,1),var(--tw-exit-scale,1),var(--tw-exit-scale,1)) rotate(var(--tw-exit-rotate,0))}}--animate-accordion-down:accordion-down var(--tw-animation-duration, var(--tw-duration, 200ms))\n  ease-out;--animate-accordion-up:accordion-up var(--tw-animation-duration, var(--tw-duration, 200ms))\n  ease-out;--animate-collapsible-down:collapsible-down\n  var(--tw-animation-duration, var(--tw-duration, 200ms)) ease-out;--animate-collapsible-up:collapsible-up var(--tw-animation-duration, var(--tw-duration, 200ms))\n  ease-out;@keyframes accordion-down{from{height:0}to{height:var(--radix-accordion-content-height,var(--bits-accordion-content-height,var(--reka-accordion-content-height,var(--kb-accordion-content-height,auto))))}}@keyframes accordion-up{from{height:var(--radix-accordion-content-height,var(--bits-accordion-content-height,var(--reka-accordion-content-height,var(--kb-accordion-content-height,auto))))}to{height:0}}@keyframes collapsible-down{from{height:0}to{height:var(--radix-collapsible-content-height,var(--bits-collapsible-content-height,var(--reka-collapsible-content-height,var(--kb-collapsible-content-height,auto))))}}@keyframes collapsible-up{from{height:var(--radix-collapsible-content-height,var(--bits-collapsible-content-height,var(--reka-collapsible-content-height,var(--kb-collapsible-content-height,auto))))}to{height:0}}--animate-caret-blink:caret-blink 1.25s ease-out infinite;@keyframes caret-blink{0%,70%,100%{opacity:1}20%,50%{opacity:0}}}@utility animation-duration-*{--tw-animation-duration:calc(--value(number) * 1ms);--tw-animation-duration:--value(--animation-duration- *, [duration], \"initial\", [ *]);animation-duration:calc(--value(number) * 1ms);animation-duration:--value(--animation-duration- *,[duration],\"initial\",[*])}@utility delay-*{animation-delay:calc(--value(number) * 1ms);animation-delay:--value(--animation-delay- *,[duration],\"initial\",[*]);--tw-animation-delay:calc(--value(number) * 1ms);--tw-animation-delay:--value(--animation-delay- *, [duration], \"initial\", [ *])}@utility repeat-*{animation-iteration-count:--value(--animation-repeat- *,number,\"initial\",[*]);--tw-animation-iteration-count:--value(--animation-repeat- *, number, \"initial\", [ *])}@utility direction-*{animation-direction:--value(--animation-direction- *,\"initial\",[*]);--tw-animation-direction:--value(--animation-direction- *, \"initial\", [ *])}@utility fill-mode-*{animation-fill-mode:--value(--animation-fill-mode- *,\"initial\",[*]);--tw-animation-fill-mode:--value(--animation-fill-mode- *, \"initial\", [ *])}@utility running{animation-play-state:running}@utility paused{animation-play-state:paused}@utility play-state-*{animation-play-state:--value(\"initial\",[*])}@utility fade-in{--tw-enter-opacity:0}@utility fade-in-*{--tw-enter-opacity:calc(--value(number) / 100);--tw-enter-opacity:--value(--percentage- *, [ *])}@utility fade-out{--tw-exit-opacity:0}@utility fade-out-*{--tw-exit-opacity:calc(--value(number) / 100);--tw-exit-opacity:--value(--percentage- *, [ *])}@utility zoom-in{--tw-enter-scale:0}@utility zoom-in-*{--tw-enter-scale:calc(--value(number) * 1%);--tw-enter-scale:calc(--value(ratio));--tw-enter-scale:--value(--percentage- *, [ *])}@utility -zoom-in-*{--tw-enter-scale:calc(--value(number) * -1%);--tw-enter-scale:calc(--value(ratio) * -1);--tw-enter-scale:--value(--percentage- *, [ *])}@utility zoom-out{--tw-exit-scale:0}@utility zoom-out-*{--tw-exit-scale:calc(--value(number) * 1%);--tw-exit-scale:calc(--value(ratio));--tw-exit-scale:--value(--percentage- *, [ *])}@utility -zoom-out-*{--tw-exit-scale:calc(--value(number) * -1%);--tw-exit-scale:calc(--value(ratio) * -1);--tw-exit-scale:--value(--percentage- *, [ *])}@utility spin-in{--tw-enter-rotate:30deg}@utility spin-in-*{--tw-enter-rotate:calc(--value(number) * 1deg);--tw-enter-rotate:calc(--value(ratio) * 360deg);--tw-enter-rotate:--value(--rotate- *, [ *])}@utility -spin-in{--tw-enter-rotate:-30deg}@utility -spin-in-*{--tw-enter-rotate:calc(--value(number) * -1deg);--tw-enter-rotate:calc(--value(ratio) * -360deg);--tw-enter-rotate:--value(--rotate- *, [ *])}@utility spin-out{--tw-exit-rotate:30deg}@utility spin-out-*{--tw-exit-rotate:calc(--value(number) * 1deg);--tw-exit-rotate:calc(--value(ratio) * 360deg);--tw-exit-rotate:--value(--rotate- *, [ *])}@utility -spin-out{--tw-exit-rotate:-30deg}@utility -spin-out-*{--tw-exit-rotate:calc(--value(number) * -1deg);--tw-exit-rotate:calc(--value(ratio) * -360deg);--tw-exit-rotate:--value(--rotate- *, [ *])}@utility slide-in-from-top{--tw-enter-translate-y:-100%}@utility slide-in-from-top-*{--tw-enter-translate-y:calc(--value(integer) * var(--spacing) * -1);--tw-enter-translate-y:calc(--value(--percentage- *, --percentage-translate- *) * -100%);--tw-enter-translate-y:calc(--value(ratio) * -100%);--tw-enter-translate-y:calc(--value(--translate- *, [percentage], [length]) * -1)}@utility slide-in-from-bottom{--tw-enter-translate-y:100%}@utility slide-in-from-bottom-*{--tw-enter-translate-y:calc(--value(integer) * var(--spacing));--tw-enter-translate-y:calc(--value(--percentage- *, --percentage-translate- *) * 100%);--tw-enter-translate-y:calc(--value(ratio) * 100%);--tw-enter-translate-y:--value(--translate- *, [percentage], [length])}@utility slide-in-from-left{--tw-enter-translate-x:-100%}@utility slide-in-from-left-*{--tw-enter-translate-x:calc(--value(integer) * var(--spacing) * -1);--tw-enter-translate-x:calc(--value(--percentage- *, --percentage-translate- *) * -100%);--tw-enter-translate-x:calc(--value(ratio) * -100%);--tw-enter-translate-x:calc(--value(--translate- *, [percentage], [length]) * -1)}@utility slide-in-from-right{--tw-enter-translate-x:100%}@utility slide-in-from-right-*{--tw-enter-translate-x:calc(--value(integer) * var(--spacing));--tw-enter-translate-x:calc(--value(--percentage- *, --percentage-translate- *) * 100%);--tw-enter-translate-x:calc(--value(ratio) * 100%);--tw-enter-translate-x:--value(--translate- *, [percentage], [length])}@utility slide-in-from-start{\u0026:dir(ltr){--tw-enter-translate-x:-100%}\u0026:dir(rtl){--tw-enter-translate-x:100%}}@utility slide-in-from-start-*{\u0026:where(:dir(ltr),[dir=\"ltr\"],[dir=\"ltr\"] *){--tw-enter-translate-x:calc(--value(integer) * var(--spacing) * -1);--tw-enter-translate-x:calc(--value(--percentage- *, --percentage-translate- *) * -100%);--tw-enter-translate-x:calc(--value(ratio) * -100%);--tw-enter-translate-x:calc(--value(--translate- *, [percentage], [length]) * -1)}\u0026:where(:dir(rtl),[dir=\"rtl\"],[dir=\"rtl\"] *){--tw-enter-translate-x:calc(--value(integer) * var(--spacing));--tw-enter-translate-x:calc(--value(--percentage- *, --percentage-translate- *) * 100%);--tw-enter-translate-x:calc(--value(ratio) * 100%);--tw-enter-translate-x:--value(--translate- *, [percentage], [length])}}@utility slide-in-from-end{\u0026:dir(ltr){--tw-enter-translate-x:100%}\u0026:dir(rtl){--tw-enter-translate-x:-100%}}@utility slide-in-from-end-*{\u0026:where(:dir(ltr),[dir=\"ltr\"],[dir=\"ltr\"] *){--tw-enter-translate-x:calc(--value(integer) * var(--spacing));--tw-enter-translate-x:calc(--value(--percentage- *, --percentage-translate- *) * 100%);--tw-enter-translate-x:calc(--value(ratio) * 100%);--tw-enter-translate-x:--value(--translate- *, [percentage], [length])}\u0026:where(:dir(rtl),[dir=\"rtl\"],[dir=\"rtl\"] *){--tw-enter-translate-x:calc(--value(integer) * var(--spacing) * -1);--tw-enter-translate-x:calc(--value(--percentage- *, --percentage-translate- *) * -100%);--tw-enter-translate-x:calc(--value(ratio) * -100%);--tw-enter-translate-x:calc(--value(--translate- *, [percentage], [length]) * -1)}}@utility slide-out-to-top{--tw-exit-translate-y:-100%}@utility slide-out-to-top-*{--tw-exit-translate-y:calc(--value(integer) * var(--spacing) * -1);--tw-exit-translate-y:calc(--value(--percentage- *, --percentage-translate- *) * -100%);--tw-exit-translate-y:calc(--value(ratio) * -100%);--tw-exit-translate-y:calc(--value(--translate- *, [percentage], [length]) * -1)}@utility slide-out-to-bottom{--tw-exit-translate-y:100%}@utility slide-out-to-bottom-*{--tw-exit-translate-y:calc(--value(integer) * var(--spacing));--tw-exit-translate-y:calc(--value(--percentage- *, --percentage-translate- *) * 100%);--tw-exit-translate-y:calc(--value(ratio) * 100%);--tw-exit-translate-y:--value(--translate- *, [percentage], [length])}@utility slide-out-to-left{--tw-exit-translate-x:-100%}@utility slide-out-to-left-*{--tw-exit-translate-x:calc(--value(integer) * var(--spacing) * -1);--tw-exit-translate-x:calc(--value(--percentage- *, --percentage-translate- *) * -100%);--tw-exit-translate-x:calc(--value(ratio) * -100%);--tw-exit-translate-x:calc(--value(--translate- *, [percentage], [length]) * -1)}@utility slide-out-to-right{--tw-exit-translate-x:100%}@utility slide-out-to-right-*{--tw-exit-translate-x:calc(--value(integer) * var(--spacing));--tw-exit-translate-x:calc(--value(--percentage- *, --percentage-translate- *) * 100%);--tw-exit-translate-x:calc(--value(ratio) * 100%);--tw-exit-translate-x:--value(--translate- *, [percentage], [length])}@utility slide-out-to-start{\u0026:dir(ltr){--tw-exit-translate-x:-100%}\u0026:dir(rtl){--tw-exit-translate-x:100%}}@utility slide-out-to-start-*{\u0026:where(:dir(ltr),[dir=\"ltr\"],[dir=\"ltr\"] *){--tw-exit-translate-x:calc(--value(integer) * var(--spacing) * -1);--tw-exit-translate-x:calc(--value(--percentage- *, --percentage-translate- *) * -100%);--tw-exit-translate-x:calc(--value(ratio) * -100%);--tw-exit-translate-x:calc(--value(--translate- *, [percentage], [length]) * -1)}\u0026:where(:dir(rtl),[dir=\"rtl\"],[dir=\"rtl\"] *){--tw-exit-translate-x:calc(--value(integer) * var(--spacing));--tw-exit-translate-x:calc(--value(--percentage- *, --percentage-translate- *) * 100%);--tw-exit-translate-x:calc(--value(ratio) * 100%);--tw-exit-translate-x:--value(--translate- *, [percentage], [length])}}@utility slide-out-to-end{\u0026:dir(ltr){--tw-exit-translate-x:100%}\u0026:dir(rtl){--tw-exit-translate-x:-100%}}@utility slide-out-to-end-*{\u0026:where(:dir(ltr),[dir=\"ltr\"],[dir=\"ltr\"] *){--tw-exit-translate-x:calc(--value(integer) * var(--spacing));--tw-exit-translate-x:calc(--value(--percentage- *, --percentage-translate- *) * 100%);--tw-exit-translate-x:calc(--value(ratio) * 100%);--tw-exit-translate-x:--value(--translate- *, [percentage], [length])}\u0026:where(:dir(rtl),[dir=\"rtl\"],[dir=\"rtl\"] *){--tw-exit-translate-x:calc(--value(integer) * var(--spacing) * -1);--tw-exit-translate-x:calc(--value(--percentage- *, --percentage-translate- *) * -100%);--tw-exit-translate-x:calc(--value(ratio) * -100%);--tw-exit-translate-x:calc(--value(--translate- *, [percentage], [length]) * -1)}}\n\n@custom-variant dark (\u0026:is(.dark *));\n \n:root {\n  --background: oklch(1 0 0);\n  --foreground: oklch(0.145 0 0);\n  --card: oklch(1 0 0);\n  --card-foreground: oklch(0.145 0 0);\n  --popover: oklch(1 0 0);\n  --popover-foreground: oklch(0.145 0 0);\n  --primary: oklch(0.205 0 0);\n  --primary-foreground: oklch(0.985 0 0);\n  --secondary: oklch(0.97 0 0);\n  --secondary-foreground: oklch(0.205 0 0);\n  --muted: oklch(0.97 0 0);\n  --muted-foreground: oklch(0.556 0 0);\n  --accent: oklch(0.97 0 0);\n  --accent-foreground: oklch(0.205 0 0);\n  --destructive: oklch(0.577 0.245 27.325);\n  --destructive-foreground: oklch(0.577 0.245 27.325);\n  --border: oklch(0.922 0 0);\n  --input: oklch(0.922 0 0);\n  --ring: oklch(0.708 0 0);\n  --chart-1: oklch(0.646 0.222 41.116);\n  --chart-2: oklch(0.6 0.118 184.704);\n  --chart-3: oklch(0.398 0.07 227.392);\n  --chart-4: oklch(0.828 0.189 84.429);\n  --chart-5: oklch(0.769 0.188 70.08);\n  --radius: 0.625rem;\n  --sidebar: oklch(0.985 0 0);\n  --sidebar-foreground: oklch(0.145 0 0);\n  --sidebar-primary: oklch(0.205 0 0);\n  --sidebar-primary-foreground: oklch(0.985 0 0);\n  --sidebar-accent: oklch(0.97 0 0);\n  --sidebar-accent-foreground: oklch(0.205 0 0);\n  --sidebar-border: oklch(0.922 0 0);\n  --sidebar-ring: oklch(0.708 0 0);\n}\n \n.dark {\n  --background: oklch(0.145 0 0);\n  --foreground: oklch(0.985 0 0);\n  --card: oklch(0.145 0 0);\n  --card-foreground: oklch(0.985 0 0);\n  --popover: oklch(0.145 0 0);\n  --popover-foreground: oklch(0.985 0 0);\n  --primary: oklch(0.985 0 0);\n  --primary-foreground: oklch(0.205 0 0);\n  --secondary: oklch(0.269 0 0);\n  --secondary-foreground: oklch(0.985 0 0);\n  --muted: oklch(0.269 0 0);\n  --muted-foreground: oklch(0.708 0 0);\n  --accent: oklch(0.269 0 0);\n  --accent-foreground: oklch(0.985 0 0);\n  --destructive: oklch(0.396 0.141 25.723);\n  --destructive-foreground: oklch(0.637 0.237 25.331);\n  --border: oklch(0.269 0 0);\n  --input: oklch(0.269 0 0);\n  --ring: oklch(0.439 0 0);\n  --chart-1: oklch(0.488 0.243 264.376);\n  --chart-2: oklch(0.696 0.17 162.48);\n  --chart-3: oklch(0.769 0.188 70.08);\n  --chart-4: oklch(0.627 0.265 303.9);\n  --chart-5: oklch(0.645 0.246 16.439);\n  --sidebar: oklch(0.205 0 0);\n  --sidebar-foreground: oklch(0.985 0 0);\n  --sidebar-primary: oklch(0.488 0.243 264.376);\n  --sidebar-primary-foreground: oklch(0.985 0 0);\n  --sidebar-accent: oklch(0.269 0 0);\n  --sidebar-accent-foreground: oklch(0.985 0 0);\n  --sidebar-border: oklch(0.269 0 0);\n  --sidebar-ring: oklch(0.439 0 0);\n}\n\n@theme inline {\n  --font-sans: var(--font-geist-sans);\n  --font-mono: var(--font-geist-mono);\n\n  --color-background: var(--background);\n  --color-foreground: var(--foreground);\n  --color-card: var(--card);\n  --color-card-foreground: var(--card-foreground);\n  --color-popover: var(--popover);\n  --color-popover-foreground: var(--popover-foreground);\n  --color-primary: var(--primary);\n  --color-primary-foreground: var(--primary-foreground);\n  --color-secondary: var(--secondary);\n  --color-secondary-foreground: var(--secondary-foreground);\n  --color-muted: var(--muted);\n  --color-muted-foreground: var(--muted-foreground);\n  --color-accent: var(--accent);\n  --color-accent-foreground: var(--accent-foreground);\n  --color-destructive: var(--destructive);\n  --color-destructive-foreground: var(--destructive-foreground);\n  --color-border: var(--border);\n  --color-input: var(--input);\n  --color-ring: var(--ring);\n  --color-chart-1: var(--chart-1);\n  --color-chart-2: var(--chart-2);\n  --color-chart-3: var(--chart-3);\n  --color-chart-4: var(--chart-4);\n  --color-chart-5: var(--chart-5);\n  --radius-sm: calc(var(--radius) - 4px);\n  --radius-md: calc(var(--radius) - 2px);\n  --radius-lg: var(--radius);\n  --radius-xl: calc(var(--radius) + 4px);\n  --color-sidebar: var(--sidebar);\n  --color-sidebar-foreground: var(--sidebar-foreground);\n  --color-sidebar-primary: var(--sidebar-primary);\n  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);\n  --color-sidebar-accent: var(--sidebar-accent);\n  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);\n  --color-sidebar-border: var(--sidebar-border);\n  --color-sidebar-ring: var(--sidebar-ring);\n}\n \n@layer base {\n  * {\n    @apply border-border outline-ring/50;\n  }\n  body {\n    @apply bg-background text-foreground;\n  }\n}"])</script><script>self.__next_f.push([1,"f:[[[\"$\",\"$L17\",null,{\"version\":4}],[\"$\",\"style\",null,{\"id\":\"default-global-styles\",\"type\":\"text/tailwindcss\",\"dangerouslySetInnerHTML\":{\"__html\":\"$18\"}}]],\"$L19\",\"$L1a\",\"$L1b\",\"$L1c\"]\n"])</script><script>self.__next_f.push([1,"1d:I[720104,[\"/_next/static/chunks/cec8439e03fd1076.js?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\",\"/_next/static/chunks/4f7c02ce1aa015db.js?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\",\"/_next/static/chunks/b64e7fd93be18ebc.js?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\",\"/_next/static/chunks/a1bdbd1d2d4456d3.js?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\",\"/_next/static/chunks/87db30144dc5b636.js?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\"],\"MissingEnvs\"]\n1f:I[232993,[\"/_next/static/chunks/cec8439e03fd1076.js?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\",\"/_next/static/chunks/4f7c02ce1aa015db.js?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\",\"/_next/static/chunks/b64e7fd93be18ebc.js?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\",\"/_next/static/chunks/a1bdbd1d2d4456d3.js?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\",\"/_next/static/chunks/87db30144dc5b636.js?dpl=dpl_9eVU9SYZQgas3ewvtsckyUNTgh69\"],\"ClientEntryWrapper\"]\n19:[\"$\",\"script\",null,{\"children\":\"if (window.parent == window) {\\n            window.location.href = \\\"https://v0.app/chat/\\\" + \\\"irCcZZB8EIX\\\"\\n          }\"}]\n1a:[\"$\",\"script\",null,{\"dangerouslySetInnerHTML\":{\"__html\":\"window.__v0_ts=1759376637564\"}}]\n1b:[\"$\",\"$11\",null,{\"children\":[\"$\",\"$L1d\",null,{\"namesPromise\":\"$@1e\",\"show\":true}]}]\n20:{\"id\":\"405bd31b1dec6c2e93868f52ca1b9f41efff6bd713\",\"bound\":null}\n21:T8f1,"])</script><script>self.__next_f.push([1,"{\n  \"name\": \"my-v0-project\",\n  \"version\": \"0.1.0\",\n  \"private\": true,\n  \"scripts\": {\n    \"dev\": \"next dev\",\n    \"build\": \"next build\",\n    \"start\": \"next start\",\n    \"lint\": \"next lint\"\n  },\n  \"dependencies\": {\n    \"@hookform/resolvers\": \"^3.10.0\",\n    \"@radix-ui/react-accordion\": \"1.2.2\",\n    \"@radix-ui/react-alert-dialog\": \"1.1.4\",\n    \"@radix-ui/react-aspect-ratio\": \"1.1.1\",\n    \"@radix-ui/react-avatar\": \"1.1.2\",\n    \"@radix-ui/react-checkbox\": \"1.1.3\",\n    \"@radix-ui/react-collapsible\": \"1.1.2\",\n    \"@radix-ui/react-context-menu\": \"2.2.4\",\n    \"@radix-ui/react-dialog\": \"1.1.4\",\n    \"@radix-ui/react-dropdown-menu\": \"2.1.4\",\n    \"@radix-ui/react-hover-card\": \"1.1.4\",\n    \"@radix-ui/react-label\": \"2.1.1\",\n    \"@radix-ui/react-menubar\": \"1.1.4\",\n    \"@radix-ui/react-navigation-menu\": \"1.2.3\",\n    \"@radix-ui/react-popover\": \"1.1.4\",\n    \"@radix-ui/react-progress\": \"1.1.1\",\n    \"@radix-ui/react-radio-group\": \"1.2.2\",\n    \"@radix-ui/react-scroll-area\": \"1.2.2\",\n    \"@radix-ui/react-select\": \"2.1.4\",\n    \"@radix-ui/react-separator\": \"1.1.1\",\n    \"@radix-ui/react-slider\": \"1.2.2\",\n    \"@radix-ui/react-slot\": \"1.1.1\",\n    \"@radix-ui/react-switch\": \"1.1.2\",\n    \"@radix-ui/react-tabs\": \"1.1.2\",\n    \"@radix-ui/react-toast\": \"1.2.4\",\n    \"@radix-ui/react-toggle\": \"1.1.1\",\n    \"@radix-ui/react-toggle-group\": \"1.1.1\",\n    \"@radix-ui/react-tooltip\": \"1.1.6\",\n    \"@vercel/analytics\": \"1.3.1\",\n    \"autoprefixer\": \"^10.4.20\",\n    \"class-variance-authority\": \"^0.7.1\",\n    \"clsx\": \"^2.1.1\",\n    \"cmdk\": \"1.0.4\",\n    \"date-fns\": \"4.1.0\",\n    \"embla-carousel-react\": \"8.5.1\",\n    \"geist\": \"^1.3.1\",\n    \"input-otp\": \"1.4.1\",\n    \"lucide-react\": \"^0.454.0\",\n    \"next\": \"14.2.25\",\n    \"next-themes\": \"^0.4.6\",\n    \"react\": \"^19\",\n    \"react-day-picker\": \"9.8.0\",\n    \"react-dom\": \"^19\",\n    \"react-hook-form\": \"^7.60.0\",\n    \"react-resizable-panels\": \"^2.1.7\",\n    \"recharts\": \"2.15.4\",\n    \"sonner\": \"^1.7.4\",\n    \"tailwind-merge\": \"^3.3.1\",\n    \"tailwindcss-animate\": \"^1.0.7\",\n    \"vaul\": \"^0.9.9\",\n    \"zod\": \"3.25.67\"\n  },\n  \"devDependencies\": {\n    \"@tailwindcss/postcss\": \"^4.1.9\",\n    \"@types/node\": \"^22\",\n    \"@types/react\": \"^18\",\n    \"@types/react-dom\": \"^18\",\n    \"postcss\": \"^8.5\",\n    \"tailwindcss\": \"^4.1.9\",\n    \"tw-animate-css\": \"1.3.3\",\n    \"typescript\": \"^5\"\n  }\n}\n"])</script><script>self.__next_f.push([1,"22:T3b6a,"])</script><script>self.__next_f.push([1,"\"use client\"\n\nimport { useState } from \"react\"\nimport { Button } from \"@/components/ui/button\"\nimport { Input } from \"@/components/ui/input\"\nimport {\n  DropdownMenu,\n  DropdownMenuContent,\n  DropdownMenuItem,\n  DropdownMenuTrigger,\n  DropdownMenuSeparator,\n} from \"@/components/ui/dropdown-menu\"\nimport { Bell, Search, User, ChevronDown, ChevronLeft, ChevronRight } from \"lucide-react\"\n\nexport default function DashboardPage() {\n  const [currentPath, setCurrentPath] = useState(\"Dashboard / Home\")\n  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)\n\n  return (\n    \u003cdiv className=\"min-h-screen bg-background flex flex-col\"\u003e\n      \u003cheader className=\"border-b border-border bg-card\"\u003e\n        \u003cdiv className=\"flex items-center justify-between px-6 py-3\"\u003e\n          {/* Logo and LIMS Name */}\n          \u003cdiv className=\"flex items-center gap-2\"\u003e\n            \u003cdiv className=\"flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground font-bold text-lg\"\u003e\n              L\n            \u003c/div\u003e\n            \u003cspan className=\"font-semibold text-lg\"\u003eLIMS\u003c/span\u003e\n          \u003c/div\u003e\n\n          {/* Global Search Bar */}\n          \u003cdiv className=\"flex-1 max-w-2xl mx-8\"\u003e\n            \u003cdiv className=\"relative\"\u003e\n              \u003cSearch className=\"absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground\" /\u003e\n              \u003cInput type=\"search\" placeholder=\"Global Search...\" className=\"w-full pl-9\" /\u003e\n            \u003c/div\u003e\n          \u003c/div\u003e\n\n          {/* Right Side - Notifications and User Menu */}\n          \u003cdiv className=\"flex items-center gap-3\"\u003e\n            \u003cButton variant=\"ghost\" size=\"icon\"\u003e\n              \u003cBell className=\"h-5 w-5\" /\u003e\n            \u003c/Button\u003e\n            \u003cDropdownMenu\u003e\n              \u003cDropdownMenuTrigger asChild\u003e\n                \u003cButton variant=\"ghost\" className=\"gap-2\"\u003e\n                  \u003cUser className=\"h-5 w-5\" /\u003e\n                  \u003cspan className=\"text-sm\"\u003eWelcome, John\u003c/span\u003e\n                  \u003cChevronDown className=\"h-4 w-4\" /\u003e\n                \u003c/Button\u003e\n              \u003c/DropdownMenuTrigger\u003e\n              \u003cDropdownMenuContent align=\"end\"\u003e\n                \u003cDropdownMenuItem\u003eProfile\u003c/DropdownMenuItem\u003e\n                \u003cDropdownMenuItem\u003eChange Password\u003c/DropdownMenuItem\u003e\n                \u003cDropdownMenuItem\u003eRoles\u003c/DropdownMenuItem\u003e\n                \u003cDropdownMenuSeparator /\u003e\n                \u003cDropdownMenuItem\u003eLogout\u003c/DropdownMenuItem\u003e\n              \u003c/DropdownMenuContent\u003e\n            \u003c/DropdownMenu\u003e\n          \u003c/div\u003e\n        \u003c/div\u003e\n      \u003c/header\u003e\n\n      \u003cnav className=\"border-b border-border bg-card\"\u003e\n        \u003cdiv className=\"flex items-center px-6 py-2\"\u003e\n          \u003cButton variant=\"ghost\" className=\"font-medium\" onClick={() =\u003e setCurrentPath(\"Dashboard / Home\")}\u003e\n            Dashboard\n          \u003c/Button\u003e\n          \u003cdiv className=\"w-px h-6 bg-border mx-1\" /\u003e\n\n          \u003cDropdownMenu\u003e\n            \u003cDropdownMenuTrigger asChild\u003e\n              \u003cButton variant=\"ghost\" className=\"font-medium\"\u003e\n                Projects / Test Requests\n                \u003cChevronDown className=\"ml-1 h-4 w-4\" /\u003e\n              \u003c/Button\u003e\n            \u003c/DropdownMenuTrigger\u003e\n            \u003cDropdownMenuContent\u003e\n              \u003cDropdownMenuItem onClick={() =\u003e setCurrentPath(\"Projects / All Projects\")}\u003e\n                All Projects\n              \u003c/DropdownMenuItem\u003e\n              \u003cDropdownMenuItem onClick={() =\u003e setCurrentPath(\"Projects / New Test Request\")}\u003e\n                New Test Request\n              \u003c/DropdownMenuItem\u003e\n              \u003cDropdownMenuItem onClick={() =\u003e setCurrentPath(\"Projects / Pending Tests\")}\u003e\n                Pending Tests\n              \u003c/DropdownMenuItem\u003e\n            \u003c/DropdownMenuContent\u003e\n          \u003c/DropdownMenu\u003e\n          \u003cdiv className=\"w-px h-6 bg-border mx-1\" /\u003e\n\n          \u003cDropdownMenu\u003e\n            \u003cDropdownMenuTrigger asChild\u003e\n              \u003cButton variant=\"ghost\" className=\"font-medium\"\u003e\n                Certificates \u0026 Compliance\n                \u003cChevronDown className=\"ml-1 h-4 w-4\" /\u003e\n              \u003c/Button\u003e\n            \u003c/DropdownMenuTrigger\u003e\n            \u003cDropdownMenuContent\u003e\n              \u003cDropdownMenuItem onClick={() =\u003e setCurrentPath(\"Certificates / View All\")}\u003e\n                View All Certificates\n              \u003c/DropdownMenuItem\u003e\n              \u003cDropdownMenuItem onClick={() =\u003e setCurrentPath(\"Certificates / Compliance Reports\")}\u003e\n                Compliance Reports\n              \u003c/DropdownMenuItem\u003e\n            \u003c/DropdownMenuContent\u003e\n          \u003c/DropdownMenu\u003e\n          \u003cdiv className=\"w-px h-6 bg-border mx-1\" /\u003e\n\n          \u003cDropdownMenu\u003e\n            \u003cDropdownMenuTrigger asChild\u003e\n              \u003cButton variant=\"ghost\" className=\"font-medium\"\u003e\n                Reports \u0026 Analytics\n                \u003cChevronDown className=\"ml-1 h-4 w-4\" /\u003e\n              \u003c/Button\u003e\n            \u003c/DropdownMenuTrigger\u003e\n            \u003cDropdownMenuContent\u003e\n              \u003cDropdownMenuItem onClick={() =\u003e setCurrentPath(\"Reports / Daily Reports\")}\u003e\n                Daily Reports\n              \u003c/DropdownMenuItem\u003e\n              \u003cDropdownMenuItem onClick={() =\u003e setCurrentPath(\"Reports / Trend Analysis\")}\u003e\n                Trend Analysis\n              \u003c/DropdownMenuItem\u003e\n              \u003cDropdownMenuItem onClick={() =\u003e setCurrentPath(\"Reports / Export Data\")}\u003eExport Data\u003c/DropdownMenuItem\u003e\n            \u003c/DropdownMenuContent\u003e\n          \u003c/DropdownMenu\u003e\n          \u003cdiv className=\"w-px h-6 bg-border mx-1\" /\u003e\n\n          \u003cDropdownMenu\u003e\n            \u003cDropdownMenuTrigger asChild\u003e\n              \u003cButton variant=\"ghost\" className=\"font-medium\"\u003e\n                Staff \u0026 Qualifications\n                \u003cChevronDown className=\"ml-1 h-4 w-4\" /\u003e\n              \u003c/Button\u003e\n            \u003c/DropdownMenuTrigger\u003e\n            \u003cDropdownMenuContent\u003e\n              \u003cDropdownMenuItem onClick={() =\u003e setCurrentPath(\"Staff / All Staff\")}\u003eAll Staff\u003c/DropdownMenuItem\u003e\n              \u003cDropdownMenuItem onClick={() =\u003e setCurrentPath(\"Staff / Qualifications\")}\u003e\n                Qualifications\n              \u003c/DropdownMenuItem\u003e\n            \u003c/DropdownMenuContent\u003e\n          \u003c/DropdownMenu\u003e\n          \u003cdiv className=\"w-px h-6 bg-border mx-1\" /\u003e\n\n          \u003cDropdownMenu\u003e\n            \u003cDropdownMenuTrigger asChild\u003e\n              \u003cButton variant=\"ghost\" className=\"font-medium\"\u003e\n                Admin / Settings\n                \u003cChevronDown className=\"ml-1 h-4 w-4\" /\u003e\n              \u003c/Button\u003e\n            \u003c/DropdownMenuTrigger\u003e\n            \u003cDropdownMenuContent\u003e\n              \u003cDropdownMenuItem onClick={() =\u003e setCurrentPath(\"Admin / System Settings\")}\u003e\n                System Settings\n              \u003c/DropdownMenuItem\u003e\n              \u003cDropdownMenuItem onClick={() =\u003e setCurrentPath(\"Admin / User Management\")}\u003e\n                User Management\n              \u003c/DropdownMenuItem\u003e\n            \u003c/DropdownMenuContent\u003e\n          \u003c/DropdownMenu\u003e\n        \u003c/div\u003e\n      \u003c/nav\u003e\n\n      \u003cdiv className=\"flex flex-1 overflow-hidden\"\u003e\n        {/* Left Column - Collapsible */}\n        \u003caside\n          className={`border-r border-border bg-card transition-all duration-300 ${\n            isSidebarCollapsed ? \"w-0\" : \"w-80\"\n          } overflow-hidden`}\n        \u003e\n          \u003cdiv className=\"p-6 space-y-6 w-80\"\u003e\n            {/* To-Do List / Pending Tasks */}\n            \u003cdiv\u003e\n              \u003ch3 className=\"font-semibold mb-3 text-lg\"\u003eTo-Do List\u003c/h3\u003e\n              \u003cdiv className=\"space-y-2\"\u003e\n                \u003cdiv className=\"rounded-lg border border-border bg-background p-3\"\u003e\n                  \u003cdiv className=\"flex items-start justify-between\"\u003e\n                    \u003cdiv\u003e\n                      \u003cp className=\"text-sm font-medium\"\u003eReview Test Request #1234\u003c/p\u003e\n                      \u003cp className=\"text-xs text-muted-foreground mt-1\"\u003eDue: Today\u003c/p\u003e\n                    \u003c/div\u003e\n                    \u003cspan className=\"text-xs bg-destructive/10 text-destructive px-2 py-1 rounded\"\u003eUrgent\u003c/span\u003e\n                  \u003c/div\u003e\n                \u003c/div\u003e\n                \u003cdiv className=\"rounded-lg border border-border bg-background p-3\"\u003e\n                  \u003cdiv className=\"flex items-start justify-between\"\u003e\n                    \u003cdiv\u003e\n                      \u003cp className=\"text-sm font-medium\"\u003eApprove Certificate #5678\u003c/p\u003e\n                      \u003cp className=\"text-xs text-muted-foreground mt-1\"\u003eDue: Tomorrow\u003c/p\u003e\n                    \u003c/div\u003e\n                    \u003cspan className=\"text-xs bg-yellow-500/10 text-yellow-600 px-2 py-1 rounded\"\u003eHigh\u003c/span\u003e\n                  \u003c/div\u003e\n                \u003c/div\u003e\n                \u003cdiv className=\"rounded-lg border border-border bg-background p-3\"\u003e\n                  \u003cdiv\u003e\n                    \u003cp className=\"text-sm font-medium\"\u003eComplete QC Check #9012\u003c/p\u003e\n                    \u003cp className=\"text-xs text-muted-foreground mt-1\"\u003eDue: This Week\u003c/p\u003e\n                  \u003c/div\u003e\n                \u003c/div\u003e\n              \u003c/div\u003e\n            \u003c/div\u003e\n\n            {/* Pending Approvals */}\n            \u003cdiv\u003e\n              \u003ch3 className=\"font-semibold mb-3\"\u003ePending Approvals\u003c/h3\u003e\n              \u003cdiv className=\"space-y-2\"\u003e\n                \u003cdiv className=\"rounded-lg border border-border bg-background p-3\"\u003e\n                  \u003cp className=\"text-sm font-medium\"\u003e3 Test Results\u003c/p\u003e\n                  \u003cp className=\"text-xs text-muted-foreground mt-1\"\u003eAwaiting your approval\u003c/p\u003e\n                \u003c/div\u003e\n                \u003cdiv className=\"rounded-lg border border-border bg-background p-3\"\u003e\n                  \u003cp className=\"text-sm font-medium\"\u003e2 Compliance Documents\u003c/p\u003e\n                  \u003cp className=\"text-xs text-muted-foreground mt-1\"\u003ePending review\u003c/p\u003e\n                \u003c/div\u003e\n              \u003c/div\u003e\n            \u003c/div\u003e\n\n            {/* Recent Activity */}\n            \u003cdiv\u003e\n              \u003ch3 className=\"font-semibold mb-3\"\u003eRecent Activity\u003c/h3\u003e\n              \u003cdiv className=\"space-y-3\"\u003e\n                \u003cdiv className=\"text-sm\"\u003e\n                  \u003cp className=\"font-medium\"\u003eTest Request #1234 submitted\u003c/p\u003e\n                  \u003cp className=\"text-xs text-muted-foreground\"\u003e2 hours ago\u003c/p\u003e\n                \u003c/div\u003e\n                \u003cdiv className=\"text-sm\"\u003e\n                  \u003cp className=\"font-medium\"\u003eCertificate #5678 approved\u003c/p\u003e\n                  \u003cp className=\"text-xs text-muted-foreground\"\u003e5 hours ago\u003c/p\u003e\n                \u003c/div\u003e\n                \u003cdiv className=\"text-sm\"\u003e\n                  \u003cp className=\"font-medium\"\u003eUser login: John Doe\u003c/p\u003e\n                  \u003cp className=\"text-xs text-muted-foreground\"\u003e1 day ago\u003c/p\u003e\n                \u003c/div\u003e\n              \u003c/div\u003e\n            \u003c/div\u003e\n          \u003c/div\u003e\n        \u003c/aside\u003e\n\n        \u003cbutton\n          onClick={() =\u003e setIsSidebarCollapsed(!isSidebarCollapsed)}\n          className=\"w-6 border-r border-border bg-card hover:bg-accent flex items-center justify-center transition-colors\"\n          aria-label={isSidebarCollapsed ? \"Expand sidebar\" : \"Collapse sidebar\"}\n        \u003e\n          {isSidebarCollapsed ? (\n            \u003cChevronRight className=\"h-4 w-4 text-muted-foreground\" /\u003e\n          ) : (\n            \u003cChevronLeft className=\"h-4 w-4 text-muted-foreground\" /\u003e\n          )}\n        \u003c/button\u003e\n\n        \u003cmain className=\"flex-1 overflow-auto p-6\"\u003e\n          {/* Welcome Banner */}\n          \u003cdiv className=\"mb-6\"\u003e\n            \u003ch1 className=\"text-3xl font-bold mb-1\"\u003eWelcome, John\u003c/h1\u003e\n            \u003cp className=\"text-muted-foreground\"\u003eRole: QA Manager\u003c/p\u003e\n            \u003cp className=\"text-sm text-muted-foreground mt-1\"\u003e{currentPath}\u003c/p\u003e\n          \u003c/div\u003e\n\n          {/* Dashboard KPIs */}\n          \u003cdiv className=\"grid gap-6 md:grid-cols-2 lg:grid-cols-4 mb-6\"\u003e\n            \u003cdiv className=\"rounded-lg border border-border bg-card p-6\"\u003e\n              \u003ch3 className=\"text-sm font-medium text-muted-foreground mb-2\"\u003eActive Projects\u003c/h3\u003e\n              \u003cp className=\"text-3xl font-bold\"\u003e24\u003c/p\u003e\n              \u003cp className=\"text-xs text-muted-foreground mt-2\"\u003e+3 from last week\u003c/p\u003e\n            \u003c/div\u003e\n\n            \u003cdiv className=\"rounded-lg border border-border bg-card p-6\"\u003e\n              \u003ch3 className=\"text-sm font-medium text-muted-foreground mb-2\"\u003ePending Tests\u003c/h3\u003e\n              \u003cp className=\"text-3xl font-bold\"\u003e12\u003c/p\u003e\n              \u003cp className=\"text-xs text-muted-foreground mt-2\"\u003eRequires attention\u003c/p\u003e\n            \u003c/div\u003e\n\n            \u003cdiv className=\"rounded-lg border border-border bg-card p-6\"\u003e\n              \u003ch3 className=\"text-sm font-medium text-muted-foreground mb-2\"\u003eCertificates Issued\u003c/h3\u003e\n              \u003cp className=\"text-3xl font-bold\"\u003e156\u003c/p\u003e\n              \u003cp className=\"text-xs text-muted-foreground mt-2\"\u003eThis month\u003c/p\u003e\n            \u003c/div\u003e\n\n            \u003cdiv className=\"rounded-lg border border-border bg-card p-6\"\u003e\n              \u003ch3 className=\"text-sm font-medium text-muted-foreground mb-2\"\u003eCompliance Rate\u003c/h3\u003e\n              \u003cp className=\"text-3xl font-bold\"\u003e98.5%\u003c/p\u003e\n              \u003cp className=\"text-xs text-muted-foreground mt-2\"\u003eAbove target\u003c/p\u003e\n            \u003c/div\u003e\n          \u003c/div\u003e\n\n          {/* Status Cards */}\n          \u003cdiv className=\"grid gap-6 md:grid-cols-2\"\u003e\n            \u003cdiv className=\"rounded-lg border border-border bg-card p-6\"\u003e\n              \u003ch3 className=\"font-semibold mb-4\"\u003eTest Status Overview\u003c/h3\u003e\n              \u003cdiv className=\"space-y-3\"\u003e\n                \u003cdiv className=\"flex items-center justify-between\"\u003e\n                  \u003cspan className=\"text-sm\"\u003eIn Progress\u003c/span\u003e\n                  \u003cspan className=\"text-sm font-medium\"\u003e8\u003c/span\u003e\n                \u003c/div\u003e\n                \u003cdiv className=\"flex items-center justify-between\"\u003e\n                  \u003cspan className=\"text-sm\"\u003eAwaiting Results\u003c/span\u003e\n                  \u003cspan className=\"text-sm font-medium\"\u003e4\u003c/span\u003e\n                \u003c/div\u003e\n                \u003cdiv className=\"flex items-center justify-between\"\u003e\n                  \u003cspan className=\"text-sm\"\u003eCompleted Today\u003c/span\u003e\n                  \u003cspan className=\"text-sm font-medium\"\u003e6\u003c/span\u003e\n                \u003c/div\u003e\n              \u003c/div\u003e\n            \u003c/div\u003e\n\n            \u003cdiv className=\"rounded-lg border border-border bg-card p-6\"\u003e\n              \u003ch3 className=\"font-semibold mb-4\"\u003eQuality Control\u003c/h3\u003e\n              \u003cdiv className=\"space-y-3\"\u003e\n                \u003cdiv className=\"flex items-center justify-between\"\u003e\n                  \u003cspan className=\"text-sm\"\u003ePassed QC\u003c/span\u003e\n                  \u003cspan className=\"text-sm font-medium text-green-600\"\u003e45\u003c/span\u003e\n                \u003c/div\u003e\n                \u003cdiv className=\"flex items-center justify-between\"\u003e\n                  \u003cspan className=\"text-sm\"\u003eFailed QC\u003c/span\u003e\n                  \u003cspan className=\"text-sm font-medium text-destructive\"\u003e2\u003c/span\u003e\n                \u003c/div\u003e\n                \u003cdiv className=\"flex items-center justify-between\"\u003e\n                  \u003cspan className=\"text-sm\"\u003ePending Review\u003c/span\u003e\n                  \u003cspan className=\"text-sm font-medium\"\u003e8\u003c/span\u003e\n                \u003c/div\u003e\n              \u003c/div\u003e\n            \u003c/div\u003e\n          \u003c/div\u003e\n        \u003c/main\u003e\n      \u003c/div\u003e\n\n      \u003cfooter className=\"border-t border-border bg-card px-6 py-3\"\u003e\n        \u003cdiv className=\"flex items-center justify-between text-sm text-muted-foreground\"\u003e\n          \u003cspan\u003ev1.0.0\u003c/span\u003e\n          \u003cdiv className=\"flex items-center gap-4\"\u003e\n            \u003cbutton className=\"hover:text-foreground transition-colors\"\u003eHelp\u003c/button\u003e\n            \u003cbutton className=\"hover:text-foreground transition-colors\"\u003eSupport\u003c/button\u003e\n            \u003cspan\u003eLast login: 2025-10-02\u003c/span\u003e\n          \u003c/div\u003e\n        \u003c/div\u003e\n      \u003c/footer\u003e\n    \u003c/div\u003e\n  )\n}\n"])</script><script>self.__next_f.push([1,"1c:[\"$\",\"$L1f\",null,{\"id\":\"b_9Rlhg0NP1F7\",\"loadClientFiles\":\"$h20\",\"chatMetadata\":{\"tailwindV4Default\":true,\"title\":\"Navigation bar redesign\",\"context\":{\"ai\":false},\"isFigmaChat\":false,\"isMultiFile\":true,\"completedSteps\":[],\"isAgentEnabled\":true},\"isV3\":false,\"files\":[[\"app/loading.tsx\",{\"type\":\"file\",\"data\":\"export default function Loading() {\\n  return null\\n}\\n\"}],[\"package.json\",{\"type\":\"file\",\"data\":\"$21\"}],[\"app/page.tsx\",{\"type\":\"file\",\"data\":\"$22\"}]],\"createdAt\":1759376637564,\"defaultPath\":\"/?__v0_token=eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIn0..0-LcqgMcMZwtPYqe.MaRWA_CLChuaUin-HlHMmR27JR2JSS5O5JpB-ctO8Ok65pxUXz7kGvDvg23fqUxgLxTYSGcghJd7cQHSbqvndSX3JZ9_h4HE5dUgOybj3LIL43qiXO5KFGJE1C3sjQ2ikLaNfNsi8mwLPqGSZ8I0Qs59y0sbMSrXXgzvFFISe7TVenzi8p9Zelrp5sHYNA6y-8K_cbVCIVrEy_adK4lK_XSUI8o.AvJh3khK9WlzCzMsFtRq0Q\u0026__v0_vercel_project_id=\",\"envPromise\":\"$@23\",\"expectSnowflake\":false}]\n"])</script><script>self.__next_f.push([1,"1e:[]\n23:[]\n"])</script><script src="./tailwind-v4.js" async="" fetchpriority="high"></script><script>$RS=function(a,b){a=document.getElementById(a);b=document.getElementById(b);for(a.parentNode.removeChild(a);a.firstChild;)b.parentNode.insertBefore(a.firstChild,b);b.parentNode.removeChild(b)};$RS("S:1","P:1")</script><script>$RB=[];$RV=function(a){$RT=performance.now();for(var b=0;b<a.length;b+=2){var c=a[b],e=a[b+1];null!==e.parentNode&&e.parentNode.removeChild(e);var f=c.parentNode;if(f){var g=c.previousSibling,h=0;do{if(c&&8===c.nodeType){var d=c.data;if("/$"===d||"/&"===d)if(0===h)break;else h--;else"$"!==d&&"$?"!==d&&"$~"!==d&&"$!"!==d&&"&"!==d||h++}d=c.nextSibling;f.removeChild(c);c=d}while(c);for(;e.firstChild;)f.insertBefore(e.firstChild,c);g.data="$";g._reactRetry&&requestAnimationFrame(g._reactRetry)}}a.length=0};
+$RC=function(a,b){if(b=document.getElementById(b))(a=document.getElementById(a))?(a.previousSibling.data="$~",$RB.push(a,b),2===$RB.length&&("number"!==typeof $RT?requestAnimationFrame($RV.bind(null,$RB)):(a=performance.now(),setTimeout($RV.bind(null,$RB),2300>a&&2E3<a?2300-a:$RT+300-a)))):b.parentNode.removeChild(b)};$RC("B:0","S:0")</script><script>$RC("B:2","S:2")</script><next-route-announcer style="position: absolute;"><template shadowrootmode="open"><div aria-live="assertive" id="__next-route-announcer__" role="alert" style="position: absolute; border: 0px; height: 1px; margin: -1px; padding: 0px; width: 1px; clip: rect(0px, 0px, 0px, 0px); overflow: hidden; white-space: nowrap; overflow-wrap: normal;"></div></template></next-route-announcer><div class="min-h-screen bg-background flex flex-col"><header class="border-b border-border bg-card"><div class="flex items-center justify-between px-6 py-3"><div class="flex items-center gap-2"><div class="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground font-bold text-lg">L</div><span class="font-semibold text-lg">LIMS</span></div><div class="flex-1 max-w-2xl mx-8"><div class="relative"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><input data-slot="input" class="file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 border-input h-9 min-w-0 rounded-md border bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive w-full pl-9" placeholder="Global Search..." type="search"></div></div><div class="flex items-center gap-3"><button data-slot="button" class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg:not([class*=&#39;size-&#39;])]:size-4 shrink-0 [&amp;_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 size-9"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bell h-5 w-5"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg></button><button data-slot="dropdown-menu-trigger" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg:not([class*=&#39;size-&#39;])]:size-4 shrink-0 [&amp;_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 h-9 px-4 py-2 has-[&gt;svg]:px-3 gap-2" type="button" id="radix-_r_0_" aria-haspopup="menu" aria-expanded="false" data-state="closed"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user h-5 w-5"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><span class="text-sm">Welcome, John</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down h-4 w-4"><path d="m6 9 6 6 6-6"></path></svg></button></div></div></header><nav class="border-b border-border bg-card"><div class="flex items-center px-6 py-2"><button data-slot="button" class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm transition-all disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg:not([class*=&#39;size-&#39;])]:size-4 shrink-0 [&amp;_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 h-9 px-4 py-2 has-[&gt;svg]:px-3 font-medium">Dashboard</button><div class="w-px h-6 bg-border mx-1"></div><button data-slot="dropdown-menu-trigger" class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm transition-all disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg:not([class*=&#39;size-&#39;])]:size-4 shrink-0 [&amp;_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 h-9 px-4 py-2 has-[&gt;svg]:px-3 font-medium" type="button" id="radix-_r_2_" aria-haspopup="menu" aria-expanded="false" data-state="closed">Projects / Test Requests<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down ml-1 h-4 w-4"><path d="m6 9 6 6 6-6"></path></svg></button><div class="w-px h-6 bg-border mx-1"></div><button data-slot="dropdown-menu-trigger" class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm transition-all disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg:not([class*=&#39;size-&#39;])]:size-4 shrink-0 [&amp;_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 h-9 px-4 py-2 has-[&gt;svg]:px-3 font-medium" type="button" id="radix-_r_4_" aria-haspopup="menu" aria-expanded="false" data-state="closed">Certificates &amp; Compliance<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down ml-1 h-4 w-4"><path d="m6 9 6 6 6-6"></path></svg></button><div class="w-px h-6 bg-border mx-1"></div><button data-slot="dropdown-menu-trigger" class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm transition-all disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg:not([class*=&#39;size-&#39;])]:size-4 shrink-0 [&amp;_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 h-9 px-4 py-2 has-[&gt;svg]:px-3 font-medium" type="button" id="radix-_r_6_" aria-haspopup="menu" aria-expanded="false" data-state="closed">Reports &amp; Analytics<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down ml-1 h-4 w-4"><path d="m6 9 6 6 6-6"></path></svg></button><div class="w-px h-6 bg-border mx-1"></div><button data-slot="dropdown-menu-trigger" class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm transition-all disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg:not([class*=&#39;size-&#39;])]:size-4 shrink-0 [&amp;_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 h-9 px-4 py-2 has-[&gt;svg]:px-3 font-medium" type="button" id="radix-_r_8_" aria-haspopup="menu" aria-expanded="false" data-state="closed">Staff &amp; Qualifications<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down ml-1 h-4 w-4"><path d="m6 9 6 6 6-6"></path></svg></button><div class="w-px h-6 bg-border mx-1"></div><button data-slot="dropdown-menu-trigger" class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm transition-all disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg:not([class*=&#39;size-&#39;])]:size-4 shrink-0 [&amp;_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 h-9 px-4 py-2 has-[&gt;svg]:px-3 font-medium" type="button" id="radix-_r_a_" aria-haspopup="menu" aria-expanded="false" data-state="closed">Admin / Settings<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down ml-1 h-4 w-4"><path d="m6 9 6 6 6-6"></path></svg></button></div></nav><div class="flex flex-1 overflow-hidden"><aside class="border-r border-border bg-card transition-all duration-300 w-80 overflow-hidden"><div class="p-6 space-y-6 w-80"><div><h3 class="font-semibold mb-3 text-lg">To-Do List</h3><div class="space-y-2"><div class="rounded-lg border border-border bg-background p-3"><div class="flex items-start justify-between"><div><p class="text-sm font-medium">Review Test Request #1234</p><p class="text-xs text-muted-foreground mt-1">Due: Today</p></div><span class="text-xs bg-destructive/10 text-destructive px-2 py-1 rounded">Urgent</span></div></div><div class="rounded-lg border border-border bg-background p-3"><div class="flex items-start justify-between"><div><p class="text-sm font-medium">Approve Certificate #5678</p><p class="text-xs text-muted-foreground mt-1">Due: Tomorrow</p></div><span class="text-xs bg-yellow-500/10 text-yellow-600 px-2 py-1 rounded">High</span></div></div><div class="rounded-lg border border-border bg-background p-3"><div><p class="text-sm font-medium">Complete QC Check #9012</p><p class="text-xs text-muted-foreground mt-1">Due: This Week</p></div></div></div></div><div><h3 class="font-semibold mb-3">Pending Approvals</h3><div class="space-y-2"><div class="rounded-lg border border-border bg-background p-3"><p class="text-sm font-medium">3 Test Results</p><p class="text-xs text-muted-foreground mt-1">Awaiting your approval</p></div><div class="rounded-lg border border-border bg-background p-3"><p class="text-sm font-medium">2 Compliance Documents</p><p class="text-xs text-muted-foreground mt-1">Pending review</p></div></div></div><div><h3 class="font-semibold mb-3">Recent Activity</h3><div class="space-y-3"><div class="text-sm"><p class="font-medium">Test Request #1234 submitted</p><p class="text-xs text-muted-foreground">2 hours ago</p></div><div class="text-sm"><p class="font-medium">Certificate #5678 approved</p><p class="text-xs text-muted-foreground">5 hours ago</p></div><div class="text-sm"><p class="font-medium">User login: John Doe</p><p class="text-xs text-muted-foreground">1 day ago</p></div></div></div></div></aside><button class="w-6 border-r border-border bg-card hover:bg-accent flex items-center justify-center transition-colors" aria-label="Collapse sidebar"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-left h-4 w-4 text-muted-foreground"><path d="m15 18-6-6 6-6"></path></svg></button><main class="flex-1 overflow-auto p-6"><div class="mb-6"><h1 class="text-3xl font-bold mb-1">Welcome, John</h1><p class="text-muted-foreground">Role: QA Manager</p><p class="text-sm text-muted-foreground mt-1">Dashboard / Home</p></div><div class="grid gap-6 md:grid-cols-2 lg:grid-cols-4 mb-6"><div class="rounded-lg border border-border bg-card p-6"><h3 class="text-sm font-medium text-muted-foreground mb-2">Active Projects</h3><p class="text-3xl font-bold">24</p><p class="text-xs text-muted-foreground mt-2">+3 from last week</p></div><div class="rounded-lg border border-border bg-card p-6"><h3 class="text-sm font-medium text-muted-foreground mb-2">Pending Tests</h3><p class="text-3xl font-bold">12</p><p class="text-xs text-muted-foreground mt-2">Requires attention</p></div><div class="rounded-lg border border-border bg-card p-6"><h3 class="text-sm font-medium text-muted-foreground mb-2">Certificates Issued</h3><p class="text-3xl font-bold">156</p><p class="text-xs text-muted-foreground mt-2">This month</p></div><div class="rounded-lg border border-border bg-card p-6"><h3 class="text-sm font-medium text-muted-foreground mb-2">Compliance Rate</h3><p class="text-3xl font-bold">98.5%</p><p class="text-xs text-muted-foreground mt-2">Above target</p></div></div><div class="grid gap-6 md:grid-cols-2"><div class="rounded-lg border border-border bg-card p-6"><h3 class="font-semibold mb-4">Test Status Overview</h3><div class="space-y-3"><div class="flex items-center justify-between"><span class="text-sm">In Progress</span><span class="text-sm font-medium">8</span></div><div class="flex items-center justify-between"><span class="text-sm">Awaiting Results</span><span class="text-sm font-medium">4</span></div><div class="flex items-center justify-between"><span class="text-sm">Completed Today</span><span class="text-sm font-medium">6</span></div></div></div><div class="rounded-lg border border-border bg-card p-6"><h3 class="font-semibold mb-4">Quality Control</h3><div class="space-y-3"><div class="flex items-center justify-between"><span class="text-sm">Passed QC</span><span class="text-sm font-medium text-green-600">45</span></div><div class="flex items-center justify-between"><span class="text-sm">Failed QC</span><span class="text-sm font-medium text-destructive">2</span></div><div class="flex items-center justify-between"><span class="text-sm">Pending Review</span><span class="text-sm font-medium">8</span></div></div></div></div></main></div><footer class="border-t border-border bg-card px-6 py-3"><div class="flex items-center justify-between text-sm text-muted-foreground"><span>v1.0.0</span><div class="flex items-center gap-4"><button class="hover:text-foreground transition-colors">Help</button><button class="hover:text-foreground transition-colors">Support</button><span>Last login: 2025-10-02</span></div></div></footer></div><div class="fixed top-0 left-0 opacity-0 invisible pointer-events-none"><span id="__v0_tw_dst"></span><span id="__v0_tw_color" style="--v0-c-0: transparent; --v0-c-1: #000; --v0-c-2: #fff; --v0-c-3: oklch(98.4% 0.003 247.858); --v0-c-4: oklch(96.8% 0.007 247.896); --v0-c-5: oklch(92.9% 0.013 255.508); --v0-c-6: oklch(86.9% 0.022 252.894); --v0-c-7: oklch(70.4% 0.04 256.788); --v0-c-8: oklch(55.4% 0.046 257.417); --v0-c-9: oklch(44.6% 0.043 257.281); --v0-c-10: oklch(37.2% 0.044 257.287); --v0-c-11: oklch(27.9% 0.041 260.031); --v0-c-12: oklch(20.8% 0.042 265.755); --v0-c-13: oklch(12.9% 0.042 264.695); --v0-c-14: oklch(98.5% 0.002 247.839); --v0-c-15: oklch(96.7% 0.003 264.542); --v0-c-16: oklch(92.8% 0.006 264.531); --v0-c-17: oklch(87.2% 0.01 258.338); --v0-c-18: oklch(70.7% 0.022 261.325); --v0-c-19: oklch(55.1% 0.027 264.364); --v0-c-20: oklch(44.6% 0.03 256.802); --v0-c-21: oklch(37.3% 0.034 259.733); --v0-c-22: oklch(27.8% 0.033 256.848); --v0-c-23: oklch(21% 0.034 264.665); --v0-c-24: oklch(13% 0.028 261.692); --v0-c-25: oklch(98.5% 0 0); --v0-c-26: oklch(96.7% 0.001 286.375); --v0-c-27: oklch(92% 0.004 286.32); --v0-c-28: oklch(87.1% 0.006 286.286); --v0-c-29: oklch(70.5% 0.015 286.067); --v0-c-30: oklch(55.2% 0.016 285.938); --v0-c-31: oklch(44.2% 0.017 285.786); --v0-c-32: oklch(37% 0.013 285.805); --v0-c-33: oklch(27.4% 0.006 286.033); --v0-c-34: oklch(21% 0.006 285.885); --v0-c-35: oklch(14.1% 0.005 285.823); --v0-c-36: oklch(98.5% 0 0); --v0-c-37: oklch(97% 0 0); --v0-c-38: oklch(92.2% 0 0); --v0-c-39: oklch(87% 0 0); --v0-c-40: oklch(70.8% 0 0); --v0-c-41: oklch(55.6% 0 0); --v0-c-42: oklch(43.9% 0 0); --v0-c-43: oklch(37.1% 0 0); --v0-c-44: oklch(26.9% 0 0); --v0-c-45: oklch(20.5% 0 0); --v0-c-46: oklch(14.5% 0 0); --v0-c-47: oklch(98.5% 0.001 106.423); --v0-c-48: oklch(97% 0.001 106.424); --v0-c-49: oklch(92.3% 0.003 48.717); --v0-c-50: oklch(86.9% 0.005 56.366); --v0-c-51: oklch(70.9% 0.01 56.259); --v0-c-52: oklch(55.3% 0.013 58.071); --v0-c-53: oklch(44.4% 0.011 73.639); --v0-c-54: oklch(37.4% 0.01 67.558); --v0-c-55: oklch(26.8% 0.007 34.298); --v0-c-56: oklch(21.6% 0.006 56.043); --v0-c-57: oklch(14.7% 0.004 49.25); --v0-c-58: oklch(97.1% 0.013 17.38); --v0-c-59: oklch(93.6% 0.032 17.717); --v0-c-60: oklch(88.5% 0.062 18.334); --v0-c-61: oklch(80.8% 0.114 19.571); --v0-c-62: oklch(70.4% 0.191 22.216); --v0-c-63: oklch(63.7% 0.237 25.331); --v0-c-64: oklch(57.7% 0.245 27.325); --v0-c-65: oklch(50.5% 0.213 27.518); --v0-c-66: oklch(44.4% 0.177 26.899); --v0-c-67: oklch(39.6% 0.141 25.723); --v0-c-68: oklch(25.8% 0.092 26.042); --v0-c-69: oklch(98% 0.016 73.684); --v0-c-70: oklch(95.4% 0.038 75.164); --v0-c-71: oklch(90.1% 0.076 70.697); --v0-c-72: oklch(83.7% 0.128 66.29); --v0-c-73: oklch(75% 0.183 55.934); --v0-c-74: oklch(70.5% 0.213 47.604); --v0-c-75: oklch(64.6% 0.222 41.116); --v0-c-76: oklch(55.3% 0.195 38.402); --v0-c-77: oklch(47% 0.157 37.304); --v0-c-78: oklch(40.8% 0.123 38.172); --v0-c-79: oklch(26.6% 0.079 36.259); --v0-c-80: oklch(98.7% 0.022 95.277); --v0-c-81: oklch(96.2% 0.059 95.617); --v0-c-82: oklch(92.4% 0.12 95.746); --v0-c-83: oklch(87.9% 0.169 91.605); --v0-c-84: oklch(82.8% 0.189 84.429); --v0-c-85: oklch(76.9% 0.188 70.08); --v0-c-86: oklch(66.6% 0.179 58.318); --v0-c-87: oklch(55.5% 0.163 48.998); --v0-c-88: oklch(47.3% 0.137 46.201); --v0-c-89: oklch(41.4% 0.112 45.904); --v0-c-90: oklch(27.9% 0.077 45.635); --v0-c-91: oklch(98.7% 0.026 102.212); --v0-c-92: oklch(97.3% 0.071 103.193); --v0-c-93: oklch(94.5% 0.129 101.54); --v0-c-94: oklch(90.5% 0.182 98.111); --v0-c-95: oklch(85.2% 0.199 91.936); --v0-c-96: oklch(79.5% 0.184 86.047); --v0-c-97: oklch(68.1% 0.162 75.834); --v0-c-98: oklch(55.4% 0.135 66.442); --v0-c-99: oklch(47.6% 0.114 61.907); --v0-c-100: oklch(42.1% 0.095 57.708); --v0-c-101: oklch(28.6% 0.066 53.813); --v0-c-102: oklch(98.6% 0.031 120.757); --v0-c-103: oklch(96.7% 0.067 122.328); --v0-c-104: oklch(93.8% 0.127 124.321); --v0-c-105: oklch(89.7% 0.196 126.665); --v0-c-106: oklch(84.1% 0.238 128.85); --v0-c-107: oklch(76.8% 0.233 130.85); --v0-c-108: oklch(64.8% 0.2 131.684); --v0-c-109: oklch(53.2% 0.157 131.589); --v0-c-110: oklch(45.3% 0.124 130.933); --v0-c-111: oklch(40.5% 0.101 131.063); --v0-c-112: oklch(27.4% 0.072 132.109); --v0-c-113: oklch(98.2% 0.018 155.826); --v0-c-114: oklch(96.2% 0.044 156.743); --v0-c-115: oklch(92.5% 0.084 155.995); --v0-c-116: oklch(87.1% 0.15 154.449); --v0-c-117: oklch(79.2% 0.209 151.711); --v0-c-118: oklch(72.3% 0.219 149.579); --v0-c-119: oklch(62.7% 0.194 149.214); --v0-c-120: oklch(52.7% 0.154 150.069); --v0-c-121: oklch(44.8% 0.119 151.328); --v0-c-122: oklch(39.3% 0.095 152.535); --v0-c-123: oklch(26.6% 0.065 152.934); --v0-c-124: oklch(97.9% 0.021 166.113); --v0-c-125: oklch(95% 0.052 163.051); --v0-c-126: oklch(90.5% 0.093 164.15); --v0-c-127: oklch(84.5% 0.143 164.978); --v0-c-128: oklch(76.5% 0.177 163.223); --v0-c-129: oklch(69.6% 0.17 162.48); --v0-c-130: oklch(59.6% 0.145 163.225); --v0-c-131: oklch(50.8% 0.118 165.612); --v0-c-132: oklch(43.2% 0.095 166.913); --v0-c-133: oklch(37.8% 0.077 168.94); --v0-c-134: oklch(26.2% 0.051 172.552); --v0-c-135: oklch(98.4% 0.014 180.72); --v0-c-136: oklch(95.3% 0.051 180.801); --v0-c-137: oklch(91% 0.096 180.426); --v0-c-138: oklch(85.5% 0.138 181.071); --v0-c-139: oklch(77.7% 0.152 181.912); --v0-c-140: oklch(70.4% 0.14 182.503); --v0-c-141: oklch(60% 0.118 184.704); --v0-c-142: oklch(51.1% 0.096 186.391); --v0-c-143: oklch(43.7% 0.078 188.216); --v0-c-144: oklch(38.6% 0.063 188.416); --v0-c-145: oklch(27.7% 0.046 192.524); --v0-c-146: oklch(98.4% 0.019 200.873); --v0-c-147: oklch(95.6% 0.045 203.388); --v0-c-148: oklch(91.7% 0.08 205.041); --v0-c-149: oklch(86.5% 0.127 207.078); --v0-c-150: oklch(78.9% 0.154 211.53); --v0-c-151: oklch(71.5% 0.143 215.221); --v0-c-152: oklch(60.9% 0.126 221.723); --v0-c-153: oklch(52% 0.105 223.128); --v0-c-154: oklch(45% 0.085 224.283); --v0-c-155: oklch(39.8% 0.07 227.392); --v0-c-156: oklch(30.2% 0.056 229.695); --v0-c-157: oklch(97.7% 0.013 236.62); --v0-c-158: oklch(95.1% 0.026 236.824); --v0-c-159: oklch(90.1% 0.058 230.902); --v0-c-160: oklch(82.8% 0.111 230.318); --v0-c-161: oklch(74.6% 0.16 232.661); --v0-c-162: oklch(68.5% 0.169 237.323); --v0-c-163: oklch(58.8% 0.158 241.966); --v0-c-164: oklch(50% 0.134 242.749); --v0-c-165: oklch(44.3% 0.11 240.79); --v0-c-166: oklch(39.1% 0.09 240.876); --v0-c-167: oklch(29.3% 0.066 243.157); --v0-c-168: oklch(97% 0.014 254.604); --v0-c-169: oklch(93.2% 0.032 255.585); --v0-c-170: oklch(88.2% 0.059 254.128); --v0-c-171: oklch(80.9% 0.105 251.813); --v0-c-172: oklch(70.7% 0.165 254.624); --v0-c-173: oklch(62.3% 0.214 259.815); --v0-c-174: oklch(54.6% 0.245 262.881); --v0-c-175: oklch(48.8% 0.243 264.376); --v0-c-176: oklch(42.4% 0.199 265.638); --v0-c-177: oklch(37.9% 0.146 265.522); --v0-c-178: oklch(28.2% 0.091 267.935); --v0-c-179: oklch(96.2% 0.018 272.314); --v0-c-180: oklch(93% 0.034 272.788); --v0-c-181: oklch(87% 0.065 274.039); --v0-c-182: oklch(78.5% 0.115 274.713); --v0-c-183: oklch(67.3% 0.182 276.935); --v0-c-184: oklch(58.5% 0.233 277.117); --v0-c-185: oklch(51.1% 0.262 276.966); --v0-c-186: oklch(45.7% 0.24 277.023); --v0-c-187: oklch(39.8% 0.195 277.366); --v0-c-188: oklch(35.9% 0.144 278.697); --v0-c-189: oklch(25.7% 0.09 281.288); --v0-c-190: oklch(96.9% 0.016 293.756); --v0-c-191: oklch(94.3% 0.029 294.588); --v0-c-192: oklch(89.4% 0.057 293.283); --v0-c-193: oklch(81.1% 0.111 293.571); --v0-c-194: oklch(70.2% 0.183 293.541); --v0-c-195: oklch(60.6% 0.25 292.717); --v0-c-196: oklch(54.1% 0.281 293.009); --v0-c-197: oklch(49.1% 0.27 292.581); --v0-c-198: oklch(43.2% 0.232 292.759); --v0-c-199: oklch(38% 0.189 293.745); --v0-c-200: oklch(28.3% 0.141 291.089); --v0-c-201: oklch(97.7% 0.014 308.299); --v0-c-202: oklch(94.6% 0.033 307.174); --v0-c-203: oklch(90.2% 0.063 306.703); --v0-c-204: oklch(82.7% 0.119 306.383); --v0-c-205: oklch(71.4% 0.203 305.504); --v0-c-206: oklch(62.7% 0.265 303.9); --v0-c-207: oklch(55.8% 0.288 302.321); --v0-c-208: oklch(49.6% 0.265 301.924); --v0-c-209: oklch(43.8% 0.218 303.724); --v0-c-210: oklch(38.1% 0.176 304.987); --v0-c-211: oklch(29.1% 0.149 302.717); --v0-c-212: oklch(97.7% 0.017 320.058); --v0-c-213: oklch(95.2% 0.037 318.852); --v0-c-214: oklch(90.3% 0.076 319.62); --v0-c-215: oklch(83.3% 0.145 321.434); --v0-c-216: oklch(74% 0.238 322.16); --v0-c-217: oklch(66.7% 0.295 322.15); --v0-c-218: oklch(59.1% 0.293 322.896); --v0-c-219: oklch(51.8% 0.253 323.949); --v0-c-220: oklch(45.2% 0.211 324.591); --v0-c-221: oklch(40.1% 0.17 325.612); --v0-c-222: oklch(29.3% 0.136 325.661); --v0-c-223: oklch(97.1% 0.014 343.198); --v0-c-224: oklch(94.8% 0.028 342.258); --v0-c-225: oklch(89.9% 0.061 343.231); --v0-c-226: oklch(82.3% 0.12 346.018); --v0-c-227: oklch(71.8% 0.202 349.761); --v0-c-228: oklch(65.6% 0.241 354.308); --v0-c-229: oklch(59.2% 0.249 0.584); --v0-c-230: oklch(52.5% 0.223 3.958); --v0-c-231: oklch(45.9% 0.187 3.815); --v0-c-232: oklch(40.8% 0.153 2.432); --v0-c-233: oklch(28.4% 0.109 3.907); --v0-c-234: oklch(96.9% 0.015 12.422); --v0-c-235: oklch(94.1% 0.03 12.58); --v0-c-236: oklch(89.2% 0.058 10.001); --v0-c-237: oklch(81% 0.117 11.638); --v0-c-238: oklch(71.2% 0.194 13.428); --v0-c-239: oklch(64.5% 0.246 16.439); --v0-c-240: oklch(58.6% 0.253 17.585); --v0-c-241: oklch(51.4% 0.222 16.935); --v0-c-242: oklch(45.5% 0.188 13.697); --v0-c-243: oklch(41% 0.159 10.272); --v0-c-244: oklch(27.1% 0.105 12.094);"></span><span id="__v0_tw_sm" class="inline-block size-1 sm:size-0"></span><span id="__v0_tw_md" class="inline-block size-1 md:size-0"></span><span id="__v0_tw_lg" class="inline-block size-1 lg:size-0"></span><span id="__v0_tw_xl" class="inline-block size-1 xl:size-0"></span><span id="__v0_tw_2xl" class="inline-block size-1 2xl:size-0"></span></div></body></html>

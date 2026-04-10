@@ -1,0 +1,26 @@
+name: Deploy to UAT
+
+on:
+  push:
+    branches:
+      - uat   # 或你用 uat branch
+      - feature/*  # 可选，部署 feature 分支到 UAT
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.UAT_SERVER_SSH_KEY }}
+          script: |
+            echo "🚀 Start deploy on UAT"
+            cd /home/theone/src/OS
+            ./scripts/deploy-uat-safe.sh

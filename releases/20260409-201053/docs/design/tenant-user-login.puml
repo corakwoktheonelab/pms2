@@ -1,0 +1,70 @@
+@startuml
+actor User
+participant AuthController
+participant AuthService
+participant CentralDB
+participant TenantRegistry
+participant TenantLicense
+participant TenantSchemaMigration
+participant AccountSecurityService
+participant MfaService
+participant JWTService
+
+User -> AuthController : POST /api/auth/login
+AuthController -> AuthService : login()
+
+AuthService -> CentralDB : find Login(email, companyCode)
+CentralDB --> AuthService : Login record
+
+alt accountType != central_admin
+
+    AuthService -> TenantRegistry : validate companyCode
+    TenantRegistry --> AuthService : tenant found?
+
+    alt tenant not found
+        AuthService --> User : 403 Forbidden
+    end
+
+    AuthService -> TenantLicense : validate active & not expired
+    TenantLicense --> AuthService : license valid?
+
+    alt license invalid
+        AuthService --> User : 403 Forbidden
+    end
+
+    AuthService -> TenantSchemaMigration : check status=applied
+    TenantSchemaMigration --> AuthService : migration applied?
+
+    alt schema not initialized
+        AuthService --> User : 403 Forbidden
+    end
+
+end
+
+AuthService -> AccountSecurityService : check lock
+AccountSecurityService --> AuthService : lock status
+
+alt account locked
+    AuthService --> User : 423 Locked
+end
+
+AuthService -> CentralDB : validate password (crypt)
+
+alt password invalid
+    AuthService -> AccountSecurityService : increment failedAttempts
+    AuthService --> User : 401 Unauthorized
+end
+
+opt MFA required (first login OR >7 days)
+    AuthService -> MfaService : generateOtp()
+    MfaService -> CentralDB : store MfaToken
+    MfaService --> User : send OTP email
+    AuthService --> User : {mfaRequired:true}
+end
+
+AuthService -> JWTService : sign token
+JWTService --> AuthService : JWT
+
+AuthService --> User : success + JWT
+
+@enduml

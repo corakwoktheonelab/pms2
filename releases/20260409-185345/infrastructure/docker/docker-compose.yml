@@ -1,0 +1,430 @@
+#version: "3.9"
+name: os-auth
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: os_rabbitmq
+    restart: unless-stopped
+    ports:
+      - "${RABBITMQ_AMQP_PORT:-5672}:5672"
+      - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-admin}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-admin123}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_running"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - pms-net
+  redis:
+    image: redis:7-alpine
+    container_name: os_auth_redis
+    restart: unless-stopped
+    env_file:
+      - ${OS_ENV_FILE:-../../.env.local}
+    command: ["sh", "-lc", "redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - pms-net
+
+  central_db:
+    image: postgres:18-alpine
+    container_name: os_auth_central_db
+    restart: unless-stopped
+    profiles: ["local-db"]
+    environment:
+      POSTGRES_DB: ${CENTRAL_DB_NAME}
+      POSTGRES_USER: ${CENTRAL_DB_USER}
+      POSTGRES_PASSWORD: ${CENTRAL_DB_PASS}
+    ports:
+      - "${CENTRAL_DB_DISPLAY_PORT:-5443}:5432"
+    volumes:
+      - central_db_data:/var/lib/postgresql/data
+      - ./init/central:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\" || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    networks:
+      - pms-net
+
+  tenant_00001_db:
+    image: postgres:18-alpine
+    container_name: os_auth_tenant_00001_db
+    restart: unless-stopped
+    profiles: ["local-db"]
+    environment:
+      POSTGRES_DB: ${TENANT_00001_DB_NAME}
+      POSTGRES_USER: ${TENANT_00001_DB_USER}
+      POSTGRES_PASSWORD: ${TENANT_00001_DB_PASS}
+    ports:
+      - "${TENANT_00001_DB_DISPLAY_PORT:-5444}:5432"
+    volumes:
+      - tenant_00001_db_data:/var/lib/postgresql/data
+      - ./init/tenant_00001:/docker-entrypoint-initdb.d
+    networks:
+      - pms-net
+
+  tenant_00002_db:
+    image: postgres:18-alpine
+    container_name: os_auth_tenant_00002_db
+    restart: unless-stopped
+    profiles: ["local-db"]
+    environment:
+      POSTGRES_DB: ${TENANT_00002_DB_NAME}
+      POSTGRES_USER: ${TENANT_00002_DB_USER}
+      POSTGRES_PASSWORD: ${TENANT_00002_DB_PASS}
+    ports:
+      - "${TENANT_00002_DB_DISPLAY_PORT:-5445}:5432"
+    volumes:
+      - tenant_00002_db_data:/var/lib/postgresql/data
+      - ./init/tenant_00002:/docker-entrypoint-initdb.d
+    networks:
+      - pms-net
+
+  tenant_00003_db:
+    image: postgres:18-alpine
+    container_name: os_auth_tenant_00003_db
+    restart: unless-stopped
+    profiles: ["local-db"]
+    environment:
+      POSTGRES_DB: ${TENANT_00003_DB_NAME}
+      POSTGRES_USER: ${TENANT_00003_DB_USER}
+      POSTGRES_PASSWORD: ${TENANT_00003_DB_PASS}
+    ports:
+      - "${TENANT_00003_DB_DISPLAY_PORT:-5446}:5432"
+    volumes:
+      - tenant_00003_db_data:/var/lib/postgresql/data
+      - ./init/tenant_00003:/docker-entrypoint-initdb.d
+    networks:
+      - pms-net
+
+  login-service-backend:
+    build:
+      context: ../../
+      dockerfile: apps/login-service-backend/Dockerfile
+    container_name: os_auth_login_service_backend
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    env_file:
+      - ${OS_ENV_FILE:-../../.env.local}
+    environment:
+      REDIS_HOST: os_auth_redis
+      REDIS_PORT: "6379"
+      REDIS_REQUIRED: "true"
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-admin}:${RABBITMQ_DEFAULT_PASS:-admin123}@os_rabbitmq:5672/%2F
+      LOGIN_BACKEND_PORT: ${LOGIN_BACKEND_PORT:-39999}
+      TENANT_MGMT_BACKEND_PORT: ${TENANT_MGMT_BACKEND_PORT:-31001}
+      TENANT_MGMT_BACKEND_PUBLIC_URL: http://localhost:${TENANT_MGMT_BACKEND_PORT:-31001}
+      TENANT_MGMT_BACKEND_INTERNAL_URL: http://tenant-management-backend:${TENANT_MGMT_BACKEND_PORT:-31001}
+
+      TENANT_MGMT_BASE_URL: http://tenant-management-backend:${TENANT_MGMT_BACKEND_PORT:-31001}
+      
+      SYSTEM_MONITOR_BACKEND_PORT: ${SYSTEM_MONITOR_BACKEND_PORT:-31003}
+      SYSTEM_MONITOR_BACKEND_PUBLIC_URL: http://localhost:${SYSTEM_MONITOR_BACKEND_PORT:-31003}
+      SYSTEM_MONITOR_BACKEND_INTERNAL_URL: http://system-monitor-backend:${SYSTEM_MONITOR_BACKEND_PORT:-31003}
+    command: ["npm", "run", "start:prod"]
+    ports:
+      - "${LOGIN_BACKEND_PORT:-39999}:5002"
+    healthcheck:
+      test: ["CMD-SHELL", "wget --quiet --tries=1 --spider http://localhost:5002/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - pms-net
+
+  login-service-frontend:
+    build:
+      context: ../../apps/login-service-frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_BACKEND_URL: ${BACKEND_PUBLIC_URL:-http://localhost:39999}
+        NEXT_PUBLIC_OS_FRONTEND_URL: ${OS_FRONTEND_URL:-http://localhost:40000}
+        NEXT_PUBLIC_OS_FRONTEND_PORT: ${OS_FRONTEND_PORT:-40000}
+        NEXT_PUBLIC_PROVIDER_DB_HOST_DEFAULT: ${PROVIDER_DB_HOST_DEFAULT:-}
+        NEXT_PUBLIC_PROVIDER_DB_PORT_DEFAULT: ${PROVIDER_DB_PORT_DEFAULT:-}
+    container_name: os_auth_login_service_frontend
+    restart: unless-stopped
+    depends_on:
+      login-service-backend:
+        condition: service_healthy
+    environment:
+      BACKEND_URL: http://login-service-backend:5002
+      INTERNAL_BACKEND_URL: http://login-service-backend:5002
+      NEXT_PUBLIC_BACKEND_URL: ${BACKEND_PUBLIC_URL:-http://localhost:39999}
+      NEXT_PUBLIC_OS_FRONTEND_URL: ${OS_FRONTEND_URL:-http://localhost:40000}
+      NEXT_PUBLIC_OS_FRONTEND_PORT: ${OS_FRONTEND_PORT:-40000}
+      NEXT_PUBLIC_PROVIDER_DB_HOST_DEFAULT: ${PROVIDER_DB_HOST_DEFAULT:-}
+      NEXT_PUBLIC_PROVIDER_DB_PORT_DEFAULT: ${PROVIDER_DB_PORT_DEFAULT:-}
+    ports:
+      - "${LOGIN_FRONTEND_PORT:-49999}:3100"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - pms-net
+
+  os-frontend-app:
+    build:
+      context: ../../apps/os-frontend-app
+      dockerfile: Dockerfile
+    container_name: os_auth_os_frontend_app
+    restart: unless-stopped
+    depends_on:
+      login-service-frontend:
+        condition: service_started
+    environment:
+      LOGIN_BACKEND_PORT: ${LOGIN_BACKEND_PORT:-39999}
+      LOGIN_FRONTEND_PORT: ${LOGIN_FRONTEND_PORT:-49999}
+      OS_FRONTEND_PORT: ${OS_FRONTEND_PORT:-40000}
+      TENANT_MGMT_BACKEND_PORT: ${TENANT_MGMT_BACKEND_PORT:-31001}
+      L1_CENTRAL_BACKEND_PORT: ${L1_CENTRAL_BACKEND_PORT:-20001}
+      L1_TENANT_BACKEND_PORT: ${L1_TENANT_BACKEND_PORT:-21001}
+      TENANT_MGMT_FRONTEND_PORT: ${TENANT_MGMT_FRONTEND_PORT:-41002}
+      SYSTEM_MONITOR_BACKEND_PORT: ${SYSTEM_MONITOR_BACKEND_PORT:-31003}
+      SYSTEM_MONITOR_FRONTEND_PORT: ${SYSTEM_MONITOR_FRONTEND_PORT:-41003}
+      ADMIN_USER_BACKEND_PORT: ${ADMIN_USER_BACKEND_PORT:-31004}
+      ADMIN_USER_FRONTEND_PORT: ${ADMIN_USER_FRONTEND_PORT:-41004}
+      CRA_REPORTING_BACKEND_PORT: ${CRA_REPORTING_BACKEND_PORT:-31005}
+      CRA_REPORTING_FRONTEND_PORT: ${CRA_REPORTING_FRONTEND_PORT:-41005}
+      PGADMIN_PORT: ${PGADMIN_PORT:-5050}
+    ports:
+      - "${OS_FRONTEND_PORT:-40000}:80"
+    networks:
+      - pms-net
+
+  cra-reporting-backend:
+    build:
+      context: ../../
+      dockerfile: cra-reporting/backend/Dockerfile
+    container_name: os_auth_cra_reporting_backend
+    restart: unless-stopped
+    depends_on:
+      login-service-backend:
+        condition: service_started
+    environment:
+      PORT: 31005
+      DATABASE_URL: ${DATABASE_URL:-postgres://postgres:postgres@central_db:5432/central_db}
+      JWT_SECRET: ${JWT_SECRET:-replace_with_strong_secret}
+      SSO_BACKEND_BASE_URL: http://login-service-backend:5002
+      SERVICE_KEY: ${CRA_REPORTING_SERVICE_KEY:-cra-reporting}
+      SERVICE_SESSION_COOKIE_NAME: ${CRA_REPORTING_SERVICE_SESSION_COOKIE_NAME:-svc_sid_cra_reporting}
+      SERVICE_SESSION_COOKIE_MAX_AGE_SECONDS: ${SESSION_TTL_SECONDS:-28800}
+      SERVICE_SESSION_COOKIE_SECURE: ${CRA_REPORTING_SERVICE_SESSION_COOKIE_SECURE:-false}
+    ports:
+      - "${CRA_REPORTING_BACKEND_PORT:-31005}:31005"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - pms-net
+
+  cra-reporting-frontend:
+    build:
+      context: ../../cra-reporting/frontend
+      dockerfile: Dockerfile
+    container_name: os_auth_cra_reporting_frontend
+    restart: unless-stopped
+    depends_on:
+      cra-reporting-backend:
+        condition: service_started
+    environment:
+      PORT: 41005
+      BACKEND_URL: http://cra-reporting-backend:31005
+      OS_FRONTEND_PORT: ${OS_FRONTEND_PORT:-40000}
+      LOGIN_FRONTEND_PORT: ${LOGIN_FRONTEND_PORT:-49999}
+    ports:
+      - "${CRA_REPORTING_FRONTEND_PORT:-41005}:41005"
+    networks:
+      - pms-net
+
+  tenant-management-backend:
+    build:
+      context: ../../
+      dockerfile: services/tenant-management-service/backend/Dockerfile
+    container_name: os_auth_tenant_management_backend
+    restart: unless-stopped
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      login-service-backend:
+        condition: service_started
+    environment:
+      PORT: ${TENANT_MGMT_BACKEND_PORT:-31001}
+      JWT_SECRET: ${JWT_SECRET:-replace_with_strong_secret}
+      CENTRAL_DATABASE_URL: ${CENTRAL_DATABASE_URL:?Set CENTRAL_DATABASE_URL via .env.local or .env.uat}
+      CENTRAL_CONTROL_BASE_URL: http://login-service-backend:5002
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://${RABBITMQ_DEFAULT_USER:-admin}:${RABBITMQ_DEFAULT_PASS:-admin123}@rabbitmq:5672/%2F}
+      RABBITMQ_TENANT_USER_PROVISION_REQUEST_QUEUE: ${RABBITMQ_TENANT_USER_PROVISION_REQUEST_QUEUE:-q.tenant.user.provision.request}
+      RABBITMQ_TENANT_USER_PROVISION_TIMEOUT_MS: ${RABBITMQ_TENANT_USER_PROVISION_TIMEOUT_MS:-30000}
+      TENANT_DB_ALLOW_LEGACY_FALLBACK: "false"
+      TENANT_DB_CLIENT_DRAIN_MS: ${TENANT_DB_CLIENT_DRAIN_MS:-30000}
+      TENANT_DB_CLIENT_IDLE_TTL_MS: ${TENANT_DB_CLIENT_IDLE_TTL_MS:-600000}
+      TENANT_DB_CONFIG_POLL_INTERVAL_MS: ${TENANT_DB_CONFIG_POLL_INTERVAL_MS:-15000}
+      TENANT_DB_PASSWORD_ENCRYPTION_KEY: ${TENANT_DB_PASSWORD_ENCRYPTION_KEY:-}
+    ports:
+      - "${TENANT_MGMT_BACKEND_PORT:-31001}:${TENANT_MGMT_BACKEND_PORT:-31001}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - pms-net
+
+  tenant-management-frontend:
+    build:
+      context: ../../services/tenant-management-service/frontend
+      dockerfile: Dockerfile
+    container_name: os_auth_tenant_management_frontend
+    restart: unless-stopped
+    depends_on:
+      tenant-management-backend:
+        condition: service_started
+    environment:
+      PORT: 41001
+      NEXT_PUBLIC_BACKEND_URL: ${TENANT_MGMT_BACKEND_PUBLIC_URL:-}
+      RUNTIME_BACKEND_URL: ${TENANT_MGMT_BACKEND_PUBLIC_URL:-}
+    ports:
+      - "${TENANT_MGMT_FRONTEND_PORT:-41002}:41001"
+    networks:
+      - pms-net
+
+  system-monitor-backend:
+    build:
+      context: ../../services/system-monitor-service/backend
+      dockerfile: Dockerfile
+    container_name: os_auth_system_monitor_backend
+    restart: unless-stopped
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      login-service-backend:
+        condition: service_started
+    environment:
+      PORT: ${SYSTEM_MONITOR_BACKEND_PORT:-31003}
+      JWT_SECRET: ${JWT_SECRET:-replace_with_strong_secret}
+      LOGIN_HISTORY_URL: ${SYSTEM_MONITOR_LOGIN_HISTORY_URL:-http://login-service-backend:5002/api/services/login-history?page=1&limit=50}
+      CENTRAL_DATABASE_URL: ${CENTRAL_DATABASE_URL:?Set CENTRAL_DATABASE_URL via .env.local or .env.uat}
+      LOGIN_BACKEND_PORT: ${LOGIN_BACKEND_PORT:-39999}
+      LOGIN_FRONTEND_PORT: ${LOGIN_FRONTEND_PORT:-49999}
+      OS_FRONTEND_PORT: ${OS_FRONTEND_PORT:-40000}
+      TENANT_MGMT_BACKEND_PORT: ${TENANT_MGMT_BACKEND_PORT:-31001}
+      TENANT_MGMT_FRONTEND_PORT: ${TENANT_MGMT_FRONTEND_PORT:-41002}
+      SYSTEM_MONITOR_BACKEND_PORT: ${SYSTEM_MONITOR_BACKEND_PORT:-31003}
+      SYSTEM_MONITOR_FRONTEND_PORT: ${SYSTEM_MONITOR_FRONTEND_PORT:-41003}
+      MONITOR_PROFILE: ${MONITOR_PROFILE:-development}
+      MONITOR_LOGIN_FRONTEND_URL: http://login-service-frontend:3100/auth/login
+      MONITOR_OS_FRONTEND_URL: http://os-frontend-app/
+      MONITOR_TENANT_MGMT_FRONTEND_URL: http://tenant-management-frontend:41001/
+      MONITOR_SYSTEM_MONITOR_FRONTEND_URL: http://system-monitor-frontend:${SYSTEM_MONITOR_FRONTEND_PORT:-41003}/
+      MONITOR_LOGIN_BACKEND_HOST: login-service-backend
+      MONITOR_LOGIN_BACKEND_PORT: 5002
+      MONITOR_TENANT_MGMT_BACKEND_URL: http://tenant-management-backend:${TENANT_MGMT_BACKEND_PORT:-31001}/health
+      MONITOR_SYSTEM_MONITOR_BACKEND_URL: http://system-monitor-backend:${SYSTEM_MONITOR_BACKEND_PORT:-31003}/health
+      MONITOR_REDIS_HOST: redis
+      MONITOR_REDIS_PORT: 6379
+      MONITOR_CENTRAL_DB_HOST: ${MONITOR_CENTRAL_DB_HOST:-central_db}
+      MONITOR_CENTRAL_DB_PORT: ${MONITOR_CENTRAL_DB_PORT:-5432}
+      MONITOR_CENTRAL_DB_DISPLAY_PORT: ${MONITOR_CENTRAL_DB_DISPLAY_PORT:-5443}
+      MONITOR_TENANT_00001_DB_HOST: ${MONITOR_TENANT_00001_DB_HOST:-tenant_00001_db}
+      MONITOR_TENANT_00001_DB_PORT: ${MONITOR_TENANT_00001_DB_PORT:-5432}
+      MONITOR_TENANT_00001_DB_DISPLAY_PORT: ${MONITOR_TENANT_00001_DB_DISPLAY_PORT:-5444}
+      MONITOR_TENANT_00002_DB_HOST: ${MONITOR_TENANT_00002_DB_HOST:-tenant_00002_db}
+      MONITOR_TENANT_00002_DB_PORT: ${MONITOR_TENANT_00002_DB_PORT:-5432}
+      MONITOR_TENANT_00002_DB_DISPLAY_PORT: ${MONITOR_TENANT_00002_DB_DISPLAY_PORT:-5445}
+      MONITOR_TENANT_00003_DB_HOST: ${MONITOR_TENANT_00003_DB_HOST:-tenant_00003_db}
+      MONITOR_TENANT_00003_DB_PORT: ${MONITOR_TENANT_00003_DB_PORT:-5432}
+      MONITOR_TENANT_00003_DB_DISPLAY_PORT: ${MONITOR_TENANT_00003_DB_DISPLAY_PORT:-5446}
+      VM_STORAGE_TARGETS: ${VM_STORAGE_TARGETS:-}
+      VM_STORAGE_LOCAL_PATH: ${VM_STORAGE_LOCAL_PATH:-/}
+      VM_STORAGE_CRITICAL_FREE_PERCENT: ${VM_STORAGE_CRITICAL_FREE_PERCENT:-10}
+      VM_STORAGE_SSH_USER: ${VM_STORAGE_SSH_USER:-}
+      VM_STORAGE_SSH_KEY_PATH: ${VM_STORAGE_SSH_KEY_PATH:-}
+      VM_STORAGE_SSH_CONNECT_TIMEOUT_SEC: ${VM_STORAGE_SSH_CONNECT_TIMEOUT_SEC:-4}
+      VM_STORAGE_SSH_STRICT_HOST_KEY_CHECKING: ${VM_STORAGE_SSH_STRICT_HOST_KEY_CHECKING:-false}
+      VM_STORAGE_ALERT_COOLDOWN_MINUTES: ${VM_STORAGE_ALERT_COOLDOWN_MINUTES:-30}
+      RABBITMQ_ENABLED: ${SYSTEM_MONITOR_RABBITMQ_ENABLED:-true}
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://${RABBITMQ_DEFAULT_USER:-admin}:${RABBITMQ_DEFAULT_PASS:-admin123}@rabbitmq:5672/%2F}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_AMQP_PORT: 5672
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-admin}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-admin123}
+      RABBITMQ_AUDIT_EXCHANGE: ${RABBITMQ_AUDIT_EXCHANGE:-lims.topic}
+      RABBITMQ_AUDIT_EXCHANGE_TYPE: ${RABBITMQ_AUDIT_EXCHANGE_TYPE:-topic}
+      RABBITMQ_AUDIT_LOGIN_QUEUE: ${RABBITMQ_AUDIT_LOGIN_QUEUE:-q.audit.login}
+      RABBITMQ_AUDIT_LOGIN_ROUTING_KEY: ${RABBITMQ_AUDIT_LOGIN_ROUTING_KEY:-auth.login.*}
+      RABBITMQ_AUDIT_LOGIN_DLQ: ${RABBITMQ_AUDIT_LOGIN_DLQ:-q.audit.login.dlq}
+      RABBITMQ_AUDIT_LOGIN_DLQ_ROUTING_KEY: ${RABBITMQ_AUDIT_LOGIN_DLQ_ROUTING_KEY:-auth.login.dlq}
+      RABBITMQ_MAX_RETRIES: ${RABBITMQ_MAX_RETRIES:-3}
+      RABBITMQ_PREFETCH: ${RABBITMQ_PREFETCH:-10}
+      RABBITMQ_RECONNECT_MS: ${RABBITMQ_RECONNECT_MS:-5000}
+    ports:
+      - "${SYSTEM_MONITOR_BACKEND_PORT:-31003}:${SYSTEM_MONITOR_BACKEND_PORT:-31003}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - pms-net
+
+  system-monitor-frontend:
+    build:
+      context: ../../services/system-monitor-service/frontend
+      dockerfile: Dockerfile
+    container_name: os_auth_system_monitor_frontend
+    restart: unless-stopped
+    depends_on:
+      system-monitor-backend:
+        condition: service_started
+    environment:
+      PORT: ${SYSTEM_MONITOR_FRONTEND_PORT:-41003}
+      BACKEND_URL: "http://{hostname}:${SYSTEM_MONITOR_BACKEND_PORT:-31003}"
+    ports:
+      - "${SYSTEM_MONITOR_FRONTEND_PORT:-41003}:${SYSTEM_MONITOR_FRONTEND_PORT:-41003}"
+    networks:
+      - pms-net
+
+  pgadmin:
+    image: dpage/pgadmin4:8
+    container_name: os_auth_pgadmin
+    restart: unless-stopped
+    profiles: ["local-db"]
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@admin.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-admin}
+      PGADMIN_CONFIG_ENABLE_PROXY_FIX: "True"
+    ports:
+      - "${PGADMIN_PORT:-5050}:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    networks:
+      - pms-net
+
+volumes:
+  rabbitmq_data:
+  redis_data:
+  central_db_data:
+  tenant_00001_db_data:
+  tenant_00002_db_data:
+  tenant_00003_db_data:
+  pgadmin_data:
+
+networks:
+  pms-net:
+    driver: bridge

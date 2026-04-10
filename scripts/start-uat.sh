@@ -1,12 +1,11 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
-set -e
+set -euo pipefail
 
-echo "🚀 Starting UAT environment..."
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+APP_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-docker compose \
-  --env-file .env.uat \
-  -f infrastructure/docker/docker-compose.yml \
-  up -d --build --force-recreate
-
-echo "✅ UAT environment started"
+exec "$SCRIPT_DIR/deploy-uat-safe.sh" \
+  --app-dir "$APP_DIR" \
+  --env-file "$APP_DIR/.env.uat" \
+  --role all

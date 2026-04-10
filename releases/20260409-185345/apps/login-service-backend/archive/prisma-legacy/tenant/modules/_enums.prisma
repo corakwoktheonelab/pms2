@@ -1,0 +1,93 @@
+// ============================================================================
+// ENUMS 
+// (PMS + WORKFLOW + HR + LIMS)
+// ============================================================================
+
+enum PersonalStatus {
+  active
+  inactive
+}
+
+enum DepartmentStatus {
+  active
+  inactive
+}
+
+// -------------------------
+// Permissions
+// -------------------------
+enum RoleType {
+  system
+  custom
+}
+
+enum RoleStatus {
+  active
+  inactive
+}
+
+enum PermissionCategory {
+  core
+  workflow
+  hr
+  lims
+}
+
+enum PermissionStatus {
+  active
+  inactive
+}
+
+// -------------------------
+// Workflow
+// -------------------------
+enum WorkflowApprovalMode {
+  single
+  all
+  any
+}
+
+enum WorkflowInstanceStatus {
+  pending
+  approved
+  rejected
+}
+
+enum WorkflowTaskStatus {
+  pending
+  approved
+  rejected
+}
+
+// -------------------------
+// Delegation
+// -------------------------
+enum DelegationStatus {
+  active
+  expired
+  revoked
+}
+
+// -------------------------
+// HR / Shift / Leave
+// -------------------------
+enum PersonalShiftStatus {
+  active
+  inactive
+}
+
+enum LeaveTypeStatus {
+  active
+  inactive
+}
+
+enum LeaveRequestStatus {
+  pending
+  approved
+  rejected
+  cancelled
+}
+
+// ============================================================================
+// END OF ENUMS
+// ============================================================================
