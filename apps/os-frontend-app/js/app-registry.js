@@ -24,7 +24,7 @@
   }
 
   function iconHtml(svc) {
-    const iconUrl = s(svc.iconUrl || svc.icon_url).trim();
+    const iconUrl = resolveRuntimeUrl(svc.iconUrl || svc.icon_url);
     if (iconUrl) {
       const alt = s(svc.id || "app").replace(/"/g, "");
       return `<img class="appIconImg" src="${iconUrl}" alt="${alt}" draggable="false" />`;
@@ -32,47 +32,54 @@
     return iconSvg(s(svc.icon) || "app");
   }
 
-  // Resolve {hostname} → actual browser hostname so services work across IPs
-  function resolveEntry(entry) {
+  function resolveRuntimeUrl(value) {
     // Try top-level window hostname first (for nested iframes), fall back to current
     let host;
     try { host = window.top.location.hostname; } catch (_) { host = window.location.hostname; }
-    return s(entry).replace(/\{hostname\}/g, host);
+    return s(value).trim().replace(/\{hostname\}/g, host);
+  }
+
+  // Resolve {hostname} → actual browser hostname so services work across IPs
+  function resolveEntry(entry) {
+    return resolveRuntimeUrl(entry);
   }
 
   function iframeContent(entry) {
     return `<iframe class="appFrame" src="${resolveEntry(entry)}" frameborder="0"></iframe>`;
   }
 
-  function parseJwtPayload(rawToken) {
-    if (!rawToken) return null;
-    const parts = String(rawToken).split(".");
-    if (parts.length < 2) return null;
-    try {
-      const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
-      const pad = b64.length % 4 === 0 ? "" : "=".repeat(4 - (b64.length % 4));
-      return JSON.parse(atob(b64 + pad));
-    } catch (_) {
-      return null;
-    }
-  }
-
   function canAccessService(svc) {
-    if (!svc) return true;
-    if (svc.enabled === false || svc.hidden === true) return false;
+    if (!svc) return false;
 
-    const token = localStorage.getItem("authToken") || localStorage.getItem("access_token");
-    const payload = parseJwtPayload(token) || {};
+    const payload = window.__THEONE_AUTH || {};
     const companyCode = String(payload.companyCode || localStorage.getItem("company_code") || "").toUpperCase();
-    const accountType = String(payload.accountType || payload.role || "").toLowerCase();
+    const accountType = String(payload.accountType || "").toLowerCase();
+    const displayRoleKey = String(payload.displayRoleKey || "").toLowerCase();
 
-    if (Array.isArray(svc.allowedAccountTypes) && svc.allowedAccountTypes.length > 0) {
-      return svc.allowedAccountTypes.includes(accountType);
+    if (svc.requiresCentralAdmin) {
+      if (!(companyCode === "ADMIN" && (!accountType || accountType === "central_admin"))) {
+        return false;
+      }
     }
 
-    if (!svc.requiresCentralAdmin) return true;
+    const allowedAccountTypes = Array.isArray(svc.allowedAccountTypes)
+      ? svc.allowedAccountTypes.map((x) => String(x || "").toLowerCase()).filter(Boolean)
+      : [];
+    const allowedDisplayRoleKeys = Array.isArray(svc.allowedDisplayRoleKeys)
+      ? svc.allowedDisplayRoleKeys.map((x) => String(x || "").toLowerCase()).filter(Boolean)
+      : [];
 
-    return (companyCode === "ADMIN" || companyCode === "HQ") && accountType === "central_admin";
+    if (allowedAccountTypes.length > 0) {
+      if (!accountType) return false;
+      if (!allowedAccountTypes.includes(accountType)) return false;
+    }
+
+    if (allowedDisplayRoleKeys.length > 0) {
+      if (!displayRoleKey) return false;
+      if (!allowedDisplayRoleKeys.includes(displayRoleKey)) return false;
+    }
+
+    return true;
   }
 
   // ✅ keep stable object reference (so other modules won't hold stale refs)
@@ -86,7 +93,7 @@
 
     const list = Array.isArray(window.ServiceList) ? window.ServiceList : [];
     list.forEach(svc => {
-      if (!svc || !svc.id || !s(svc.entry)) return;
+      if (!svc || !svc.id) return;
       if (!canAccessService(svc)) return;
 
       const id = s(svc.id);
@@ -100,8 +107,9 @@
         id,
         entry: s(svc.entry),
         kind: s(svc.kind) || "micro",
-        authMode: s(svc.authMode).trim().toLowerCase() || null,
-        serviceKey: s(svc.serviceKey || svc.id).trim().toLowerCase() || null,
+        serviceKey: s(svc.serviceKey || ""),
+        authMode: s(svc.authMode || svc.auth_mode || (svc.serviceKey ? "sso-session-ticket" : "none")),
+        searchKeywords: Array.isArray(svc.searchKeywords) ? svc.searchKeywords.slice() : [],
 
         titleKey,
         captionKey,
@@ -109,7 +117,7 @@
         title: t(titleKey, fallbackTitle),
         badge: t(captionKey, fallbackCaption),
 
-        iconUrl: s(svc.iconUrl || svc.icon_url),
+        iconUrl: resolveRuntimeUrl(svc.iconUrl || svc.icon_url),
         svg: iconHtml(svc),
 
         content() { return iframeContent(this.entry); }
@@ -117,10 +125,8 @@
 
       reg.defaultOrder.push(id);
     });
-
-    window.dispatchEvent(new CustomEvent("theone:apps-rebuilt", {
-      detail: { ids: reg.defaultOrder.slice() }
-    }));
+    window.OsEventLog && window.OsEventLog.push('info', 'registry',
+      'AppRegistry rebuilt — ' + reg.defaultOrder.length + ' apps (source: ' + (window.__SERVICE_LIST_SOURCE__ || 'unknown') + ')', null);
   }
 
   // ✅ (re)attach methods every time, in case some script wiped them
@@ -152,4 +158,8 @@
 
   // rebuild when language changes
   window.addEventListener("theone:lang", () => rebuild());
+  window.addEventListener("theone:auth-ready", () => rebuild());
+  if (window.__THEONE_AUTH_READY__ && typeof window.__THEONE_AUTH_READY__.then === "function") {
+    window.__THEONE_AUTH_READY__.then(() => rebuild()).catch(() => rebuild());
+  }
 })();

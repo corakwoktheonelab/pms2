@@ -1,15 +1,15 @@
-// js/start-menu.js
+// js/start-menu.js — redesigned Start Menu
 window.StartMenu = (function () {
   const { $, $$ } = window.UI;
 
-  const menu = $("#startMenu");
-  const startBtn = $("#startBtn");
-  const pinned = $("#smPinned");
-  const recentProjects = $("#recentProjects");
-  const recentFiles = $("#recentFiles");
+  // ── DOM refs (populated in init) ─────────────────────────────────────────
+  let menu, startBtn, smUserName, smUserEmail, smUserRole, smUserAvatar;
+  let smAppGrid, smSearch, smRecentList, smAllList, smSettingsBtn, smLogoutBtn;
 
   let initialized = false;
+  let searchQuery = "";
 
+  // ── i18n helper ──────────────────────────────────────────────────────────
   function t(key, fallback) {
     const i18n = window.TheOneI18N;
     if (!i18n || typeof i18n.t !== "function") return fallback || "";
@@ -18,205 +18,274 @@ window.StartMenu = (function () {
     return out;
   }
 
+  // ── Icon markup ───────────────────────────────────────────────────────────
+  function iconMarkup(appId, app) {
+    const iconUrl = app && (app.iconUrl || app.icon_url)
+      ? String(app.iconUrl || app.icon_url).trim().replace(/\{hostname\}/g, window.location.hostname)
+      : "";
+    if (iconUrl) {
+      return '<img class="smAppIconImg" src="' + iconUrl + '" alt="" draggable="false">';
+    }
+    return '<span class="smAppIconFallback">' + String(appId || "?")[0].toUpperCase() + '</span>';
+  }
+
+  // ── Show / hide ───────────────────────────────────────────────────────────
   function show(on) {
     if (!menu) return;
-    const next = (on === undefined) ? !menu.classList.contains("show") : !!on;
+    const next = on === undefined ? !menu.classList.contains("show") : !!on;
     menu.classList.toggle("show", next);
-    if (next) renderRightLists();
-  }
-
-  function renderPinned() {
-    if (!pinned) return;
-
-    const reg = window.AppRegistry;
-    const ids = reg?.defaultOrder || [];
-
-    pinned.innerHTML = "";
-
-    ids.forEach(id => {
-      const title = reg?.getTitle?.(id) || id;
-      const badge = reg?.getBadge?.(id) || "";
-
-      const item = document.createElement("button");
-      item.className = "smPinnedItem";
-      item.innerHTML = `
-        <div class="smPinnedText">
-          <div class="smPinnedTitle">${title}</div>
-          <div class="smPinnedSub">${badge || t("start.pinned.defaultSub", "Recently opened")}</div>
-        </div>
-        <div class="smPinnedTag">App</div>
-      `;
-
-      item.addEventListener("click", () => {
-        window.Windows?.open?.(id);
-        show(false);
-      });
-
-      pinned.appendChild(item);
-    });
-
-    syncSettingsShortcut();
-  }
-
-  function renderRightLists() {
-    if (!recentProjects || !recentFiles) return;
-
-    // demo data
-    recentProjects.innerHTML = "";
-    recentFiles.innerHTML = "";
-
-    const demo = [
-      { titleKey: "start.demo.project1", fallback: "P-2026-CRA-001 · CRA Ready Package – EU", meta: "Today 16:20" },
-      { titleKey: "start.demo.project2", fallback: "P-2026-OPS-002 · Operation Pulse Setup", meta: "Yesterday" }
-    ];
-
-    demo.forEach(x => {
-      const card = document.createElement("div");
-      card.className = "smCard";
-      card.innerHTML = `
-        <div class="smCardTitle">${t(x.titleKey, x.fallback)}</div>
-        <div class="smCardMeta">${x.meta}</div>
-      `;
-      recentProjects.appendChild(card);
-    });
-
-    const demoFiles = [
-      { titleKey: "start.demo.file1", fallback: "CRA Article 14 – Briefing Notes.pdf" },
-      { titleKey: "start.demo.file2", fallback: "EN 18031 – Test Plan.docx" }
-    ];
-
-    demoFiles.forEach(x => {
-      const card = document.createElement("div");
-      card.className = "smCard";
-      card.innerHTML = `<div class="smCardTitle">${t(x.titleKey, x.fallback)}</div>`;
-      recentFiles.appendChild(card);
-    });
-  }
-
-  function bindTabs() {
-    $$(".smTab").forEach(tab => {
-      tab.addEventListener("click", () => {
-        $$(".smTab").forEach(x => x.classList.remove("active"));
-        tab.classList.add("active");
-
-        const which = tab.dataset.tab;
-        recentProjects?.classList.toggle("hidden", which !== "projects");
-        recentFiles?.classList.toggle("hidden", which !== "files");
-      });
-    });
-  }
-
-  function bindButtons() {
-    $("#smSettingsBtn")?.addEventListener("click", () => {
-      window.Windows?.open?.("settings");
-      show(false);
-    });
-
-    $("#smLogoutBtn")?.addEventListener("click", () => {
-      showToast(t("start.demoLogout", "logout successfully"));
-      show(false);
-    });
-
-    $("#quickCreateProject")?.addEventListener("click", () => {
-      alert(t("start.demoQuickCreate", "Demo: Quick create wizard"));
-      show(false);
-    });
-  }
-
-  function syncSettingsShortcut() {
-    const btn = $("#smSettingsBtn");
-    if (!btn) return;
-
-    const hasSettingsApp = Boolean(window.AppRegistry?.apps?.settings);
-    btn.style.display = hasSettingsApp ? "" : "none";
-  }
-
-  // Simple transient toast helper (non-blocking)
-  function showToast(message, timeout = 3000) {
-    try {
-      let container = document.getElementById('theone-toast-container');
-      if (!container) {
-        container = document.createElement('div');
-        container.id = 'theone-toast-container';
-        container.style.position = 'fixed';
-        container.style.right = '12px';
-        container.style.top = '12px';
-        container.style.zIndex = 10000;
-        container.style.display = 'flex';
-        container.style.flexDirection = 'column';
-        container.style.gap = '8px';
-        document.body.appendChild(container);
-      }
-
-      const toast = document.createElement('div');
-      toast.className = 'theone-toast';
-      toast.innerText = message;
-      toast.style.background = '#333';
-      toast.style.color = '#fff';
-      toast.style.padding = '10px 14px';
-      toast.style.borderRadius = '8px';
-      toast.style.boxShadow = '0 4px 12px rgba(0,0,0,0.12)';
-      toast.style.fontFamily = 'Inter, Arial, Helvetica, sans-serif';
-      toast.style.fontSize = '14px';
-      toast.style.opacity = '0';
-      toast.style.transition = 'opacity 180ms ease, transform 180ms ease';
-      toast.style.transform = 'translateY(-6px)';
-
-      container.appendChild(toast);
-
-      // fade in
-      requestAnimationFrame(() => {
-        toast.style.opacity = '1';
-        toast.style.transform = 'translateY(0)';
-      });
-
-      // remove after timeout
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateY(-6px)';
-        setTimeout(() => { try { container.removeChild(toast); } catch(e){} }, 220);
-      }, timeout);
-    } catch (e) {
-      // fallback to alert if anything goes wrong
-      try { alert(message); } catch (_) {}
+    if (next) {
+      renderUser();
+      renderAppGrid();
+      renderRight();
+      // auto-focus the topbar global search
+      setTimeout(function() {
+        var gs = document.getElementById("globalSearch");
+        if (gs) { gs.value = ""; gs.focus(); gs.select(); }
+      }, 60);
     }
   }
 
+  // ── Left panel: user header ───────────────────────────────────────────────
+  function renderUser() {
+    var auth    = window.__THEONE_AUTH || {};
+    var email   = auth.email || localStorage.getItem("authEmail") || "";
+    var company = auth.companyCode || localStorage.getItem("company_code") || "";
+    var roleKey = auth.displayRoleKey || "";
+    var roleName = roleKey ? t(roleKey, auth.tenantRoleName || auth.accountType || "") : (auth.tenantRoleName || auth.accountType || "");
+    var initials = email ? email.slice(0, 2).toUpperCase() : "?";
+
+    if (smUserAvatar) {
+      var avatarUrl = localStorage.getItem("theone_avatar_url") || "";
+      if (avatarUrl) {
+        smUserAvatar.innerHTML = '<img src="' + avatarUrl + '" class="smUserAvatarImg" alt="" />';
+      } else {
+        smUserAvatar.textContent = initials;
+      }
+    }
+    if (smUserEmail)  smUserEmail.textContent  = email;
+    if (smUserName)   smUserName.textContent   = company || email.split("@")[0];
+    if (smUserRole)   smUserRole.textContent   = roleName;
+  }
+
+  // ── Left panel: app icon grid ─────────────────────────────────────────────
+  function renderAppGrid() {
+    if (!smAppGrid) return;
+    var reg = window.AppRegistry;
+    var ids = reg && reg.defaultOrder ? reg.defaultOrder : [];
+    smAppGrid.innerHTML = "";
+
+    ids.forEach(function(id) {
+      var app   = reg && reg.apps ? reg.apps[id] : null;
+      if (!app) return;
+      var title = (reg.getTitle ? reg.getTitle(id) : null) || id;
+
+      var btn = document.createElement("button");
+      btn.className = "smGridItem";
+      btn.title = title;
+      btn.innerHTML =
+        '<div class="smGridIcon">' + iconMarkup(id, app) + '</div>' +
+        '<div class="smGridLabel">' + title + '</div>';
+      btn.addEventListener("click", function() {
+        window.Windows && window.Windows.open && window.Windows.open(id);
+        show(false);
+      });
+      smAppGrid.appendChild(btn);
+    });
+  }
+
+  // ── Relative time ─────────────────────────────────────────────────────────
+  function relativeTime(ts) {
+    if (!ts) return "";
+    var diff = Date.now() - ts;
+    var min  = Math.floor(diff / 60000);
+    if (min < 1)   return t("time.justNow", "剛才");
+    if (min < 60)  return t("time.minutesAgo", "{n} 分鐘前").replace("{n}", min);
+    var hr = Math.floor(min / 60);
+    if (hr < 24)   return t("time.hoursAgo", "{n} 小時前").replace("{n}", hr);
+    var day = Math.floor(hr / 24);
+    if (day === 1) return t("time.yesterday", "昨天");
+    return t("time.daysAgo", "{n} 天前").replace("{n}", day);
+  }
+
+  // ── Right: recently used ──────────────────────────────────────────────────
+  function renderRecent() {
+    if (!smRecentList) return;
+    smRecentList.innerHTML = "";
+
+    var recent  = (window.StorageX && window.StorageX.getJSON)
+      ? window.StorageX.getJSON(window.StorageX.LS.RECENT, []) : [];
+    var reg     = window.AppRegistry;
+    var visible = recent.filter(function(id) { return reg && reg.apps && reg.apps[id]; }).slice(0, 5);
+
+    if (!visible.length) {
+      smRecentList.innerHTML = '<div class="smEmptyHint">' + t("start.noRecent", "尚未開啟任何應用程式") + '</div>';
+      return;
+    }
+
+    visible.forEach(function(id) {
+      var app   = reg.apps[id];
+      var title = (reg.getTitle ? reg.getTitle(id) : null) || id;
+      var row   = document.createElement("button");
+      row.className = "smListRow";
+      row.innerHTML =
+        '<div class="smListIcon">' + iconMarkup(id, app) + '</div>' +
+        '<div class="smListMeta"><div class="smListTitle">' + title + '</div></div>';
+      row.addEventListener("click", function() {
+        window.Windows && window.Windows.open && window.Windows.open(id);
+        show(false);
+      });
+      smRecentList.appendChild(row);
+    });
+  }
+
+  // ── Right: all apps (filtered) ────────────────────────────────────────────
+  function renderAllApps(query) {
+    if (!smAllList) return;
+    smAllList.innerHTML = "";
+
+    var reg = window.AppRegistry;
+    var ids = reg && reg.defaultOrder ? reg.defaultOrder : [];
+    var q   = (query || "").toLowerCase().trim();
+
+    var filtered = ids.filter(function(id) {
+      var app = reg && reg.apps ? reg.apps[id] : null;
+      if (!app) return false;
+      if (!q)   return true;
+      var title = ((reg.getTitle ? reg.getTitle(id) : null) || id).toLowerCase();
+      var badge = ((reg.getBadge ? reg.getBadge(id) : null) || "").toLowerCase();
+      var kw    = (app.searchKeywords || []).join(" ").toLowerCase();
+      return title.includes(q) || badge.includes(q) || kw.includes(q);
+    });
+
+    if (!filtered.length) {
+      smAllList.innerHTML = '<div class="smEmptyHint">' + t("start.noResults", "找不到符合的應用程式") + '</div>';
+      return;
+    }
+
+    filtered.forEach(function(id) {
+      var app   = reg.apps[id];
+      var title = (reg.getTitle ? reg.getTitle(id) : null) || id;
+      var row   = document.createElement("button");
+      row.className = "smListRow";
+      row.innerHTML =
+        '<div class="smListIcon">' + iconMarkup(id, app) + '</div>' +
+        '<div class="smListMeta"><div class="smListTitle">' + title + '</div></div>';
+      row.addEventListener("click", function() {
+        window.Windows && window.Windows.open && window.Windows.open(id);
+        show(false);
+      });
+      smAllList.appendChild(row);
+    });
+  }
+
+  function renderRight(query) {
+    renderRecent();
+    renderAllApps(query || searchQuery);
+  }
+
+  // ── Public composite render helpers (called by shell) ─────────────────────
+  function renderPinned()     { renderAppGrid(); }
+  function renderRightLists() { renderRight(); }
+
+  // ── Init ──────────────────────────────────────────────────────────────────
   function init() {
     if (initialized) return;
     initialized = true;
 
-    renderPinned();
-    bindTabs();
-    bindButtons();
+    menu         = $("#startMenu");
+    startBtn     = $("#startBtn");
+    smUserAvatar = $("#smUserAvatar");
+    smUserName   = $("#smUserName");
+    smUserEmail  = $("#smUserEmail");
+    smUserRole   = $("#smUserRole");
+    smAppGrid    = $("#smAppGrid");
+    smRecentList = $("#smRecentList");
+    smAllList    = $("#smAllList");
+    smSettingsBtn = $("#smSettingsBtn");
+    smLogoutBtn   = $("#smLogoutBtn");
 
-    startBtn?.addEventListener("click", (e) => {
-      e.stopPropagation();
-      show();
+    // Start button toggle
+    startBtn && startBtn.addEventListener("click", function() { show(); });
+
+    // Close when clicking outside
+    document.addEventListener("click", function(e) {
+      if (!menu || !menu.classList.contains("show")) return;
+      if (!menu.contains(e.target) && e.target !== startBtn && !(startBtn && startBtn.contains(e.target))) {
+        show(false);
+      }
     });
 
-    window.addEventListener("mousedown", (e) => {
-      if (!e.target.closest("#startMenu") && !e.target.closest("#startBtn")) show(false);
+    // Settings
+    smSettingsBtn && smSettingsBtn.addEventListener("click", function() {
+      window.Windows && window.Windows.open && window.Windows.open("settings");
+      show(false);
     });
 
-    // ✅ re-render on language change
-    window.addEventListener("theone:lang", () => {
-      renderPinned();
-      if (menu?.classList.contains("show")) renderRightLists();
+    // Logout
+    smLogoutBtn && smLogoutBtn.addEventListener("click", function() {
+      show(false);
+      var loginPort = (window.__getServicePort__ && window.__getServicePort__("login-frontend")) || 49999;
+      var logoutUrl = window.location.protocol + "//" + window.location.hostname + ":" + loginPort + "/api/auth/logout";
+      var loginUrl  = window.location.protocol + "//" + window.location.hostname + ":" + loginPort + "/auth/login";
+      if (typeof window.__THEONE_CLEAR_CLIENT_CACHE__ === "function") {
+        window.__THEONE_CLEAR_CLIENT_CACHE__();
+      }
+      fetch(logoutUrl, { method: "POST", credentials: "include" })
+        .catch(function() {})
+        .finally(function() { window.location.href = loginUrl; });
     });
 
-    window.addEventListener("theone:apps-rebuilt", () => {
-      renderPinned();
-      if (menu?.classList.contains("show")) renderRightLists();
-      syncSettingsShortcut();
+    // Live search via topbar input
+    var gs = document.getElementById("globalSearch");
+    if (gs) {
+      gs.addEventListener("input", function() {
+        searchQuery = gs.value;
+        if (menu && menu.classList.contains("show")) {
+          renderAllApps(searchQuery);
+        }
+      });
+    }
+
+    // Re-render on lang change
+    window.addEventListener("theone:lang", function() {
+      if (menu && menu.classList.contains("show")) {
+        renderUser();
+        renderAppGrid();
+        renderRight();
+      }
+    });
+
+    // Re-render avatar when changed in Settings
+    window.addEventListener("theone:avatar", function() {
+      renderUser();
     });
   }
 
-  setTimeout(() => {
-    try {
-      if ($("#startBtn") && $("#startMenu")) init();
-    } catch (_) {}
-  }, 0);
+  // ── Toast helper (kept for compatibility) ─────────────────────────────────
+  function showToast(message, timeout) {
+    timeout = timeout || 3000;
+    var container = document.getElementById("theone-toast-container");
+    if (!container) {
+      container = document.createElement("div");
+      container.id = "theone-toast-container";
+      container.style.cssText = "position:fixed;right:12px;top:12px;z-index:10000;display:flex;flex-direction:column;gap:8px;";
+      document.body.appendChild(container);
+    }
+    var toast = document.createElement("div");
+    toast.style.cssText = "background:#2d3a4a;color:#fff;padding:10px 16px;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.14);font-size:13px;font-weight:900;opacity:0;transition:opacity 180ms ease,transform 180ms ease;transform:translateY(-6px);";
+    toast.textContent = message;
+    container.appendChild(toast);
+    requestAnimationFrame(function() { toast.style.opacity = "1"; toast.style.transform = "translateY(0)"; });
+    setTimeout(function() {
+      toast.style.opacity = "0";
+      toast.style.transform = "translateY(-6px)";
+      setTimeout(function() { toast.remove(); }, 200);
+    }, timeout);
+  }
 
-  return { init, show, renderPinned, renderRightLists };
+  // ── Boot ──────────────────────────────────────────────────────────────────
+  setTimeout(function() { try { init(); } catch (_) {} }, 0);
+
+  return { init, show, renderPinned, renderRightLists, showToast };
 })();

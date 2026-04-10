@@ -97,7 +97,7 @@ services:
       postgres_tenant_00003:
         condition: service_healthy
     restart: unless-stopped
-    command: sh -c "npm run start:prod"
+    command: sh -c "pnpm run start:prod"
 
   pms-frontend:
     build:

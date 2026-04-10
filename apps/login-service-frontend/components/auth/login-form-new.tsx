@@ -1,16 +1,16 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Eye, EyeOff, RefreshCw } from "lucide-react";
-import { redirectToOsFrontend } from "@/lib/os-frontend-redirect";
 import "@/styles/theone-tokens.css";
 import "@/styles/theone-components.css";
 import "@/styles/login.css";
 
 export function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   const [isLoading, setIsLoading] = useState(false);
   const [lastSubmitTime, setLastSubmitTime] = useState(0);
@@ -31,6 +31,16 @@ export function LoginForm() {
   });
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const timeoutNoticeShown = useRef(false);
+
+  useEffect(() => {
+    const reason = searchParams.get("reason");
+    if (reason !== "idle-timeout" || timeoutNoticeShown.current) {
+      return;
+    }
+    timeoutNoticeShown.current = true;
+    toast.error("Session timed out due to 30 minutes of inactivity. Please sign in again.");
+  }, [searchParams]);
 
   // CAPTCHA generation
   const generateCaptchaText = () => {
@@ -98,12 +108,6 @@ export function LoginForm() {
     refreshCaptcha();
   }, []);
 
-  useEffect(() => {
-    if (captcha.text) {
-      drawCaptcha(captcha.text);
-    }
-  }, [captcha.text]);
-
   // Cooldown timer effect
   useEffect(() => {
     if (cooldownUntil > Date.now()) {
@@ -153,15 +157,6 @@ export function LoginForm() {
       ...prev,
       answer: value.toUpperCase(),
     }));
-  };
-
-  const clearSensitiveFields = () => {
-    setFormData((prev) => ({
-      ...prev,
-      password: "",
-    }));
-    setCaptcha({ text: "", answer: "" });
-    refreshCaptcha();
   };
 
   // Login Logic
@@ -223,7 +218,13 @@ export function LoginForm() {
           const lockCooldown = data.remainingSeconds || 300;
           setCooldownUntil(now + lockCooldown * 1000);
 
-          clearSensitiveFields();
+          setFormData({
+            organization: "",
+            account: "",
+            password: "",
+          });
+          setCaptcha({ text: "", answer: "" });
+          refreshCaptcha();
           setFailedAttempts(0);
 
           toast.error(data.message || "Account is locked due to too many failed attempts");
@@ -231,20 +232,19 @@ export function LoginForm() {
         }
 
         if (res.status === 401) {
-          const newFailedAttempts =
-            typeof data.failedAttempts === "number"
-              ? data.failedAttempts
-              : failedAttempts + 1;
-          const remainingAttempts =
-            typeof data.remainingAttempts === "number"
-              ? data.remainingAttempts
-              : Math.max(0, 5 - newFailedAttempts);
+          const newFailedAttempts = data.failedAttempts || failedAttempts + 1;
           setFailedAttempts(newFailedAttempts);
 
-          clearSensitiveFields();
+          setFormData({
+            organization: "",
+            account: "",
+            password: "",
+          });
+          setCaptcha({ text: "", answer: "" });
+          refreshCaptcha();
 
-          if (typeof data.remainingAttempts === "number") {
-            if (remainingAttempts <= 1) {
+          if (data.remainingAttempts !== undefined) {
+            if (data.remainingAttempts <= 1) {
               toast.error(
                 `⚠️ ${data.message} Next failed attempt will lock your account for 5 minutes!`,
                 {
@@ -270,7 +270,13 @@ export function LoginForm() {
         const newFailedAttempts = failedAttempts + 1;
         setFailedAttempts(newFailedAttempts);
 
-        clearSensitiveFields();
+        setFormData({
+          organization: "",
+          account: "",
+          password: "",
+        });
+        setCaptcha({ text: "", answer: "" });
+        refreshCaptcha();
 
         let cooldownSeconds = 0;
         if (newFailedAttempts >= 3) {
@@ -309,29 +315,6 @@ export function LoginForm() {
 
       // Login success
       if (data.success && !data.mfaRequired) {
-        const token = data.token || null;
-        const ticket = data.ticket || null;
-        const companyCode = data.user?.companyCode || formData.organization;
-        const loginEmail = data.user?.email || formData.account;
-
-        if (token) {
-          localStorage.setItem("authToken", token);
-        }
-        if (ticket) {
-          localStorage.setItem("theone_auth_ticket_v1", ticket);
-        }
-
-        if (data.user) {
-          localStorage.setItem(
-            "userInfo",
-            JSON.stringify({
-              ...data.user,
-              companyCode,
-              displayName: data.user.displayName || formData.account.split("@")[0],
-            })
-          );
-        }
-
         setFormData({
           organization: "",
           account: "",
@@ -342,15 +325,7 @@ export function LoginForm() {
         setFailedAttempts(0);
         setCooldownUntil(0);
 
-        const redirected = redirectToOsFrontend({
-          token,
-          ticket,
-          email: loginEmail,
-          companyCode,
-        });
-        if (!redirected) {
-          router.push("/dashboard");
-        }
+        router.push("/dashboard");
         return;
       }
 
@@ -358,7 +333,13 @@ export function LoginForm() {
     } catch (error) {
       console.error("Login error:", error);
 
-      clearSensitiveFields();
+      setFormData({
+        organization: "",
+        account: "",
+        password: "",
+      });
+      setCaptcha({ text: "", answer: "" });
+      refreshCaptcha();
 
       toast.error("Network error. Please check your connection and try again.");
     } finally {
@@ -382,13 +363,7 @@ export function LoginForm() {
           <h2 className="pms-login__heading">Sign In</h2>
           <p className="pms-login__hint">Enter your credentials to access your account</p>
 
-          <form
-            className="pms-login__form"
-            onSubmit={onSubmit}
-            noValidate
-            autoComplete="off"
-            data-lpignore="true"
-          >
+          <form className="pms-login__form" onSubmit={onSubmit} noValidate>
             {/* Organization Code */}
             <div className="to-field">
               <label className="to-label" htmlFor="orgCode">
@@ -397,10 +372,8 @@ export function LoginForm() {
               <input
                 id="orgCode"
                 className="to-input"
-                autoComplete="off"
-                autoCapitalize="characters"
-                spellCheck={false}
-                inputMode="latin"
+                autoComplete="organization"
+                inputMode="text"
                 placeholder="e.g., THEONE"
                 value={formData.organization}
                 onChange={(e) => handleInputChange("organization", e.target.value)}
@@ -417,10 +390,7 @@ export function LoginForm() {
                 id="email"
                 className="to-input"
                 type="email"
-                name="pms_email"
-                autoComplete="off"
-                autoCapitalize="off"
-                spellCheck={false}
+                autoComplete="username"
                 placeholder="name@company.com"
                 value={formData.account}
                 onChange={(e) => handleInputChange("account", e.target.value)}
@@ -438,11 +408,8 @@ export function LoginForm() {
                 <input
                   id="password"
                   className="to-input pms-login__passwordInput"
-                  name="pms_password"
                   type={showPassword ? "text" : "password"}
-                  autoComplete="new-password"
-                  data-lpignore="true"
-                  data-1p-ignore="true"
+                  autoComplete="current-password"
                   placeholder="••••••••"
                   value={formData.password}
                   onChange={(e) => handleInputChange("password", e.target.value)}
@@ -489,7 +456,7 @@ export function LoginForm() {
                 <input
                   id="captchaText"
                   className="to-input"
-                  inputMode="latin"
+                  inputMode="text"
                   autoComplete="off"
                   placeholder="Enter text"
                   value={captcha.answer}
@@ -536,7 +503,7 @@ export function LoginForm() {
               <a className="pms-login__link" href="/forgot-password">
                 Forget Password?
               </a>
-              <a className="pms-login__link" href="/auth/change-password">
+              <a className="pms-login__link" href="/change-password">
                 Change Password
               </a>
             </div>
@@ -552,7 +519,7 @@ export function LoginForm() {
               >
                 Toggle Theme
               </button>
-              <span className="pms-login__footerText">PMS 2.0</span>
+              <span className="pms-login__footerText">The One LIMS 2.0</span>
             </div>
           </form>
         </section>

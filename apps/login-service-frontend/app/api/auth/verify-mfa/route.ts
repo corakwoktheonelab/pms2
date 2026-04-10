@@ -4,6 +4,7 @@
   - Returns JWT token on successful verification.
 */
 import { NextResponse } from "next/server";
+import { clearAuthSessionCookie, setAuthSessionCookie } from "@/lib/auth-session-cookie";
 import { BackendUnavailableError, fetchBackend, parseJsonSafe } from "@/lib/backend-proxy";
 
 export async function POST(req: Request) {
@@ -18,8 +19,14 @@ export async function POST(req: Request) {
 
     const data = await parseJsonSafe(res);
 
-    // 🔑 pure pass-through
-    return NextResponse.json(data, { status: res.status });
+    const response = NextResponse.json(data, { status: res.status });
+    const token = typeof data?.token === "string" ? data.token.trim() : "";
+    if (res.ok && token) {
+      setAuthSessionCookie(response, token, req);
+    } else {
+      clearAuthSessionCookie(response, req);
+    }
+    return response;
 
   } catch (err) {
     if (err instanceof BackendUnavailableError) {

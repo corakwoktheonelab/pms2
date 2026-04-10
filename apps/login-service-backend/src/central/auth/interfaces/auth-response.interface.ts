@@ -12,6 +12,11 @@ export interface LoginResponse {
     email: string;
     displayName?: string;
     role: string;
+    roleKey?: string;
+    tenantRoleName?: string;
+    accountType?: string;
+    systemRole?: string | null;
+    roles?: string[];
     companyCode: string;
     tenantId?: string;
   };
@@ -28,6 +33,11 @@ export interface AuthResponse {
     email: string;
     displayName?: string;
     role: string;
+    roleKey?: string;
+    tenantRoleName?: string;
+    accountType?: string;
+    systemRole?: string | null;
+    roles?: string[];
     companyCode: string;
     tenantId?: string;
   };

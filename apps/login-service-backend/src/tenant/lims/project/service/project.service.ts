@@ -1,56 +1,118 @@
 /* project.service.ts
- * -------------------------------------------------------------
+ * - A-02: LIMS Endpoint JWT Guard + Tenant Isolation
+ * -------------------------------------------------
  * Service layer for LIMS Project entity (Prisma version).
- * Handles business logic for the `project` table.
- * -------------------------------------------------------------
+ * Now uses per-tenant Prisma client for multi-tenant isolation.
  */
 
-// src/tenant/lims/project/service/project.service.ts
 import { Injectable } from '@nestjs/common';
-import { PrismaClient } from '@os/prisma-tools/tenant';
+import { TenantPrismaService } from '@/lib/prisma/tenant.prisma.service';
+import { buildTenantDbUrl, TenantDbConnection } from '@/shared/utils/tenant-db-url';
+import { activeRowFilter, softDeleteById } from '@/shared/utils/soft-delete.util';
+
+type TenantConnection = TenantDbConnection;
 
 @Injectable()
 export class ProjectService {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(private readonly tenantPrisma: TenantPrismaService) {}
 
-  findAllActive() {
-    return this.prisma.project.findMany({
-      where: { isDeleted: false },
-    });
+  private getClient(connection: TenantConnection) {
+    return this.tenantPrisma.getClient(buildTenantDbUrl(connection));
   }
 
-  findById(id: string) {
-    return this.prisma.project.findUnique({
-      where: { id },
-    });
+  async findAllActive(connection: TenantConnection) {
+    try {
+      const prisma = this.getClient(connection);
+      return await prisma.$queryRawUnsafe<Array<Record<string, any>>>(`
+        SELECT *
+        FROM project
+        WHERE ${activeRowFilter()}
+        ORDER BY created_at DESC
+      `);
+    } catch (err) {
+      console.error('[ProjectService.findAllActive]', err.message);
+      return [];
+    }
   }
 
-  async create(dto: any, userId?: string) {
-    return await this.prisma.project.create({
-      data: { ...dto, created_by: userId },
-    });
+  async findById(id: string, connection: TenantConnection) {
+    try {
+      const prisma = this.getClient(connection);
+      const rows = await prisma.$queryRawUnsafe<Array<Record<string, any>>>(`
+        SELECT *
+        FROM project
+        WHERE id = $1
+          AND ${activeRowFilter()}
+        LIMIT 1
+      `, id);
+      return rows[0] || null;
+    } catch (err) {
+      console.error('[ProjectService.findById]', err.message);
+      return null;
+    }
   }
 
-  async update(id: string, dto: any, userId?: string) {
-    await this.prisma.project.update({
-      where: { id },
-      data: { ...dto, updated_by: userId },
-    });
+  async create(dto: any, connection: TenantConnection, userId?: string) {
+    try {
+      const prisma = this.getClient(connection);
+      const projectCode = dto.projectCode || `PRJ-${Date.now()}`;
 
-    return this.findById(id);
+      const rows = await prisma.$queryRaw<Array<Record<string, any>> >`
+        INSERT INTO project (
+          project_code,
+          project_title,
+          prf_id,
+          status_id,
+          created_by
+        )
+        VALUES (
+          ${projectCode},
+          ${dto.projectTitle || null},
+          ${dto.prfId || null},
+          ${dto.projectStatusId || null},
+          ${userId || null}
+        )
+        RETURNING *
+      `;
+
+      return rows[0] || null;
+    } catch (err) {
+      console.error('[ProjectService.create]', err.message);
+      throw err;
+    }
   }
 
-  async softDelete(id: string, userId?: string) {
-    const exists = await this.prisma.project.findUnique({ where: { id } });
-    if (!exists) throw new Error(`Record ${id} not found`);
+  async update(id: string, dto: any, connection: TenantConnection, userId?: string) {
+    try {
+      const prisma = this.getClient(connection);
 
-    return await this.prisma.project.update({
-      where: { id },
-      data: {
-        isDeleted: true,
-        deletedAt: new Date(),
-        deletedBy: userId,
-      },
-    });
+      await prisma.$executeRaw`
+        UPDATE project
+        SET
+          project_title = COALESCE(${dto.projectTitle}, project_title),
+          prf_id = COALESCE(${dto.prfId}, prf_id),
+          status_id = COALESCE(${dto.projectStatusId}, status_id),
+          updated_by = ${userId || null},
+          updated_at = NOW()
+        WHERE id = ${id}
+      `;
+
+      return this.findById(id, connection);
+    } catch (err) {
+      console.error('[ProjectService.update]', err.message);
+      throw err;
+    }
+  }
+
+  async softDelete(id: string, connection: TenantConnection, userId?: string) {
+    try {
+      const prisma = this.getClient(connection);
+      const exists = await this.findById(id, connection);
+      if (!exists) throw new Error(`Record ${id} not found`);
+      return softDeleteById(prisma, 'project', id, userId);
+    } catch (err) {
+      console.error('[ProjectService.softDelete]', err.message);
+      throw err;
+    }
   }
 }

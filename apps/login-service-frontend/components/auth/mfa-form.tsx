@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { redirectToOsFrontend } from "@/lib/os-frontend-redirect";
 
 import {
   Card,
@@ -142,44 +141,11 @@ export function OtpValidation({ onBack }: OtpValidationProps) {
       const data = await res.json();
 
       if (data.success) {
-        const token = data.token || null;
-        const ticket = data.ticket || null;
-        const companyCode = data.user?.companyCode || org;
-        const loginEmail = data.user?.email || email;
-
-        // Store authentication data
-        if (token) {
-          localStorage.setItem('authToken', token);
-        }
-        if (ticket) {
-          localStorage.setItem('theone_auth_ticket_v1', ticket);
-        }
-        
-        if (data.user) {
-          localStorage.setItem('userInfo', JSON.stringify({
-            ...data.user,
-            companyCode,
-            displayName: data.user.displayName || email.split('@')[0]
-          }));
-        }
-        
         // Reset failed attempts on success
         setFailedAttempts(0);
         setCooldownUntil(0);
-
-        if (data.passwordChangeRequired) {
-          router.push("/auth/change-password");
-        } else {
-          const redirected = redirectToOsFrontend({
-            token,
-            ticket,
-            email: loginEmail,
-            companyCode,
-          });
-          if (!redirected) {
-            router.push("/dashboard");
-          }
-        }
+        
+        router.push("/dashboard");
       } else {
         // Failed MFA verification
         const newFailedAttempts = failedAttempts + 1;

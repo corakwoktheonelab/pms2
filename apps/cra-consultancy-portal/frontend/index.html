@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CRA Compliance Dashboard — TheONE × Wincomm</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--pri:#0f2b5b;--pri2:#1e40af;--acc:#f59e0b;--bg:#f1f5f9;--card:#fff;--ok:#16a34a;--warn:#d97706;--fail:#dc2626;--partial:#3b82f6;--na:#94a3b8;--sidebar:240px;--topbar:48px}
+body{font-family:"Segoe UI","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;background:var(--bg);color:#1a1a1a;line-height:1.5}
+a{color:var(--pri2);text-decoration:none}a:hover{text-decoration:underline}
+
+/* Topbar */
+.topbar{position:fixed;top:0;left:0;right:0;height:var(--topbar);background:var(--pri);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 20px;z-index:150;box-shadow:0 1px 6px rgba(0,0,0,.2)}
+.topbar-left{display:flex;align-items:center;gap:12px}
+.topbar-left h1{font-size:13pt;font-weight:700;letter-spacing:.3px;white-space:nowrap;line-height:1.1}
+.hamburger{display:none;background:none;border:none;color:#fff;font-size:18pt;cursor:pointer;padding:0 4px;line-height:1}
+.topbar-right{display:flex;align-items:center;gap:14px;font-size:8.5pt}
+.topbar-right .client{background:rgba(255,255,255,.12);padding:3px 12px;border-radius:20px;white-space:nowrap}
+.service-version-button{align-self:flex-start;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#e2e8f0;padding:1px 8px;border-radius:999px;font-size:7.5pt;font-weight:700;cursor:pointer}
+.service-version-button:hover{background:rgba(255,255,255,.18);color:#fff}
+
+/* Release notes overlay */
+.release-notes-overlay{position:fixed;inset:0;background:rgba(2,6,23,.6);z-index:210;display:none;align-items:center;justify-content:center;padding:16px}
+.release-notes-overlay.open{display:flex}
+.release-notes-shell{width:min(920px,100%);max-height:min(85vh,760px);overflow:auto;background:#fff;border-radius:14px;box-shadow:0 18px 40px rgba(2,6,23,.35)}
+.release-notes-header{display:flex;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid #e2e8f0;background:#f8fafc}
+.release-notes-header h3{margin:0;color:#0f2b5b}
+.release-notes-header .eyebrow{margin:0 0 4px 0;color:#64748b;font-size:8pt;text-transform:uppercase;letter-spacing:.6px}
+.release-notes-header .topbar-copy{margin:6px 0 0 0;color:#334155;font-size:9pt}
+.ghost-btn{border:1px solid #cbd5e1;background:#fff;color:#1e293b;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;height:fit-content}
+.release-notes-stack{padding:14px}
+.release-note-card{border:1px solid #e2e8f0;border-radius:12px;padding:14px;background:#fff;margin-bottom:12px}
+.release-note-card.is-current{border-color:#1d4ed8;box-shadow:0 0 0 2px rgba(37,99,235,.12)}
+.release-note-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;margin-bottom:8px}
+.release-note-top strong{color:#1d4ed8}
+.release-note-top p{margin:4px 0 0 0;color:#0f172a;font-weight:700}
+.release-note-top span{color:#64748b;font-size:8pt;white-space:nowrap}
+.release-note-summary{margin:0 0 8px 0;color:#334155;font-size:9pt}
+.release-note-section h4{margin:10px 0 4px 0;color:#0f2b5b;font-size:9pt}
+.release-note-section ul{margin:0;padding-left:18px;color:#334155}
+.release-note-section li{margin:3px 0;font-size:8.5pt}
+
+/* Sidebar */
+.sidebar{position:fixed;top:var(--topbar);left:0;bottom:0;width:var(--sidebar);background:#0f2b5b;color:#fff;overflow-y:auto;z-index:140;transition:transform .25s ease}
+.sidebar::-webkit-scrollbar{width:4px}.sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:2px}
+.sidebar-brand{padding:20px 16px 14px;border-bottom:1px solid rgba(255,255,255,.08);font-size:10pt;font-weight:600;line-height:1.5}
+.sidebar-brand span{display:block;opacity:.6;font-size:8.5pt;font-weight:400}
+.sidebar-brand .service-version-button{margin-top:6px;font-size:7pt;padding:1px 7px}
+.sidebar-section{padding:16px 12px 4px;font-size:7.5pt;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:#64748b;display:flex;align-items:center;gap:6px}
+.sidebar-section svg{width:12px;height:12px;opacity:.6}
+.sidebar-divider{height:1px;background:rgba(255,255,255,.06);margin:6px 12px}
+.sidebar-nav{list-style:none;padding:2px 8px}
+.sidebar-nav li a{display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:4px;color:rgba(255,255,255,.8);font-size:9pt;transition:background .15s;border-left:3px solid transparent;text-decoration:none}
+.sidebar-nav li a:hover{background:rgba(255,255,255,.08);color:#fff;text-decoration:none}
+.sidebar-nav li a.active{background:rgba(255,255,255,.12);border-left-color:var(--acc);color:#fff}
+.sidebar-nav li a .ext{font-size:7pt;opacity:.4;margin-left:auto}
+.phase-dot{width:6px;height:6px;border-radius:50%;display:inline-block;flex-shrink:0}
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:130}
+
+/* Main content */
+.main{margin-left:var(--sidebar);margin-top:var(--topbar);padding:24px 32px;min-height:calc(100vh - var(--topbar))}
+
+/* Dashboard cards */
+.dash{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-bottom:28px}
+.dash .card{background:var(--card);border-radius:12px;padding:20px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.06);border-top:4px solid var(--pri);transition:box-shadow .2s}
+.dash .card:hover{box-shadow:0 4px 16px rgba(0,0,0,.1)}
+.dash .card .num{font-size:28pt;font-weight:800;line-height:1.1}
+.dash .card .label{font-size:8.5pt;color:#666;margin-top:6px}
+.dash .card.ok{border-top-color:var(--ok)}.dash .card.ok .num{color:var(--ok)}
+.dash .card.warn{border-top-color:var(--warn)}.dash .card.warn .num{color:var(--warn)}
+.dash .card.fail{border-top-color:var(--fail)}.dash .card.fail .num{color:var(--fail)}
+.dash .card.blue{border-top-color:var(--pri2)}.dash .card.blue .num{color:var(--pri2)}
+.dash .card.progress{grid-column:span 1}
+.progress-bar{height:6px;background:#e5e7eb;border-radius:3px;overflow:hidden;margin-top:8px}
+.progress-fill{height:100%;border-radius:3px;transition:width .5s}
+
+/* Timeline */
+.timeline{background:var(--card);border-radius:12px;padding:24px;box-shadow:0 2px 8px rgba(0,0,0,.06);margin-bottom:28px}
+.timeline h3{font-size:11pt;color:var(--pri);margin-bottom:14px;font-weight:700}
+.tl-bar{display:flex;gap:2px;height:34px;border-radius:8px;overflow:hidden;margin-bottom:10px}
+.tl-seg{display:flex;align-items:center;justify-content:center;color:#fff;font-size:8pt;font-weight:700;cursor:default}
+.tl-labels{display:flex;justify-content:space-between;font-size:7.5pt;color:#888}
+.tl-deadline{margin-top:12px;display:flex;gap:12px;flex-wrap:wrap}
+.tl-deadline .dl{background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:6px 14px;font-size:8.5pt}
+.tl-deadline .dl b{color:var(--fail)}
+
+/* Filter bar */
+.filter-bar{display:flex;gap:10px;margin-bottom:20px;align-items:center;flex-wrap:wrap}
+.filter-bar label{font-size:9pt;font-weight:600;color:#555}
+.filter-bar select,.filter-bar input{padding:5px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:9pt;background:#fff}
+.filter-bar input{width:200px}
+
+/* Phase sections */
+.phase{margin-bottom:20px}
+.phase-head{background:var(--pri);color:#fff;padding:12px 18px;border-radius:10px 10px 0 0;font-weight:700;font-size:10.5pt;display:flex;justify-content:space-between;align-items:center;cursor:pointer;user-select:none;transition:background .15s}
+.phase-head:hover{filter:brightness(1.15)}
+.phase-head .badge{background:rgba(255,255,255,.18);padding:3px 12px;border-radius:12px;font-size:8.5pt;font-weight:400}
+.phase-head .toggle{font-size:13pt;transition:transform .2s}
+.phase-body{background:var(--card);border-radius:0 0 10px 10px;box-shadow:0 2px 8px rgba(0,0,0,.06);overflow:hidden}
+.phase-body.collapsed{display:none}
+.del-header{padding:10px 18px;display:grid;grid-template-columns:70px 1fr 180px 120px 80px 60px;font-size:7.5pt;color:#94a3b8;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid #e5e7eb}
+.del-row{display:grid;grid-template-columns:70px 1fr 180px 120px 80px 60px;align-items:center;padding:10px 18px;border-bottom:1px solid #f1f5f9;font-size:9pt;transition:background .15s}
+.del-row:hover{background:#f8fafc}
+.del-row:last-child{border-bottom:none}
+.del-id{font-weight:700;color:var(--pri2);font-size:9.5pt}
+.del-name{font-weight:600}.del-name .zh{font-size:8pt;color:#888;font-weight:400}
+.del-std{font-size:7.5pt;color:#94a3b8}
+.del-status select{padding:3px 6px;border:1px solid #cbd5e1;border-radius:5px;font-size:8pt;background:#fffff0}
+.del-open a{display:inline-block;background:var(--pri2);color:#fff;padding:4px 14px;border-radius:6px;font-size:8pt;font-weight:600;transition:background .15s}
+.del-open a:hover{background:var(--pri);text-decoration:none}
+
+/* Mobile */
+@media(max-width:900px){
+.hamburger{display:block}
+.sidebar{transform:translateX(-100%)}
+.sidebar.open{transform:translateX(0)}
+.sidebar-overlay.open{display:block}
+.main{margin-left:0;padding:16px}
+.dash{grid-template-columns:repeat(2,1fr)}
+.dash .card.progress{grid-column:span 2}
+.del-header,.del-row{grid-template-columns:50px 1fr 100px 60px}
+.del-std,.del-status{display:none}
+.del-header span:nth-child(3),.del-header span:nth-child(4){display:none}
+}
+
+/* Print */
+@media print{
+.topbar,.sidebar,.sidebar-overlay,.filter-bar{display:none!important}
+.main{margin-left:0!important;padding:12px!important}
+.phase-body{display:block!important}
+}
+</style>
+</head>
+<body>
+
+<!-- Topbar -->
+<div class="topbar">
+  <div class="topbar-left">
+    <button class="hamburger" onclick="toggleSidebar()" aria-label="Menu">&#9776;</button>
+    <h1>CRA Compliance Dashboard</h1>
+  </div>
+  <div class="topbar-right">
+    <span class="client" id="loginAccount">Login as: -</span>
+    <span id="clock"></span>
+  </div>
+</div>
+
+<section class="release-notes-overlay" id="releaseNotesOverlay" aria-modal="true" role="dialog" aria-label="Consultancy release notes">
+  <div class="release-notes-shell">
+    <header class="release-notes-header">
+      <div>
+        <p class="eyebrow">Release notes</p>
+        <h3 id="releaseNotesTitle">Consultancy Portal</h3>
+        <p class="topbar-copy" id="releaseNotesSummary"></p>
+      </div>
+      <button class="ghost-btn" type="button" data-release-notes-close="true">Close</button>
+    </header>
+    <div class="release-notes-stack" id="releaseNotesStack"></div>
+  </div>
+</section>
+
+<!-- Sidebar overlay (mobile) -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+<!-- Sidebar -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    TheONE Testing Technology<br>
+    <span>&times; Wincomm Corporation</span>
+    <button class="service-version-button" type="button" data-release-notes-open="true" title="Open release notes for this Consultancy Portal build">v0.1.0</button>
+  </div>
+
+  <div class="sidebar-section">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+    Project
+  </div>
+  <ul class="sidebar-nav">
+    <li><a href="#" class="active" onclick="scrollMain('top');return false;">Dashboard</a></li>
+    <li><a href="#" onclick="scrollMain('timeline');return false;">Timeline</a></li>
+    <li><a href="engineer-guide.html">Engineer's Guide <span style="font-size:7pt;opacity:.5">↗</span></a></li>
+  </ul>
+
+  <div class="sidebar-divider"></div>
+  <div class="sidebar-section">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
+    Consulting Tools
+  </div>
+  <ul class="sidebar-nav">
+    <li><a href="engagement-planner.html">Engagement Planner <span class="ext">&#8599;</span></a></li>
+    <li><a href="interview-question-bank.html">Interview Questions <span class="ext">&#8599;</span></a></li>
+    <li><a href="weekly-status-report.html">Weekly Status Report <span class="ext">&#8599;</span></a></li>
+    <li><a href="action-tracker.html">Action Tracker <span class="ext">&#8599;</span></a></li>
+    <li><a href="client-prep-guide.html">Client Prep Guide <span class="ext">&#8599;</span></a></li>
+    <li><a href="progress-planning.html">Progress Planning <span class="ext">&#8599;</span></a></li>
+    <li><a href="client-progress.html">Client Progress (Read-only) <span class="ext">&#8599;</span></a></li>
+    <li><a href="qa-guide.html">Q&amp;A Knowledge Base <span class="ext">&#8599;</span></a></li>
+    <li><a href="audit-log.html">Audit Logs <span class="ext">&#8599;</span></a></li>
+  </ul>
+
+  <div class="sidebar-divider"></div>
+  <div class="sidebar-section">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+    Implementation SOPs
+  </div>
+  <ul class="sidebar-nav">
+    <li><a href="sdlc-sop.html">Secure SDLC SOP <span class="ext">&#8599;</span></a></li>
+    <li><a href="risk-assessment-sop.html">Risk Assessment SOP <span class="ext">&#8599;</span></a></li>
+  </ul>
+
+  <div class="sidebar-divider"></div>
+  <div class="sidebar-section">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    Compliance Documents
+  </div>
+  <ul class="sidebar-nav">
+    <li><a href="annex-vii-technical-doc.html">Annex VII Technical Doc <span class="ext">&#8599;</span></a></li>
+    <li><a href="doc-template.html">EU Declaration (DoC) <span class="ext">&#8599;</span></a></li>
+    <li><a href="evidence-collection-guide.html">Evidence Collection <span class="ext">&#8599;</span></a></li>
+  </ul>
+
+  <div class="sidebar-divider"></div>
+  <div class="sidebar-section">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12l2 2 4-4"/></svg>
+    Deliverables
+  </div>
+  <ul class="sidebar-nav" id="sidebarPhases">
+    <li><a href="#" onclick="scrollMain('P0');return false;"><span class="phase-dot" style="background:#7c3aed"></span> Phase 0 — Kickoff (4)</a></li>
+    <li><a href="#" onclick="scrollMain('P1');return false;"><span class="phase-dot" style="background:#3b82f6"></span> Phase 1 — Gap Analysis (3)</a></li>
+    <li><a href="#" onclick="scrollMain('P2');return false;"><span class="phase-dot" style="background:#f59e0b"></span> Phase 2 — PSIRT (5)</a></li>
+    <li><a href="#" onclick="scrollMain('P3');return false;"><span class="phase-dot" style="background:#16a34a"></span> Phase 3 — Secure SDLC (6)</a></li>
+    <li><a href="#" onclick="scrollMain('P4');return false;"><span class="phase-dot" style="background:#dc2626"></span> Phase 4 — Training (4)</a></li>
+  </ul>
+</nav>
+
+<!-- Main Content -->
+<div class="main" id="mainContent">
+
+  <!-- Dashboard Summary -->
+  <div class="dash" id="dashCards">
+    <div class="card blue"><div class="num" id="totalDel">22</div><div class="label">Total Deliverables</div></div>
+    <div class="card ok"><div class="num" id="completedDel">0</div><div class="label">Completed</div></div>
+    <div class="card warn"><div class="num" id="inProgressDel">0</div><div class="label">In Progress</div></div>
+    <div class="card fail"><div class="num" id="notStartedDel">0</div><div class="label">Not Started</div></div>
+    <div class="card progress"><div class="num" id="overallPct">0%</div><div class="label">Overall Progress</div><div class="progress-bar"><div class="progress-fill" id="overallBar" style="width:0;background:var(--pri2)"></div></div></div>
+  </div>
+
+  <!-- Timeline -->
+  <div class="timeline" id="timeline">
+    <h3>CRA Regulatory Timeline &amp; Project Phases</h3>
+    <div class="tl-bar">
+      <div class="tl-seg" style="flex:1;background:#7c3aed" title="Phase 0: Project Kickoff (W1)">P0</div>
+      <div class="tl-seg" style="flex:1;background:#3b82f6" title="Phase 1: Gap Analysis (W2)">P1</div>
+      <div class="tl-seg" style="flex:4;background:#f59e0b" title="Phase 2: PSIRT & Governance (W3-W6)">P2 — PSIRT &amp; Governance</div>
+      <div class="tl-seg" style="flex:6;background:#16a34a" title="Phase 3: SDLC & Documentation (W7-W12)">P3 — Secure SDLC &amp; Documentation</div>
+      <div class="tl-seg" style="flex:1;background:#dc2626" title="Phase 4: Training & Verification (W13)">P4</div>
+    </div>
+    <div class="tl-labels">
+      <span>W1</span><span>W2</span><span>W3</span><span>W6</span><span>W7</span><span>W12</span><span>W13</span>
+    </div>
+    <div class="tl-deadline">
+      <div class="dl"><b>2026/9/11</b> — Art. 14 Reporting Obligation Effective (PSIRT must be ready)</div>
+      <div class="dl"><b>2027/12/11</b> — CRA Full Application (all Annex I requirements)</div>
+      <div class="dl">Art. 69(3): Art. 14 applies to ALL products already on market</div>
+    </div>
+  </div>
+
+  <!-- Filter -->
+  <div class="filter-bar">
+    <label>Filter:</label>
+    <select id="filterPhase" onchange="applyFilter()">
+      <option value="all">All Phases</option>
+      <option value="P0">Phase 0 — Project Kickoff</option>
+      <option value="P1">Phase 1 — Gap Analysis</option>
+      <option value="P2">Phase 2 — PSIRT &amp; Governance</option>
+      <option value="P3">Phase 3 — Secure SDLC</option>
+      <option value="P4">Phase 4 — Training &amp; Verification</option>
+    </select>
+    <select id="filterStatus" onchange="applyFilter()">
+      <option value="all">All Status</option>
+      <option value="Completed">Completed</option>
+      <option value="In Progress">In Progress</option>
+      <option value="Not Started">Not Started</option>
+    </select>
+    <input type="text" id="filterSearch" placeholder="Search deliverable..." oninput="applyFilter()">
+  </div>
+
+  <!-- Phase sections rendered by JS -->
+  <div id="phaseContainer"></div>
+
+</div>
+
+<script>
+const deliverables = [
+// Phase 0
+{id:"P0-D1",name:"Project Charter",zh:"專案章程",file:"p0-d1-project-charter.html",phase:"P0",week:"W1",standards:"CRA Art.13, prEN 40000-1-2",status:"Not Started"},
+{id:"P0-D2",name:"RACI Matrix",zh:"責任分工矩陣",file:"p0-d2-raci.html",phase:"P0",week:"W1",standards:"CRA Art.13/14, Annex I",status:"Not Started"},
+{id:"P0-D3",name:"Product Applicability Report",zh:"CRA 適用產品確認文件",file:"p0-d3-product-applicability.html",phase:"P0",week:"W1",standards:"CRA Art.2/3/6/7, Annex III/IV",status:"Not Started"},
+{id:"P0-D4",name:"Timeline Confirmation",zh:"專案時程確認紀錄",file:"p0-d4-timeline.html",phase:"P0",week:"W1",standards:"CRA Art.14/69(3)",status:"Not Started"},
+// Phase 1
+{id:"P1-D1",name:"Gap Analysis Report",zh:"CRA 條文對照差距分析報告",file:"p1-d1-gap-analysis.html",phase:"P1",week:"W2",standards:"CRA Annex I (24 items)",status:"Not Started"},
+{id:"P1-D2",name:"Improvement Recommendations",zh:"風險優先順序改善建議",file:"p1-d2-recommendations.html",phase:"P1",week:"W2",standards:"CRA Art.64, BSI TR-03183-2",status:"Not Started"},
+{id:"P1-D3",name:"Maturity Scorecard",zh:"合規成熟度評分矩陣",file:"p1-d3-maturity.html",phase:"P1",week:"W2",standards:"IEC 62443-4-1 prAA (9 practices)",status:"Not Started"},
+// Phase 2
+{id:"P2-D1",name:"PSIRT Operating Procedure",zh:"PSIRT 作業程序文件",file:"p2-d1-psirt.html",phase:"P2",week:"W3-W6",standards:"ISO 30111, BSI TR-03183-3, EUVD",status:"Not Started"},
+{id:"P2-D2",name:"Vulnerability Triage SOP",zh:"漏洞受理與分級 SOP",file:"p2-d2-vuln-triage-sop.html",phase:"P2",week:"W3-W6",standards:"prEN 40000-1-3, CVSS",status:"Not Started"},
+{id:"P2-D3",name:"CVD Policy",zh:"協調式漏洞揭露政策",file:"p2-d3-cvd-policy.html",phase:"P2",week:"W3-W6",standards:"BSI TR-03183-3, RFC 9116, CSAF",status:"Not Started"},
+{id:"P2-D4",name:"Art.14 Notification Templates",zh:"Article 14 通報範本",file:"p2-d4-art14-notification.html",phase:"P2",week:"W3-W6",standards:"CRA Art.14, CSAF/VEX",status:"Not Started"},
+{id:"P2-D5",name:"Supplier Security Assessment",zh:"供應商安全評估範本",file:"p2-d5-supplier-assessment.html",phase:"P2",week:"W3-W6",standards:"BSI TR-03183-2, Art.13(5)",status:"Not Started"},
+// Phase 3
+{id:"P3-D1",name:"Secure SDLC",zh:"安全開發生命週期文件",file:"p3-d1-secure-sdlc.html",phase:"P3",week:"W7-W12",standards:"IEC 62443-4-1 prAA, prEN 40000-1-2",status:"Not Started"},
+{id:"P3-D2",name:"Risk Assessment Methodology",zh:"風險評估方法文件",file:"p3-d2-risk-assessment.html",phase:"P3",week:"W7-W12",standards:"BSI TR-03183-1, SRM-1~9",status:"Not Started"},
+{id:"P3-D3",name:"Product Risk Register",zh:"產品風險登錄範本",file:"p3-d3-risk-register.html",phase:"P3",week:"W7-W12",standards:"SRM-4/5/9, Annex VII",status:"Not Started"},
+{id:"P3-D4",name:"SBOM/HBOM Procedure",zh:"SBOM/HBOM 管理程序",file:"p3-d4-sbom-hbom.html",phase:"P3",week:"W7-W12",standards:"BSI TR-03183-2, SM-12/13",status:"Not Started"},
+{id:"P3-D5",name:"Release Security Signoff",zh:"發布安全簽核範本",file:"p3-d5-release-signoff.html",phase:"P3",week:"W7-W12",standards:"SM-14/15, prEN 40000-1-2 §7.7",status:"Not Started"},
+{id:"P3-D6",name:"CRA Compliance Checklist",zh:"CRA 合規檢核清單",file:"p3-d6-cra-compliance-checklist.html",phase:"P3",week:"W7-W12",standards:"CRA Annex I/II/VII, Art.13/14",status:"Not Started"},
+// Phase 4
+{id:"P4-D1",name:"Training Materials",zh:"教育訓練教材",file:"p4-d1-training-materials.html",phase:"P4",week:"W13",standards:"CRA overview + hands-on",status:"Not Started"},
+{id:"P4-D2",name:"Attendance Records",zh:"出席紀錄",file:"p4-d2-attendance.html",phase:"P4",week:"W13",standards:"—",status:"Not Started"},
+{id:"P4-D3",name:"Drill Verification",zh:"演練驗證清單",file:"p4-d3-drill-verification.html",phase:"P4",week:"W13",standards:"AEV/CVE/Art.14 simulation",status:"Not Started"},
+{id:"P4-D4",name:"Compliance Confirmation",zh:"內部合規確認紀錄",file:"p4-d4-compliance-confirmation.html",phase:"P4",week:"W13",standards:"Project closeout",status:"Not Started"}
+];
+
+const phases = [
+{id:"P0",name:"Phase 0 — 專案啟動 Project Kickoff",color:"#7c3aed",week:"W1 (1 week)"},
+{id:"P1",name:"Phase 1 — 差距分析 Gap Analysis",color:"#3b82f6",week:"W2 (1 week)"},
+{id:"P2",name:"Phase 2 — PSIRT 與治理架構 PSIRT & Governance",color:"#f59e0b",week:"W3–W6 (4 weeks)"},
+{id:"P3",name:"Phase 3 — 安全開發與文件 Secure SDLC & Documentation",color:"#16a34a",week:"W7–W12 (6 weeks)"},
+{id:"P4",name:"Phase 4 — 教育訓練與驗證 Training & Verification",color:"#dc2626",week:"W13 (1 week)"}
+];
+
+const CURRENT_VERSION = '0.1.0';
+const RELEASE_NOTES = [
+  {
+    version: '0.1.0',
+    releasedOn: '2026-04-08',
+    title: 'Tenant-isolated persistence and audit history',
+    summary: 'Introduced tenant-isolated backend persistence, field-level audit logs, and release/audit usability updates for Consultancy Portal.',
+    sections: [
+      {
+        title: 'Security and tenancy',
+        items: [
+          'Dashboard persistence now relies on tenant-scoped backend state to avoid cross-tenant browser localStorage bleed.',
+          'Session bootstrap and per-tenant DB routing validated for ONE and ECTEST isolation.'
+        ]
+      },
+      {
+        title: 'Auditability',
+        items: [
+          'Added audit API and UI to inspect who changed what and when for document/form updates.',
+          'Audit rows include field-level before/after diff snapshots and actor identity.'
+        ]
+      }
+    ]
+  }
+];
+
+function render(){
+const container=document.getElementById('phaseContainer');
+container.innerHTML='';
+phases.forEach(ph=>{
+const dels=deliverables.filter(d=>d.phase===ph.id);
+const completed=dels.filter(d=>d.status==='Completed').length;
+const pct=dels.length?Math.round(completed/dels.length*100):0;
+const section=document.createElement('div');
+section.className='phase';
+section.id='phase-'+ph.id;
+section.dataset.phase=ph.id;
+section.innerHTML=`
+<div class="phase-head" style="background:${ph.color}" onclick="togglePhase(this)">
+<span>${ph.name} <span class="badge">${ph.week} — ${dels.length} deliverables — ${pct}% complete</span></span>
+<span class="toggle">&#9660;</span>
+</div>
+<div class="phase-body">
+<div class="del-header">
+<span>ID</span><span>Deliverable</span><span>Key Standards</span><span>Status</span><span>Week</span><span>Open</span>
+</div>
+${dels.map(d=>`
+<div class="del-row" data-id="${d.id}" data-status="${d.status}" data-name="${d.name} ${d.zh}">
+<span class="del-id">${d.id}</span>
+<span class="del-name">${d.name}<br><span class="zh">${d.zh}</span></span>
+<span class="del-std">${d.standards}</span>
+<span class="del-status">
+<select onchange="updateStatus('${d.id}',this.value)" data-select="${d.id}">
+<option value="Not Started"${d.status==='Not Started'?' selected':''}>&#9898; Not Started</option>
+<option value="In Progress"${d.status==='In Progress'?' selected':''}>&#128992; In Progress</option>
+<option value="Completed"${d.status==='Completed'?' selected':''}>&#9989; Completed</option>
+</select>
+</span>
+<span style="text-align:center;font-size:8pt;color:#888">${d.week}</span>
+<span class="del-open"><a href="${d.file}">Open</a></span>
+</div>`).join('')}
+</div>`;
+container.appendChild(section);
+});
+updateDashboard();
+}
+
+function togglePhase(el){
+const body=el.nextElementSibling;
+const toggle=el.querySelector('.toggle');
+body.classList.toggle('collapsed');
+toggle.style.transform=body.classList.contains('collapsed')?'rotate(-90deg)':'';
+}
+
+function updateStatus(id,val){
+const d=deliverables.find(x=>x.id===id);
+if(d)d.status=val;
+updateDashboard();
+saveState();
+const section=document.querySelector(`.phase[data-phase="${d.phase}"]`);
+if(section){
+const dels=deliverables.filter(x=>x.phase===d.phase);
+const completed=dels.filter(x=>x.status==='Completed').length;
+const pct=dels.length?Math.round(completed/dels.length*100):0;
+const badge=section.querySelector('.badge');
+const ph=phases.find(p=>p.id===d.phase);
+if(badge&&ph)badge.textContent=`${ph.week} — ${dels.length} deliverables — ${pct}% complete`;
+}
+}
+
+function updateDashboard(){
+const total=deliverables.length;
+const completed=deliverables.filter(d=>d.status==='Completed').length;
+const inProgress=deliverables.filter(d=>d.status==='In Progress').length;
+const notStarted=deliverables.filter(d=>d.status==='Not Started').length;
+const pct=Math.round(completed/total*100);
+document.getElementById('totalDel').textContent=total;
+document.getElementById('completedDel').textContent=completed;
+document.getElementById('inProgressDel').textContent=inProgress;
+document.getElementById('notStartedDel').textContent=notStarted;
+document.getElementById('overallPct').textContent=pct+'%';
+document.getElementById('overallBar').style.width=pct+'%';
+document.getElementById('overallBar').style.background=pct>=80?'var(--ok)':pct>=40?'var(--warn)':'var(--fail)';
+}
+
+function applyFilter(){
+const phase=document.getElementById('filterPhase').value;
+const status=document.getElementById('filterStatus').value;
+const search=document.getElementById('filterSearch').value.toLowerCase();
+document.querySelectorAll('.phase').forEach(sec=>{
+const ph=sec.dataset.phase;
+if(phase!=='all'&&ph!==phase){sec.style.display='none';return;}
+sec.style.display='';
+let visibleCount=0;
+sec.querySelectorAll('.del-row').forEach(row=>{
+const rowStatus=row.dataset.status;
+const rowName=row.dataset.name.toLowerCase();
+const rowId=row.dataset.id.toLowerCase();
+const show=(status==='all'||rowStatus===status)&&(search===''||rowName.includes(search)||rowId.includes(search));
+row.style.display=show?'':'none';
+if(show)visibleCount++;
+});
+if(visibleCount===0&&(status!=='all'||search!==''))sec.style.display='none';
+});
+}
+
+function saveState(){
+// Dashboard state is persisted by backend tenant-scoped state-sync.
+// Avoid shared browser localStorage key to prevent cross-tenant bleed.
+}
+
+function loadState(){
+// Keep default statuses on initial render; state-sync.js will restore
+// tenant-specific values from backend after authentication bootstrap.
+}
+
+function updateClock(){
+const now=new Date();
+document.getElementById('clock').textContent=now.toLocaleString('zh-TW',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+}
+
+function releaseNoteByVersion(version){
+return RELEASE_NOTES.find(x=>x.version===version)||null;
+}
+
+function escapeHtml(v){
+return String(v==null?'':v)
+  .replaceAll('&','&amp;')
+  .replaceAll('<','&lt;')
+  .replaceAll('>','&gt;')
+  .replaceAll('"','&quot;')
+  .replaceAll("'",'&#39;');
+}
+
+function renderReleaseNotes(){
+const current=releaseNoteByVersion(CURRENT_VERSION);
+const ordered=current?[current,...RELEASE_NOTES.filter(x=>x.version!==current.version)]:RELEASE_NOTES;
+document.getElementById('releaseNotesTitle').textContent='Consultancy Portal v'+CURRENT_VERSION;
+document.getElementById('releaseNotesSummary').textContent=current?current.summary:'Release notes for this build are not available yet.';
+const stack=document.getElementById('releaseNotesStack');
+stack.innerHTML=ordered.length?ordered.map(entry=>`
+<article class="release-note-card${entry.version===CURRENT_VERSION?' is-current':''}">
+  <div class="release-note-top">
+    <div>
+      <strong>v${escapeHtml(entry.version)}</strong>
+      <p>${escapeHtml(entry.title)}</p>
+    </div>
+    <span>${escapeHtml(entry.releasedOn)}</span>
+  </div>
+  <p class="release-note-summary">${escapeHtml(entry.summary)}</p>
+  ${(entry.sections||[]).map(sec=>`
+    <section class="release-note-section">
+      <h4>${escapeHtml(sec.title)}</h4>
+      <ul>${(sec.items||[]).map(it=>`<li>${escapeHtml(it)}</li>`).join('')}</ul>
+    </section>
+  `).join('')}
+</article>
+`).join(''):'<article class="release-note-card"><p class="release-note-summary">Release notes have not been written for this build yet.</p></article>';
+}
+
+function openReleaseNotes(){
+renderReleaseNotes();
+document.getElementById('releaseNotesOverlay').classList.add('open');
+}
+
+function closeReleaseNotes(){
+document.getElementById('releaseNotesOverlay').classList.remove('open');
+}
+
+function setLoginAccount(email){
+const el=document.getElementById('loginAccount');
+if(!el)return;
+const v=String(email||'').trim();
+el.textContent='Login as: '+(v||'-');
+}
+
+function loadLoginAccountFromSession(){
+const api='http://'+window.location.hostname+':31006/api/session/context';
+fetch(api,{credentials:'include'})
+  .then(r=>r.ok?r.json():null)
+  .then(data=>{
+    const email=data&&data.success&&data.data&&data.data.user?data.data.user.email:'';
+    if(email)setLoginAccount(email);
+  })
+  .catch(()=>{});
+}
+
+/* Sidebar toggle (mobile) */
+function toggleSidebar(){
+document.getElementById('sidebar').classList.toggle('open');
+document.getElementById('sidebarOverlay').classList.toggle('open');
+}
+
+/* Smooth scroll from sidebar nav */
+function scrollMain(target){
+if(window.innerWidth<900) toggleSidebar();
+if(target==='top'){
+document.getElementById('mainContent').scrollIntoView({behavior:'smooth'});
+}else if(target==='timeline'){
+document.getElementById('timeline').scrollIntoView({behavior:'smooth',block:'start'});
+}else{
+const el=document.getElementById('phase-'+target);
+if(el){
+const body=el.querySelector('.phase-body');
+if(body&&body.classList.contains('collapsed')){
+body.classList.remove('collapsed');
+el.querySelector('.toggle').style.transform='';
+}
+el.scrollIntoView({behavior:'smooth',block:'start'});
+}
+}
+}
+
+// Keep local document links inside the current iframe instead of opening browser tabs.
+document.addEventListener('click', function(e){
+  var a = e.target.closest('a[href]');
+  if (!a) return;
+  var href = String(a.getAttribute('href') || '').trim();
+  if (!href || href[0] === '#') return;
+  if (/^(https?:|mailto:|tel:)/i.test(href)) return;
+
+  a.removeAttribute('target');
+});
+
+// Receive shell auth context and show current login account in top bar.
+window.addEventListener('message', function(event){
+  var data = event.data || {};
+  if (data.type === 'theone:service' && data.action === 'auth') {
+    var payload = data.payload || {};
+    if (payload && payload.email) {
+      setLoginAccount(payload.email);
+    }
+    setTimeout(loadLoginAccountFromSession, 600);
+  }
+});
+
+document.querySelectorAll('[data-release-notes-open]').forEach(el=>{
+el.addEventListener('click',openReleaseNotes);
+});
+document.querySelectorAll('[data-release-notes-close]').forEach(el=>{
+el.addEventListener('click',closeReleaseNotes);
+});
+document.getElementById('releaseNotesOverlay').addEventListener('click',function(e){
+if(e.target===this)closeReleaseNotes();
+});
+
+// Init
+loadState();
+render();
+updateClock();
+loadLoginAccountFromSession();
+setInterval(updateClock,60000);
+
+// Sync select values after render (from loaded state)
+deliverables.forEach(d=>{
+const sel=document.querySelector(`select[data-select="${d.id}"]`);
+if(sel)sel.value=d.status;
+});
+updateDashboard();
+</script>
+
+  <script src="state-sync.js"></script>
+</body>
+</html>

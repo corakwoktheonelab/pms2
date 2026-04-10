@@ -6,12 +6,11 @@
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
-    "prebuild": "npm run prisma:prepare",
-    "prestart": "npm run prisma:prepare",
-    "prestart:dev": "npm run prisma:prepare",
-    "prestart:debug": "npm run prisma:prepare",
-    "prestart:prod": "npm run prisma:prepare",
-    "build": "nest build && npm run postbuild",
+    "prebuild": "pnpm run prisma:prepare",
+    "prestart": "pnpm run prisma:prepare",
+    "prestart:dev": "pnpm run prisma:prepare",
+    "prestart:debug": "pnpm run prisma:prepare",
+    "build": "nest build && pnpm run postbuild",
     "postbuild": "cp -r src/shared/utils/mailer/templates dist/shared/utils/mailer/",
     "test": "jest",
     "test:watch": "jest --watch",
@@ -20,9 +19,9 @@
     "start:prod": "node dist/main.js",
     "seed:central-admin": "ts-node scripts/seed-central-admin.ts",
     "prisma": "pnpm --dir ../../packages/prisma exec prisma",
-    "prisma:prepare": "npm run prisma:prepare:central && npm run prisma:prepare:tenant",
-    "prisma:prepare:tenant": "npm run prisma:validate:tenant && npm run prisma:generate:tenant",
-    "prisma:prepare:central": "npm run prisma:validate:central && npm run prisma:generate:central",
+    "prisma:prepare": "pnpm run prisma:prepare:central && pnpm run prisma:prepare:tenant",
+    "prisma:prepare:tenant": "pnpm run prisma:validate:tenant && pnpm run prisma:generate:tenant",
+    "prisma:prepare:central": "pnpm run prisma:validate:central && pnpm run prisma:generate:central",
     "prisma:generate:tenant": "pnpm --dir ../../packages/prisma prisma:generate:tenant",
     "prisma:generate:central": "pnpm --dir ../../packages/prisma prisma:generate:central",
     "prisma:validate:tenant": "pnpm --dir ../../packages/prisma prisma:validate:tenant",
@@ -34,18 +33,16 @@
     "prisma:studio:tenant": "pnpm --dir ../../packages/prisma prisma:studio:tenant"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1028.0",
+    "@aws-sdk/s3-request-presigner": "^3.1028.0",
     "@nestjs-modules/mailer": "^2.0.2",
     "@nestjs/common": "10.4.22",
     "@nestjs/config": "^4.0.2",
     "@nestjs/core": "10.4.22",
-    "@nestjs/platform-express": "10.4.22",
-    "@nestjs/testing": "10.4.22",
-  
-
-  
     "@nestjs/jwt": "^11.0.1",
-
+    "@nestjs/platform-express": "10.4.22",
     "@nestjs/swagger": "^7.4.2",
+    "@nestjs/testing": "10.4.22",
     "@nestjs/throttler": "^6.5.0",
     "@os/prisma-tools": "file:../../packages/prisma",
     "@prisma/adapter-pg": "7.4.2",
@@ -64,7 +61,8 @@
     "pg": "^8.11.3",
     "reflect-metadata": "^0.1.13",
     "rxjs": "^7.8.1",
-    "sanitize-html": "^2.17.0"
+    "sanitize-html": "^2.17.0",
+    "uuid": "^9.0.1"
   },
   "devDependencies": {
     "@nestjs/cli": "^10.3.2",

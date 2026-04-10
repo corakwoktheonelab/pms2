@@ -26,7 +26,9 @@ window.DesktopIcons = (function () {
   // ✅ Render icon HTML (img if iconUrl exists, else svg/html fallback in app.svg)
   function iconMarkup(appId, app) {
     // iconUrl may come from services-list.js -> app-registry.js mapping
-    const iconUrl = (app && (app.iconUrl || app.icon_url)) ? String(app.iconUrl || app.icon_url).trim() : "";
+    const iconUrl = (app && (app.iconUrl || app.icon_url))
+      ? String(app.iconUrl || app.icon_url).trim().replace(/\{hostname\}/g, window.location.hostname)
+      : "";
 
     if (iconUrl) {
       const alt = (app.iconSub || app.title || appId || "app").replace(/"/g, "");

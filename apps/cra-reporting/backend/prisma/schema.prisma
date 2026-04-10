@@ -1,0 +1,45 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Starter persistence surface for CRA service-owned state.
+/// We are not querying this model yet, but the schema gives the
+/// service a formal Prisma contract to grow into.
+model CraWorkspacePreference {
+  id        String   @id @default(uuid())
+  scope     String
+  key       String
+  value     Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([scope, key])
+  @@map("cra_workspace_preference")
+}
+
+model CraUserTenantAccess {
+  id                String   @id @default(uuid())
+  userEmail         String   @map("user_email")
+  userSub           String?  @map("user_sub")
+  sourceCompanyCode String?  @map("source_company_code")
+  accountType       String?  @map("account_type")
+  targetCompanyCode String   @map("target_company_code")
+  accessRole        String?  @map("access_role")
+  isDefault         Boolean  @default(false) @map("is_default")
+  status            String   @default("active")
+  notes             String?
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([userEmail, targetCompanyCode])
+  @@index([userEmail, status])
+  @@index([userSub, status])
+  @@index([targetCompanyCode, status])
+  @@map("cra_user_tenant_access")
+}

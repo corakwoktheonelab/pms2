@@ -1,0 +1,79 @@
+services:
+  cra-reporting-data-service:
+    build:
+      context: ./data-service
+      dockerfile: Dockerfile
+    container_name: cra-reporting-data-service
+    expose:
+      - "32005"
+    environment:
+      - PORT=32005
+      - CENTRAL_DATABASE_URL=${CENTRAL_DATABASE_URL:-postgresql://postgres:postgres@10.14.1.17:10000/central_db?sslmode=disable}
+      - DATABASE_URL=${DATABASE_URL:-postgresql://postgres:postgres@10.14.1.17:10000/central_db?sslmode=disable}
+      - DATA_SERVICE_INTERNAL_TOKEN=${DATA_SERVICE_INTERNAL_TOKEN:?DATA_SERVICE_INTERNAL_TOKEN is required}
+      - TENANT_DB_PASSWORD_ENCRYPTION_KEY=${TENANT_DB_PASSWORD_ENCRYPTION_KEY:?TENANT_DB_PASSWORD_ENCRYPTION_KEY is required}
+      - TENANT_DB_CONFIG_POLL_INTERVAL_MS=${TENANT_DB_CONFIG_POLL_INTERVAL_MS:-15000}
+      - TENANT_DB_CLIENT_DRAIN_MS=${TENANT_DB_CLIENT_DRAIN_MS:-30000}
+      - TENANT_DB_CLIENT_IDLE_TTL_MS=${TENANT_DB_CLIENT_IDLE_TTL_MS:-600000}
+      - TENANT_DB_ALLOW_LEGACY_FALLBACK=${TENANT_DB_ALLOW_LEGACY_FALLBACK:-false}
+      - TENANT_A_DATABASE_URL=${TENANT_A_DATABASE_URL:-postgresql://postgres:postgres@tenant_a_db:5432/tenant_a_db?schema=public}
+      - TENANT_B_DATABASE_URL=${TENANT_B_DATABASE_URL:-postgresql://postgres:postgres@tenant_b_db:5432/tenant_b_db?schema=public}
+      - TENANT_C_DATABASE_URL=${TENANT_C_DATABASE_URL:-postgresql://postgres:password@tenant_c_db:5432/tenant_c_db?schema=public}
+      - BOM_UPLOAD_MAX_SIZE_BYTES=${BOM_UPLOAD_MAX_SIZE_BYTES:-10485760}
+      - MINIO_ENDPOINT=${MINIO_ENDPOINT:-file-s3.theonelab.co}
+      - MINIO_PORT=${MINIO_PORT:-443}
+      - MINIO_USE_SSL=${MINIO_USE_SSL:-true}
+      - MINIO_REGION=${MINIO_REGION:-us-east-1}
+      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY:-replace_with_minio_access_key}
+      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY:-replace_with_minio_secret_key}
+      - MINIO_BUCKET=${MINIO_BUCKET:-cra-data}
+      - MINIO_FORCE_PATH_STYLE=${MINIO_FORCE_PATH_STYLE:-true}
+      - MINIO_PRESIGN_EXPIRES_SECONDS=${MINIO_PRESIGN_EXPIRES_SECONDS:-900}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - default
+      - tenant-routing
+    restart: unless-stopped
+
+  cra-reporting-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: cra-reporting-backend
+    ports:
+      - "${BACKEND_PORT:-31005}:31005"
+    environment:
+      - PORT=31005
+      - CENTRAL_DATABASE_URL=${CENTRAL_DATABASE_URL:-postgresql://postgres:postgres@10.14.1.17:10000/central_db?sslmode=disable}
+      - DATABASE_URL=${DATABASE_URL:-postgresql://postgres:postgres@10.14.1.17:10000/central_db?sslmode=disable}
+      - DATA_SERVICE_BASE_URL=http://cra-reporting-data-service:32005
+      - DATA_SERVICE_INTERNAL_TOKEN=${DATA_SERVICE_INTERNAL_TOKEN:?DATA_SERVICE_INTERNAL_TOKEN is required}
+      - JWT_SECRET=${JWT_SECRET:?JWT_SECRET is required}
+      - SSO_BACKEND_BASE_URL=${SSO_BACKEND_BASE_URL:-http://login-service-backend:39999}
+      - SERVICE_KEY=${SERVICE_KEY:-cra-reporting}
+      - SERVICE_SESSION_ISSUER=${SERVICE_SESSION_ISSUER:-cra-reporting-backend}
+      - SERVICE_SESSION_COOKIE_NAME=${SERVICE_SESSION_COOKIE_NAME:-svc_sid_cra_reporting}
+      - SERVICE_SESSION_COOKIE_MAX_AGE_SECONDS=${SERVICE_SESSION_COOKIE_MAX_AGE_SECONDS:-28800}
+      - SERVICE_SESSION_COOKIE_SECURE=${SERVICE_SESSION_COOKIE_SECURE:-true}
+      - SERVICE_SESSION_COOKIE_SAMESITE=${SERVICE_SESSION_COOKIE_SAMESITE:-none}
+      - FRONTEND_PORT=${FRONTEND_PORT:-41005}
+      - OS_FRONTEND_PORT=${OS_FRONTEND_PORT:-40000}
+      - LOGIN_FRONTEND_PORT=${LOGIN_FRONTEND_PORT:-49999}
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-}
+      - SBOM_SCANNER_BASE_URL=${SBOM_SCANNER_BASE_URL:-http://10.14.1.20:22001}
+      - SBOM_SCANNER_TIMEOUT_MS=${SBOM_SCANNER_TIMEOUT_MS:-20000}
+      - SBOM_SCANNER_MAX_PAYLOAD_BYTES=${SBOM_SCANNER_MAX_PAYLOAD_BYTES:-2097152}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - default
+      - tenant-routing
+    depends_on:
+      - cra-reporting-data-service
+    restart: unless-stopped
+
+networks:
+  tenant-routing:
+    external: true
+    name: ${TENANT_DB_ROUTING_NETWORK:-docker_pms-net}

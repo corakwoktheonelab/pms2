@@ -27,7 +27,11 @@ window.ContextMenu = (function(){
 
     $("#ctxRefresh").addEventListener("click", ()=>{
       close();
-      window.DesktopIcons.render();
+      if (window.DesktopIcons && typeof window.DesktopIcons.autoArrange === "function") {
+        window.DesktopIcons.autoArrange();
+      } else {
+        window.DesktopIcons.render();
+      }
     });
 
     $("#ctxDisplay").addEventListener("click", ()=>{

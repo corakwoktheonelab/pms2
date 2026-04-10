@@ -456,6 +456,66 @@ export class AuthController {
     return this.authService.exchangeTicket(body.ticket, body.serviceKey);
   }
 
+  @Post('exchange-bridge')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: '兌換 SSO 橋接票證',
+    description: '使用 SSO 橋接 ID（從 Redis 存儲）兌換服務專用工作階段 JWT。用於支持不依賴 iframe postMessage 的多服務 SSO。',
+  })
+  @ApiBody({
+    type: ExchangeTicketDto,
+    description: '服務票證兌換請求資料（此處使用 ticket 字段作為 bridgeId）。',
+  })
+  @ApiOkResponse({
+    description: '已成功兌換 SSO 橋接票證。',
+    schema: {
+      example: exchangeTicketResponseExample,
+    },
+  })
+  @ApiUnauthorizedResponse({ description: '橋接 ID 無效、已過期、已使用，或服務鍵不相符。' })
+  exchangeBridge(@Body() body: ExchangeTicketDto): Promise<ExchangeTicketResponse> {
+    // Use ticket field as bridgeId to reuse DTO
+    return this.authService.exchangeBridge(body.ticket, body.serviceKey);
+  }
+
+  @Post('bridge-store')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('JWT')
+  @ApiOperation({
+    summary: '存儲 SSO 橋接資料',
+    description: '由 dashboard 調用，存儲 SSO 橋接資料到 Redis，供 CRA 服務後續兌換使用。',
+  })
+  @ApiBody({
+    schema: {
+      example: {
+        bridgeId: 'uuid-string',
+        data: {
+          userId: 'user-id',
+          sid: 'session-id',
+          email: 'user@example.com',
+          companyCode: 'COMPANY',
+          accountType: 'tenant_admin',
+          tenantId: 'tenant-id',
+          targetService: 'consultancy-portal',
+        },
+        ttl: 60,
+      },
+    },
+  })
+  @ApiOkResponse({
+    description: '橋接資料已成功存儲。',
+  })
+  async bridgeStore(
+    @Body() body: any,
+  ) {
+    return this.authService.storeSsoBridge(
+      body?.bridgeId,
+      body?.data,
+      body?.ttl || 60,
+    );
+  }
+
   @Post('logout')
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.OK)

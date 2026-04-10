@@ -6,7 +6,11 @@
 import { Injectable, Logger, UnauthorizedException, ForbiddenException, HttpException, HttpStatus } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { randomUUID } from 'crypto';
+import { RedisService } from '../../../shared/redis/redis.service';
 import { CentralPrismaService } from '../../../lib/prisma/central.prisma.service';
+import { TenantDbRoutingService } from '../../../lib/prisma/tenant-db-routing.service';
+import { TenantPrismaService } from '../../../lib/prisma/tenant.prisma.service';
+import { OsRegistryService } from '../../core/os-registry/services/os-registry.service';
 import { PasswordService } from './password.service';
 import { MfaService } from './mfa.service';
 import { AccountSecurityService } from './account-security.service';
@@ -17,7 +21,6 @@ import { LoginDto, VerifyMfaDto, ResendMfaDto, ForgotPasswordDto } from '../dto'
 import {
   AuthResponse,
   ExchangeTicketResponse,
-  JwtPayload,
   LoginResponse,
   ResendResponse,
   ServiceTicketResponse,
@@ -49,6 +52,8 @@ export class AuthService {
 
   constructor(
     private readonly prisma: CentralPrismaService,
+    private readonly tenantRouting: TenantDbRoutingService,
+    private readonly tenantPrisma: TenantPrismaService,
     private readonly passwordService: PasswordService,
     private readonly mfaService: MfaService,
     private readonly accountSecurity: AccountSecurityService,
@@ -57,6 +62,8 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly mqOutboxPublisher: MqOutboxPublisherService,
     private readonly rabbitMQ: RabbitMQService,
+    private readonly osRegistryService: OsRegistryService,
+    private readonly redisService: RedisService,
   ) {}
 
   /**
@@ -762,7 +769,7 @@ export class AuthService {
     }
   }
 
- private buildServiceSessionContext(input: {
+ private async buildServiceSessionContext(input: {
   serviceKey: string;
   sid: string;
   userId: string;
@@ -771,6 +778,23 @@ export class AuthService {
   accountType: string;
   tenantId?: string | null;
 }) {
+  const resolvedRole = await this.resolveDisplayRole({
+    id: input.userId,
+    email: input.email,
+    companyCode: input.companyCode,
+    accountType: input.accountType,
+  });
+
+  const tenantSecurity = await this.resolveTenantSecurityContext(
+    {
+      id: input.userId,
+      email: input.email,
+      companyCode: input.companyCode,
+      accountType: input.accountType,
+    },
+    resolvedRole,
+  );
+
   return {
     contextVersion: 1,
 
@@ -782,9 +806,9 @@ export class AuthService {
     },
 
     role: {
-      displayRoleKey: 'ADMIN',            // TODO: dynamic
-      tenantRoleName: null,               // TODO: tenant role
-      permissions: [],                    // TODO: RBAC
+      displayRoleKey: resolvedRole.displayRoleKey,
+      tenantRoleName: resolvedRole.tenantRoleName,
+      permissions: tenantSecurity.permissions,
     },
 
     serviceContext: {
@@ -798,13 +822,23 @@ async issueTicket(
   user: any,
   serviceKey: string,
 ): Promise<ServiceTicketResponse> {
-  // TODO: replace with Redis / DB
-  const expiresInSeconds = 5 * 60;
+  const record = await this.serviceTicketService.issueTicket({
+    sid: String(user?.sid || user?.sub || ''),
+    userId: String(user?.sub || user?.userId || ''),
+    email: String(user?.email || ''),
+    companyCode: String(user?.companyCode || ''),
+    accountType: String(user?.accountType || ''),
+    tenantId: user?.tenantId || null,
+    serviceKey,
+  });
+
   return {
     success: true,
-    ticket: `ticket_${Date.now()}`,
-    expiresInSeconds,
-    expiresAt: new Date(Date.now() + expiresInSeconds * 1000).toISOString(),
+    ticket: record.ticket,
+    expiresInSeconds: this.serviceTicketService.getTicketTtlSeconds(),
+    expiresAt: new Date(
+      Date.now() + this.serviceTicketService.getTicketTtlSeconds() * 1000,
+    ).toISOString(),
     serviceKey,
   };
 }
@@ -818,7 +852,7 @@ async exchangeTicket(
   const ticketData = await this.serviceTicketService.consumeTicket(ticket);
 
   // 👉 mock user（之後會由 ticket lookup）
-  const context = this.buildServiceSessionContext({
+  const context = await this.buildServiceSessionContext({
   serviceKey,
   sid: ticketData.sid,
   userId: ticketData.userId,
@@ -831,8 +865,14 @@ async exchangeTicket(
  return {
     success: true,
     sessionToken: this.jwtService.sign({
+      sub: ticketData.userId,
+      sid: ticketData.sid,
+      email: ticketData.email,
+      companyCode: ticketData.companyCode,
+      accountType: ticketData.accountType,
+      tenantId: ticketData.tenantId,
       serviceKey,
-      ticket, // 🔥 用原本 ticket，不要重新 generate
+      iat: Math.floor(Date.now() / 1000),
     }),
     expiresInSeconds: ttl,
     expiresAt: new Date(Date.now() + ttl * 1000).toISOString(),
@@ -840,6 +880,132 @@ async exchangeTicket(
   };
 }
 
+/**
+ * Store SSO Bridge in Redis
+ * Called by dashboard to store bridge data for CRA service to exchange
+ */
+async storeSsoBridge(
+  bridgeId: string,
+  data: any,
+  ttlSeconds: number = 60,
+): Promise<{ success: boolean; bridgeId?: string; message?: string }> {
+  if (!bridgeId) {
+    throw new UnauthorizedException('Missing bridgeId');
+  }
+
+  if (!data || typeof data !== 'object') {
+    throw new UnauthorizedException('Invalid bridge data');
+  }
+
+  const bridgeKey = `sso:bridge:${bridgeId}`;
+
+  try {
+    await this.redisService
+      .multi()
+      .set(bridgeKey, JSON.stringify(data), 'EX', Math.max(30, ttlSeconds))
+      .exec();
+
+    this.logger.debug(`[SSO Bridge Store] Stored ${bridgeId} with TTL ${ttlSeconds}s`);
+
+    return {
+      success: true,
+      bridgeId,
+    };
+  } catch (error) {
+    this.logger.error(`[SSO Bridge Store] Failed to store ${bridgeId}:`, error);
+    throw new UnauthorizedException('Failed to store bridge');
+  }
+}
+
+  /**
+   * Exchange SSO bridge (Redis-based) for service JWT
+   * Flow:
+   * 1. Lookup bridge in Redis (contains user context from central login)
+   * 2. GETDEL to prevent replay attacks
+   * 3. Validate bridge (TTL, targetService match)
+   * 4. Sign and return service JWT
+   * 5. CRA backend verifies JWT + creates local session
+   */
+async exchangeBridge(
+  bridgeId: string,
+  requestingServiceKey: string,
+): Promise<ExchangeTicketResponse> {
+  if (!bridgeId || !requestingServiceKey) {
+    throw new UnauthorizedException('Missing bridgeId or serviceKey');
+  }
+
+  const bridgeKey = `sso:bridge:${bridgeId}`;
+  
+  // GETDEL: atomic get + delete to prevent replay
+  const bridgeDataRaw = await this.redisService.getdel(bridgeKey);
+
+  if (!bridgeDataRaw) {
+    throw new UnauthorizedException('SSO bridge expired or already used');
+  }
+
+  let bridgeData;
+  try {
+    bridgeData = JSON.parse(bridgeDataRaw);
+  } catch {
+    throw new UnauthorizedException('Invalid bridge data');
+  }
+
+  // Validate bridge structure
+  const { userId, sid, email, companyCode, accountType, tenantId, targetService } = bridgeData;
+  if (!userId || !sid || !email || !companyCode) {
+    throw new UnauthorizedException('Bridge missing required user data');
+  }
+
+  // Validate target service matches (prevent service spoofing)
+  if (targetService && targetService !== requestingServiceKey) {
+    throw new ForbiddenException(`This bridge is for ${targetService}, not ${requestingServiceKey}`);
+  }
+
+  // Verify central session still valid
+  try {
+    await this.authSessionService.assertSession(sid, userId, companyCode);
+  } catch {
+    throw new UnauthorizedException('Central session no longer valid');
+  }
+
+  const ttl = 30 * 60; // 30分鐘
+  const serviceToken = this.jwtService.sign(
+    {
+      sub: userId,
+      sid,
+      email,
+      companyCode,
+      accountType,
+      tenantId,
+      serviceKey: requestingServiceKey,
+      iat: Math.floor(Date.now() / 1000),
+    },
+    { expiresIn: `${ttl}s` }
+  );
+
+  // Build context for service
+  const context = await this.buildServiceSessionContext({
+    serviceKey: requestingServiceKey,
+    sid,
+    userId,
+    email,
+    companyCode,
+    accountType,
+    tenantId,
+  });
+
+  this.logger.debug(
+    `[SSO Bridge] Exchanged ${bridgeId} for ${requestingServiceKey} (user: ${email})`,
+  );
+
+  return {
+    success: true,
+    sessionToken: serviceToken,
+    expiresInSeconds: ttl,
+    expiresAt: new Date(Date.now() + ttl * 1000).toISOString(),
+    context,
+  };
+}
 
   /**
    * Handle initial login request
@@ -1318,6 +1484,158 @@ async exchangeTicket(
       success: true,
       revokedSessions,
     };
+  }
+
+  // ── Norton role resolution helpers (integrated) ──
+
+  private normalizeCompanyCode(companyCode: string): string {
+    return String(companyCode || '').trim().toUpperCase();
+  }
+
+  private normalizeRoleName(roleName: string | null | undefined): string | null {
+    if (!roleName) return null;
+    const normalized = String(roleName).trim();
+    return normalized.length > 0 ? normalized : null;
+  }
+
+  private getSystemRole(accountType: string): string | null {
+    if (accountType === 'central_admin') return 'system_admin';
+    return null;
+  }
+
+  private mapTenantRoleToDisplayKey(roleName: string): string {
+    const normalized = roleName.toLowerCase();
+    if (normalized.includes('manager') || normalized.includes('supervisor') || normalized.includes('經理') || normalized.includes('主管')) return 'lab_manager';
+    if (normalized.includes('admin') || normalized.includes('管理員')) return 'tenant_admin';
+    if (normalized.includes('analyst') || normalized.includes('分析')) return 'analyst';
+    if (normalized.includes('employee') || normalized.includes('staff') || normalized.includes('user') || normalized.includes('員工') || normalized.includes('使用者')) return 'tenant_user';
+    return 'custom_role';
+  }
+
+  private getFallbackDisplayRoleKey(login: { companyCode: string; accountType: string }): string {
+    const companyCode = this.normalizeCompanyCode(login.companyCode);
+    if (companyCode === 'ADMIN') return 'system_admin';
+    if (login.accountType === 'tenant_client') return 'tenant_client';
+    if (login.accountType === 'tenant_admin') return 'tenant_admin';
+    return 'tenant_user';
+  }
+
+  private getDefaultPermissions(displayRoleKey: string): string[] {
+    switch (displayRoleKey) {
+      case 'system_admin':
+      case 'tenant_admin':
+        return ['*'];
+      case 'lab_manager':
+        return [
+          'lims:project:read', 'lims:project:write', 'lims:project:update', 'lims:project:delete',
+          'lims:prf:read', 'lims:prf:write', 'lims:prf:update', 'lims:prf:submit', 'lims:prf:delete',
+          'lims:test:read', 'lims:test:write', 'lims:test:update', 'lims:test:delete',
+          'lims:document:read', 'lims:document:write', 'lims:document:delete',
+        ];
+      case 'analyst':
+        return [
+          'lims:project:read', 'lims:prf:read',
+          'lims:test:read', 'lims:test:update',
+          'lims:document:read', 'lims:document:write',
+        ];
+      default:
+        return ['lims:project:read', 'lims:prf:read', 'lims:test:read', 'lims:document:read'];
+    }
+  }
+
+  private async resolveTenantRoleName(login: { id: string; email: string; companyCode: string }): Promise<string | null> {
+    const companyCode = this.normalizeCompanyCode(login.companyCode);
+    if (companyCode === 'ADMIN') return null;
+
+    try {
+      const connection = await this.tenantRouting.resolvePrimaryConnection(companyCode);
+      const tenantClient = this.tenantPrisma.getClient(connection.connectionString);
+
+      const rows = await tenantClient.$queryRaw<Array<{ role_name: string | null }>>`
+        SELECT r.role_name
+        FROM tenant_user tu
+        JOIN personal p ON p.tenant_user_id = tu.id
+        JOIN user_role ur ON ur.personal_id = p.id
+        JOIN role r ON r.id = ur.role_id
+        WHERE tu.central_user_id = ${login.id}
+          AND (p.is_deleted = FALSE OR p.is_deleted IS NULL)
+          AND (r.is_deleted = FALSE OR r.is_deleted IS NULL)
+          AND (r.status::text = 'active' OR r.status IS NULL)
+        ORDER BY r.created_at ASC NULLS LAST, r.id ASC
+        LIMIT 1
+      `;
+
+      return this.normalizeRoleName(rows?.[0]?.role_name ?? null);
+    } catch (error) {
+      this.logger.warn(
+        `Failed to resolve tenant role from tenant DB for ${companyCode}/${login.email}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return null;
+    }
+  }
+
+  private async resolveDisplayRole(login: { id: string; email: string; companyCode: string; accountType: string }): Promise<{ displayRoleKey: string; tenantRoleName: string | null }> {
+    const companyCode = this.normalizeCompanyCode(login.companyCode);
+    if (companyCode === 'ADMIN') {
+      return { displayRoleKey: 'system_admin', tenantRoleName: null };
+    }
+
+    const tenantRoleName = await this.resolveTenantRoleName(login);
+    if (!tenantRoleName) {
+      return { displayRoleKey: this.getFallbackDisplayRoleKey(login), tenantRoleName: null };
+    }
+
+    return { displayRoleKey: this.mapTenantRoleToDisplayKey(tenantRoleName), tenantRoleName };
+  }
+
+  private async resolveTenantSecurityContext(
+    login: { id: string; email: string; companyCode: string; accountType: string },
+    resolvedRole: { displayRoleKey: string; tenantRoleName: string | null },
+  ): Promise<{ tenantCode: string; personalId: string | null; permissions: string[] }> {
+    const tenantCode = this.normalizeCompanyCode(login.companyCode);
+    if (tenantCode === 'ADMIN') {
+      return { tenantCode, personalId: null, permissions: ['*'] };
+    }
+
+    try {
+      const connection = await this.tenantRouting.resolvePrimaryConnection(tenantCode);
+      const tenantClient = this.tenantPrisma.getClient(connection.connectionString);
+
+      const rows = await tenantClient.$queryRaw<
+        Array<{ personal_id: string | null; permissions: string[] | null }>
+      >`
+        SELECT
+          p.id AS personal_id,
+          COALESCE(
+            ARRAY_AGG(DISTINCT perm.permission_code)
+              FILTER (WHERE perm.permission_code IS NOT NULL),
+            '{}'::text[]
+          ) AS permissions
+        FROM tenant_user tu
+        LEFT JOIN personal p ON p.tenant_user_id = tu.id AND (p.is_deleted = FALSE OR p.is_deleted IS NULL)
+        LEFT JOIN user_role ur ON ur.personal_id = p.id
+        LEFT JOIN role r ON r.id = ur.role_id AND (r.is_deleted = FALSE OR r.is_deleted IS NULL) AND (r.status::text = 'active' OR r.status IS NULL)
+        LEFT JOIN role_permission rp ON rp.role_id = r.id
+        LEFT JOIN permission perm ON perm.id = rp.permission_id AND (perm.is_deleted = FALSE OR perm.is_deleted IS NULL) AND (perm.status::text = 'active' OR perm.status IS NULL)
+        WHERE tu.central_user_id = ${login.id}
+        GROUP BY p.id
+        LIMIT 1
+      `;
+
+      const row = rows?.[0];
+      const resolvedPermissions = (row?.permissions || []).map((c) => String(c || '').trim()).filter((c) => c.length > 0);
+
+      return {
+        tenantCode,
+        personalId: row?.personal_id || null,
+        permissions: resolvedPermissions.length > 0 ? Array.from(new Set(resolvedPermissions)) : this.getDefaultPermissions(resolvedRole.displayRoleKey),
+      };
+    } catch (error) {
+      this.logger.warn(
+        `Failed to resolve tenant security context for ${tenantCode}/${login.email}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return { tenantCode, personalId: null, permissions: this.getDefaultPermissions(resolvedRole.displayRoleKey) };
+    }
   }
 
 }

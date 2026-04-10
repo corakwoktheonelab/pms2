@@ -4,121 +4,113 @@ window.DesktopIcons = (function () {
 
   const iconLayer = $("#iconLayer");
 
+  // Grid constants — read from CSS vars at layout time
+  function gridParams() {
+    const style = getComputedStyle(document.documentElement);
+    const gx = parseInt(style.getPropertyValue("--gridX") || "112", 10);
+    const gy = parseInt(style.getPropertyValue("--gridY") || "120", 10);
+    const rect = iconLayer ? iconLayer.getBoundingClientRect() : { width: 800, height: 600 };
+    const cols = Math.max(1, Math.floor(rect.width / gx));
+    const rows = Math.max(1, Math.floor(rect.height / gy));
+    return { gx, gy, cols, rows, total: cols * rows };
+  }
+
+  // Convert grid cell (col, row) → pixel {x, y}
+  function cellToPos(col, row, gx, gy) {
+    return { x: col * gx, y: row * gy };
+  }
+
+  // Convert pixel → nearest grid cell
+  function posToCell(x, y, gx, gy, cols, rows) {
+    const col = clamp(Math.round(x / gx), 0, cols - 1);
+    const row = clamp(Math.round(y / gy), 0, rows - 1);
+    return { col, row };
+  }
+
+  // Cell key for lookup
+  function cellKey(col, row) { return col + "," + row; }
+
   const state = {
     dragIcon: null,
     offset: { x: 0, y: 0 },
-    iconPos: window.StorageX.getJSON(window.StorageX.LS.ICONS_POS, {}),
-    pointerDown: null,
-    dragMoved: false,
-    justDragged: false,
+    dragStartCell: null,
+    // Stored as { appId: { col, row } }
+    iconCells: window.StorageX.getJSON(window.StorageX.LS.ICONS_POS, {}),
   };
 
-  function getGridStep() {
-    const rootStyle = getComputedStyle(document.documentElement);
-    const gridX = parseFloat(rootStyle.getPropertyValue("--gridX")) || 112;
-    const gridY = parseFloat(rootStyle.getPropertyValue("--gridY")) || 104;
-    return { x: gridX, y: gridY };
+  function saveCells() {
+    window.StorageX.setJSON(window.StorageX.LS.ICONS_POS, state.iconCells);
   }
 
-  function getGridColumns() {
-    const width = window.innerWidth || document.documentElement.clientWidth;
-    if (width >= 1700) return 6;
-    if (width >= 1400) return 5;
-    if (width >= 1100) return 4;
-    return 3;
-  }
+  // Arrange icons in deterministic order: top→bottom first, then left→right.
+  function arrangeByOrder(orderedIds) {
+    const { cols, rows } = gridParams();
+    const maxCells = Math.max(1, cols * rows);
+    const nextCells = {};
 
-  function defaultPosForIndex(i) {
-    const grid = getGridStep();
-    const columns = getGridColumns();
-    const col = i % columns;
-    const row = Math.floor(i / columns);
-    return { x: 8 + col * grid.x, y: 8 + row * grid.y };
-  }
-
-  function snapToGrid(value, step, offset = 8) {
-    const n = Number(value);
-    if (!Number.isFinite(n)) return offset;
-    const idx = Math.max(0, Math.round((n - offset) / step));
-    return offset + idx * step;
-  }
-
-  function normalizePos(rawPos, fallbackPos) {
-    const grid = getGridStep();
-    const fallbackX = Number(fallbackPos?.x);
-    const fallbackY = Number(fallbackPos?.y);
-    const safeFallbackX = Number.isFinite(fallbackX) ? fallbackX : 8;
-    const safeFallbackY = Number.isFinite(fallbackY) ? fallbackY : 8;
-    const x = snapToGrid(rawPos?.x ?? safeFallbackX, grid.x);
-    const y = snapToGrid(rawPos?.y ?? safeFallbackY, grid.y);
-    return { x, y };
-  }
-
-  function findNextFreePos(startIndex, occupied) {
-    for (let n = 0; n < 200; n++) {
-      const cand = defaultPosForIndex(startIndex + n);
-      const key = `${cand.x},${cand.y}`;
-      if (!occupied.has(key)) return cand;
-    }
-    return defaultPosForIndex(startIndex);
-  }
-
-  function validatePositions(apps, defaultOrder) {
-    // Check if positions are reasonable and non-overlapping
-    const positions = Object.values(state.iconPos);
-    if (positions.length === 0) return true;
-
-    const hasInvalidType = positions.some((p) => {
-      const x = Number(p?.x);
-      const y = Number(p?.y);
-      return !Number.isFinite(x) || !Number.isFinite(y);
+    orderedIds.forEach((id, idx) => {
+      const safeIdx = idx % maxCells;
+      const col = Math.floor(safeIdx / rows);
+      const row = safeIdx % rows;
+      nextCells[id] = { col, row };
     });
-    if (hasInvalidType) {
-      console.warn("Icons contain invalid saved coordinates, resetting...");
-      state.iconPos = {};
-      window.StorageX.setJSON(window.StorageX.LS.ICONS_POS, {});
-      return false;
-    }
 
-    // Check for overlapping positions (any two at same spot)
-    const posStrs = positions.map(p => `${p.x},${p.y}`);
-    const unique = new Set(posStrs);
-    if (unique.size !== positions.length) {
-      console.warn("Icons have overlapping positions, resetting...");
-      state.iconPos = {};
-      window.StorageX.setJSON(window.StorageX.LS.ICONS_POS, {});
-      return false;
-    }
-
-    // Check for zero/minimal positions (sign of corruption)
-    const allZero = positions.every(p => p.x === 0 && p.y === 0);
-    if (allZero) {
-      console.warn("Icons at origin, resetting positions...");
-      state.iconPos = {};
-      window.StorageX.setJSON(window.StorageX.LS.ICONS_POS, {});
-      return false;
-    }
-
-    return true;
+    state.iconCells = nextCells;
+    saveCells();
   }
 
-  function savePos() {
-    window.StorageX.setJSON(window.StorageX.LS.ICONS_POS, state.iconPos);
+  // Build occupied-cell set from current assignments (excluding a specific appId)
+  function occupiedSet(excludeId) {
+    const set = new Set();
+    for (const [id, cell] of Object.entries(state.iconCells)) {
+      if (id !== excludeId && cell && typeof cell.col === "number") {
+        set.add(cellKey(cell.col, cell.row));
+      }
+    }
+    return set;
   }
 
-  function resetPositionsIfLayoutChanged() {
-    const ls = window.StorageX?.LS || {};
-    const sigKey = ls.ICONS_LAYOUT_SIG;
-    if (!sigKey) return;
+  // Find next free cell scanning columns top→bottom, left→right
+  function nextFreeCell(occupied, cols, rows) {
+    for (let col = 0; col < cols; col++) {
+      for (let row = 0; row < rows; row++) {
+        if (!occupied.has(cellKey(col, row))) return { col, row };
+      }
+    }
+    // Fallback if grid is full — extend downward
+    return { col: 0, row: rows };
+  }
 
-    const grid = getGridStep();
-    const signature = `${grid.x}x${grid.y}`;
-    const saved = localStorage.getItem(sigKey);
-    if (saved === signature) return;
-
-    state.iconPos = {};
-    window.StorageX.setJSON(ls.ICONS_POS, {});
-    localStorage.setItem(sigKey, signature);
+  // Migrate old pixel-based positions → cell-based (one-time)
+  function migrateIfNeeded(visibleIds) {
+    const vals = Object.values(state.iconCells);
+    // If any stored value uses { x, y } instead of { col, row }, migrate all
+    const needsMigrate = vals.length > 0 && vals.some(v => v && typeof v.x === "number" && typeof v.col !== "number");
+    if (needsMigrate) {
+      state.iconCells = {};
+    }
+    // Assign any icon without a valid cell
+    const { cols, rows, gx, gy } = gridParams();
+    const occupied = occupiedSet(null);
+    visibleIds.forEach((id) => {
+      const c = state.iconCells[id];
+      if (c && typeof c.col === "number" && typeof c.row === "number") {
+        // Ensure within bounds
+        if (c.col < cols && c.row < rows && !occupied.has(cellKey(c.col, c.row))) {
+          occupied.add(cellKey(c.col, c.row));
+          return;
+        }
+      }
+      // Assign a free cell
+      const free = nextFreeCell(occupied, cols, rows);
+      state.iconCells[id] = free;
+      occupied.add(cellKey(free.col, free.row));
+    });
+    // Remove stale entries
+    for (const id of Object.keys(state.iconCells)) {
+      if (!visibleIds.includes(id)) delete state.iconCells[id];
+    }
+    saveCells();
   }
 
   function getRegistry() {
@@ -127,7 +119,9 @@ window.DesktopIcons = (function () {
   }
 
   function iconMarkup(appId, app) {
-    const iconUrl = (app && (app.iconUrl || app.icon_url)) ? String(app.iconUrl || app.icon_url).trim() : "";
+    const iconUrl = (app && (app.iconUrl || app.icon_url))
+      ? String(app.iconUrl || app.icon_url).trim().replace(/\{hostname\}/g, window.location.hostname)
+      : "";
     if (iconUrl) {
       const altText = (window.AppRegistry?.getTitle?.(appId) || appId || "app").replace(/"/g, "");
       return `<img class="appIconImg" src="${iconUrl}" alt="${altText}" draggable="false">`;
@@ -146,39 +140,24 @@ window.DesktopIcons = (function () {
     }
 
     const { apps, defaultOrder } = reg;
+    const { gx, gy, cols, rows } = gridParams();
 
-    // Reset saved coordinates when grid layout changes to avoid row overlap.
-    resetPositionsIfLayoutChanged();
+    // Collect visible app IDs (filtered)
+    const visibleIds = (defaultOrder || []).filter(id => {
+      const app = apps[id];
+      return app && app.kind !== "builtin";
+    });
 
-    // Validate stored positions and reset if corrupted
-    validatePositions(apps, defaultOrder);
+    // Always keep a stable Windows-like auto-arranged desktop order.
+    // This avoids stale/random placements after page refresh.
+    arrangeByOrder(visibleIds);
 
     iconLayer.innerHTML = "";
 
-    let shouldPersistPos = false;
-    const occupied = new Set();
-
-    (defaultOrder || []).forEach((appId, i) => {
+    visibleIds.forEach((appId) => {
       const app = apps[appId];
-      if (!app) return;
-
-      let pos = state.iconPos[appId] || defaultPosForIndex(i);
-      pos = normalizePos(pos, defaultPosForIndex(i));
-      let posKey = `${pos.x},${pos.y}`;
-      const saved = state.iconPos[appId];
-      if (!saved || Number(saved.x) !== pos.x || Number(saved.y) !== pos.y) {
-        state.iconPos[appId] = { x: pos.x, y: pos.y };
-        shouldPersistPos = true;
-      }
-
-      // Prevent new services from being hidden under previously saved icon coordinates.
-      if (occupied.has(posKey)) {
-        pos = findNextFreePos(i, occupied);
-        posKey = `${pos.x},${pos.y}`;
-        state.iconPos[appId] = { x: pos.x, y: pos.y };
-        shouldPersistPos = true;
-      }
-      occupied.add(posKey);
+      const cell = state.iconCells[appId] || { col: 0, row: 0 };
+      const pos = cellToPos(cell.col, cell.row, gx, gy);
 
       const el = document.createElement("button");
       el.className = `icon service-${appId}`;
@@ -187,31 +166,34 @@ window.DesktopIcons = (function () {
       el.style.top = pos.y + "px";
 
       const title = window.AppRegistry?.getTitle?.(appId) || app.title || appId;
-      const sub = window.AppRegistry?.getBadge?.(appId) || app.badge || "";
 
       el.innerHTML = `
         <div class="iconPic">${iconMarkup(appId, app)}</div>
         <div class="iconLabel">${title}</div>
-        <div class="iconSub">${sub}</div>
       `;
 
-      el.addEventListener("click", () => {
-        if (state.justDragged) return;
+      el.addEventListener("dblclick", () => window.Windows?.open?.(appId));
+      // Mobile: single tap to open (no drag)
+      el.addEventListener("click", (e) => {
+        if (window.innerWidth > 600) return;
+        e.preventDefault();
         window.Windows?.open?.(appId);
       });
       el.addEventListener("keydown", (e) => {
         if (e.key === "Enter") window.Windows?.open?.(appId);
       });
 
-      // drag
+      // drag start — skip on mobile
       el.addEventListener("mousedown", (e) => {
+        if (window.innerWidth <= 600) return;
         if (e.button === 2) return;
         state.dragIcon = el;
-        state.pointerDown = { x: e.clientX, y: e.clientY };
-        state.dragMoved = false;
         const r = el.getBoundingClientRect();
         state.offset.x = e.clientX - r.left;
         state.offset.y = e.clientY - r.top;
+        state.dragStartCell = state.iconCells[appId] ? { ...state.iconCells[appId] } : null;
+        el.style.zIndex = "10";
+        el.style.transition = "none";
         el.focus();
       });
 
@@ -220,26 +202,16 @@ window.DesktopIcons = (function () {
 
       iconLayer.appendChild(el);
     });
-
-    if (shouldPersistPos) savePos();
   }
 
   function onMove(e) {
     if (!state.dragIcon) return;
-    if (state.pointerDown && !state.dragMoved) {
-      const dx = Math.abs(e.clientX - state.pointerDown.x);
-      const dy = Math.abs(e.clientY - state.pointerDown.y);
-      if (dx > 4 || dy > 4) state.dragMoved = true;
-    }
     const layerRect = iconLayer.getBoundingClientRect();
     const x = e.clientX - layerRect.left - state.offset.x;
     const y = e.clientY - layerRect.top - state.offset.y;
 
-    const iconWidth = state.dragIcon.offsetWidth || 96;
-    const iconHeight = state.dragIcon.offsetHeight || 96;
-
-    const clampedX = clamp(x, 0, layerRect.width - iconWidth);
-    const clampedY = clamp(y, 0, layerRect.height - iconHeight);
+    const clampedX = clamp(x, 0, layerRect.width - 96);
+    const clampedY = clamp(y, 0, layerRect.height - 96);
 
     state.dragIcon.style.left = clampedX + "px";
     state.dragIcon.style.top = clampedY + "px";
@@ -247,43 +219,82 @@ window.DesktopIcons = (function () {
 
   function onUp() {
     if (!state.dragIcon) return;
-    const x = parseFloat(state.dragIcon.style.left) || 0;
-    const y = parseFloat(state.dragIcon.style.top) || 0;
-    const grid = getGridStep();
-    const layerRect = iconLayer.getBoundingClientRect();
-    const iconWidth = state.dragIcon.offsetWidth || Math.max(96, grid.x - 10);
-    const iconHeight = state.dragIcon.offsetHeight || Math.max(120, grid.y - 10);
+    const el = state.dragIcon;
+    const appId = el.dataset.app;
+    const { gx, gy, cols, rows } = gridParams();
 
-    const snappedX = snapToGrid(x, grid.x);
-    const snappedY = snapToGrid(y, grid.y);
-    const nx = clamp(snappedX, 0, Math.max(0, layerRect.width - iconWidth));
-    const ny = clamp(snappedY, 0, Math.max(0, layerRect.height - iconHeight));
+    const x = parseFloat(el.style.left) || 0;
+    const y = parseFloat(el.style.top) || 0;
 
-    state.dragIcon.style.left = nx + "px";
-    state.dragIcon.style.top = ny + "px";
+    // Find nearest cell
+    let target = posToCell(x, y, gx, gy, cols, rows);
+    const occupied = occupiedSet(appId);
 
-    const id = state.dragIcon.dataset.app;
-    state.iconPos[id] = { x: nx, y: ny };
-    savePos();
+    // If target cell is taken, find the nearest free cell
+    if (occupied.has(cellKey(target.col, target.row))) {
+      // Spiral search outward from target
+      let best = null;
+      let bestDist = Infinity;
+      for (let c = 0; c < cols; c++) {
+        for (let r = 0; r < rows; r++) {
+          if (!occupied.has(cellKey(c, r))) {
+            const dist = Math.abs(c - target.col) + Math.abs(r - target.row);
+            if (dist < bestDist) { bestDist = dist; best = { col: c, row: r }; }
+          }
+        }
+      }
+      target = best || state.dragStartCell || target;
+    }
 
-    state.justDragged = state.dragMoved;
-    state.pointerDown = null;
-    state.dragMoved = false;
-    setTimeout(() => {
-      state.justDragged = false;
-    }, 0);
+    // Snap to cell
+    const pos = cellToPos(target.col, target.row, gx, gy);
+    el.style.transition = "left .15s ease, top .15s ease";
+    el.style.left = pos.x + "px";
+    el.style.top = pos.y + "px";
+    el.style.zIndex = "";
+
+    state.iconCells[appId] = { col: target.col, row: target.row };
+    saveCells();
 
     state.dragIcon = null;
+    state.dragStartCell = null;
   }
 
   window.addEventListener("mousemove", onMove);
   window.addEventListener("mouseup", onUp);
 
-  // ✅ re-render on language change
+  // Re-render on language change
   window.addEventListener("theone:lang", () => render());
 
-  // initial
+  // Re-layout on resize
+  window.addEventListener("resize", () => {
+    if (!iconLayer) return;
+    const reg = getRegistry();
+    if (!reg) return;
+    const { apps, defaultOrder } = reg;
+    const visibleIds = (defaultOrder || []).filter(id => {
+      const app = apps[id];
+      return app && app.kind !== "builtin";
+    });
+
+    arrangeByOrder(visibleIds);
+    render();
+  });
+
+  // Initial
   setTimeout(() => { try { render(); } catch (_) {} }, 0);
 
-  return { render };
+  function autoArrange() {
+    const reg = getRegistry();
+    if (!reg) return;
+    const { apps, defaultOrder } = reg;
+    const visibleIds = (defaultOrder || []).filter(id => {
+      const app = apps[id];
+      return app && app.kind !== "builtin";
+    });
+    arrangeByOrder(visibleIds);
+    render();
+  }
+
+  return { render, autoArrange };
 })();

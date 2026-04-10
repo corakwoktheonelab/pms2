@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>P3-D6 CRA Compliance Checklist</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Calibri","Microsoft JhengHei","Noto Sans TC",sans-serif;color:#1a1a1a;line-height:1.6;font-size:10pt;padding:18mm 15mm;max-width:210mm;margin:0 auto;background:#fff}
+h1{font-size:16pt;color:#0f2b5b;text-align:center;margin-bottom:2pt}
+h2{font-size:12pt;color:#0f2b5b;margin:16pt 0 5pt;padding-bottom:3pt;border-bottom:2pt solid #1e40af;page-break-after:avoid}
+h3{font-size:10.5pt;color:#1e40af;margin:10pt 0 4pt}
+h4{font-size:9.5pt;color:#333;margin:7pt 0 3pt}
+p{margin:2pt 0 5pt}
+table{border-collapse:collapse;width:100%;margin:5pt 0 8pt;font-size:9pt}
+th{background:#0f2b5b;color:#fff;padding:4pt 5pt;text-align:left;font-weight:600;border:1pt solid #0f2b5b}
+td{padding:4pt 5pt;border:1pt solid #bbb;vertical-align:top}
+tr:nth-child(even){background:#f5f7fa}
+.header{text-align:center;border-bottom:3pt solid #0f2b5b;padding-bottom:10pt;margin-bottom:12pt}
+.header .logos{font-size:8.5pt;color:#666;margin-bottom:5pt}
+.header .doc-id{font-size:7.5pt;color:#888;margin-top:5pt}
+.meta td{padding:3pt 5pt;border:1pt solid #ccc}
+.meta td:first-child{background:#f0f4f8;font-weight:bold;width:25%}
+input[type=text],input[type=email]{width:100%;padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+input:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+textarea{width:100%;min-height:35pt;padding:4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:8.5pt;font-family:inherit;background:#fffff0;resize:vertical}
+textarea:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+select{padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+.note{background:#fffbeb;border-left:3pt solid #f59e0b;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.warn{background:#fef2f2;border-left:3pt solid #ef4444;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.ref{background:#f0fdf4;border-left:3pt solid #22c55e;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt}
+.info{background:#eff6ff;border-left:3pt solid #3b82f6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.cra-ref{background:#faf5ff;border-left:3pt solid #8b5cf6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.toc div{margin:2pt 0;padding-left:8pt;font-size:9pt}
+.footer{text-align:center;font-size:7pt;color:#999;margin-top:16pt;border-top:1pt solid #ddd;padding-top:4pt}
+.print-btn{position:fixed;bottom:20px;right:20px;background:#0f2b5b;color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:100}
+.dash{display:flex;gap:10pt;flex-wrap:wrap;margin:8pt 0}
+.dash-box{flex:1;min-width:80pt;background:#f8fafc;border:1pt solid #e2e8f0;border-radius:6pt;padding:8pt;text-align:center}
+.dash-box .num{font-size:18pt;font-weight:700;color:#0f2b5b}
+.dash-box .lbl{font-size:8pt;color:#666}
+.compliant{background:#dcfce7;color:#166534}
+.partial{background:#fef9c3;color:#854d0e}
+.non-compliant{background:#fecaca;color:#991b1b}
+.na-status{background:#f1f5f9;color:#64748b}
+@media print{
+.print-btn{display:none!important}
+input,textarea,select{border:none!important;background:transparent!important}
+}
+</style>
+</head>
+<body>
+
+<button class="print-btn" onclick="window.print()">&#128424; Print</button>
+
+<!-- COVER -->
+<div class="header">
+<div class="logos"><input type="text" value="歐恩壹檢測技術股份有限公司 TheONE" style="text-align:center;border:none;background:transparent;color:#666;font-size:8.5pt;width:48%"> &times; <input type="text" value="Wincomm Corporation 中美萬泰科技股份有限公司" style="text-align:center;border:none;background:transparent;color:#666;font-size:8.5pt;width:48%"></div>
+<h1>CRA 合規總核查表<br/>CRA Compliance Master Checklist</h1>
+<p style="font-size:10pt;color:#444">EU Cyber Resilience Act (Regulation 2024/2847) — Full Compliance Verification</p>
+<div class="doc-id">文件編號：P3-D6 ｜ 版本：1.0 ｜ 機密等級：限閱</div>
+</div>
+
+<table class="meta">
+<tr><td>文件編號</td><td><input type="text" value="THEONE-WINCOMM-CRA-P3-D6-v1.0"></td></tr>
+<tr><td>生效日期</td><td><input type="text" placeholder="2026 年　月　日"></td></tr>
+<tr><td>擁有者</td><td><input type="text" placeholder="品質保證主管 / PSIRT 主管"></td></tr>
+<tr><td>核准者</td><td><input type="text" placeholder="管理層核准者姓名 / 職稱"></td></tr>
+<tr><td>審查週期</td><td><input type="text" value="每年一次，或法規更新 / 產品重大變更時"></td></tr>
+<tr><td>適用範圍</td><td><input type="text" value="全部 CRA 適用產品（WMP/WPC/WLP/WTP/WTPE/WRDM）"></td></tr>
+<tr><td>法規依據</td><td><input type="text" value="CRA Regulation 2024/2847 全文; prEN 40000-1-2:2025; EN IEC 62443-4-1:2018/prAA:2026; EN IEC 62443-4-2:2019/prAA:2026"></td></tr>
+</table>
+
+<h3>版本歷程</h3>
+<table>
+<tr><th style="width:10%">版本</th><th style="width:14%">日期</th><th style="width:18%">修改者</th><th style="width:18%">審查者</th><th>修改說明</th></tr>
+<tr><td>1.0</td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" value="初版發行（TheONE 顧問協助建立）"></td></tr>
+<tr><td><input type="text" style="width:30pt"></td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text"></td></tr>
+</table>
+
+<!-- TOC -->
+<h2>目錄</h2>
+<div class="toc">
+<div><b>§1.</b> 產品資訊 Product Information</div>
+<div><b>§2.</b> CRA Annex I Part I — 13 項基本安全要求 Essential Security Requirements</div>
+<div><b>§3.</b> CRA Annex I Part II — 8 項漏洞處理要求 Vulnerability Handling Requirements</div>
+<div><b>§4.</b> CRA Art. 13 — 製造商義務 Manufacturer Obligations</div>
+<div><b>§5.</b> CRA Art. 14 — 報告義務 Reporting Obligations</div>
+<div><b>§6.</b> CRA Annex II — 使用者資訊 User Information</div>
+<div><b>§7.</b> CRA Annex VII — 技術文件 Technical Documentation</div>
+<div><b>§8.</b> 符合性評估路徑 Conformity Assessment Path</div>
+<div><b>§9.</b> 整體合規摘要 Overall Compliance Summary</div>
+<div><b>§10.</b> 核准與簽署 Approval</div>
+</div>
+
+<!-- §1 PRODUCT INFORMATION -->
+<h2>§1. 產品資訊 Product Information</h2>
+
+<table class="meta">
+<tr><td>產品名稱 Product Name</td><td><input type="text" placeholder="e.g., WMP-24G-PIS"></td></tr>
+<tr><td>產品系列 Product Series</td><td><select><option value="">-- 選擇 --</option><option>WMP (Medical Panel PC)</option><option>WPC (Panel PC)</option><option>WLP (Stainless Panel PC)</option><option>WTP (Industrial Panel PC)</option><option>WTPE (Industrial Display)</option><option>WRDM (Rack Mount Display)</option><option>Other</option></select></td></tr>
+<tr><td>CRA 分類 Classification</td><td><select><option>Default (non-critical)</option><option>Important Class I (Annex III)</option><option>Important Class II (Annex III)</option><option>Critical (Annex IV)</option></select></td></tr>
+<tr><td>預期用途 Intended Purpose</td><td><textarea placeholder="描述產品預期使用場景與操作環境"></textarea></td></tr>
+<tr><td>支援期間 Support Period</td><td><input type="text" placeholder="≥ 5 years — 起訖日期：yyyy/mm/dd – yyyy/mm/dd"></td></tr>
+<tr><td>DoC 狀態 Declaration of Conformity</td><td><select><option>未簽發 Not Issued</option><option>草稿中 Draft</option><option>已簽發 Issued</option></select></td></tr>
+<tr><td>DoC 文件編號</td><td><input type="text" placeholder="DoC document reference"></td></tr>
+<tr><td>韌體版本 Firmware Version</td><td><input type="text" placeholder="e.g., v2.1.0"></td></tr>
+<tr><td>SBOM 狀態</td><td><select><option>未建立</option><option>建立中</option><option>已完成</option></select></td></tr>
+</table>
+
+<!-- §2 ANNEX I PART I -->
+<h2>§2. CRA Annex I Part I — 13 項基本安全要求</h2>
+
+<div class="cra-ref">
+<b>CRA Annex I, Part I</b> 規定了帶有數位元素的產品必須滿足的基本網路安全要求。第(1)項為總體設計原則，第(2)(a)至(2)(m)為 13 項具體安全要求。
+</div>
+
+<table>
+<tr>
+<th style="width:10%">CRA Ref</th>
+<th style="width:16%">要求 Requirement</th>
+<th style="width:18%">實施證據 Implementation Evidence</th>
+<th style="width:14%">驗證方法 Verification</th>
+<th style="width:14%">標準參照 Standard Ref</th>
+<th style="width:8%">狀態</th>
+<th style="width:12%">交付物 Deliverable</th>
+</tr>
+
+<tr>
+<td><b>Annex I, Part I, (1)</b></td>
+<td>產品應基於風險評估進行設計、開發與生產，確保適當等級之網路安全</td>
+<td><textarea placeholder="描述風險導向設計方法、風險評估結果如何回饋至設計"></textarea></td>
+<td><textarea placeholder="設計審查記錄、風險評估報告審核"></textarea></td>
+<td><input type="text" value="prEN 40000-1-2 §6; IEC 62443-4-1 prAA SRM-1~SRM-9"></td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><input type="text" value="P3-D2, P3-D3"></td>
+</tr>
+
+<tr>
+<td><b>Annex I, Part I, (2)(a)</b></td>
+<td>出廠時無已知可利用漏洞 No known exploitable vulnerabilities at delivery</td>
+<td><textarea placeholder="出廠前漏洞掃描報告、SBOM 分析結果"></textarea></td>
+<td><textarea placeholder="SCA/SAST 工具掃描、滲透測試"></textarea></td>
+<td><input type="text" value="prEN 40000-1-2 §8.5; IEC 62443-4-1 prAA SVV-1~SVV-5"></td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><input type="text" value="P3-D1, P3-D5"></td>
+</tr>
+
+<tr>
+<td><b>Annex I, Part I, (2)(b)</b></td>
+<td>安全預設配置 Secure default configuration; factory reset capability</td>
+<td><textarea placeholder="預設配置說明、恢復出廠設定功能說明"></textarea></td>
+<td><textarea placeholder="配置審查、出廠設定功能測試"></textarea></td>
+<td><input type="text" value="prEN 40000-1-2 §8.1; IEC 62443-4-2 prAA CR 7.6, CR 7.7"></td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><input type="text" value="P3-D1"></td>
+</tr>
+
+<tr>
+<td><b>Annex I, Part I, (2)(c)</b></td>
+<td>未經授權存取防護 Protection from unauthorised access (authentication/identity)</td>
+<td><textarea placeholder="認證機制、存取控制措施描述"></textarea></td>
+<td><textarea placeholder="存取控制測試、認證機制審查"></textarea></td>
+<td><input type="text" value="prEN 40000-1-2 §8.2; IEC 62443-4-2 prAA CR 1.1~CR 1.14"></td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><input type="text" value="P3-D1, P3-D5"></td>
+</tr>
+
+<tr>
+<td><b>Annex I, Part I, (2)(d)</b></td>
+<td>資料保密性保護 Protect confidentiality of data (stored/transmitted/processed)</td>
+<td><textarea placeholder="加密措施、資料保護機制描述"></textarea></td>
+<td><textarea placeholder="加密演算法審查、傳輸加密測試"></textarea></td>
+<td><input type="text" value="prEN 40000-1-2 §8.3; IEC 62443-4-2 prAA CR 3.1, CR 4.1"></td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><input type="text" value="P3-D1, P3-D5"></td>
+</tr>
+
+<tr>
+<td><b>Annex I, Part I, (2)(e)</b></td>
+<td>資料完整性保護 Protect integrity of data, commands, configuration, and software</td>
+<td><textarea placeholder="完整性檢查機制、安全開機流程"></textarea></td>
+<td><textarea placeholder="完整性驗證測試、Secure Boot 測試"></textarea></td>
+<td><input type="text" value="prEN 40000-1-2 §8.3; IEC 62443-4-2 prAA CR 3.4, SI-1, SI-2"></td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><input type="text" value="P3-D1, P3-D5"></td>
+</tr>
+
+<tr>
+<td><b>Annex I, Part I, (2)(f)</b></td>
+<td>資料最小化 Process only data adequate, relevant, and limited to intended purpose</td>
+<td><textarea placeholder="資料處理範圍說明、最小化設計"></textarea></td>
+<td><textarea placeholder="資料流分析、隱私審查"></textarea></td>
+<td><input type="text" value="prEN 40000-1-2 §8.4; IEC 62443-4-2 prAA CR 7.1"></td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><input type="text" value="P3-D1"></td>
+</tr>
+
+<tr>
+<td><b>Annex I, Part I, (2)(g)</b></td>
+<td>可用性保護 Protect availability of essential functions, resilience, DoS mitigation</td>
+<td><textarea placeholder="可用性保護措施、DoS 防護設計"></textarea></td>
+<td><textarea placeholder="壓力測試、可用性測試"></textarea></td>
+<td><input type="text" value="prEN 40000-1-2 §8.5; IEC 62443-4-2 prAA CR 7.1, CR 7.2"></td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><input type="text" value="P3-D1, P3-D5"></td>
+</tr>
+
+<tr>
+<td><b>Annex I, Part I, (2)(h)</b></td>
+<td>對其他裝置/網路之負面影響最小化 Minimise negative impact on other devices/networks</td>
+<td><textarea placeholder="網路隔離措施、攻擊面最小化設計"></textarea></td>
+<td><textarea placeholder="網路影響評估、介面安全測試"></textarea></td>
+<td><input type="text" value="prEN 40000-1-2 §8.6; IEC 62443-4-2 prAA CR 7.4, NDR"></td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><input type="text" value="P3-D1, P3-D5"></td>
+</tr>
+
+<tr>
+<td><b>Annex I, Part I, (2)(i)</b></td>
+<td>攻擊面最小化 Minimise attack surfaces; reduce impact of incidents</td>
+<td><textarea placeholder="攻擊面分析、不必要服務移除"></textarea></td>
+<td><textarea placeholder="攻擊面掃描、埠掃描"></textarea></td>
+<td><input type="text" value="prEN 40000-1-2 §8.7; IEC 62443-4-1 prAA SD-4, SG-1~SG-7"></td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><input type="text" value="P3-D1, P3-D2, P3-D5"></td>
+</tr>
+
+<tr>
+<td><b>Annex I, Part I, (2)(j)</b></td>
+<td>安全事件記錄/監控 Record/monitor relevant internal activity (logging, auditing)</td>
+<td><textarea placeholder="日誌機制、監控功能描述"></textarea></td>
+<td><textarea placeholder="日誌功能測試、事件記錄審查"></textarea></td>
+<td><input type="text" value="prEN 40000-1-2 §8.8; IEC 62443-4-2 prAA CR 2.8, CR 6.1, CR 6.2"></td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><input type="text" value="P3-D1, P3-D5"></td>
+</tr>
+
+<tr>
+<td><b>Annex I, Part I, (2)(k)</b></td>
+<td>安全更新機制 Security updates — automatic mechanism, user notification, timely</td>
+<td><textarea placeholder="更新機制架構、自動更新功能、通知流程"></textarea></td>
+<td><textarea placeholder="更新功能測試、OTA 測試"></textarea></td>
+<td><input type="text" value="prEN 40000-1-2 §8.9; IEC 62443-4-2 prAA CR 7.8, SUM-4, SUM-5"></td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><input type="text" value="P3-D1, P2-D1"></td>
+</tr>
+
+<tr>
+<td><b>Annex I, Part I, (2)(l)</b></td>
+<td>安全更新政策與機制 Ensure security updates are available, separate from feature updates</td>
+<td><textarea placeholder="更新政策文件、安全更新獨立發布機制"></textarea></td>
+<td><textarea placeholder="更新政策審查、分離更新流程驗證"></textarea></td>
+<td><input type="text" value="prEN 40000-1-2 §8.9; IEC 62443-4-1 prAA SUM-1~SUM-5"></td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><input type="text" value="P3-D1, P2-D1"></td>
+</tr>
+
+<tr>
+<td><b>Annex I, Part I, (2)(m)</b></td>
+<td>提供安全相關資訊透明度 Inform about vulnerabilities, provide advisory, facilitate resolution</td>
+<td><textarea placeholder="漏洞揭露流程、安全通報機制"></textarea></td>
+<td><textarea placeholder="CVD 政策審查、通報流程測試"></textarea></td>
+<td><input type="text" value="prEN 40000-1-2 §8.10; IEC 62443-4-1 prAA DM-1~DM-6"></td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><input type="text" value="P2-D3, P2-D1"></td>
+</tr>
+</table>
+
+<!-- §3 ANNEX I PART II -->
+<h2>§3. CRA Annex I Part II — 8 項漏洞處理要求</h2>
+
+<div class="cra-ref">
+<b>CRA Annex I, Part II</b> 規定了製造商在產品支援期間內的漏洞處理義務。共 8 項要求。
+</div>
+
+<table>
+<tr>
+<th style="width:10%">CRA Ref</th>
+<th style="width:16%">要求 Requirement</th>
+<th style="width:18%">實施證據 Implementation Evidence</th>
+<th style="width:14%">驗證方法 Verification</th>
+<th style="width:14%">標準參照 Standard Ref</th>
+<th style="width:8%">狀態</th>
+<th style="width:12%">交付物 Deliverable</th>
+</tr>
+
+<tr>
+<td><b>Annex I, Part II, (1)</b></td>
+<td>識別並記錄漏洞與組件 Identify and document vulnerabilities and components (incl. SBOM)</td>
+<td><textarea placeholder="SBOM 產出流程、漏洞追蹤系統"></textarea></td>
+<td><textarea placeholder="SBOM 完整性審查、漏洞資料庫比對"></textarea></td>
+<td><input type="text" value="prEN 40000-1-2 §9.1; IEC 62443-4-1 prAA DM-1, DM-2"></td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><input type="text" value="P3-D1, P3-D5"></td>
+</tr>
+
+<tr>
+<td><b>Annex I, Part II, (2)</b></td>
+<td>及時處理並修復漏洞 Address and remediate vulnerabilities without delay, incl. security updates</td>
+<td><textarea placeholder="漏洞修復 SLA、安全更新發布流程"></textarea></td>
+<td><textarea placeholder="漏洞修復時效審查、更新發布記錄"></textarea></td>
+<td><input type="text" value="prEN 40000-1-2 §9.2; IEC 62443-4-1 prAA DM-3, DM-4"></td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><input type="text" value="P2-D1, P2-D2"></td>
+</tr>
+
+<tr>
+<td><b>Annex I, Part II, (3)</b></td>
+<td>定期有效測試與審查安全性 Apply effective and regular tests and reviews of product security</td>
+<td><textarea placeholder="定期安全測試計畫、滲透測試排程"></textarea></td>
+<td><textarea placeholder="測試報告審查、測試覆蓋率分析"></textarea></td>
+<td><input type="text" value="prEN 40000-1-2 §9.3; IEC 62443-4-1 prAA SVV-1~SVV-5"></td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><input type="text" value="P3-D5"></td>
+</tr>
+
+<tr>
+<td><b>Annex I, Part II, (4)</b></td>
+<td>安全更新發布後公開漏洞資訊 Publicly disclose information about fixed vulnerabilities</td>
+<td><textarea placeholder="漏洞揭露政策、安全公告發布流程"></textarea></td>
+<td><textarea placeholder="安全公告審查、揭露時效驗證"></textarea></td>
+<td><input type="text" value="prEN 40000-1-2 §9.4; IEC 62443-4-1 prAA DM-5, DM-6"></td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><input type="text" value="P2-D3"></td>
+</tr>
+
+<tr>
+<td><b>Annex I, Part II, (5)</b></td>
+<td>建立協調漏洞揭露政策 Establish and enforce a coordinated vulnerability disclosure (CVD) policy</td>
+<td><textarea placeholder="CVD 政策文件、漏洞接收信箱"></textarea></td>
+<td><textarea placeholder="CVD 政策審查、通報管道測試"></textarea></td>
+<td><input type="text" value="prEN 40000-1-2 §9.5; IEC 62443-4-1 prAA DM-5"></td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><input type="text" value="P2-D3"></td>
+</tr>
+
+<tr>
+<td><b>Annex I, Part II, (6)</b></td>
+<td>促進漏洞資訊分享 Facilitate information sharing about vulnerabilities, incl. contact address</td>
+<td><textarea placeholder="安全聯絡資訊公開方式、漏洞分享機制"></textarea></td>
+<td><textarea placeholder="聯絡管道可用性測試、資訊分享流程審查"></textarea></td>
+<td><input type="text" value="prEN 40000-1-2 §9.6; IEC 62443-4-1 prAA DM-6"></td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><input type="text" value="P2-D1, P2-D3"></td>
+</tr>
+
+<tr>
+<td><b>Annex I, Part II, (7)</b></td>
+<td>安全更新分發機制 Provide secure distribution mechanism for security updates</td>
+<td><textarea placeholder="更新分發基礎設施、簽章驗證機制"></textarea></td>
+<td><textarea placeholder="更新分發安全性測試、簽章驗證"></textarea></td>
+<td><input type="text" value="prEN 40000-1-2 §9.7; IEC 62443-4-1 prAA SUM-4, SUM-5"></td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><input type="text" value="P3-D1, P3-D4"></td>
+</tr>
+
+<tr>
+<td><b>Annex I, Part II, (8)</b></td>
+<td>免費且不延遲地發布安全更新修補程式 Ensure security patches are disseminated without delay and free of charge</td>
+<td><textarea placeholder="免費安全更新政策、發布時效管理"></textarea></td>
+<td><textarea placeholder="更新發布時效審查、費用政策確認"></textarea></td>
+<td><input type="text" value="prEN 40000-1-2 §9.8; IEC 62443-4-1 prAA SUM-1~SUM-3"></td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><input type="text" value="P2-D1, P2-D4, P3-D4"></td>
+</tr>
+</table>
+
+<!-- §4 ART. 13 MANUFACTURER OBLIGATIONS -->
+<h2>§4. CRA Art. 13 — 製造商義務核查 Manufacturer Obligations</h2>
+
+<div class="cra-ref">
+<b>CRA Art. 13</b> 為製造商核心義務條款，涵蓋產品設計、風險評估、供應鏈管控、技術文件、支援期間等全方位要求。
+</div>
+
+<table>
+<tr>
+<th style="width:8%">Art.</th>
+<th style="width:26%">義務 Obligation</th>
+<th style="width:8%">狀態</th>
+<th style="width:30%">證據 Evidence</th>
+<th style="width:14%">負責部門 Responsible</th>
+</tr>
+
+<tr>
+<td><b>13(1)</b></td>
+<td>產品依 Annex I 基本要求設計、開發與生產 Products designed/developed/produced per Annex I requirements</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="引用 §2 Annex I Part I 合規結果"></textarea></td>
+<td><input type="text" placeholder="RD / 品保"></td>
+</tr>
+
+<tr>
+<td><b>13(2)</b></td>
+<td>已進行網路安全風險評估 Cybersecurity risk assessment conducted</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="P3-D2 風險評估方法文件、P3-D3 風險登記表"></textarea></td>
+<td><input type="text" placeholder="RD / PSIRT"></td>
+</tr>
+
+<tr>
+<td><b>13(3)</b></td>
+<td>風險評估已文件化並於支援期間適時更新 Risk assessment documented and updated during support period</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="風險評估更新記錄、版本歷程"></textarea></td>
+<td><input type="text" placeholder="RD / PSIRT"></td>
+</tr>
+
+<tr>
+<td><b>13(4)</b></td>
+<td>風險評估納入技術文件 Risk assessment included in technical documentation</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="Annex VII 技術文件之風險評估章節"></textarea></td>
+<td><input type="text" placeholder="RD / 品保"></td>
+</tr>
+
+<tr>
+<td><b>13(5)</b></td>
+<td>供應鏈盡職調查 Supply chain due diligence for third-party components</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="P2-D5 供應商評估、組件安全審查記錄"></textarea></td>
+<td><input type="text" placeholder="採購 / RD"></td>
+</tr>
+
+<tr>
+<td><b>13(6)</b></td>
+<td>發現上游組件漏洞時向其維護者報告 Report upstream vulnerabilities to component maintainers</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="上游漏洞報告記錄、修補協調流程"></textarea></td>
+<td><input type="text" placeholder="PSIRT / RD"></td>
+</tr>
+
+<tr>
+<td><b>13(7)</b></td>
+<td>系統性記錄相關網路安全面向 Systematic documentation of relevant cybersecurity aspects</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="SDLC 文件體系、安全設計文件"></textarea></td>
+<td><input type="text" placeholder="RD / 品保"></td>
+</tr>
+
+<tr>
+<td><b>13(8)</b></td>
+<td>定義支援期間（≥5年）、建立 CVD 政策 Support period defined (min. 5 years), CVD policy established</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="支援期間聲明文件、P2-D3 CVD 政策"></textarea></td>
+<td><input type="text" placeholder="管理層 / PSIRT"></td>
+</tr>
+
+<tr>
+<td><b>13(9)</b></td>
+<td>安全更新於支援期間結束後至少 10 年可取得 Security updates available for minimum 10 years after placing on market</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="更新存檔機制、長期可用性計畫"></textarea></td>
+<td><input type="text" placeholder="IT / RD"></td>
+</tr>
+
+<tr>
+<td><b>13(12)</b></td>
+<td>編製 Annex VII 技術文件 Prepare technical documentation per Annex VII</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="引用 §7 技術文件核查結果"></textarea></td>
+<td><input type="text" placeholder="RD / 品保"></td>
+</tr>
+
+<tr>
+<td><b>13(13)</b></td>
+<td>技術文件與 DoC 保存至少 10 年 Keep documentation for 10 years after product placed on market</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="文件保存政策、數位存檔系統"></textarea></td>
+<td><input type="text" placeholder="品保 / IT"></td>
+</tr>
+
+<tr>
+<td><b>13(15)</b></td>
+<td>產品標示可識別資訊 Product bears identification (type, batch, serial number)</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="產品標籤設計、型號/批號/序號標示"></textarea></td>
+<td><input type="text" placeholder="製造 / 品保"></td>
+</tr>
+
+<tr>
+<td><b>13(16)</b></td>
+<td>產品上標示製造商聯絡資訊 Manufacturer name and contact information on product/packaging</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="產品銘牌/包裝上製造商聯絡資訊"></textarea></td>
+<td><input type="text" placeholder="製造 / 行銷"></td>
+</tr>
+
+<tr>
+<td><b>13(17)</b></td>
+<td>指定單一聯絡點 Designate a single point of contact for authorities</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="聯絡點指定紀錄、公開資訊"></textarea></td>
+<td><input type="text" placeholder="法遵 / PSIRT"></td>
+</tr>
+
+<tr>
+<td><b>13(18)</b></td>
+<td>提供 Annex II 使用者資訊 Provide user information per Annex II</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="引用 §6 Annex II 使用者資訊核查結果"></textarea></td>
+<td><input type="text" placeholder="技術文件 / 行銷"></td>
+</tr>
+
+<tr>
+<td><b>13(19)</b></td>
+<td>產品上標示支援期間結束日期 Support period end date displayed on product/packaging</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="支援期間結束日期標示方式"></textarea></td>
+<td><input type="text" placeholder="製造 / 行銷"></td>
+</tr>
+
+<tr>
+<td><b>13(20)</b></td>
+<td>簽發 EU 符合性宣告 Draw up EU Declaration of Conformity (DoC)</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="DoC 文件編號、簽發狀態"></textarea></td>
+<td><input type="text" placeholder="品保 / 法遵"></td>
+</tr>
+</table>
+
+<!-- §5 ART. 14 REPORTING OBLIGATIONS -->
+<h2>§5. CRA Art. 14 — 報告義務 Reporting Obligations</h2>
+
+<div class="cra-ref">
+<b>CRA Art. 14</b> 規定製造商對 CSIRT/ENISA 的主動漏洞利用（AEV）與嚴重事件通報義務。
+</div>
+
+<table>
+<tr>
+<th style="width:8%">Art.</th>
+<th style="width:26%">義務 Obligation</th>
+<th style="width:8%">狀態</th>
+<th style="width:30%">證據 Evidence</th>
+<th style="width:14%">負責部門 Responsible</th>
+</tr>
+
+<tr>
+<td><b>14(1)</b></td>
+<td>具備主動利用漏洞（AEV）通報能力 Capability to notify actively exploited vulnerabilities (AEV) to CSIRT/ENISA</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="AEV 通報流程、P2-D4 通報範本"></textarea></td>
+<td><input type="text" placeholder="PSIRT"></td>
+</tr>
+
+<tr>
+<td><b>14(2)</b></td>
+<td>24小時/72小時/14天 通報範本就緒 Early warning (24h), vulnerability notification (72h), final report (14d) templates ready</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="P2-D4 通報範本（三階段）、通報演練記錄"></textarea></td>
+<td><input type="text" placeholder="PSIRT"></td>
+</tr>
+
+<tr>
+<td><b>14(3)</b></td>
+<td>具備嚴重事件通報能力 Capability to notify severe incidents affecting product security</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="事件通報流程、嚴重事件判定標準"></textarea></td>
+<td><input type="text" placeholder="PSIRT"></td>
+</tr>
+
+<tr>
+<td><b>14(7)</b></td>
+<td>已確定目標 CSIRT、已取得通報平台存取權限 Designated CSIRT determined; single reporting platform access</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="目標 CSIRT 識別、ENISA 通報平台帳號"></textarea></td>
+<td><input type="text" placeholder="PSIRT / 法遵"></td>
+</tr>
+
+<tr>
+<td><b>14(8)</b></td>
+<td>建立使用者通知流程 Process to notify users of incidents and corrective measures</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="使用者通知管道、安全公告發布流程"></textarea></td>
+<td><input type="text" placeholder="PSIRT / 行銷"></td>
+</tr>
+</table>
+
+<!-- §6 ANNEX II USER INFORMATION -->
+<h2>§6. CRA Annex II — 使用者資訊核查 User Information</h2>
+
+<div class="cra-ref">
+<b>CRA Annex II</b> 要求提供使用者最低限度的安全相關資訊。共 9 項必要項目。
+</div>
+
+<table>
+<tr>
+<th style="width:6%">#</th>
+<th style="width:30%">Annex II 要求</th>
+<th style="width:8%">狀態</th>
+<th style="width:30%">實施說明 Implementation Notes</th>
+<th style="width:12%">文件位置 Location</th>
+</tr>
+
+<tr>
+<td><b>1</b></td>
+<td>製造商名稱、商品名、聯絡方式 Manufacturer name, trade name, contact details</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="使用手冊、包裝、產品標籤"></textarea></td>
+<td><input type="text" placeholder="User Manual §__"></td>
+</tr>
+
+<tr>
+<td><b>2</b></td>
+<td>單一聯絡點以報告漏洞 Single point of contact for vulnerability reporting</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="security@wincomm.com.tw 或類似"></textarea></td>
+<td><input type="text" placeholder="User Manual / Website"></td>
+</tr>
+
+<tr>
+<td><b>3</b></td>
+<td>產品名稱、型號、版本識別 Product identification (name, type, version)</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="產品型號、韌體版本、軟體版本"></textarea></td>
+<td><input type="text" placeholder="Label / UI / Manual"></td>
+</tr>
+
+<tr>
+<td><b>4</b></td>
+<td>產品預期用途與運作環境 Intended purpose, operating environment and essential functionalities</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="產品規格書、安裝指引"></textarea></td>
+<td><input type="text" placeholder="Datasheet / Manual"></td>
+</tr>
+
+<tr>
+<td><b>5</b></td>
+<td>安全安裝/首次使用指引 Secure installation and first-use instructions</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="安全安裝指南、首次使用安全設定導引"></textarea></td>
+<td><input type="text" placeholder="Quick Start / Manual"></td>
+</tr>
+
+<tr>
+<td><b>6</b></td>
+<td>支援期間結束日期 Support period end date and ensuring security updates during that period</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="支援期間標示位置與格式"></textarea></td>
+<td><input type="text" placeholder="Label / Manual / Web"></td>
+</tr>
+
+<tr>
+<td><b>7</b></td>
+<td>安全更新安裝指引 Instructions for installing security updates (incl. automatic update info)</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="更新安裝指引、自動更新設定說明"></textarea></td>
+<td><input type="text" placeholder="Manual / Web Portal"></td>
+</tr>
+
+<tr>
+<td><b>8</b></td>
+<td>安全除役/資料清除指引 Secure decommissioning, data deletion instructions</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="安全除役程序、資料清除指引"></textarea></td>
+<td><input type="text" placeholder="Manual §__"></td>
+</tr>
+
+<tr>
+<td><b>9</b></td>
+<td>如何取得 SBOM（於請求時） How to obtain the SBOM (machine-readable format, upon request at minimum)</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="SBOM 取得方式與格式 (CycloneDX / SPDX)"></textarea></td>
+<td><input type="text" placeholder="Website / Manual"></td>
+</tr>
+</table>
+
+<!-- §7 ANNEX VII TECHNICAL DOCUMENTATION -->
+<h2>§7. CRA Annex VII — 技術文件核查 Technical Documentation</h2>
+
+<div class="cra-ref">
+<b>CRA Annex VII</b> 規定技術文件應包含的內容要素，用以證明產品符合 Annex I 基本要求。
+</div>
+
+<table>
+<tr>
+<th style="width:6%">#</th>
+<th style="width:30%">Annex VII 要素 Element</th>
+<th style="width:8%">狀態</th>
+<th style="width:30%">實施說明 Implementation Notes</th>
+<th style="width:12%">文件位置 Location</th>
+</tr>
+
+<tr>
+<td><b>1</b></td>
+<td>產品一般描述：預期用途、軟硬體版本 General description of product, intended purpose, SW/HW versions</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="產品技術規格書"></textarea></td>
+<td><input type="text" placeholder=""></td>
+</tr>
+
+<tr>
+<td><b>2</b></td>
+<td>網路安全風險評估 Cybersecurity risk assessment per Art. 13(2)(3)</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="P3-D2 風險評估、P3-D3 風險登記表"></textarea></td>
+<td><input type="text" placeholder="P3-D2, P3-D3"></td>
+</tr>
+
+<tr>
+<td><b>3</b></td>
+<td>設計與開發資訊：架構、資料處理、SBOM Design and development information, architecture, SBOM</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="系統架構圖、SBOM、資料流圖"></textarea></td>
+<td><input type="text" placeholder="P3-D1"></td>
+</tr>
+
+<tr>
+<td><b>4</b></td>
+<td>Annex I 基本要求對應說明 Description of how essential requirements (Annex I) are met</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="本文件 §2 + §3 之對應結果"></textarea></td>
+<td><input type="text" placeholder="P3-D6 (本文件)"></td>
+</tr>
+
+<tr>
+<td><b>5</b></td>
+<td>採用之標準或其他技術規範 List of harmonised standards / common specifications applied</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="prEN 40000-1-2、IEC 62443-4-1/4-2 prAA 等"></textarea></td>
+<td><input type="text" placeholder=""></td>
+</tr>
+
+<tr>
+<td><b>6</b></td>
+<td>測試報告 Test reports demonstrating conformity</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="P3-D5 安全測試報告、滲透測試報告"></textarea></td>
+<td><input type="text" placeholder="P3-D5"></td>
+</tr>
+
+<tr>
+<td><b>7</b></td>
+<td>漏洞處理與支援期間政策 Vulnerability handling policies and support period documentation</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="P2-D1 PSIRT、P2-D2 Triage SOP、P2-D3 CVD"></textarea></td>
+<td><input type="text" placeholder="P2-D1~D5"></td>
+</tr>
+
+<tr>
+<td><b>8</b></td>
+<td>EU 符合性宣告 EU Declaration of Conformity</td>
+<td><select><option>Compliant</option><option>Partial</option><option>Non-compliant</option><option>N/A</option></select></td>
+<td><textarea placeholder="DoC 文件"></textarea></td>
+<td><input type="text" placeholder=""></td>
+</tr>
+</table>
+
+<!-- §8 CONFORMITY ASSESSMENT PATH -->
+<h2>§8. 符合性評估路徑 Conformity Assessment Path</h2>
+
+<table class="meta">
+<tr><td>選擇之評估模組 Assessment Module</td><td>
+<select style="width:100%">
+<option value="">-- 選擇 --</option>
+<option>Module A — Internal Production Control (Self-assessment, Annex VIII)</option>
+<option>Module B+C — EU-Type Examination + Conformity to Type (Annex VIII)</option>
+<option>Module H — Full Quality Assurance (Annex VIII)</option>
+</select>
+</td></tr>
+<tr><td>選擇依據 Rationale</td><td><textarea placeholder="說明為何選擇此評估模組 (e.g., Default category → Module A; Important Class I with hEN → Module A; Important Class II → Module B+C or H)"></textarea></td></tr>
+<tr><td>公告機構 Notified Body (if applicable)</td><td><input type="text" placeholder="N/A for Module A; NB name and number for Module B+C or H"></td></tr>
+<tr><td>評估狀態 Assessment Status</td><td><select style="width:100%"><option>未啟動 Not Started</option><option>準備中 In Preparation</option><option>進行中 In Progress</option><option>已完成 Completed</option></select></td></tr>
+<tr><td>預計完成日 Target Completion</td><td><input type="text" placeholder="yyyy/mm/dd"></td></tr>
+<tr><td>備註 Notes</td><td><textarea placeholder="額外說明（公告機構聯繫、時程安排等）"></textarea></td></tr>
+</table>
+
+<!-- §9 OVERALL COMPLIANCE SUMMARY -->
+<h2>§9. 整體合規摘要 Overall Compliance Summary</h2>
+
+<div class="note">
+<b>說明：</b>此摘要應於所有章節核查完畢後彙整填寫。統計範圍涵蓋 §2–§7 全部核查項目。
+</div>
+
+<div class="dash">
+<div class="dash-box"><div class="num"><input type="text" value="0" style="width:40pt;text-align:center;font-size:18pt;font-weight:700;border:none;background:transparent;color:#0f2b5b"></div><div class="lbl">總項目數 Total Items</div></div>
+<div class="dash-box compliant"><div class="num"><input type="text" value="0" style="width:40pt;text-align:center;font-size:18pt;font-weight:700;border:none;background:transparent;color:#166534"></div><div class="lbl">合規 Compliant</div></div>
+<div class="dash-box partial"><div class="num"><input type="text" value="0" style="width:40pt;text-align:center;font-size:18pt;font-weight:700;border:none;background:transparent;color:#854d0e"></div><div class="lbl">部分合規 Partial</div></div>
+<div class="dash-box non-compliant"><div class="num"><input type="text" value="0" style="width:40pt;text-align:center;font-size:18pt;font-weight:700;border:none;background:transparent;color:#991b1b"></div><div class="lbl">不合規 Non-compliant</div></div>
+<div class="dash-box na-status"><div class="num"><input type="text" value="0" style="width:40pt;text-align:center;font-size:18pt;font-weight:700;border:none;background:transparent;color:#64748b"></div><div class="lbl">不適用 N/A</div></div>
+</div>
+
+<table class="meta">
+<tr><td>整體合規率 Overall Compliance Rate</td><td><input type="text" placeholder="__ % (Compliant / (Total - N/A) × 100)"></td></tr>
+<tr><td>關鍵缺口 Critical Gaps</td><td><textarea placeholder="列出 Non-compliant 項目及優先補救措施"></textarea></td></tr>
+<tr><td>部分合規項目改善計畫 Partial Compliance Remediation</td><td><textarea placeholder="列出 Partial 項目及改善時程"></textarea></td></tr>
+<tr><td>整體評估結論 Overall Assessment</td><td><select style="width:100%"><option>Ready for Conformity Assessment — 可進行符合性評估</option><option>Remediation Required — 需補救後再評估</option><option>Major Gaps — 存在重大缺口，需全面改善</option></select></td></tr>
+<tr><td>備註 Notes</td><td><textarea placeholder="其他補充說明"></textarea></td></tr>
+</table>
+
+<!-- §10 APPROVAL -->
+<h2>§10. 核准與簽署 Approval</h2>
+
+<table>
+<tr><th style="width:15%">角色 Role</th><th style="width:20%">姓名 Name</th><th style="width:20%">職稱 Title</th><th style="width:15%">日期 Date</th><th style="width:18%">簽名 Signature</th></tr>
+<tr>
+<td>評估者 Assessor</td>
+<td><input type="text" placeholder=""></td>
+<td><input type="text" placeholder=""></td>
+<td><input type="text" placeholder="yyyy/mm/dd"></td>
+<td><input type="text" placeholder=""></td>
+</tr>
+<tr>
+<td>審查者 Reviewer</td>
+<td><input type="text" placeholder=""></td>
+<td><input type="text" placeholder=""></td>
+<td><input type="text" placeholder="yyyy/mm/dd"></td>
+<td><input type="text" placeholder=""></td>
+</tr>
+<tr>
+<td>核准者 Approver</td>
+<td><input type="text" placeholder=""></td>
+<td><input type="text" placeholder=""></td>
+<td><input type="text" placeholder="yyyy/mm/dd"></td>
+<td><input type="text" placeholder=""></td>
+</tr>
+</table>
+
+<div class="info">
+<b>文件關聯 Document Cross-References：</b><br/>
+P0-D1 專案章程 ｜ P0-D2 RACI ｜ P0-D3 產品適用性 ｜ P0-D4 時程<br/>
+P1-D1 差距分析 ｜ P1-D2 建議書 ｜ P1-D3 成熟度評估<br/>
+P2-D1 PSIRT ｜ P2-D2 漏洞分級 SOP ｜ P2-D3 CVD 政策 ｜ P2-D4 Art.14 通報 ｜ P2-D5 供應商評估<br/>
+P3-D1 Secure SDLC ｜ P3-D2 風險評估 ｜ P3-D3 風險登記表 ｜ P3-D4 安全更新機制 ｜ P3-D5 安全測試<br/>
+<b>P3-D6 CRA 合規總核查表（本文件）</b>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+<input type="text" value="歐恩壹檢測技術股份有限公司" style="text-align:center;border:none;background:transparent;color:#999;font-size:7pt;width:45%"> — EU CRA Compliance Consulting Service<br/>
+P3-D6 CRA 合規總核查表 v1.0 ｜ 機密等級：限閱（Confidential）｜ 未經授權不得複製或散佈
+</div>
+
+  <script src="home-fab.js"></script>
+  <script src="state-sync.js"></script>
+</body>
+</html>

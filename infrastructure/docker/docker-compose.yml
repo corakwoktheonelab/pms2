@@ -141,15 +141,15 @@ services:
       SYSTEM_MONITOR_BACKEND_PORT: ${SYSTEM_MONITOR_BACKEND_PORT:-31003}
       SYSTEM_MONITOR_BACKEND_PUBLIC_URL: http://localhost:${SYSTEM_MONITOR_BACKEND_PORT:-31003}
       SYSTEM_MONITOR_BACKEND_INTERNAL_URL: http://system-monitor-backend:${SYSTEM_MONITOR_BACKEND_PORT:-31003}
-    command: ["npm", "run", "start:prod"]
+    command: ["pnpm", "run", "start:prod"]
     ports:
       - "${LOGIN_BACKEND_PORT:-39999}:5002"
     healthcheck:
       test: ["CMD-SHELL", "wget --quiet --tries=1 --spider http://localhost:5002/health || exit 1"]
       interval: 10s
       timeout: 5s
-      retries: 20
-      start_period: 10s
+      retries: 30
+      start_period: 300s
     extra_hosts:
       - "host.docker.internal:host-gateway"
     networks:
@@ -251,10 +251,67 @@ services:
     environment:
       PORT: 41005
       BACKEND_URL: http://cra-reporting-backend:31005
-      OS_FRONTEND_PORT: ${OS_FRONTEND_PORT:-40000}
-      LOGIN_FRONTEND_PORT: ${LOGIN_FRONTEND_PORT:-49999}
+      OS_FRONTEND_PORT: ${LOGIN_FRONTEND_PORT:-4999}
+      LOGIN_FRONTEND_PORT: ${LOGIN_FRONTEND_PORT:-4999}
     ports:
       - "${CRA_REPORTING_FRONTEND_PORT:-41005}:41005"
+    networks:
+      - pms-net
+
+  consultancy-portal-backend:
+    build:
+      context: ../../apps/cra-consultancy-portal/backend
+      dockerfile: Dockerfile
+    container_name: os_auth_consultancy_portal_backend
+    restart: unless-stopped
+    depends_on:
+      login-service-backend:
+        condition: service_started
+    environment:
+      PORT: ${CONSULTANCY_PORTAL_BACKEND_PORT:-31006}
+      SERVICE_KEY: consultancy-portal
+      SERVICE_SESSION_COOKIE_NAME: svc_sid_consultancy_portal
+      SERVICE_SESSION_COOKIE_MAX_AGE_SECONDS: "28800"
+      SERVICE_SESSION_COOKIE_SECURE: "false"
+      SSO_BACKEND_BASE_URL: http://login-service-backend:5002
+      JWT_SECRET: ${JWT_SECRET}
+      CENTRAL_DATABASE_URL: ${CENTRAL_DATABASE_URL}
+      TENANT_A_DATABASE_URL: postgres://postgres:postgres@tenant_00001_db:5432/tenant_00001
+      TENANT_B_DATABASE_URL: postgres://postgres:postgres@tenant_00002_db:5432/tenant_00002
+      TENANT_C_DATABASE_URL: postgres://postgres:postgres@tenant_00003_db:5432/tenant_00003
+      TENANT_DB_PASSWORD_ENCRYPTION_KEY: ${TENANT_DB_PASSWORD_ENCRYPTION_KEY}
+      TENANT_DB_TLS_REJECT_UNAUTHORIZED: "false"
+      AUTO_INIT_TENANT_SCHEMA: "true"
+    ports:
+      - "${CONSULTANCY_PORTAL_BACKEND_PORT:-31006}:${CONSULTANCY_PORTAL_BACKEND_PORT:-31006}"
+    networks:
+      - pms-net
+
+  consultancy-portal-frontend:
+    build:
+      context: ../../apps/cra-consultancy-portal/frontend
+      dockerfile: Dockerfile
+    container_name: os_auth_consultancy_portal_frontend
+    restart: unless-stopped
+    depends_on:
+      consultancy-portal-backend:
+        condition: service_started
+    ports:
+      - "${CONSULTANCY_PORTAL_FRONTEND_PORT:-41006}:80"
+    networks:
+      - pms-net
+
+  consultancy-client-frontend:
+    build:
+      context: ../../apps/cra-consultancy-portal/client-frontend
+      dockerfile: Dockerfile
+    container_name: os_auth_consultancy_client_frontend
+    restart: unless-stopped
+    depends_on:
+      consultancy-portal-backend:
+        condition: service_started
+    ports:
+      - "${CONSULTANCY_CLIENT_FRONTEND_PORT:-41016}:80"
     networks:
       - pms-net
 

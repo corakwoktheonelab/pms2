@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Client Preparation Guide — Pre-Engagement Checklist</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--pri:#0f2b5b;--pri2:#1e40af;--acc:#f59e0b;--bg:#f1f5f9;--card:#fff;--ok:#16a34a;--warn:#d97706;--fail:#dc2626}
+body{font-family:"Segoe UI","Calibri","Noto Sans TC",system-ui,sans-serif;background:var(--bg);color:#1a1a1a;line-height:1.6;font-size:10pt}
+a{color:var(--pri2);text-decoration:none}a:hover{text-decoration:underline}
+h1{font-size:15pt;color:var(--pri)}
+h2{font-size:12pt;color:var(--pri);margin:18pt 0 8pt;padding-bottom:3pt;border-bottom:2pt solid var(--pri2)}
+h3{font-size:10.5pt;color:var(--pri2);margin:12pt 0 6pt}
+h4{font-size:9.5pt;color:#333;margin:8pt 0 3pt}
+p,li{margin:2pt 0 5pt;font-size:9.5pt}
+ul,ol{padding-left:18pt;margin:4pt 0 8pt}
+table{border-collapse:collapse;width:100%;margin:6pt 0 10pt;font-size:9pt}
+th{background:var(--pri);color:#fff;padding:5pt 6pt;text-align:left;font-weight:600;border:1pt solid var(--pri)}
+td{padding:4pt 6pt;border:1pt solid #bbb;vertical-align:top}
+tr:nth-child(even){background:#f5f7fa}
+input[type=text],input[type=email]{width:100%;padding:3pt 5pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+input:focus,textarea:focus,select:focus{border-color:var(--pri2);outline:none;background:#eff6ff}
+textarea{width:100%;min-height:32pt;padding:4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:8.5pt;font-family:inherit;background:#fffff0;resize:vertical}
+select{padding:3pt 5pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+.topbar{background:var(--pri);color:#fff;padding:10px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.topbar h1{color:#fff;font-size:13pt;font-weight:700}
+.topbar .right{display:flex;align-items:center;gap:16px;font-size:9pt}
+.topbar a{color:#93c5fd}
+.container{max-width:1100px;margin:0 auto;padding:20px 24px}
+.note{background:#fffbeb;border-left:3pt solid #f59e0b;padding:6pt 8pt;margin:8pt 0;font-size:8.5pt;line-height:1.5}
+.info{background:#eff6ff;border-left:3pt solid #3b82f6;padding:6pt 8pt;margin:8pt 0;font-size:8.5pt;line-height:1.5}
+.ref{background:#f0fdf4;border-left:3pt solid #22c55e;padding:6pt 8pt;margin:8pt 0;font-size:8.5pt}
+.warn{background:#fef2f2;border-left:3pt solid #ef4444;padding:6pt 8pt;margin:6pt 0;font-size:9pt;line-height:1.6}
+.checklist label{display:block;margin:4pt 0;font-size:9.5pt;cursor:pointer}
+.checklist input[type=checkbox]{margin-right:6pt;transform:scale(1.1)}
+.section-card{background:var(--card);border-radius:10px;padding:18px 22px;box-shadow:0 1px 4px rgba(0,0,0,.08);margin-bottom:16px}
+.print-btn{position:fixed;bottom:20px;right:20px;background:var(--pri);color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:100}
+@media print{
+  .topbar,.print-btn{display:none!important}
+  input,textarea,select{border:none!important;background:transparent!important}
+  body{background:#fff}
+  .section-card{box-shadow:none;border:1px solid #ccc;break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div><h1>Client Preparation Guide</h1></div>
+  <div class="right">
+    <a href="index.html">Back to Dashboard</a>
+    <a href="engagement-planner.html">Engagement Planner</a>
+    <a href="qa-guide.html">Q&A Guide</a>
+    <span style="opacity:.6">|</span>
+    <span style="opacity:.7">TheONE x Wincomm</span>
+  </div>
+</div>
+
+<button class="print-btn" onclick="window.print()">Print / Save PDF</button>
+
+<div class="container">
+
+<!-- ===================== SECTION 1: WELCOME ===================== -->
+<h2>1. Welcome & Overview</h2>
+
+<div class="section-card">
+  <p>Dear <input type="text" value="Wincomm Corporation" style="width:250pt;font-weight:600"> Team,</p>
+
+  <p>Thank you for engaging <b>TheONE Testing Technology</b> to support your organization's compliance with the <b>EU Cyber Resilience Act (CRA)</b>, Regulation (EU) 2024/2847.</p>
+
+  <h4>What is the CRA?</h4>
+  <p>The CRA establishes mandatory cybersecurity requirements for all products with digital elements sold in the EU market. Key deadlines:</p>
+  <ul>
+    <li><b style="color:#dc2626">11 September 2026</b> &mdash; Art. 14 vulnerability reporting obligations take effect. Actively exploited vulnerabilities (AEVs) must be reported to ENISA within 24 hours.</li>
+    <li><b style="color:#dc2626">11 December 2027</b> &mdash; Full CRA compliance required. All applicable products must meet Annex I security requirements with supporting technical documentation.</li>
+  </ul>
+
+  <h4>Project Goals</h4>
+  <ul>
+    <li>Assess your current cybersecurity posture against CRA requirements</li>
+    <li>Establish a Product Security Incident Response Team (PSIRT) capable of Art. 14 compliance</li>
+    <li>Integrate security into your existing SDLC and ISO 13485 quality management system</li>
+    <li>Build internal capability through training and hands-on exercises</li>
+  </ul>
+
+  <h4>13-Week Engagement Overview</h4>
+  <table>
+  <tr><th>Weeks</th><th>Phase</th><th>Focus</th></tr>
+  <tr><td>W1</td><td>P0: Project Setup</td><td>Kickoff, scope confirmation, RACI, timeline</td></tr>
+  <tr><td>W2</td><td>P1: Assessment</td><td>Department interviews, gap analysis, maturity scoring</td></tr>
+  <tr><td>W3&ndash;W6</td><td>P2: PSIRT</td><td>PSIRT design, CVD policy, Art. 14 procedures, supplier assessment</td></tr>
+  <tr><td>W7&ndash;W12</td><td>P3: Implementation</td><td>Secure SDLC, risk assessment, SBOM/HBOM, compliance documentation</td></tr>
+  <tr><td>W13</td><td>P4: Training & Closeout</td><td>CRA awareness training, drills, deliverable handover, sign-off</td></tr>
+  </table>
+
+  <div class="info">
+    <b>Please complete all items in this guide at least 1 week before the W1 kickoff date.</b> This ensures productive use of onsite time and avoids delays.
+  </div>
+</div>
+
+<!-- ===================== SECTION 2: ADMINISTRATIVE ===================== -->
+<h2>2. Administrative Preparation</h2>
+
+<div class="section-card">
+  <h3>2.1 Key Personnel Designations</h3>
+  <table>
+  <tr><th style="width:30%">Role</th><th style="width:35%">Name</th><th style="width:35%">Email / Phone</th></tr>
+  <tr><td>Project Manager (single point of contact)</td><td><input type="text" placeholder="Name"></td><td><input type="text" placeholder="Email / Phone"></td></tr>
+  <tr><td>Executive Sponsor</td><td><input type="text" placeholder="Name"></td><td><input type="text" placeholder="Email / Phone"></td></tr>
+  <tr><td>RD-FW (BIOS/Firmware) Representative</td><td><input type="text" placeholder="Name"></td><td><input type="text" placeholder="Email / Phone"></td></tr>
+  <tr><td>RD-HW (Hardware) Representative</td><td><input type="text" placeholder="Name"></td><td><input type="text" placeholder="Email / Phone"></td></tr>
+  <tr><td>QA / QMS Representative</td><td><input type="text" placeholder="Name"></td><td><input type="text" placeholder="Email / Phone"></td></tr>
+  <tr><td>RA (Regulatory) Representative</td><td><input type="text" placeholder="Name"></td><td><input type="text" placeholder="Email / Phone"></td></tr>
+  <tr><td>SEC / IT Representative</td><td><input type="text" placeholder="Name"></td><td><input type="text" placeholder="Email / Phone"></td></tr>
+  <tr><td>SCM (Supply Chain) Representative</td><td><input type="text" placeholder="Name"></td><td><input type="text" placeholder="Email / Phone"></td></tr>
+  <tr><td>PM (Product Management) Representative</td><td><input type="text" placeholder="Name"></td><td><input type="text" placeholder="Email / Phone"></td></tr>
+  <tr><td>Sales / Marketing Representative</td><td><input type="text" placeholder="Name"></td><td><input type="text" placeholder="Email / Phone"></td></tr>
+  <tr><td>European Portwell Technology B.V. Contact</td><td><input type="text" placeholder="Name"></td><td><input type="text" placeholder="Email / Phone"></td></tr>
+  </table>
+
+  <h3>2.2 Logistics Checklist</h3>
+  <div class="checklist">
+    <label><input type="checkbox"> Meeting room reserved for W1 kickoff (capacity: 15+, projector, whiteboard)</label>
+    <label><input type="checkbox"> Meeting room reserved for W2 interviews (2 days, quiet room for 4-6 people)</label>
+    <label><input type="checkbox"> Building access badge arranged for consultant</label>
+    <label><input type="checkbox"> WiFi guest access credentials prepared</label>
+    <label><input type="checkbox"> Parking pass or instructions provided</label>
+    <label><input type="checkbox"> Consultant workstation / desk available (if multi-day onsite)</label>
+    <label><input type="checkbox"> NDA signed (if required by your organization)</label>
+  </div>
+
+  <h3>2.3 Consultant Contact Information</h3>
+  <table>
+  <tr><th style="width:30%">Item</th><th>Details</th></tr>
+  <tr><td>Consultant Name</td><td><input type="text" placeholder="TheONE consultant name"></td></tr>
+  <tr><td>Email</td><td><input type="text" placeholder="consultant@theone.com"></td></tr>
+  <tr><td>Phone</td><td><input type="text" placeholder="Phone number"></td></tr>
+  <tr><td>Company</td><td><input type="text" value="TheONE Testing Technology Limited"></td></tr>
+  </table>
+</div>
+
+<!-- ===================== SECTION 3: DOCUMENTS ===================== -->
+<h2>3. Document Preparation</h2>
+
+<div class="section-card">
+  <p>Please gather the following documents before the W2 interview week. Having these ready significantly improves the quality and speed of the gap analysis.</p>
+
+  <div class="note">
+    <b>Tip:</b> Documents do not need to be perfect or complete. Drafts, outdated versions, or partial documentation are all valuable &mdash; they help us understand your current state accurately.
+  </div>
+
+  <table>
+  <tr>
+    <th style="width:32%">Document</th>
+    <th style="width:14%">Department</th>
+    <th style="width:10%">Priority</th>
+    <th style="width:14%">Status</th>
+    <th style="width:30%">Notes</th>
+  </tr>
+  <tr>
+    <td>ISO 13485 QMS Manual</td>
+    <td>QA</td>
+    <td style="color:#dc2626;font-weight:700">High</td>
+    <td><select><option>Not Started</option><option>Locating</option><option>Ready</option><option>N/A</option></select></td>
+    <td><input type="text" placeholder="Notes"></td>
+  </tr>
+  <tr>
+    <td>ISO 9001 Quality Manual</td>
+    <td>QA</td>
+    <td style="color:#dc2626;font-weight:700">High</td>
+    <td><select><option>Not Started</option><option>Locating</option><option>Ready</option><option>N/A</option></select></td>
+    <td><input type="text" placeholder="Notes"></td>
+  </tr>
+  <tr>
+    <td>Design Control SOP (ISO 13485 Section 7.3)</td>
+    <td>QA</td>
+    <td style="color:#dc2626;font-weight:700">High</td>
+    <td><select><option>Not Started</option><option>Locating</option><option>Ready</option><option>N/A</option></select></td>
+    <td><input type="text" placeholder="Notes"></td>
+  </tr>
+  <tr>
+    <td>Product Development Procedure</td>
+    <td>RD</td>
+    <td style="color:#dc2626;font-weight:700">High</td>
+    <td><select><option>Not Started</option><option>Locating</option><option>Ready</option><option>N/A</option></select></td>
+    <td><input type="text" placeholder="Notes"></td>
+  </tr>
+  <tr>
+    <td>Version Control / CI-CD Documentation</td>
+    <td>RD</td>
+    <td style="color:#d97706;font-weight:600">Medium</td>
+    <td><select><option>Not Started</option><option>Locating</option><option>Ready</option><option>N/A</option></select></td>
+    <td><input type="text" placeholder="Notes"></td>
+  </tr>
+  <tr>
+    <td>Supplier Management Procedure</td>
+    <td>SCM</td>
+    <td style="color:#dc2626;font-weight:700">High</td>
+    <td><select><option>Not Started</option><option>Locating</option><option>Ready</option><option>N/A</option></select></td>
+    <td><input type="text" placeholder="Notes"></td>
+  </tr>
+  <tr>
+    <td>Supplier List with Contact Info</td>
+    <td>SCM</td>
+    <td style="color:#dc2626;font-weight:700">High</td>
+    <td><select><option>Not Started</option><option>Locating</option><option>Ready</option><option>N/A</option></select></td>
+    <td><input type="text" placeholder="Notes"></td>
+  </tr>
+  <tr>
+    <td>CAPA Procedure</td>
+    <td>QA</td>
+    <td style="color:#d97706;font-weight:600">Medium</td>
+    <td><select><option>Not Started</option><option>Locating</option><option>Ready</option><option>N/A</option></select></td>
+    <td><input type="text" placeholder="Notes"></td>
+  </tr>
+  <tr>
+    <td>Existing Security Policies</td>
+    <td>SEC / IT</td>
+    <td style="color:#dc2626;font-weight:700">High</td>
+    <td><select><option>Not Started</option><option>Locating</option><option>Ready</option><option>N/A</option></select></td>
+    <td><input type="text" placeholder="Notes"></td>
+  </tr>
+  <tr>
+    <td>Network Architecture Diagram</td>
+    <td>IT</td>
+    <td style="color:#d97706;font-weight:600">Medium</td>
+    <td><select><option>Not Started</option><option>Locating</option><option>Ready</option><option>N/A</option></select></td>
+    <td><input type="text" placeholder="Notes"></td>
+  </tr>
+  <tr>
+    <td>Existing SBOM or Component Lists</td>
+    <td>RD</td>
+    <td style="color:#d97706;font-weight:600">Medium</td>
+    <td><select><option>Not Started</option><option>Locating</option><option>Ready</option><option>N/A</option></select></td>
+    <td><input type="text" placeholder="Notes"></td>
+  </tr>
+  <tr>
+    <td>MDR / CE Documentation (medical products)</td>
+    <td>RA</td>
+    <td style="color:#dc2626;font-weight:700">High (if applicable)</td>
+    <td><select><option>Not Started</option><option>Locating</option><option>Ready</option><option>N/A</option></select></td>
+    <td><input type="text" placeholder="Notes"></td>
+  </tr>
+  </table>
+</div>
+
+<!-- ===================== SECTION 4: PRODUCT INFORMATION ===================== -->
+<h2>4. Product Information</h2>
+
+<div class="section-card">
+  <p>Please prepare the following product information. This data is critical for the CRA applicability assessment (P0-D3) and risk analysis.</p>
+
+  <h3>4.1 Product Model List</h3>
+  <p>Provide a complete list of products currently sold in or planned for the EU market. Use the table below or attach a separate spreadsheet.</p>
+
+  <table>
+  <tr>
+    <th style="width:14%">Model Number</th>
+    <th style="width:14%">Product Line</th>
+    <th style="width:16%">Key Interfaces</th>
+    <th style="width:10%">OS</th>
+    <th style="width:12%">Processor</th>
+    <th style="width:10%">EU Market?</th>
+    <th style="width:24%">Notes</th>
+  </tr>
+  <tr>
+    <td><input type="text" value="WLP-7H20"></td>
+    <td><select><option selected>WLP</option><option>WMP</option><option>WPC</option><option>WTP</option><option>WTPE</option><option>Other</option></select></td>
+    <td><input type="text" value="LAN, USB, COM, HDMI"></td>
+    <td><input type="text" value="Windows 10/11"></td>
+    <td><input type="text" value="Intel Core i5"></td>
+    <td><select><option selected>Yes</option><option>No</option><option>Planned</option></select></td>
+    <td><input type="text" placeholder="e.g., medical panel PC"></td>
+  </tr>
+  <tr>
+    <td><input type="text" placeholder="Model"></td>
+    <td><select><option>WLP</option><option>WMP</option><option>WPC</option><option>WTP</option><option>WTPE</option><option>Other</option></select></td>
+    <td><input type="text" placeholder="Interfaces"></td>
+    <td><input type="text" placeholder="OS"></td>
+    <td><input type="text" placeholder="Processor"></td>
+    <td><select><option>Yes</option><option>No</option><option>Planned</option></select></td>
+    <td><input type="text" placeholder="Notes"></td>
+  </tr>
+  <tr>
+    <td><input type="text" placeholder="Model"></td>
+    <td><select><option>WLP</option><option>WMP</option><option>WPC</option><option>WTP</option><option>WTPE</option><option>Other</option></select></td>
+    <td><input type="text" placeholder="Interfaces"></td>
+    <td><input type="text" placeholder="OS"></td>
+    <td><input type="text" placeholder="Processor"></td>
+    <td><select><option>Yes</option><option>No</option><option>Planned</option></select></td>
+    <td><input type="text" placeholder="Notes"></td>
+  </tr>
+  <tr>
+    <td><input type="text" placeholder="Model"></td>
+    <td><select><option>WLP</option><option>WMP</option><option>WPC</option><option>WTP</option><option>WTPE</option><option>Other</option></select></td>
+    <td><input type="text" placeholder="Interfaces"></td>
+    <td><input type="text" placeholder="OS"></td>
+    <td><input type="text" placeholder="Processor"></td>
+    <td><select><option>Yes</option><option>No</option><option>Planned</option></select></td>
+    <td><input type="text" placeholder="Notes"></td>
+  </tr>
+  <tr>
+    <td><input type="text" placeholder="Model"></td>
+    <td><select><option>WLP</option><option>WMP</option><option>WPC</option><option>WTP</option><option>WTPE</option><option>Other</option></select></td>
+    <td><input type="text" placeholder="Interfaces"></td>
+    <td><input type="text" placeholder="OS"></td>
+    <td><input type="text" placeholder="Processor"></td>
+    <td><select><option>Yes</option><option>No</option><option>Planned</option></select></td>
+    <td><input type="text" placeholder="Notes"></td>
+  </tr>
+  </table>
+
+  <h3>4.2 Market & Customer Information</h3>
+  <table>
+  <tr><th style="width:40%">Item</th><th>Your Response</th></tr>
+  <tr><td>EU countries where products are sold</td><td><input type="text" placeholder="e.g., Netherlands, Germany, France, ..."></td></tr>
+  <tr><td>Approximate annual EU sales volume</td><td><input type="text" placeholder="Units / year"></td></tr>
+  <tr><td>Primary EU distribution channel</td><td><input type="text" value="European Portwell Technology B.V. (Netherlands)"></td></tr>
+  <tr><td>OEM/ODM customers (for notification planning)</td><td><textarea placeholder="List major OEM/ODM customers who integrate your products"></textarea></td></tr>
+  <tr><td>WRDM deployment information</td><td><input type="text" placeholder="Describe if applicable, or N/A"></td></tr>
+  <tr><td>Typical product support period</td><td><input type="text" placeholder="e.g., 5 years from last sale"></td></tr>
+  <tr><td>Product end-of-life policy</td><td><textarea placeholder="Describe your current EOL/EOS policy"></textarea></td></tr>
+  </table>
+</div>
+
+<!-- ===================== SECTION 5: IT PREPARATION ===================== -->
+<h2>5. IT Preparation</h2>
+
+<div class="section-card">
+  <p>The following IT preparations support the PSIRT setup (Phase 2) and risk assessment workshops (Phase 3).</p>
+
+  <div class="checklist">
+    <label><input type="checkbox"> <b>security@ email alias:</b> Set up security@<input type="text" value="wincomm.com.tw" style="width:120pt"> (or plan to create during W3 workshop)</label>
+    <label><input type="checkbox"> <b>Demo/test unit:</b> Prepare a representative product unit (e.g., WLP-7H20) for the threat modeling workshop (W9-W10)</label>
+    <label><input type="checkbox"> <b>Security tools inventory:</b> List any existing SAST, DAST, or vulnerability scanning tools currently in use</label>
+    <label><input type="checkbox"> <b>Source code access:</b> Prepare read-only repository access for SAST tool evaluation (W7-W8, if agreed)</label>
+  </div>
+
+  <h3>5.1 Existing Security Tools</h3>
+  <table>
+  <tr><th style="width:25%">Tool Category</th><th style="width:25%">Tool Name</th><th style="width:15%">In Use?</th><th style="width:35%">Notes</th></tr>
+  <tr><td>SAST (Static Analysis)</td><td><input type="text" placeholder="e.g., Coverity, SonarQube"></td><td><select><option>No</option><option>Yes</option><option>Evaluating</option></select></td><td><input type="text" placeholder="Notes"></td></tr>
+  <tr><td>DAST (Dynamic Analysis)</td><td><input type="text" placeholder="e.g., OWASP ZAP, Burp"></td><td><select><option>No</option><option>Yes</option><option>Evaluating</option></select></td><td><input type="text" placeholder="Notes"></td></tr>
+  <tr><td>Vulnerability Scanner</td><td><input type="text" placeholder="e.g., Nessus, Qualys"></td><td><select><option>No</option><option>Yes</option><option>Evaluating</option></select></td><td><input type="text" placeholder="Notes"></td></tr>
+  <tr><td>SBOM Generator</td><td><input type="text" placeholder="e.g., Syft, CycloneDX"></td><td><select><option>No</option><option>Yes</option><option>Evaluating</option></select></td><td><input type="text" placeholder="Notes"></td></tr>
+  <tr><td>Issue/Vulnerability Tracker</td><td><input type="text" placeholder="e.g., Jira, GitHub Issues"></td><td><select><option>No</option><option>Yes</option><option>Evaluating</option></select></td><td><input type="text" placeholder="Notes"></td></tr>
+  </table>
+</div>
+
+<!-- ===================== SECTION 6: PRE-READING ===================== -->
+<h2>6. Pre-Reading (Optional)</h2>
+
+<div class="section-card">
+  <p>The following resources are optional but recommended for project participants who want to familiarize themselves with the CRA before the kickoff meeting.</p>
+
+  <table>
+  <tr><th style="width:35%">Resource</th><th style="width:45%">Description</th><th style="width:20%">Link</th></tr>
+  <tr>
+    <td>CRA Training Module 1: Overview</td>
+    <td>30-minute summary of CRA scope, obligations, and timelines (from our training materials)</td>
+    <td><a href="p4-d1-training-materials.html">P4-D1 Training Materials</a></td>
+  </tr>
+  <tr>
+    <td>Frequently Asked Questions</td>
+    <td>Common questions about the CRA engagement, organized by phase and deliverable</td>
+    <td><a href="qa-guide.html">Q&A Guide</a></td>
+  </tr>
+  <tr>
+    <td>CRA Official Text</td>
+    <td>Regulation (EU) 2024/2847 &mdash; full text of the Cyber Resilience Act</td>
+    <td><a href="https://eur-lex.europa.eu/eli/reg/2024/2847/oj" target="_blank">EUR-Lex</a></td>
+  </tr>
+  <tr>
+    <td>ENISA CRA Resources</td>
+    <td>European Union Agency for Cybersecurity guidance and reporting platform</td>
+    <td><a href="https://www.enisa.europa.eu/" target="_blank">ENISA Website</a></td>
+  </tr>
+  </table>
+
+  <div class="note">
+    <b>Questions?</b> Contact your TheONE consultant or refer to the <a href="qa-guide.html">Q&A Guide</a> for answers to common questions about the engagement process.
+  </div>
+</div>
+
+<!-- Footer -->
+<div style="text-align:center;font-size:7.5pt;color:#999;margin-top:20pt;border-top:1pt solid #ddd;padding-top:4pt">
+  Client Preparation Guide &mdash; TheONE Testing Technology &times; Wincomm Corporation &mdash; Send to client 2 weeks before W1 kickoff
+</div>
+
+</div><!-- /container -->
+
+  <script src="home-fab.js"></script>
+  <script src="state-sync.js"></script>
+</body>
+</html>

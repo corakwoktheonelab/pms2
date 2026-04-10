@@ -11,16 +11,45 @@ window.Windows = (function () {
 
   // Auth context (你可以按需要擴充)
   function getAuthPayload() {
+    const claims = window.__THEONE_AUTH || {};
     return {
       token: localStorage.getItem("access_token") || null,
-      companyCode: localStorage.getItem("company_code") || null,
-      role: localStorage.getItem("role") || null,
+      email: claims.email || localStorage.getItem("authEmail") || localStorage.getItem("user_email") || null,
+      companyCode: claims.companyCode || localStorage.getItem("company_code") || null,
+      accountType: claims.accountType || null,
+      systemRole: claims.systemRole || null,
+      displayRoleKey: claims.displayRoleKey || null,
+      tenantRoleName: claims.tenantRoleName || null,
+      role:
+        claims.displayRoleKey ||
+        claims.systemRole ||
+        claims.accountType ||
+        localStorage.getItem("role") ||
+        null,
+      roles: Array.isArray(claims.roles) ? claims.roles : [],
+      sub: claims.sub || claims.id || null,
     };
   }
 
   function canAcceptOrigin(origin) {
     if (ALLOWED_ORIGINS.includes("*")) return true;
     return ALLOWED_ORIGINS.includes(origin);
+  }
+
+  async function issueSessionTicket(serviceKey) {
+    const res = await fetch("/api/auth/session-ticket", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ serviceKey }),
+    });
+
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok || !body?.success || !body?.ticket) {
+      throw new Error(body?.message || "Failed to issue service session ticket");
+    }
+
+    return String(body.ticket).trim();
   }
 
   const state = {
@@ -69,6 +98,14 @@ window.Windows = (function () {
     $$(".task").forEach((t) => t.classList.toggle("active", t.dataset.id === appId));
   }
 
+  function syncOpenServiceAuth(targetAppId) {
+    state.openMap.forEach((meta, appId) => {
+      if (!meta || !meta.el) return;
+      if (targetAppId && appId !== targetAppId) return;
+      postAuthToIframe(meta.el, appId);
+    });
+  }
+
   function addTask(appId, title) {
     const t = document.createElement("div");
     t.className = "task";
@@ -79,6 +116,7 @@ window.Windows = (function () {
       if (!meta) return;
       if (meta.minimized) restore(appId);
       focus(appId);
+      syncOpenServiceAuth(appId);
     });
     tasks.appendChild(t);
   }
@@ -88,54 +126,63 @@ window.Windows = (function () {
     if (t) t.remove();
   }
 
-  function findAppIdByIframeSource(sourceWin) {
-    if (!sourceWin) return null;
-
-    for (const [appId, meta] of state.openMap.entries()) {
-      const iframe = meta?.el?.querySelector?.("iframe.appFrame");
-      if (!iframe) continue;
-      try {
-        if (iframe.contentWindow === sourceWin) return appId;
-      } catch (_) {}
-    }
-
-    return null;
-  }
-
-  function replyAuthToSource(sourceWin, appId) {
-    if (!sourceWin) return;
-
-    const payload = getAuthPayload();
-    const msg = { type: "theone:service", action: "auth", payload, appId: appId || null };
-
-    try {
-      sourceWin.postMessage(msg, "*");
-    } catch (e) {
-      console.warn("postMessage auth reply failed:", e);
-    }
-  }
-
   // ===== iframe auth bridging =====
   function postAuthToIframe(w, appId) {
     const iframe = w.querySelector("iframe.appFrame");
     if (!iframe) return;
 
-    const payload = getAuthPayload();
-    const msg = { type: "theone:service", action: "auth", payload, appId };
+    const appMeta = apps[appId] || {};
+    const serviceKey = String(appMeta.serviceKey || "").trim().toLowerCase();
+    const authMode = String(appMeta.authMode || (serviceKey ? "sso-session-ticket" : "none"))
+      .trim()
+      .toLowerCase();
 
-    const send = () => {
+    const send = async () => {
+      const payload = getAuthPayload();
+      const nextPayload = { ...payload };
+
+      if (authMode === "sso-session-ticket" && serviceKey) {
+        try {
+          nextPayload.ticket = await issueSessionTicket(serviceKey);
+        } catch (e) {
+          console.warn("issueSessionTicket failed, sending auth without ticket:", e);
+        }
+      }
+
       try {
+        const msg = { type: "theone:service", action: "auth", payload: nextPayload, appId };
         iframe.contentWindow.postMessage(msg, "*");
       } catch (e) {
         console.warn("postMessage auth failed:", e);
       }
     };
 
-    // 1) 正常：等 iframe load
-    iframe.addEventListener("load", send);
+    // 1) 正常：等 iframe load（只綁一次，避免重覆綁定）
+    if (!iframe.dataset.authLoadBound) {
+      iframe.addEventListener("load", () => {
+        void send();
+      });
+      iframe.dataset.authLoadBound = "1";
+    }
 
     // 2) 保險：下一個 tick 再送一次（避免 miss load）
-    setTimeout(send, 0);
+    setTimeout(() => void send(), 0);
+
+    // 3) 額外保險：延遲再送幾次（等 iframe hydration 完成）
+    setTimeout(() => void send(), 500);
+    setTimeout(() => void send(), 1500);
+
+    // Push current shell context so the microservice can sync immediately.
+    setTimeout(() => {
+      try {
+        const lang = document.documentElement.lang || localStorage.getItem("lang") || "zh-Hant";
+        iframe.contentWindow.postMessage({ type: "theone:lang", lang }, "*");
+      } catch (_) {}
+      try {
+        const theme = document.documentElement.dataset.theme || document.body.dataset.theme || "light";
+        iframe.contentWindow.postMessage({ type: "theone:theme", theme }, "*");
+      } catch (_) {}
+    }, 50);
   }
 
   // ===== Window actions =====
@@ -147,6 +194,7 @@ window.Windows = (function () {
     if (state.openMap.has(appId)) {
       restore(appId);
       focus(appId);
+      syncOpenServiceAuth(appId);
       pushRecent(appId);
       return;
     }
@@ -336,11 +384,6 @@ window.Windows = (function () {
       console.log("[toast]", msg.payload?.message || "");
     }
 
-    if (msg.action === "auth:request") {
-      const requestedAppId = msg.payload?.appId || findAppIdByIframeSource(event.source);
-      replyAuthToSource(event.source, requestedAppId);
-    }
-
     if (msg.action === "recent:add") {
       if (msg.payload?.appId) pushRecent(msg.payload.appId);
     }
@@ -352,7 +395,17 @@ window.Windows = (function () {
     if (msg.action === "window:focus") {
       if (msg.payload?.appId) focus(msg.payload.appId);
     }
+
+    if (msg.action === "auth:refresh") {
+      syncOpenServiceAuth(msg.payload?.appId || null);
+    }
   });
 
-  return { open, close, minimize, restore, toggleMax, focus, state };
+  return { open, close, minimize, restore, toggleMax, focus, state, syncOpenServiceAuth };
 })();
+
+window.addEventListener("theone:auth-ready", () => {
+  try {
+    window.Windows?.syncOpenServiceAuth?.();
+  } catch (_) {}
+});

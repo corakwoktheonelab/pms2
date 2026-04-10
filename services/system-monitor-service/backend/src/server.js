@@ -1561,13 +1561,31 @@ function verifyJwtHs256(token) {
 }
 
 function centralAdminOnly(req, res, next) {
-  const auth = req.headers.authorization || '';
-  if (!auth.startsWith('Bearer ')) {
-    return res.status(401).json({ message: 'Authorization header is required' });
+  const authHeader = String(req.headers.authorization || '').trim();
+  let token = '';
+  if (authHeader.startsWith('Bearer ')) {
+    token = authHeader.slice('Bearer '.length).trim();
+  } else {
+    const cookieHeader = String(req.headers.cookie || '').trim();
+    if (cookieHeader) {
+      const cookieName = String(process.env.SSO_AUTH_COOKIE_NAME || 'sso_at').trim() || 'sso_at';
+      const parts = cookieHeader.split(';').map((part) => part.trim()).filter(Boolean);
+      for (const part of parts) {
+        const idx = part.indexOf('=');
+        if (idx <= 0) continue;
+        const key = decodeURIComponent(part.slice(0, idx).trim());
+        if (key !== cookieName) continue;
+        token = decodeURIComponent(part.slice(idx + 1).trim());
+        break;
+      }
+    }
+  }
+
+  if (!token) {
+    return res.status(401).json({ message: 'Authorization header or session cookie is required' });
   }
 
   try {
-    const token = auth.slice('Bearer '.length).trim();
     const payload = verifyJwtHs256(token);
 
     const companyCode = String(payload.companyCode || '').toUpperCase();

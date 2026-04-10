@@ -1,142 +1,100 @@
 /*
 * project.controller.ts
-* -------------------------------------------------------------
+* - A-02: LIMS Endpoint JWT Guard + Tenant Isolation
+* -------------------------------------------------
 * Controller for managing LIMS projects.
-* Provides endpoints for CRUD operations on project entities.
-* -------------------------------------------------------------
+* All endpoints now require JWT auth + tenant isolation.
 */
-import { Controller, Get, Post, Patch, Delete, Param, Body, Req } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Param, Body, Req, UseGuards, UseInterceptors } from '@nestjs/common';
 import {
-  ApiBody,
-  ApiOkResponse,
-  ApiOperation,
-  ApiParam,
   ApiTags,
+  ApiOperation,
+  ApiOkResponse,
+  ApiCreatedResponse,
+  ApiParam,
+  ApiBody,
+  ApiNotFoundResponse,
+  ApiBearerAuth,
 } from '@nestjs/swagger';
 import { ProjectService } from '../service/project.service';
 import { CreateProjectDto, UpdateProjectDto } from '../dto/project.dto';
+import { JwtAuthGuard } from '@/central/auth/guards/jwt-auth.guard';
+import { TenantIsolationGuard } from '@/shared/guards/tenant-isolation.guard';
+import { PermissionGuard } from '@/shared/guards/permission.guard';
+import { RequirePermission } from '@/shared/decorators/require-permission.decorator';
+import { AuditLog } from '@/shared/decorators/audit-log.decorator';
+import { AuditInterceptor } from '@/shared/interceptors/audit.interceptor';
 
-const projectExample = {
-  id: 'project-001',
-  prf_id: 'PRF-2026-001',
-  project_status_id: 'active',
-  start_date: '2026-03-01',
-  end_date: '2026-06-30',
-  business_object_id: 'biz-001',
-  description: 'Stability study for incoming batch release',
-  isDeleted: false,
-  created_by: 'tenant-user-001',
-};
+interface AuthRequest extends Request {
+  user?: {
+    id?: string;
+    centralUserId: string;
+    personalId?: string;
+  };
+  tenantConnection?: {
+    dbName: string;
+    host: string;
+    username: string;
+    password: string;
+  };
+}
 
-const createProjectExample = {
-  prf_id: 'PRF-2026-001',
-  project_status_id: 'active',
-  start_date: '2026-03-01',
-  end_date: '2026-06-30',
-  business_object_id: 'biz-001',
-  description: 'Stability study for incoming batch release',
-};
-
-const updateProjectExample = {
-  project_status_id: 'completed',
-  end_date: '2026-07-15',
-  description: 'Stability study completed and closed',
-};
-
-@ApiTags('Tenant Projects')
-@Controller('projects')
+@ApiTags('專案管理')
+@Controller('api/tenant/projects')
+@ApiBearerAuth('JWT')
+@UseGuards(JwtAuthGuard, TenantIsolationGuard, PermissionGuard)
+@UseInterceptors(AuditInterceptor)
 export class ProjectController {
   constructor(private readonly projectService: ProjectService) {}
 
   @Get()
-  @ApiOperation({ summary: 'List active projects' })
-  @ApiOkResponse({
-    description: 'Active projects returned',
-    schema: {
-      example: [projectExample],
-    },
-  })
-  findAllActive() {
-    return this.projectService.findAllActive();
+  @RequirePermission('lims:project:read')
+  @ApiOperation({ summary: '查詢所有有效專案', description: '取得所有尚未刪除的專案列表。' })
+  @ApiOkResponse({ description: '成功回傳專案列表' })
+  findAllActive(@Req() req: AuthRequest) {
+    return this.projectService.findAllActive(req.tenantConnection);
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Get one project by id' })
-  @ApiParam({ name: 'id', example: 'project-001' })
-  @ApiOkResponse({
-    description: 'Project returned',
-    schema: {
-      example: projectExample,
-    },
-  })
-  findById(@Param('id') id: string) {
-    return this.projectService.findById(id);
+  @RequirePermission('lims:project:read')
+  @ApiOperation({ summary: '依 ID 查詢專案', description: '依據專案 ID 取得單一專案詳細資料。' })
+  @ApiParam({ name: 'id', description: '專案 ID' })
+  @ApiOkResponse({ description: '成功回傳專案資料' })
+  @ApiNotFoundResponse({ description: '找不到指定的專案' })
+  findById(@Param('id') id: string, @Req() req: AuthRequest) {
+    return this.projectService.findById(id, req.tenantConnection);
   }
 
   @Post()
-  @ApiOperation({ summary: 'Create a project' })
-  @ApiBody({
-    type: CreateProjectDto,
-    examples: {
-      createProject: {
-        summary: 'Create active project',
-        value: createProjectExample,
-      },
-    },
-  })
-  @ApiOkResponse({
-    description: 'Project created',
-    schema: {
-      example: projectExample,
-    },
-  })
-  create(@Body() dto: CreateProjectDto, @Req() req) {
-    return this.projectService.create(dto, req.user?.id);
+  @RequirePermission('lims:project:write')
+  @AuditLog({ action: 'project.create', entity: 'project' })
+  @ApiOperation({ summary: '建立新專案', description: '建立一筆新的 LIMS 專案。' })
+  @ApiBody({ type: CreateProjectDto, description: '新專案資料' })
+  @ApiCreatedResponse({ description: '專案建立成功' })
+  create(@Body() dto: CreateProjectDto, @Req() req: AuthRequest) {
+    return this.projectService.create(dto, req.tenantConnection, req.user?.personalId);
   }
 
-  /*
-  * Update project by ID
-  */
   @Patch(':id')
-  @ApiOperation({ summary: 'Update a project by id' })
-  @ApiParam({ name: 'id', example: 'project-001' })
-  @ApiBody({
-    type: UpdateProjectDto,
-    examples: {
-      updateProject: {
-        summary: 'Close project',
-        value: updateProjectExample,
-      },
-    },
-  })
-  @ApiOkResponse({
-    description: 'Updated project returned',
-    schema: {
-      example: {
-        ...projectExample,
-        ...updateProjectExample,
-      },
-    },
-  })
-  update(@Param('id') id: string, @Body() dto: UpdateProjectDto, @Req() req) {
-    return this.projectService.update(id, dto, req.user?.id);
+  @RequirePermission('lims:project:update')
+  @AuditLog({ action: 'project.update', entity: 'project', entityIdParam: 'id' })
+  @ApiOperation({ summary: '更新專案', description: '依據專案 ID 更新專案資料（部分更新）。' })
+  @ApiParam({ name: 'id', description: '專案 ID' })
+  @ApiBody({ type: UpdateProjectDto, description: '要更新的專案資料' })
+  @ApiOkResponse({ description: '專案更新成功' })
+  @ApiNotFoundResponse({ description: '找不到指定的專案' })
+  update(@Param('id') id: string, @Body() dto: UpdateProjectDto, @Req() req: AuthRequest) {
+    return this.projectService.update(id, dto, req.tenantConnection, req.user?.personalId);
   }
 
   @Delete(':id')
-  @ApiOperation({ summary: 'Soft delete a project by id' })
-  @ApiParam({ name: 'id', example: 'project-001' })
-  @ApiOkResponse({
-    description: 'Soft-deleted project returned',
-    schema: {
-      example: {
-        ...projectExample,
-        isDeleted: true,
-        deletedAt: '2026-03-25T10:30:00.000Z',
-        deletedBy: 'tenant-user-001',
-      },
-    },
-  })
-  softDelete(@Param('id') id: string, @Req() req) {
-    return this.projectService.softDelete(id, req.user?.id);
+  @RequirePermission('lims:project:delete')
+  @AuditLog({ action: 'project.delete', entity: 'project', entityIdParam: 'id' })
+  @ApiOperation({ summary: '軟刪除專案', description: '依據專案 ID 將專案標記為已刪除（軟刪除）。' })
+  @ApiParam({ name: 'id', description: '專案 ID' })
+  @ApiOkResponse({ description: '專案已成功刪除' })
+  @ApiNotFoundResponse({ description: '找不到指定的專案' })
+  softDelete(@Param('id') id: string, @Req() req: AuthRequest) {
+    return this.projectService.softDelete(id, req.tenantConnection, req.user?.personalId);
   }
 }

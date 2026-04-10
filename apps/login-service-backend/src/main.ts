@@ -4,6 +4,9 @@ import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import type { Response } from 'express';
 import { AppModule } from './app.module';
+import { ServiceMarketplacePreflightService } from './central/core/service-marketplace/services/service-marketplace-preflight.service';
+import { assertTenantDbPasswordEncryptionKeyConfigured } from './shared/utils/tenant-db-password.crypto';
+import { GlobalExceptionFilter } from './shared/filters/global-exception.filter';
 
 
 
@@ -1429,6 +1432,7 @@ function buildMqDocsOpenApiDocument(lang: DocsLang, backendPort: number): Record
 }
 
 async function bootstrap() {
+  assertTenantDbPasswordEncryptionKeyConfigured();
   const app = await NestFactory.create(AppModule);
   const corsOrigins = resolveCorsOrigins();
   const corsOriginChecker = createCorsOriginChecker();
@@ -1440,6 +1444,9 @@ async function bootstrap() {
     allowedHeaders: ['Content-Type', 'Authorization'],
     credentials: true,
   });
+
+  // ── Global Exception Filter ──
+  app.useGlobalFilters(new GlobalExceptionFilter());
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle('PMS Backend API')
@@ -1691,6 +1698,9 @@ function resolveInternalBaseUrl(
     res.json({ status: 'ok' });
   });
 
+  const marketplacePreflightService = app.get(ServiceMarketplacePreflightService);
+  const marketplacePreflight = await marketplacePreflightService.assertStartupReady();
+
   await app.listen(port);
 
   console.log(`✅ PMS backend listening on http://localhost:${port}`);
@@ -1708,6 +1718,7 @@ function resolveInternalBaseUrl(
   console.log(`✅ AsyncAPI docs available at http://localhost:${port}${asyncApiPath}`);
   console.log(`✅ AsyncAPI YAML available at http://localhost:${port}${asyncApiYamlPath}`);
   console.log(`✅ CORS origins: ${corsOrigins.join(', ')}`);
+  console.log(`   Marketplace preflight: ${marketplacePreflight.status} (${marketplacePreflight.summary})`);
 }
 
 bootstrap();
