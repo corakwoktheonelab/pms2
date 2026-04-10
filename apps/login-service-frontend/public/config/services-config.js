@@ -18,7 +18,7 @@ window.ServicesConfig = [
     nameEn: "Tenant Registration Form",
     badge: "Register",
     iconUrl: "form",
-    entry: "/services/tenant-registration-form",
+    entry: "/services/tenant-registration/index.html",
     kind: "internal",
     roles: ["central_admin", "tenant_admin"],
     color: "green"
@@ -29,9 +29,9 @@ window.ServicesConfig = [
     nameEn: "Tenant Registry",
     badge: "Tenants",
     iconUrl: "icons/building.svg",
-    entry: "/services/tenant-registry",
+    entry: "/api/services/tenant-registry",
     kind: "internal",
-    roles: ["central_admin", "tenant_admin"],
+    roles: ["central_admin"],
     color: "navy"
   },
   {
@@ -40,21 +40,10 @@ window.ServicesConfig = [
     nameEn: "Tenant Licenses",
     badge: "Licenses",
     iconUrl: "icons/key.svg",
-    entry: "/services/tenant-licenses",
-    kind: "internal",
-    roles: ["central_admin", "tenant_admin"],
-    color: "red"
-  },
-  {
-    id: "tenant-user-approvals",
-    nameZh: "租戶使用者審批",
-    nameEn: "Tenant User Approvals",
-    badge: "Approvals",
-    iconUrl: "icons/users.svg",
-    entry: "/services/tenant-user-approvals",
+    entry: "/api/services/tenant-licenses",
     kind: "internal",
     roles: ["central_admin"],
-    color: "orange"
+    color: "red"
   },
   {
     id: "schema-migrations",
@@ -87,7 +76,7 @@ window.ServicesConfig = [
     nameEn: "User Management",
     badge: "Users",
     iconUrl: "icons/users.svg",
-    entry: "/services/users",
+    entry: "/api/services/users",
     kind: "internal",
     roles: ["tenant_admin"],
     color: "navy"

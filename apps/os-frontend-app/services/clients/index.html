@@ -24,6 +24,18 @@
       --taskbar-h: 56px;
     }
 
+    [data-theme="dark"]{
+      --c-navy:#9da2c4;
+      --c-teal:#5fb8bb;
+      --c-red:#e8658e;
+      --bg:#0f1220;
+      --glass: rgba(21,26,44,.75);
+      --stroke: rgba(233,236,244,.12);
+      --shadow: 0 18px 50px rgba(0,0,0,.35);
+      --text:#e9ecf4;
+      --muted: rgba(166,175,194,.72);
+    }
+
     *{box-sizing:border-box}
     body{
       margin:0;
@@ -405,6 +417,108 @@
 
     /* helpers */
     .hidden{display:none!important}
+
+    /* ── Dark theme element overrides ────────── */
+    [data-theme="dark"] body{
+      background: radial-gradient(1100px 600px at 20% 0%, rgba(56,128,131,.10), transparent 60%),
+                  radial-gradient(900px 520px at 90% 12%, rgba(203,41,93,.06), transparent 55%),
+                  linear-gradient(180deg, #0d0f1a, var(--bg));
+    }
+    [data-theme="dark"] .topbar{
+      background: var(--glass);
+      border-color: var(--stroke);
+    }
+    [data-theme="dark"] .brand .logo{
+      background: rgba(157,162,196,.10);
+      border-color: rgba(233,236,244,.10);
+    }
+    [data-theme="dark"] .search{
+      background: rgba(15,18,32,.86);
+      border-color: var(--stroke);
+    }
+    [data-theme="dark"] .search input{color: var(--text)}
+    [data-theme="dark"] .pill{
+      background: rgba(15,18,32,.6);
+      border-color: var(--stroke);
+    }
+    [data-theme="dark"] .icon:hover{
+      background: rgba(21,26,44,.7);
+      border-color: var(--stroke);
+    }
+    [data-theme="dark"] .icon .glyph{
+      background: rgba(21,26,44,.8);
+      border-color: var(--stroke);
+    }
+    [data-theme="dark"] .window{
+      background: rgba(21,26,44,.86);
+      border-color: rgba(233,236,244,.18);
+    }
+    [data-theme="dark"] .win-header{
+      background: linear-gradient(180deg, rgba(56,128,131,.08), rgba(21,26,44,.65));
+      border-bottom-color: var(--stroke);
+    }
+    [data-theme="dark"] .badge{
+      background: rgba(15,18,32,.6);
+      border-color: var(--stroke);
+    }
+    [data-theme="dark"] .btn{
+      background: rgba(21,26,44,.8);
+      border-color: var(--stroke);
+    }
+    [data-theme="dark"] .btn.close:hover{background: rgba(203,41,93,.15)}
+    [data-theme="dark"] .win-body{background: rgba(15,18,32,.88)}
+    [data-theme="dark"] .win-body iframe{background: rgba(15,18,32,1)}
+    [data-theme="dark"] .taskbar{
+      background: rgba(21,26,44,.72);
+      border-top-color: var(--stroke);
+    }
+    [data-theme="dark"] .start{
+      background: rgba(21,26,44,.8);
+      border-color: var(--stroke);
+    }
+    [data-theme="dark"] .task-chip{
+      background: rgba(56,128,131,.12);
+      border-color: rgba(95,184,187,.20);
+    }
+    [data-theme="dark"] .start-menu{
+      background: rgba(21,26,44,.86);
+      border-color: var(--stroke);
+    }
+    [data-theme="dark"] .start-left{
+      background: linear-gradient(180deg, rgba(15,18,32,.5), rgba(21,26,44,.7));
+      border-right-color: var(--stroke);
+    }
+    [data-theme="dark"] .start-user{
+      background: rgba(15,18,32,.75);
+      border-color: var(--stroke);
+    }
+    [data-theme="dark"] .start-item:hover{
+      background: rgba(15,18,32,.8);
+      border-color: var(--stroke);
+    }
+    [data-theme="dark"] .start-footer button{
+      background: rgba(203,41,93,.12);
+      border-color: rgba(232,101,142,.20);
+    }
+    [data-theme="dark"] .start-right{background: rgba(21,26,44,.7)}
+    [data-theme="dark"] .tab{
+      background: rgba(15,18,32,.6);
+      border-color: var(--stroke);
+    }
+    [data-theme="dark"] .tab.active{
+      background: rgba(56,128,131,.14);
+      border-color: rgba(95,184,187,.26);
+    }
+    [data-theme="dark"] .panel{
+      background: rgba(15,18,32,.82);
+      border-color: var(--stroke);
+    }
+    [data-theme="dark"] .recent-row{border-bottom-color: var(--stroke)}
+    [data-theme="dark"] .recent-row:hover{background: rgba(56,128,131,.08)}
+    [data-theme="dark"] .resize-handle:before{
+      border-right-color: rgba(233,236,244,.35);
+      border-bottom-color: rgba(233,236,244,.35);
+    }
   </style>
 </head>
 
@@ -478,6 +592,15 @@
   </div>
 
 <script>
+// Listen for OS shell theme broadcast
+window.addEventListener("message", function(e) {
+  var data = e.data;
+  if (data && data.type === "theone:theme") {
+    var t = (data.theme === "theone-dark" || data.theme === "dark") ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", t);
+    document.body.setAttribute("data-theme", t);
+  }
+});
 /**
  * SERVICE REGISTRY
  * - url: if set, open as iframe src (best for real microservice)

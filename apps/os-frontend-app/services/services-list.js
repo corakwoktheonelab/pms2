@@ -9,23 +9,6 @@
     return (window.__getServicePort__ && window.__getServicePort__(name)) || null;
   };
 
-  var U = function(name, path) {
-    var port = P(name);
-    return port ? "http://{hostname}:" + port + path : "";
-  };
-
-  // Use runtime login-frontend port captured during login redirect when available.
-  var LP = function() {
-    var saved = null;
-    try { saved = localStorage.getItem("theone_login_frontend_port_v1"); } catch(e) {}
-    return P("login-frontend") || saved || null;
-  };
-
-  var LU = function(path) {
-    var port = LP();
-    return port ? "http://{hostname}:" + port + path : "";
-  };
-
   window.ServiceList = [
   {
     id: "clients",
@@ -39,94 +22,9 @@
 
     iconUrl: "services/clients/icon.png",
     entry: "services/clients/index.html",
-    kind: "legacy" // micro | legacy
+    kind: "legacy", // micro | legacy
+    authMode: "none"
   },
-{
-  id: "login-history",
-  labelKey: "svc.loginHistory.label",
-  captionKey: "svc.loginHistory.caption",
-  badgeKey: "svc.loginHistory.badge",
-  nameZh: "登入紀錄",
-  nameEn: "Login History",
-  badge: "History",
-  entry: LU("/services/login-history/index.html"),
-  iconUrl: "services/dailyReport/icon.png",
-  kind: "micro",
-  requiresCentralAdmin: true
-},
-{
-  id: "tenant-registration-form",
-  labelKey: "svc.tenantRegistrationForm.label",
-  captionKey: "svc.tenantRegistrationForm.caption",
-  badgeKey: "svc.tenantRegistrationForm.badge",
-  nameZh: "租戶註冊表單",
-  nameEn: "Tenant Registration Form",
-  badge: "Register",
-  entry: LU("/services/tenant-registration-form"),
-  iconUrl: "services/services/icon.png",
-  kind: "micro",
-  requiresCentralAdmin: true
-},
-{
-  id: "tenant-registry",
-  labelKey: "svc.tenantRegistry.label",
-  captionKey: "svc.tenantRegistry.caption",
-  badgeKey: "svc.tenantRegistry.badge",
-  nameZh: "租戶清單",
-  nameEn: "Tenant Registry",
-  badge: "Registry",
-  entry: LU("/services/tenant-registry"),
-  iconUrl: "services/clients/icon.png",
-  kind: "micro",
-  requiresCentralAdmin: true
-},
-{
-  id: "tenant-user-approvals",
-  labelKey: "svc.tenantUserApprovals.label",
-  captionKey: "svc.tenantUserApprovals.caption",
-  badgeKey: "svc.tenantUserApprovals.badge",
-  nameZh: "租戶使用者審批",
-  nameEn: "Tenant User Approvals",
-  badge: "Approvals",
-  entry: LU("/services/tenant-user-approvals"),
-  iconUrl: "services/users/icon.png",
-  kind: "micro",
-  requiresCentralAdmin: true
-},
-{
-  id: "tenant-licenses",
-  labelKey: "svc.tenantLicenses.label",
-  captionKey: "svc.tenantLicenses.caption",
-  badgeKey: "svc.tenantLicenses.badge",
-  nameZh: "租戶授權",
-  nameEn: "Tenant Licenses",
-  badge: "Licenses",
-  entry: LU("/services/tenant-licenses"),
-  iconUrl: "services/settings/icon.png",
-  kind: "micro",
-  requiresCentralAdmin: true
-},
-{
-  id: "tenant-personal",
-  nameZh: "租戶個人資料",
-  nameEn: "Tenant Personal",
-  badge: "Profile",
-  entry: LU("/services/tenant-personal"),
-  iconUrl: "services/users/icon.png",
-  kind: "micro",
-  allowedAccountTypes: ["tenant_admin", "tenant_user"]
-},
-{
-  id: "cra-reporting",
-  nameZh: "CRA 通報中心",
-  nameEn: "CRA Reporting",
-  badge: "CRA",
-  entry: U("cra-reporting", "/"),
-  iconUrl: "services/dailyReport/icon.png",
-  kind: "micro",
-  serviceKey: "cra-reporting",
-  authMode: "sso-session-ticket"
-},
 
   {
     id: "services",
@@ -134,18 +32,21 @@
     captionKey: "svc.services.caption",
     badgeKey: "svc.services.badge",
 
-    nameZh: "服務管理",
-    nameEn: "Services",
-    badge: "Services",
+    nameZh: "服務安裝",
+    nameEn: "Service Installation",
+    badge: "Install",
 
-    entry: U("tenant-mgmt-frontend", "/"),
+    entry: "http://{hostname}:" + P('admin-user-frontend') + "/os-services.html",
     iconUrl: "services/services/icon.png",
     kind: "micro",
-    allowedAccountTypes: ["tenant_admin"]
+    serviceKey: "admin-user-management",
+    authMode: "sso-session-ticket",
+    requiresCentralAdmin: true,
+    searchKeywords: ["service", "installation", "marketplace", "install", "服務", "安裝"]
   },
 
   {
-    id: "users",
+    id: "admin-users",
     labelKey: "svc.users.label",
     captionKey: "svc.users.caption",
     badgeKey: "svc.users.badge",
@@ -154,11 +55,29 @@
     nameEn: "Users",
     badge: "Users",
 
-    // Hidden until there is a real, non-demo user experience in the OS shell.
-    entry: "services/users/index.html",
+    entry: "http://{hostname}:" + P('tenant-mgmt-frontend') + "/",
     iconUrl: "services/users/icon.png",
-    kind: "legacy",
-    enabled: false
+    kind: "micro",
+    serviceKey: "tenant-management",
+    authMode: "sso-session-ticket"
+  },
+
+  {
+    id: "users",
+    labelKey: "svc.adminUsers.label",
+    captionKey: "svc.adminUsers.caption",
+    badgeKey: "svc.adminUsers.badge",
+
+    nameZh: "系統使用者",
+    nameEn: "Admin Users",
+    badge: "Admin Users",
+
+    entry: "http://{hostname}:" + P('admin-user-frontend') + "/",
+    iconUrl: "services/admin-users/icon.png",
+    kind: "micro",
+    serviceKey: "admin-user-management",
+    authMode: "sso-session-ticket",
+    requiresCentralAdmin: true
   },
 
   {
@@ -171,9 +90,11 @@
     nameEn: "Central Admin",
     badge: "System Admin",
 
-    entry: U("tenant-mgmt-frontend", "/central-admin"),
+    entry: "http://{hostname}:" + P('tenant-mgmt-frontend') + "/central-admin",
     iconUrl: "services/settings/icon.png",
     kind: "micro",
+    serviceKey: "tenant-management",
+    authMode: "sso-session-ticket",
     requiresCentralAdmin: true
   },
 
@@ -186,9 +107,11 @@
     nameEn: "System Monitor",
     badge: "Health Monitor",
 
-    entry: U("system-monitor-frontend", "/"),
+    entry: "http://{hostname}:" + P('system-monitor-frontend') + "/",
     iconUrl: "services/settings/icon.png",
     kind: "micro",
+    serviceKey: "system-monitor",
+    authMode: "sso-session-ticket",
     requiresCentralAdmin: true
   },
 
@@ -205,7 +128,7 @@
     iconUrl: "services/settings/icon.png",
     entry: "services/settings/index.html",
     kind: "legacy",
-    enabled: false
+    authMode: "none"
   },
 
   {
@@ -220,7 +143,8 @@
 
     entry: "https://lims.cybersecurity.theonelab.co/",
     iconUrl: "services/lims15/icon.png",
-    kind: "legacy"
+    kind: "legacy",
+    authMode: "none"
   },
 
   {
@@ -235,7 +159,63 @@
 
     entry: "https://daily-report.theonelab.co/",
     iconUrl: "services/dailyReport/icon.png",
-    kind: "legacy"
+    kind: "legacy",
+    authMode: "none"
+  },
+
+  {
+    id: "cra-reporting",
+    labelKey: "svc.craReporting.label",
+    captionKey: "svc.craReporting.caption",
+    badgeKey: "svc.craReporting.badge",
+
+    nameZh: "CRA 通報中心",
+    nameEn: "CRA Reporting",
+    badge: "CRA",
+
+    entry: "http://{hostname}:" + P('cra-reporting-frontend') + "/?ui=0.86.0-sbom-upload-20260409",
+    iconUrl: "services/cra-reporting/icon-v2.png",
+    kind: "micro",
+    serviceKey: "cra-reporting",
+    authMode: "sso-session-ticket"
+  },
+
+  {
+    id: "cra-consultancy-portal",
+    labelKey: "svc.craConsultancy.label",
+    captionKey: "svc.craConsultancy.caption",
+    badgeKey: "svc.craConsultancy.badge",
+
+    nameZh: "CRA 顧問服務",
+    nameEn: "CRA Consultancy Portal",
+    badge: "Consultancy",
+
+    entry: "http://{hostname}:" + P('consultancy-portal-frontend') + "/index.html",
+    iconUrl: "http://{hostname}:" + P('consultancy-portal-frontend') + "/frontend/CRA-Consult-icon.png",
+    kind: "micro",
+    serviceKey: "consultancy-portal",
+    authMode: "sso-session-ticket",
+    allowedAccountTypes: ["tenant_admin", "tenant_user", "central_admin"],
+    searchKeywords: ["cra", "consultancy", "portal", "顧問", "合規"]
+  },
+
+  {
+    id: "cra-consultancy-client",
+    labelKey: "svc.craConsultancyClient.label",
+    captionKey: "svc.craConsultancyClient.caption",
+    badgeKey: "svc.craConsultancyClient.badge",
+
+    nameZh: "CRA 客戶進度",
+    nameEn: "CRA Client Progress",
+    badge: "Client",
+
+    entry: "http://{hostname}:" + P('consultancy-client-frontend') + "/index.html",
+    iconUrl: "http://{hostname}:" + P('consultancy-client-frontend') + "/frontend/CRA-Client-icon.png",
+    kind: "micro",
+    serviceKey: "consultancy-portal",
+    authMode: "sso-session-ticket",
+    allowedAccountTypes: ["tenant_client"],
+    searchKeywords: ["cra", "client", "progress", "客戶", "進度"]
   },
 
   {
@@ -251,22 +231,7 @@
     entry: "http://127.0.0.1:5500/services/analytics/ops-pulse.html",
     iconUrl: "services/dailyReport/icon.png",
     kind: "legacy",
-    // The legacy OperationPulse page is not present in this repo or runtime.
-    // Hide the launcher entry until a real frontend is wired back in.
-    enabled: false
-  },
-
-  {
-    id: "cra-reporting",
-    nameZh: "CRA 通報中心",
-    nameEn: "CRA Reporting",
-    badge: "CRA",
-    entry: U("cra-reporting-frontend", "/"),
-    iconUrl: "services/dailyReport/icon.png",
-    kind: "micro",
-    authMode: "sso-session-ticket",
-    serviceKey: "cra-reporting",
-    requiresCentralAdmin: true
+    authMode: "none"
   },
 
   {
@@ -281,7 +246,8 @@
 
     entry: "services/ui-playground/index.html",
     iconUrl: "services/ui-playground/icon.png",
-    kind: "legacy"
+    kind: "legacy",
+    authMode: "none"
   }
 ];
 

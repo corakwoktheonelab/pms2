@@ -7,6 +7,9 @@ import { Injectable, Logger, UnauthorizedException, ForbiddenException, HttpExce
 import { JwtService } from '@nestjs/jwt';
 import { randomUUID } from 'crypto';
 import { CentralPrismaService } from '../../../lib/prisma/central.prisma.service';
+import { TenantDbRoutingService } from '../../../lib/prisma/tenant-db-routing.service';
+import { TenantPrismaService } from '../../../lib/prisma/tenant.prisma.service';
+import { OsRegistryService } from '../../core/os-registry/services/os-registry.service';
 import { PasswordService } from './password.service';
 import { MfaService } from './mfa.service';
 import { AccountSecurityService } from './account-security.service';
@@ -49,6 +52,8 @@ export class AuthService {
 
   constructor(
     private readonly prisma: CentralPrismaService,
+    private readonly tenantRouting: TenantDbRoutingService,
+    private readonly tenantPrisma: TenantPrismaService,
     private readonly passwordService: PasswordService,
     private readonly mfaService: MfaService,
     private readonly accountSecurity: AccountSecurityService,
@@ -57,6 +62,7 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly mqOutboxPublisher: MqOutboxPublisherService,
     private readonly rabbitMQ: RabbitMQService,
+    private readonly osRegistryService: OsRegistryService,
   ) {}
 
   /**
@@ -762,7 +768,7 @@ export class AuthService {
     }
   }
 
- private buildServiceSessionContext(input: {
+ private async buildServiceSessionContext(input: {
   serviceKey: string;
   sid: string;
   userId: string;
@@ -771,6 +777,23 @@ export class AuthService {
   accountType: string;
   tenantId?: string | null;
 }) {
+  const resolvedRole = await this.resolveDisplayRole({
+    id: input.userId,
+    email: input.email,
+    companyCode: input.companyCode,
+    accountType: input.accountType,
+  });
+
+  const tenantSecurity = await this.resolveTenantSecurityContext(
+    {
+      id: input.userId,
+      email: input.email,
+      companyCode: input.companyCode,
+      accountType: input.accountType,
+    },
+    resolvedRole,
+  );
+
   return {
     contextVersion: 1,
 
@@ -782,9 +805,9 @@ export class AuthService {
     },
 
     role: {
-      displayRoleKey: 'ADMIN',            // TODO: dynamic
-      tenantRoleName: null,               // TODO: tenant role
-      permissions: [],                    // TODO: RBAC
+      displayRoleKey: resolvedRole.displayRoleKey,
+      tenantRoleName: resolvedRole.tenantRoleName,
+      permissions: tenantSecurity.permissions,
     },
 
     serviceContext: {
@@ -1328,6 +1351,176 @@ async exchangeTicket(
       success: true,
       revokedSessions,
     };
+  }
+
+  // ── Norton role resolution helpers (integrated) ──
+
+  private normalizeCompanyCode(companyCode: string): string {
+    return String(companyCode || '').trim().toUpperCase();
+  }
+
+  private normalizeRoleName(roleName: string | null | undefined): string | null {
+    if (!roleName) return null;
+    const normalized = String(roleName).trim();
+    return normalized.length > 0 ? normalized : null;
+  }
+
+  private getSystemRole(accountType: string): string | null {
+    if (accountType === 'central_admin') return 'system_admin';
+    return null;
+  }
+
+  private mapTenantRoleToDisplayKey(roleName: string): string {
+    const normalized = roleName.toLowerCase();
+    if (normalized.includes('manager') || normalized.includes('supervisor') || normalized.includes('經理') || normalized.includes('主管')) return 'lab_manager';
+    if (normalized.includes('admin') || normalized.includes('管理員')) return 'tenant_admin';
+    if (normalized.includes('analyst') || normalized.includes('分析')) return 'analyst';
+    if (normalized.includes('employee') || normalized.includes('staff') || normalized.includes('user') || normalized.includes('員工') || normalized.includes('使用者')) return 'tenant_user';
+    return 'custom_role';
+  }
+
+  private getFallbackDisplayRoleKey(login: { companyCode: string; accountType: string }): string {
+    const companyCode = this.normalizeCompanyCode(login.companyCode);
+    if (companyCode === 'ADMIN') return 'system_admin';
+    if (login.accountType === 'tenant_client') return 'tenant_client';
+    if (login.accountType === 'tenant_admin') return 'tenant_admin';
+    return 'tenant_user';
+  }
+
+  private getDefaultPermissions(displayRoleKey: string): string[] {
+    switch (displayRoleKey) {
+      case 'system_admin':
+      case 'tenant_admin':
+        return ['*'];
+      case 'lab_manager':
+        return [
+          'lims:project:read', 'lims:project:write', 'lims:project:update', 'lims:project:delete',
+          'lims:prf:read', 'lims:prf:write', 'lims:prf:update', 'lims:prf:submit', 'lims:prf:delete',
+          'lims:test:read', 'lims:test:write', 'lims:test:update', 'lims:test:delete',
+          'lims:document:read', 'lims:document:write', 'lims:document:delete',
+        ];
+      case 'analyst':
+        return [
+          'lims:project:read', 'lims:prf:read',
+          'lims:test:read', 'lims:test:update',
+          'lims:document:read', 'lims:document:write',
+        ];
+      default:
+        return ['lims:project:read', 'lims:prf:read', 'lims:test:read', 'lims:document:read'];
+    }
+  }
+
+  private async resolveTenantRoleName(login: { id: string; email: string; companyCode: string }): Promise<string | null> {
+    const companyCode = this.normalizeCompanyCode(login.companyCode);
+    if (companyCode === 'ADMIN') return null;
+
+    try {
+      const connection = await this.tenantRouting.resolvePrimaryConnection(companyCode);
+      const tenantClient = this.tenantPrisma.getClient({
+        connectionString: connection.connectionString,
+        cacheKey: connection.cacheKey,
+        ssl: connection.ssl,
+        tenantCode: connection.companyCode,
+        version: connection.version,
+        connectTimeoutMs: connection.connectTimeoutMs,
+        poolMin: connection.poolMin,
+        poolMax: connection.poolMax,
+      });
+
+      const rows = await tenantClient.$queryRaw<Array<{ role_name: string | null }>>`
+        SELECT r.role_name
+        FROM tenant_user tu
+        JOIN personal p ON p.tenant_user_id = tu.id
+        JOIN user_role ur ON ur.personal_id = p.id
+        JOIN role r ON r.id = ur.role_id
+        WHERE tu.central_user_id = ${login.id}
+          AND (p.is_deleted = FALSE OR p.is_deleted IS NULL)
+          AND (r.is_deleted = FALSE OR r.is_deleted IS NULL)
+          AND (r.status::text = 'active' OR r.status IS NULL)
+        ORDER BY r.created_at ASC NULLS LAST, r.id ASC
+        LIMIT 1
+      `;
+
+      return this.normalizeRoleName(rows?.[0]?.role_name ?? null);
+    } catch (error) {
+      this.logger.warn(
+        `Failed to resolve tenant role from tenant DB for ${companyCode}/${login.email}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return null;
+    }
+  }
+
+  private async resolveDisplayRole(login: { id: string; email: string; companyCode: string; accountType: string }): Promise<{ displayRoleKey: string; tenantRoleName: string | null }> {
+    const companyCode = this.normalizeCompanyCode(login.companyCode);
+    if (companyCode === 'ADMIN') {
+      return { displayRoleKey: 'system_admin', tenantRoleName: null };
+    }
+
+    const tenantRoleName = await this.resolveTenantRoleName(login);
+    if (!tenantRoleName) {
+      return { displayRoleKey: this.getFallbackDisplayRoleKey(login), tenantRoleName: null };
+    }
+
+    return { displayRoleKey: this.mapTenantRoleToDisplayKey(tenantRoleName), tenantRoleName };
+  }
+
+  private async resolveTenantSecurityContext(
+    login: { id: string; email: string; companyCode: string; accountType: string },
+    resolvedRole: { displayRoleKey: string; tenantRoleName: string | null },
+  ): Promise<{ tenantCode: string; personalId: string | null; permissions: string[] }> {
+    const tenantCode = this.normalizeCompanyCode(login.companyCode);
+    if (tenantCode === 'ADMIN') {
+      return { tenantCode, personalId: null, permissions: ['*'] };
+    }
+
+    try {
+      const connection = await this.tenantRouting.resolvePrimaryConnection(tenantCode);
+      const tenantClient = this.tenantPrisma.getClient({
+        connectionString: connection.connectionString,
+        cacheKey: connection.cacheKey,
+        ssl: connection.ssl,
+        tenantCode: connection.companyCode,
+        version: connection.version,
+        connectTimeoutMs: connection.connectTimeoutMs,
+        poolMin: connection.poolMin,
+        poolMax: connection.poolMax,
+      });
+
+      const rows = await tenantClient.$queryRaw<
+        Array<{ personal_id: string | null; permissions: string[] | null }>
+      >`
+        SELECT
+          p.id AS personal_id,
+          COALESCE(
+            ARRAY_AGG(DISTINCT perm.permission_code)
+              FILTER (WHERE perm.permission_code IS NOT NULL),
+            '{}'::text[]
+          ) AS permissions
+        FROM tenant_user tu
+        LEFT JOIN personal p ON p.tenant_user_id = tu.id AND (p.is_deleted = FALSE OR p.is_deleted IS NULL)
+        LEFT JOIN user_role ur ON ur.personal_id = p.id
+        LEFT JOIN role r ON r.id = ur.role_id AND (r.is_deleted = FALSE OR r.is_deleted IS NULL) AND (r.status::text = 'active' OR r.status IS NULL)
+        LEFT JOIN role_permission rp ON rp.role_id = r.id
+        LEFT JOIN permission perm ON perm.id = rp.permission_id AND (perm.is_deleted = FALSE OR perm.is_deleted IS NULL) AND (perm.status::text = 'active' OR perm.status IS NULL)
+        WHERE tu.central_user_id = ${login.id}
+        GROUP BY p.id
+        LIMIT 1
+      `;
+
+      const row = rows?.[0];
+      const resolvedPermissions = (row?.permissions || []).map((c) => String(c || '').trim()).filter((c) => c.length > 0);
+
+      return {
+        tenantCode,
+        personalId: row?.personal_id || null,
+        permissions: resolvedPermissions.length > 0 ? Array.from(new Set(resolvedPermissions)) : this.getDefaultPermissions(resolvedRole.displayRoleKey),
+      };
+    } catch (error) {
+      this.logger.warn(
+        `Failed to resolve tenant security context for ${tenantCode}/${login.email}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return { tenantCode, personalId: null, permissions: this.getDefaultPermissions(resolvedRole.displayRoleKey) };
+    }
   }
 
 }

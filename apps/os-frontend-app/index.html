@@ -2,16 +2,16 @@
 <html lang="zh-Hant" data-theme="light">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
 
   <title data-i18n="app.title">THE ONE · LIMS Admin Desktop</title>
 
   <!-- UI Kit (shared) -->
-  <link rel="stylesheet" href="/theone-ui/tokens.css">
-  <link rel="stylesheet" href="/theone-ui/components.css">
+  <link rel="stylesheet" href="/theone-ui/tokens.css?v=20260402">
+  <link rel="stylesheet" href="/theone-ui/components.css?v=20260402">
 
   <!-- Shell theme (your existing OS styles) -->
-  <link rel="stylesheet" href="css/theme.css" />
+  <link rel="stylesheet" href="css/theme.css?v=20260402m" />
 
   <!-- ---------- EARLY BOOT: theme + lang (avoid flash) ---------- -->
   <script>
@@ -21,6 +21,10 @@
       const savedTheme = localStorage.getItem("theme") || localStorage.getItem("theone-theme") || "light";
       document.documentElement.dataset.theme = mapToUiTheme(savedTheme);
 
+      // UI scale (restore before first paint — CSS zoom = browser-level proportional scale)
+      const savedScale = localStorage.getItem("theone_ui_scale");
+      if (savedScale) document.documentElement.style.zoom = parseInt(savedScale, 10) / 100;
+
       // lang (store only; actual apply happens after i18n.js ready)
       const savedLang = localStorage.getItem("lang") || "zh-Hant";
       document.documentElement.lang = savedLang;
@@ -28,12 +32,10 @@
   </script>
 
   <!-- ✅ i18n MUST load BEFORE services-list/app-registry/main -->
-  <script src="/theone-ui/i18n.js?v=20260328a"></script>
+  <script src="/theone-ui/i18n.js"></script>
 
-  <!-- ✅ Runtime port config (generated from container env when available) -->
-  <script src="/config/runtime-services-config.js?v=20260316a"></script>
-  <!-- ✅ Centralized port config -->
-  <script src="/config/services-config.js?v=20260328a"></script>
+  <!-- ✅ Centralized port config (generated from services.json) -->
+  <script src="/config/services-config.js"></script>
 </head>
 
 <body>
@@ -41,327 +43,278 @@
 
     <!-- Auth status placeholder and bootstrap script to read token -->
     <!-- hide top-right auth status (removes overlay on search) -->
-    <div id="auth-status" style="display:none;position:fixed;right:12px;top:12px;background:#fff;padding:8px;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,0.08);font-family:Inter,Arial,Helvetica,sans-serif;z-index:9999">Checking auth...</div>
-    <!-- move bottom-right user badge up so it's not covered by the taskbar -->
-    <div id="auth-user" style="position:fixed;right:12px;bottom:84px;background:#fff;padding:8px;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,0.08);font-family:Inter,Arial,Helvetica,sans-serif;z-index:9999">Not logged in</div>
+    <div id="auth-status" style="display:none">Checking auth...</div>
+    <!-- hide bottom-right user badge (debug only, not needed in production) -->
+    <div id="auth-user" style="display:none">Not logged in</div>
 
     <script>
       (function(){
-        var savedLoginFrontendPort = null;
-        var savedLoginBackendPort = null;
-        try { savedLoginFrontendPort = localStorage.getItem('theone_login_frontend_port_v1'); } catch(e){}
-        try { savedLoginBackendPort = localStorage.getItem('theone_login_backend_port_v1'); } catch(e){}
-        var configuredLoginFrontendPort = (window.__getServicePort__ && window.__getServicePort__('login-frontend')) || null;
-        var configuredLoginBackendPort = (window.__getServicePort__ && window.__getServicePort__('login-backend')) || null;
-        var loginPort = configuredLoginFrontendPort || savedLoginFrontendPort || null;
-        var backendPort = configuredLoginBackendPort || savedLoginBackendPort || null;
+        var loginPort = (window.__getServicePort__ && window.__getServicePort__('login-frontend')) || 49999;
         var LOGIN_URL = window.location.protocol + '//' + window.location.hostname + ':' + loginPort + '/auth/login';
-        var VALIDATE_URL = window.location.protocol + '//' + window.location.hostname + ':' + backendPort + '/api/auth/validate';
-        var LOGOUT_URL = window.location.protocol + '//' + window.location.hostname + ':' + backendPort + '/api/auth/logout';
-        var GENERIC_SERVICE_TICKET_KEY = 'theone_auth_ticket_v1';
-        var SERVICE_TICKET_PREFIX = 'theone_service_ticket_v1:';
+        // Always use login FE API routes so auth works even when login backend is on another VM.
+        var LOGOUT_URL = window.location.protocol + '//' + window.location.hostname + ':' + loginPort + '/api/auth/logout';
+        var VALIDATE_URL = window.location.protocol + '//' + window.location.hostname + ':' + loginPort + '/api/auth/validate';
 
-        // Read token and email from URL params or localStorage and store token in localStorage as 'authToken'
-        function getQueryParam(name){
-          const params = new URLSearchParams(window.location.search);
-          return params.get(name);
+        function redirectToLogin(reason){
+          var loginUrl = LOGIN_URL;
+          if (reason) {
+            loginUrl += (LOGIN_URL.indexOf('?') >= 0 ? '&' : '?') + 'reason=' + encodeURIComponent(reason);
+          }
+          if (window.self !== window.top) {
+            try {
+              window.top.location.href = loginUrl;
+              return;
+            } catch(e){}
+          }
+          window.location.href = loginUrl;
         }
 
-        function normalizeServiceKey(value) {
-          var normalized = String(value || '').trim().toLowerCase();
-          return normalized || null;
-        }
+        function showIdleTimeoutConfirm(onConfirm){
+          var existing = document.getElementById('theone-idle-timeout-modal');
+          if (existing) {
+            return;
+          }
+          idleTimeoutPromptActive = true;
 
-        function scopedServiceTicketKey(serviceKey) {
-          var normalized = normalizeServiceKey(serviceKey);
-          return normalized ? SERVICE_TICKET_PREFIX + normalized : null;
-        }
+          var overlay = document.createElement('div');
+          overlay.id = 'theone-idle-timeout-modal';
+          overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;z-index:2147483647;padding:16px;';
 
-        function storeServiceTicket(ticket, serviceKey) {
-          var normalizedTicket = String(ticket || '').trim();
-          if (!normalizedTicket) return;
-          try {
-            var scopedKey = scopedServiceTicketKey(serviceKey);
-            if (scopedKey) {
-              localStorage.setItem(scopedKey, normalizedTicket);
-            } else {
-              localStorage.setItem(GENERIC_SERVICE_TICKET_KEY, normalizedTicket);
+          var box = document.createElement('div');
+          box.style.cssText = 'width:min(92vw,420px);background:#fff;border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,0.25);padding:18px 18px 14px;font-family:Arial,sans-serif;';
+
+          var title = document.createElement('div');
+          title.textContent = i18nText('idleTimeout.title', 'Session Timeout');
+          title.style.cssText = 'font-size:18px;font-weight:700;color:#1f2937;margin-bottom:8px;';
+
+          var message = document.createElement('div');
+          message.textContent = i18nText('idleTimeout.message', 'Your session timed out due to inactivity. Click Confirm to return to the login page.');
+          message.style.cssText = 'font-size:14px;line-height:1.5;color:#374151;margin-bottom:14px;';
+
+          var actions = document.createElement('div');
+          actions.style.cssText = 'display:flex;justify-content:flex-end;';
+
+          var confirmBtn = document.createElement('button');
+          confirmBtn.type = 'button';
+          confirmBtn.textContent = i18nText('idleTimeout.confirm', 'Confirm');
+          confirmBtn.style.cssText = 'border:0;border-radius:8px;background:#0f766e;color:#fff;padding:8px 14px;font-size:14px;cursor:pointer;';
+
+          confirmBtn.addEventListener('click', function(){
+            idleTimeoutPromptActive = false;
+            try {
+              overlay.remove();
+            } catch(e) {}
+            if (typeof onConfirm === 'function') {
+              onConfirm();
             }
-          } catch (e) {}
+          });
+
+          actions.appendChild(confirmBtn);
+          box.appendChild(title);
+          box.appendChild(message);
+          box.appendChild(actions);
+          overlay.appendChild(box);
+          document.body.appendChild(overlay);
         }
 
-        const tokenFromUrl = getQueryParam('token');
-        const ticketFromUrl = getQueryParam('ticket');
-        const ticketServiceKeyFromUrl = getQueryParam('ticketServiceKey');
-        const emailFromUrl = getQueryParam('email');
-        const companyCodeFromUrl = getQueryParam('companyCode');
-        const loginFrontendPortFromUrl = getQueryParam('loginFrontendPort');
-        const loginBackendPortFromUrl = getQueryParam('loginBackendPort');
-        if (tokenFromUrl) {
-          try { localStorage.setItem('authToken', tokenFromUrl); } catch(e){}
-          try { localStorage.setItem('access_token', tokenFromUrl); } catch(e){}
-        }
-        if (ticketFromUrl) {
-          storeServiceTicket(ticketFromUrl, ticketServiceKeyFromUrl);
-        }
-        if (emailFromUrl) {
-          try { localStorage.setItem('authEmail', emailFromUrl); } catch(e){}
-        }
-        if (companyCodeFromUrl) {
-          try { localStorage.setItem('company_code', companyCodeFromUrl); } catch(e){}
-        }
-        if (loginFrontendPortFromUrl) {
-          try { localStorage.setItem('theone_login_frontend_port_v1', loginFrontendPortFromUrl); } catch(e){}
-          loginPort = loginFrontendPortFromUrl;
-          LOGIN_URL = window.location.protocol + '//' + window.location.hostname + ':' + loginPort + '/auth/login';
-        }
-        if (loginBackendPortFromUrl) {
-          try { localStorage.setItem('theone_login_backend_port_v1', loginBackendPortFromUrl); } catch(e){}
-          backendPort = loginBackendPortFromUrl;
-          VALIDATE_URL = window.location.protocol + '//' + window.location.hostname + ':' + backendPort + '/api/auth/validate';
-          LOGOUT_URL = window.location.protocol + '//' + window.location.hostname + ':' + backendPort + '/api/auth/logout';
-        }
-
-        // Clean URL params after extracting token (keep URL clean)
-        if (tokenFromUrl || ticketFromUrl || ticketServiceKeyFromUrl || emailFromUrl || companyCodeFromUrl || loginFrontendPortFromUrl || loginBackendPortFromUrl) {
-          try {
-            var cleanUrl = window.location.origin + window.location.pathname;
-            window.history.replaceState({}, document.title, cleanUrl);
-          } catch(e){}
-        }
-
-        var token = localStorage.getItem('authToken');
-        var storedEmail = localStorage.getItem('authEmail');
         var el = document.getElementById('auth-status');
         var userEl = document.getElementById('auth-user');
-        var desktopEl = document.getElementById('desktop');
-        var currentAccountType = null;
+        var IDLE_TIMEOUT_MS = Number(window.__THEONE_IDLE_TIMEOUT_MS__ || (30 * 60 * 1000));
+        var ACTIVITY_PING_THROTTLE_MS = 60 * 1000;
+        var idleTimer = null;
+        var lastPingAt = 0;
+        var idleTrackingBound = false;
+        var idleTimeoutPromptActive = false;
 
-        if (desktopEl) {
-          desktopEl.style.visibility = 'hidden';
-        }
-
-        function showDesktop() {
-          if (desktopEl) {
-            desktopEl.style.visibility = 'visible';
-          }
-        }
-
-        function clearAuthStorage() {
+        function i18nText(key, fallback){
           try {
-            localStorage.removeItem('authToken');
-            localStorage.removeItem('access_token');
-            localStorage.removeItem('authEmail');
-            localStorage.removeItem('company_code');
-            localStorage.removeItem(GENERIC_SERVICE_TICKET_KEY);
-            for (var i = localStorage.length - 1; i >= 0; i -= 1) {
-              var key = localStorage.key(i);
-              if (key && key.indexOf(SERVICE_TICKET_PREFIX) === 0) {
-                localStorage.removeItem(key);
+            if (window.TheOneI18N && typeof window.TheOneI18N.t === 'function') {
+              var translated = window.TheOneI18N.t(key);
+              if (translated && translated !== key) {
+                return translated;
               }
             }
-          } catch (e) {}
+          } catch(e) {}
+          return fallback;
         }
 
-        function redirectToLogin() {
-          clearAuthStorage();
-          if (window.self === window.top) {
-            window.location.href = LOGIN_URL;
+        function clearClientUserCache(options){
+          var opts = options || {};
+          var preserveIdentity = !!opts.preserveIdentity;
+          var keys = [
+            'theone_avatar_url',
+            'theone_avatar_key',
+            'theone_custom_wall_url',
+            'theone_custom_wall_key',
+            'theone_wall',
+            'theone_wallpaper',
+            'theone_win_w',
+            'theone_win_h',
+            'theone_ui_scale',
+            'lang',
+            'theme',
+            'theone-theme',
+            'theone_lims_theme_v2',
+            'theone_lims_recent_v2',
+            'theone_lims_icon_pos_v3'
+          ];
+
+          if (!preserveIdentity) {
+            keys.push('authEmail', 'company_code', 'theone_last_user_fp');
+          }
+
+          try {
+            keys.forEach(function(k){ localStorage.removeItem(k); });
+            sessionStorage.removeItem('access_token');
+            sessionStorage.removeItem('user_email');
+            sessionStorage.removeItem('company_code');
+          } catch(e) {}
+        }
+
+        window.__THEONE_CLEAR_CLIENT_CACHE__ = clearClientUserCache;
+
+        function performLogout(reason){
+          if (idleTimer) {
+            clearTimeout(idleTimer);
+            idleTimer = null;
+          }
+          try { localStorage.removeItem('authToken'); localStorage.removeItem('access_token'); } catch(e){}
+          clearClientUserCache();
+          fetch(LOGOUT_URL, { method: 'POST', credentials: 'include' })
+            .catch(function(){})
+            .finally(function(){ redirectToLogin(reason || ''); });
+        }
+
+        function scheduleIdleLogout(){
+          if (idleTimer) {
+            clearTimeout(idleTimer);
+          }
+          idleTimer = setTimeout(function(){
+            showIdleTimeoutConfirm(function(){
+              performLogout('idle-timeout');
+            });
+          }, IDLE_TIMEOUT_MS);
+        }
+
+        function heartbeatValidate(){
+          if (idleTimeoutPromptActive) {
             return;
           }
-          if (el) { el.innerText = 'Not authenticated'; el.style.background = '#fff3cd'; }
-          if (userEl) { userEl.innerText = 'Not logged in'; userEl.style.background = '#fff3cd'; }
-        }
-
-        function roleChipText(accountType) {
-          var roleChipEl = document.getElementById('roleChip');
-          var i18n = window.TheOneI18N;
-          var role = String(accountType || '').toLowerCase();
-          var key =
-            role === 'tenant_admin'
-              ? 'user.role.tenantAdmin'
-              : role === 'tenant_user'
-                ? 'user.role.tenantUser'
-                : 'user.role.systemAdmin';
-          var fallback =
-            role === 'tenant_admin'
-              ? 'Role: Tenant Administrator'
-              : role === 'tenant_user'
-                ? 'Role: Tenant User'
-                : 'Role: System Administrator';
-
-          if (roleChipEl) {
-            roleChipEl.setAttribute('data-i18n', key);
-          }
-
-          if (!i18n || typeof i18n.t !== 'function') {
-            return fallback;
-          }
-
-          var translated = i18n.t(key);
-          return translated && translated !== key ? translated : fallback;
-        }
-
-        function updateRoleChip(accountType) {
-          if (accountType) {
-            currentAccountType = accountType;
-          }
-
-          var roleChipEl = document.getElementById('roleChip');
-          if (!roleChipEl) return;
-          roleChipEl.innerText = roleChipText(currentAccountType);
-        }
-
-        // ── AUTH GATE: block direct access without valid token ──
-        if (!token) {
-          // If loaded inside an iframe from the dashboard, show a message
-          // If loaded directly (top-level), redirect to login
-          redirectToLogin();
-          return;
-        }
-
-        if (!backendPort) {
-          if (el) { el.innerText = 'Backend port not configured'; el.style.background = '#f8d7da'; }
-          if (userEl) { userEl.innerText = 'Not logged in'; userEl.style.background = '#fff3cd'; }
-          redirectToLogin();
-          return;
-        }
-
-        // Client-side JWT decode + expiry check to avoid cross-origin validation issues
-        try {
-          var parts = token.split('.');
-          if (parts.length < 2) throw new Error('Malformed token');
-          // base64url -> base64
-          var b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
-          var json = decodeURIComponent(atob(b64).split('').map(function(c){
-            return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-          }).join(''));
-          var payload = JSON.parse(json);
-          var now = Math.floor(Date.now() / 1000);
-
-          if (payload.exp && payload.exp < now) {
-            // Token expired — redirect to login
-            if (el) { el.innerText = 'Session expired'; el.style.background = '#f8d7da'; }
-            if (userEl) { userEl.innerText = 'Not logged in'; userEl.style.background = '#fff3cd'; }
-            redirectToLogin();
+          var now = Date.now();
+          if (now - lastPingAt < ACTIVITY_PING_THROTTLE_MS) {
             return;
           }
-        } catch (e) {
-          // Invalid token — redirect to login
-          if (el) { el.innerText = 'Invalid token'; el.style.background = '#f8d7da'; }
-          if (userEl) { userEl.innerText = 'Not logged in'; userEl.style.background = '#fff3cd'; }
-          redirectToLogin();
-          return;
+          lastPingAt = now;
+
+          fetch(VALIDATE_URL, { method: 'GET', credentials: 'include' })
+            .then(function(res){
+              if (!res.ok) {
+                throw new Error('SESSION_INVALID');
+              }
+            })
+            .catch(function(){
+              performLogout();
+            });
         }
 
-        validateSession(token)
-          .then(function(user){
-            var email = user && user.email ? user.email : storedEmail;
-            var companyCode = (user && user.companyCode) || localStorage.getItem('company_code') || null;
+        function onUserActivity(){
+          if (idleTimeoutPromptActive) {
+            return;
+          }
+          scheduleIdleLogout();
+          heartbeatValidate();
+        }
 
-            if (user && user.companyCode) {
-              try { localStorage.setItem('company_code', user.companyCode); } catch(e) {}
+        function setupIdleTracking(){
+          if (idleTrackingBound) {
+            return;
+          }
+          idleTrackingBound = true;
+
+          ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'].forEach(function(eventName){
+            window.addEventListener(eventName, onUserActivity, { passive: true });
+          });
+
+          document.addEventListener('visibilitychange', function(){
+            if (document.visibilityState === 'visible') {
+              onUserActivity();
+            }
+          });
+
+          onUserActivity();
+        }
+
+        async function bootstrapAuth() {
+          try {
+            var res = await fetch(VALIDATE_URL, { method: 'GET', credentials: 'include' });
+            if (!res.ok) {
+              throw new Error('NOT_AUTHENTICATED');
+            }
+            var data = await res.json();
+            var user = data && data.user ? data.user : null;
+            if (!user) {
+              throw new Error('INVALID_SESSION');
+            }
+
+            var currentFp = String(user.companyCode || '').toUpperCase() + '|' + String(user.email || '').toLowerCase();
+            var prevFp = '';
+            try { prevFp = localStorage.getItem('theone_last_user_fp') || ''; } catch(e) {}
+            if (prevFp && currentFp && prevFp !== currentFp) {
+              clearClientUserCache({ preserveIdentity: true });
+            }
+
+            window.__THEONE_AUTH = user;
+            window.dispatchEvent(new CustomEvent('theone:auth-ready', { detail: { user: user } }));
+
+            var email = user.email || '';
+            var companyCode = user.companyCode || '';
+            if (companyCode) {
+              try { localStorage.setItem('company_code', String(companyCode).toUpperCase()); } catch(e){}
             }
             if (email) {
-              try { localStorage.setItem('authEmail', email); } catch(e) {}
+              try { localStorage.setItem('authEmail', email); } catch(e){}
+            }
+            if (currentFp) {
+              try { localStorage.setItem('theone_last_user_fp', currentFp); } catch(e){}
             }
 
-            updateRoleChip(user && user.accountType);
+            try { localStorage.removeItem('authToken'); localStorage.removeItem('access_token'); } catch(e){}
 
             if (el) {
               el.innerText = 'Welcome: ' + (email || 'user');
               el.style.background = '#d4edda';
             }
             if (userEl) {
-              userEl.innerText = 'Logged in as: ' + (email || 'user') + (companyCode ? ' [' + companyCode + ']' : '');
+              userEl.innerText = 'Logged in as: ' + (email || 'user');
               userEl.style.background = '#d4edda';
             }
 
-            showDesktop();
-          })
-          .catch(function(error){
-            console.warn('Auth validation failed:', error);
-            if (el) {
-              el.innerText = 'Session invalid';
-              el.style.background = '#f8d7da';
+            setupIdleTracking();
+
+            // ── Load user settings from tenant DB and apply ──
+            if (window.UserSettings) {
+              window.UserSettings.load().then(function(s) {
+                if (s) window.UserSettings.apply(s);
+              }).catch(function() {});
             }
-            if (userEl) {
-              userEl.innerText = 'Not logged in';
-              userEl.style.background = '#fff3cd';
-            }
+          } catch (e) {
+            if (el) { el.innerText = 'Not authenticated'; el.style.background = '#fff3cd'; }
+            if (userEl) { userEl.innerText = 'Not logged in'; userEl.style.background = '#fff3cd'; }
+            clearClientUserCache();
             redirectToLogin();
-          });
-
-        async function validateSession(authToken) {
-          var res = await fetch(VALIDATE_URL, {
-            method: 'GET',
-            headers: {
-              Authorization: 'Bearer ' + authToken
-            }
-          });
-
-          var data = null;
-          try {
-            data = await res.json();
-          } catch (_) {}
-
-          if (!res.ok || !data || data.success !== true || !data.user) {
-            throw new Error((data && data.message) || ('Auth validate failed with status ' + res.status));
           }
-
-          return data.user;
         }
 
-        window.addEventListener('theone:lang', function () {
-          try {
-            var currentToken = localStorage.getItem('authToken');
-            if (!currentToken) return;
-            var parts = currentToken.split('.');
-            if (parts.length < 2) return;
-            var b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
-            var json = decodeURIComponent(atob(b64).split('').map(function(c){
-              return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-            }).join(''));
-            var payload = JSON.parse(json);
-            updateRoleChip(payload.accountType);
-          } catch (_) {}
-        });
-
-        document.addEventListener('DOMContentLoaded', function () {
-          updateRoleChip(currentAccountType);
-        });
+        window.__THEONE_AUTH_READY__ = bootstrapAuth();
 
         // Bind logout action
         bindLogout();
 
         function bindLogout(){
-          async function doLogout(){
-            try {
-              var logoutToken = localStorage.getItem('authToken');
-              if (logoutToken) {
-                await fetch(LOGOUT_URL, {
-                  method: 'POST',
-                  headers: {
-                    Authorization: 'Bearer ' + logoutToken
-                  }
-                });
-              }
-            } catch(e) {}
-            clearAuthStorage();
-            // If inside iframe, tell parent to navigate to login
-            if (window.self !== window.top) {
-              try { window.top.location.href = LOGIN_URL; } catch(e) {
-                window.location.href = LOGIN_URL;
-              }
-            } else {
-              window.location.href = LOGIN_URL;
-            }
-          }
-
           // Try direct binding to the button if present
           var logoutBtn = document.getElementById('smLogoutBtn');
           if (logoutBtn) {
-            logoutBtn.addEventListener('click', function(e){ e.preventDefault(); doLogout(); });
+            logoutBtn.addEventListener('click', function(e){ e.preventDefault(); performLogout(); });
           }
 
           // Also add a document-level click listener (capture) to handle dynamic DOM replacements
@@ -370,7 +323,7 @@
               var btn = e.target && e.target.closest ? e.target.closest('#smLogoutBtn') : null;
               if (btn) {
                 e.preventDefault();
-                doLogout();
+                performLogout();
               }
             }, true);
             window.__theone_logout_handler_added = true;
@@ -398,7 +351,19 @@
             placeholder="搜尋功能… 例如：客戶 / 使用者 / 系統設定"
           />
         </div>
-        <span class="chip" id="roleChip" data-i18n="user.role.systemAdmin">Role: System Admin</span>
+      </div>
+
+      <!-- Mobile hamburger (≤600px only) -->
+      <button class="mHamburger" id="mHamburger" aria-label="Menu">☰</button>
+      <div class="mMenu" id="mMenu">
+        <button class="mMenuItem" id="mMenuSettings">
+          <span>⚙</span>
+          <span data-i18n="nav.settings">設定</span>
+        </button>
+        <button class="mMenuItem mMenuDanger" id="mMenuLogout">
+          <span>⏻</span>
+          <span data-i18n="nav.logout">登出</span>
+        </button>
       </div>
     </div>
 
@@ -410,36 +375,51 @@
 
     <!-- Start Menu -->
     <div class="startMenu" id="startMenu" role="dialog" aria-label="Start Menu">
+
+      <!-- Left panel -->
       <div class="smLeft">
-        <div class="smLeftHead">
-          <img class="smLogo" src="assets/logo.png" alt="logo">
-          <div class="smTitle">
-            <b data-i18n="start.title">Start</b>
-            <span class="muted" data-i18n="start.subtitle">Admin</span>
+
+        <!-- User header -->
+        <div class="smUserHead">
+          <div class="smUserAvatar" id="smUserAvatar"></div>
+          <div class="smUserInfo">
+            <div class="smUserName"  id="smUserName">—</div>
+            <div class="smUserEmail" id="smUserEmail">—</div>
+            <div class="smUserRole"  id="smUserRole"></div>
           </div>
         </div>
 
-        <div class="smPinned" id="smPinned"></div>
+        <!-- App icon grid -->
+        <div class="smAppGrid" id="smAppGrid"></div>
 
+        <!-- Footer actions -->
         <div class="smLeftFoot">
-          <button class="smBtn ghost" id="smSettingsBtn" data-i18n="nav.settings">設定</button>
-          <button class="smBtn danger" id="smLogoutBtn" data-i18n="nav.logout">登出</button>
+          <button class="smFootBtn" id="smSettingsBtn">
+            <span class="smFootIcon">⚙</span>
+            <span data-i18n="nav.settings">設定</span>
+          </button>
+          <button class="smFootBtn smFootBtnDanger" id="smLogoutBtn">
+            <span class="smFootIcon">⏻</span>
+            <span data-i18n="nav.logout">登出</span>
+          </button>
         </div>
       </div>
 
+      <!-- Right panel -->
       <div class="smRight">
-        <div class="smRightHead">
-          <div class="smTabs">
-            <button class="smTab active" data-tab="projects" data-i18n="start.recentProjects">最近案件</button>
-            <button class="smTab" data-tab="files" data-i18n="start.recentFiles">最近檔案</button>
-          </div>
-          <button class="smBtn" id="quickCreateProject" data-i18n="start.quickCreateProject">+ 快捷建立案件</button>
+
+        <!-- Recently used -->
+        <div class="smSection">
+          <div class="smSectionTitle" data-i18n="start.recentApps">最近使用</div>
+          <div class="smAppList" id="smRecentList"></div>
         </div>
 
-        <div class="smRightBody">
-          <div class="smList" id="recentProjects"></div>
-          <div class="smList hidden" id="recentFiles"></div>
+        <!-- All apps -->
+        <div class="smSection smSectionFlex">
+          <div class="smSectionTitle" data-i18n="start.allApps">所有應用程式</div>
+          <div class="smAppList" id="smAllList"></div>
         </div>
+
       </div>
     </div>
 
@@ -469,92 +449,48 @@
       <div class="tasks" id="tasks"></div>
 
       <div class="sysTray">
-        <select id="langSelect" class="to-select" style="width:230px" aria-label="Language">
-          <option value="zh-Hant">繁體中文</option>
-          <option value="en">English</option>
-          <option value="ja">日本語</option>
-          <option value="vi">Tiếng Việt</option>
-          <option value="hi">हिन्दी</option>
-        </select>
-
-        <button class="trayBtn" id="trayTheme" data-i18n-title="ui.toggleTheme" title="切換深色/淺色">☾</button>
         <div class="clock" id="clock"></div>
       </div>
     </div>
 
+
+
   </div>
 
   <!-- ---------- JS: order matters (use normal scripts, keep order) ---------- -->
-  <script src="services/services-list.js?v=20260328a"></script>
-  <script src="theone-ui/i18n.js?v=20260328a"></script>
-  <script src="js/app-registry.js?v=20260328a"></script>
-  <script src="js/storage.js?v=20260304a"></script>
-  <script src="js/ui-render.js?v=20260328a"></script>
-  <script src="js/desktop-icons.js?v=20260304a"></script>
-  <script src="js/windows.js?v=20260328a"></script>
-  <script src="js/start-menu.js?v=20260328a"></script>
-  <script src="js/context-menu.js?v=20260328a"></script>
-  <script src="js/clock.js?v=20260328a"></script>
-  <script src="js/main.js?v=20260328a"></script>
+  <script src="services/services-list.js"></script>
+  <script src="js/service-manifest.js"></script>
+  <script src="theone-ui/i18n.js"></script>
+  <script src="js/app-registry.js"></script>
+  <script src="js/storage.js?v=20260402m"></script>
+  <script src="js/ui-render.js?v=20260402m"></script>
+  <script src="js/desktop-icons.js?v=20260402n"></script>
+  <script src="js/windows.js?v=20260402m"></script>
+  <script src="js/start-menu.js?v=20260402m"></script>
+  <script src="js/context-menu.js?v=20260402n"></script>
+  <script src="js/clock.js?v=20260402m"></script>
+  <script src="js/wallpaper.js?v=20260402m"></script>
+  <script src="js/event-log.js?v=20260402p"></script>
+  <script src="js/user-settings.js?v=20260402"></script>
+  <script src="js/settings.js?v=20260402p"></script>
+  <script src="js/main.js?v=20260402m"></script>
 
 
 
 
   <!-- ---------- Shell glue: theme + i18n apply + rerender ---------- -->
   <script>
-  const LANG_CODES = ["zh-Hant", "en", "ja", "vi", "hi"];
-  const LANG_LABEL_FALLBACK = {
-    "zh-Hant": "Traditional Chinese",
-    "en": "English",
-    "ja": "Japanese",
-    "vi": "Vietnamese",
-    "hi": "Hindi (Indian)"
-  };
-
-  function getLangOptionLabel(code) {
-    const i18n = window.TheOneI18N;
-    const key = `lang.${code}`;
-    if (i18n && typeof i18n.t === "function") {
-      const translated = i18n.t(key);
-      if (translated && translated !== key) return translated;
-    }
-    return LANG_LABEL_FALLBACK[code] || code;
-  }
-
-  function renderLangOptions(selectedLang) {
-    const langSel = document.getElementById("langSelect");
-    if (!langSel) return;
-
-    const currentLang = LANG_CODES.includes(selectedLang) ? selectedLang : (localStorage.getItem("lang") || "zh-Hant");
-    langSel.innerHTML = LANG_CODES
-      .map((code) => `<option value="${code}">${getLangOptionLabel(code)}</option>`)
-      .join("");
-    langSel.value = LANG_CODES.includes(currentLang) ? currentLang : "zh-Hant";
-
-    const i18n = window.TheOneI18N;
-    const aria = i18n && typeof i18n.t === "function" ? i18n.t("ui.language.label") : "Language";
-    langSel.setAttribute("aria-label", aria);
-    langSel.setAttribute("title", aria);
-  }
-
-    // theme toggle
-    (function () {
-      const trayThemeBtn = document.getElementById("trayTheme");
-      trayThemeBtn?.addEventListener("click", () => {
-        const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-        document.documentElement.dataset.theme = next;
-        localStorage.setItem("theme", next);
-        window.dispatchEvent(new CustomEvent("theone:theme", { detail: { theme: next } }));
-
-        // broadcast to services (iframes)
-        document.querySelectorAll("iframe[data-app-frame]").forEach(f => {
-          f.contentWindow?.postMessage({ type: "theone:theme", theme: next }, "*");
-        });
+    function postToAppFrames(message) {
+      document.querySelectorAll("iframe.appFrame").forEach((frame) => {
+        try {
+          const origin = new URL(frame.src, window.location.href).origin;
+          frame.contentWindow?.postMessage(message, origin);
+        } catch (_) {}
       });
-    })();
+    }
 
-
-  async function applyLang(lang) {
+  // Global applyLang — used by settings.js and lang changes
+  window.applyLang = async function applyLang(lang) {
     if (!window.TheOneI18N || !window.TheOneI18N.setLang) return;
 
     // 1) persist + html lang
@@ -563,50 +499,42 @@
 
     // 2) load json + apply data-i18n
     await window.TheOneI18N.setLang(lang);
-    renderLangOptions(lang);
 
-    // ✅ 3) IMPORTANT: broadcast (modules listening will rebuild)
+    // 2.5) refresh localized service manifest if available
+    if (window.ServiceManifest && typeof window.ServiceManifest.load === "function") {
+      try {
+        await window.ServiceManifest.load({ lang, force: true });
+      } catch (_) {}
+    }
+
+    // 3) broadcast (modules listening will rebuild)
     window.dispatchEvent(new CustomEvent("theone:lang", { detail: { lang } }));
 
-    // ✅ 4) rebuild registry text (fix "stuck in Chinese")
+    // 4) rebuild registry text
     if (window.AppRegistry && typeof window.AppRegistry.rebuild === "function") {
       window.AppRegistry.rebuild();
     }
 
-    // ✅ 5) rerender dynamic UI
+    // 5) rerender dynamic UI
     window.DesktopIcons?.render?.();
-
-    // StartMenu: call the functions that actually exist
     window.StartMenu?.renderPinned?.();
     window.StartMenu?.renderRightLists?.();
-    window.StartMenu?.render?.(); // harmless if exists
+    window.StartMenu?.render?.();
 
     // 6) broadcast to service iframes
-    document.querySelectorAll("iframe[data-app-frame]").forEach(f => {
-      f.contentWindow?.postMessage({ type: "theone:lang", lang }, "*");
-    });
-  }
+    postToAppFrames({ type: "theone:lang", lang });
+  };
 
-
-    // init language dropdown
+    // Boot: apply initial language
     (function () {
-      const langSel = document.getElementById("langSelect");
       const initLang = localStorage.getItem("lang") || "zh-Hant";
-      renderLangOptions(initLang);
-
       window.addEventListener("DOMContentLoaded", async () => {
-        await applyLang(initLang);
+        await window.applyLang(initLang);
       });
-
-      langSel?.addEventListener("change", async () => {
-        await applyLang(langSel.value);
-      });
-
-      // accept messages from other frames (optional)
+      // accept messages from other frames
       window.addEventListener("message", async (e) => {
         if (e.data?.type === "theone:lang" && e.data.lang) {
-          if (langSel) langSel.value = e.data.lang;
-          await applyLang(e.data.lang);
+          await window.applyLang(e.data.lang);
         }
       });
     })();

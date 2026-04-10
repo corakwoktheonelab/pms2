@@ -6,127 +6,146 @@ window.Windows = (function () {
   const tasks = $("#tasks");
 
   // ===== Config =====
-  // 之後你拆 domain 時可以改成 allowlist，例如 ["https://admin.theonelims.com"]
-  const ALLOWED_ORIGINS = ["*"]; // demo 用 "*"
-  const GENERIC_SERVICE_TICKET_KEY = "theone_auth_ticket_v1";
-  const SERVICE_TICKET_PREFIX = "theone_service_ticket_v1:";
-  const serviceTicketInflight = new Map();
+  const LOGIN_FRONTEND_PORT = (window.__getServicePort__ && window.__getServicePort__("login-frontend")) || 49999;
+  const LOGIN_FRONTEND_ORIGIN = `${window.location.protocol}//${window.location.hostname}:${LOGIN_FRONTEND_PORT}`;
+  // Use login FE API proxy to avoid hard-coding login backend host in multi-VM deployments.
+  const SESSION_TICKET_URL = `${window.location.protocol}//${window.location.hostname}:${LOGIN_FRONTEND_PORT}/api/auth/session-ticket`;
+  const SESSION_VALIDATE_URL = `${window.location.protocol}//${window.location.hostname}:${LOGIN_FRONTEND_PORT}/api/auth/validate`;
 
-  // Auth context (你可以按需要擴充)
-  function getBrowserHost() {
+  function getFrameOrigin(iframe) {
     try {
-      return window.top.location.hostname || window.location.hostname || "localhost";
+      const src = iframe.getAttribute("src") || iframe.src || "";
+      if (!src) return null;
+      return new URL(src, window.location.href).origin;
     } catch (_) {
-      return window.location.hostname || "localhost";
+      return null;
     }
   }
 
-  function getLoginBackendBaseUrl() {
-    var configuredPort = null;
-    try {
-      configuredPort =
-        (window.__getServicePort__ && window.__getServicePort__("login-backend")) ||
-        localStorage.getItem("theone_login_backend_port_v1");
-    } catch (_) {
-      configuredPort = null;
-    }
+  function canAcceptOrigin(origin) {
+    if (!origin) return false;
+    if (origin === window.location.origin) return true;
+    if (origin === LOGIN_FRONTEND_ORIGIN) return true;
 
-    var portText = String(configuredPort == null ? "" : configuredPort).trim();
-    if (!/^\d+$/.test(portText)) return null;
-    return window.location.protocol + "//" + getBrowserHost() + ":" + portText;
-  }
-
-  function normalizeServiceKey(value) {
-    var normalized = String(value == null ? "" : value).trim().toLowerCase();
-    return normalized || null;
-  }
-
-  function normalizeAuthMode(value) {
-    var normalized = String(value == null ? "" : value).trim().toLowerCase();
-    return normalized || null;
-  }
-
-  function decodeJwtPayload(token) {
-    if (!token) return {};
-    try {
-      const parts = String(token).split(".");
-      if (parts.length < 2) return {};
-      const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
-      const pad = b64.length % 4 === 0 ? "" : "=".repeat(4 - (b64.length % 4));
-      return JSON.parse(atob(b64 + pad)) || {};
-    } catch (_) {
-      return {};
-    }
+    const knownOrigins = new Set();
+    Object.values(apps || {}).forEach((app) => {
+      if (!app || !app.entry) return;
+      try {
+        knownOrigins.add(new URL(app.entry, window.location.href).origin);
+      } catch (_) {}
+    });
+    return knownOrigins.has(origin);
   }
 
   function getAuthPayload() {
-    const token = localStorage.getItem("authToken") || localStorage.getItem("access_token") || null;
-    const claims = decodeJwtPayload(token);
+    const claims = window.__THEONE_AUTH || {};
     return {
-      token,
       email: claims.email || localStorage.getItem("authEmail") || null,
       companyCode: claims.companyCode || localStorage.getItem("company_code") || null,
       accountType: claims.accountType || null,
       systemRole: claims.systemRole || null,
-      role: localStorage.getItem("role") || claims.systemRole || claims.accountType || null,
+      displayRoleKey: claims.displayRoleKey || null,
+      tenantRoleName: claims.tenantRoleName || null,
+      role: claims.displayRoleKey || claims.systemRole || claims.accountType || null,
+      roles: Array.isArray(claims.roles) ? claims.roles : [],
+      sub: claims.sub || claims.id || null,
     };
   }
 
-  async function requestServiceTicket(serviceKey, token) {
-    var normalizedServiceKey = normalizeServiceKey(serviceKey);
-    var normalizedToken = String(token || "").trim();
-    var backendBaseUrl = getLoginBackendBaseUrl();
+  async function resolveValidatedAuthPayload() {
+    const fallback = getAuthPayload();
+    try {
+      const response = await fetch(SESSION_VALIDATE_URL, {
+        method: "GET",
+        credentials: "include",
+      });
+      if (!response.ok) {
+        return fallback;
+      }
 
-    if (!normalizedServiceKey || !normalizedToken || !backendBaseUrl) {
-      return null;
+      const data = await response.json().catch(() => null);
+      const user = data && data.success ? data.user : null;
+      if (!user || typeof user !== "object") {
+        return fallback;
+      }
+
+      const merged = {
+        ...fallback,
+        email: user.email || fallback.email,
+        companyCode: user.companyCode || fallback.companyCode,
+        accountType: user.accountType || fallback.accountType,
+        systemRole: user.systemRole || fallback.systemRole,
+        displayRoleKey: user.displayRoleKey || fallback.displayRoleKey,
+        tenantRoleName: user.tenantRoleName || fallback.tenantRoleName,
+        role: user.displayRoleKey || user.systemRole || user.accountType || fallback.role,
+        roles: Array.isArray(user.roles) ? user.roles : fallback.roles,
+        sub: user.sub || user.id || fallback.sub,
+      };
+
+      // Keep shell context aligned with the currently valid cookie-backed identity.
+      window.__THEONE_AUTH = user;
+      try {
+        if (merged.email) localStorage.setItem("authEmail", String(merged.email));
+        if (merged.companyCode) localStorage.setItem("company_code", String(merged.companyCode).toUpperCase());
+      } catch (_) {}
+
+      return merged;
+    } catch (_) {
+      return fallback;
     }
+  }
 
-    var response = await fetch(backendBaseUrl + "/api/auth/issue-ticket", {
+  async function issueSessionTicket(serviceKey) {
+    const response = await fetch(SESSION_TICKET_URL, {
       method: "POST",
+      credentials: "include",
       headers: {
-        "Authorization": "Bearer " + normalizedToken,
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        serviceKey: normalizedServiceKey
-      })
+      body: JSON.stringify({ serviceKey }),
     });
 
     if (!response.ok) {
-      throw new Error("Service ticket request failed with status " + response.status);
+      throw new Error(`Ticket issue failed: ${response.status}`);
     }
-
-    return response.json();
+    const data = await response.json();
+    if (!data?.success || !data?.ticket) {
+      throw new Error("Ticket payload missing");
+    }
+    return String(data.ticket);
   }
 
-  async function buildServiceAuthPayload(options) {
-    var payload = getAuthPayload();
-    var serviceKey = normalizeServiceKey(options && options.serviceKey);
-    var authMode = normalizeAuthMode(options && options.authMode);
-    var nextPayload = Object.assign({}, payload, {
-      serviceKey: serviceKey,
-      authMode: authMode
-    });
+  function postToIframe(iframe, message) {
+    const targetOrigin = getFrameOrigin(iframe);
+    if (!targetOrigin) return;
+    try {
+      iframe.contentWindow.postMessage(message, targetOrigin);
+    } catch (_) {
+      // best effort only
+    }
+  }
 
-    if (authMode === "sso-session-ticket" && serviceKey) {
-      try {
-        var ticketResponse = await requestServiceTicket(serviceKey, payload.token);
-        var ticket = String(ticketResponse && ticketResponse.ticket || "").trim();
-        if (ticket) {
-          nextPayload.ticket = ticket;
-          nextPayload.ticketExpiresInSeconds = Number(ticketResponse.expiresInSeconds || 0) || null;
-        }
-      } catch (error) {
-        console.warn("issue service ticket failed:", error);
+  async function refreshShellServices(reason) {
+    try {
+      if (window.ServiceManifest && typeof window.ServiceManifest.load === "function") {
+        await window.ServiceManifest.load({ force: true });
+      } else {
+        window.AppRegistry?.rebuild?.();
+        window.DesktopIcons?.render?.();
+        window.StartMenu?.renderPinned?.();
+        window.StartMenu?.renderRightLists?.();
       }
+
+      window.dispatchEvent(
+        new CustomEvent("theone:shell-services-refreshed", {
+          detail: {
+            reason: reason || "manual",
+          },
+        }),
+      );
+    } catch (error) {
+      console.warn("shell service refresh failed:", error);
     }
-
-    return nextPayload;
-  }
-
-  function canAcceptOrigin(origin) {
-    if (ALLOWED_ORIGINS.includes("*")) return true;
-    return ALLOWED_ORIGINS.includes(origin);
   }
 
   const state = {
@@ -157,9 +176,50 @@ window.Windows = (function () {
     window.StorageX.setJSON(window.StorageX.LS.RECENT, state.recent);
   }
 
+  function getLoginFrontendBase() {
+    const port = (window.__getServicePort__ && window.__getServicePort__('login-frontend')) || 49999;
+    return `${window.location.protocol}//${window.location.hostname}:${port}`;
+  }
+
+  async function persistRecentToServer(appId) {
+    try {
+      await fetch(`${getLoginFrontendBase()}/api/os/user-prefs/recent`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ appId }),
+      });
+    } catch (_) {
+      // best-effort; localStorage already saved
+    }
+  }
+
+  async function loadRecentFromServer() {
+    try {
+      const res = await fetch(`${getLoginFrontendBase()}/api/os/user-prefs`, {
+        method: 'GET',
+        credentials: 'include',
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const serverIds = data?.data?.recentAppIds;
+      if (Array.isArray(serverIds) && serverIds.length > 0) {
+        // Merge: server is authoritative, but keep any local entries not on server
+        const local = state.recent;
+        const merged = [...new Set([...serverIds, ...local])].slice(0, 8);
+        state.recent = merged;
+        saveRecent();
+        window.StartMenu?.renderRightLists?.();
+      }
+    } catch (_) {
+      // fallback to localStorage already loaded
+    }
+  }
+
   function pushRecent(appId) {
     state.recent = [appId, ...state.recent.filter((x) => x !== appId)].slice(0, 8);
     saveRecent();
+    void persistRecentToServer(appId);
     if (window.StartMenu && typeof window.StartMenu.renderRightLists === "function") {
       window.StartMenu.renderRightLists();
     }
@@ -173,6 +233,14 @@ window.Windows = (function () {
     meta.el.style.zIndex = ++state.z;
 
     $$(".task").forEach((t) => t.classList.toggle("active", t.dataset.id === appId));
+  }
+
+  function syncOpenServiceAuth(targetAppId) {
+    state.openMap.forEach((meta, appId) => {
+      if (!meta || !meta.el) return;
+      if (targetAppId && appId !== targetAppId) return;
+      postAuthToIframe(meta.el, appId);
+    });
   }
 
   function addTask(appId, title) {
@@ -194,97 +262,83 @@ window.Windows = (function () {
     if (t) t.remove();
   }
 
-  function findAppIdByIframeSource(sourceWin) {
-    if (!sourceWin) return null;
-
-    for (const [appId, meta] of state.openMap.entries()) {
-      const iframe = meta?.el?.querySelector?.("iframe.appFrame");
-      if (!iframe) continue;
-      try {
-        if (iframe.contentWindow === sourceWin) return appId;
-      } catch (_) {
-        // Ignore cross-origin access issues and continue scanning.
-      }
-    }
-
-    return null;
-  }
-
-  async function replyAuthToSource(sourceWin, appId, requestPayload) {
-    if (!sourceWin) return;
-
-    const meta = appId ? state.openMap.get(appId) : null;
-    const payload = await buildServiceAuthPayload({
-      authMode: requestPayload?.authMode || meta?.app?.authMode || null,
-      serviceKey: requestPayload?.serviceKey || meta?.app?.serviceKey || appId || null,
-    });
-    const msg = { type: "theone:service", action: "auth", payload, appId: appId || null };
-
-    try {
-      sourceWin.postMessage(msg, "*");
-    } catch (e) {
-      console.warn("postMessage auth reply failed:", e);
-    }
-  }
-
   // ===== iframe auth bridging =====
-  function postAuthToIframe(w, appId, app) {
+  function postAuthToIframe(w, appId) {
     const iframe = w.querySelector("iframe.appFrame");
     if (!iframe) return;
+    const appMeta = apps[appId] || {};
+    const serviceKey = String(appMeta.serviceKey || "").trim().toLowerCase();
+    const authMode = String(appMeta.authMode || (serviceKey ? "sso-session-ticket" : "none"))
+      .trim()
+      .toLowerCase();
 
     const send = async () => {
       try {
-        const payload = await buildServiceAuthPayload({
-          authMode: app?.authMode || null,
-          serviceKey: app?.serviceKey || appId || null,
+        const payload = await resolveValidatedAuthPayload();
+        const nextPayload = { ...payload };
+
+        if (authMode === "sso-session-ticket" && serviceKey) {
+          const ticket = await issueSessionTicket(serviceKey);
+          nextPayload.ticket = ticket;
+        }
+
+        postToIframe(iframe, {
+          type: "theone:service",
+          action: "auth",
+          appId,
+          payload: nextPayload,
         });
-        const msg = { type: "theone:service", action: "auth", payload, appId };
-        iframe.contentWindow.postMessage(msg, "*");
       } catch (e) {
         console.warn("postMessage auth failed:", e);
       }
     };
 
-    // 1) 正常：等 iframe load
-    iframe.addEventListener("load", () => {
-      void send();
-    });
+    // 1) 正常：等 iframe load（只綁一次，避免重覆綁定）
+    if (!iframe.dataset.authLoadBound) {
+      iframe.addEventListener("load", () => {
+        void send();
+      });
+      iframe.dataset.authLoadBound = "1";
+    }
 
     // 2) 保險：下一個 tick 再送一次（避免 miss load）
-    setTimeout(() => {
-      void send();
-    }, 0);
+    setTimeout(() => void send(), 0);
 
     // 3) 額外保險：延遲再送幾次（等 React hydration 完成）
-    setTimeout(() => {
-      void send();
-    }, 500);
-    setTimeout(() => {
-      void send();
-    }, 1500);
+    setTimeout(() => void send(), 500);
+    setTimeout(() => void send(), 1500);
 
     // Push current shell context on open so microservice can sync immediately.
-    setTimeout(() => {
+    const pushShellContext = () => {
       try {
         const lang = document.documentElement.lang || localStorage.getItem("lang") || "zh-Hant";
-        iframe.contentWindow.postMessage({ type: "theone:lang", lang }, "*");
+        postToIframe(iframe, { type: "theone:lang", lang });
       } catch (_) {}
       try {
         const theme = document.documentElement.dataset.theme || document.body.dataset.theme || "light";
-        iframe.contentWindow.postMessage({ type: "theone:theme", theme }, "*");
+        postToIframe(iframe, { type: "theone:theme", theme });
       } catch (_) {}
-    }, 50);
+    };
+    // Send on load event (most reliable) + early timeout + hydration retries
+    if (!iframe.dataset.ctxLoadBound) {
+      iframe.addEventListener("load", pushShellContext);
+      iframe.dataset.ctxLoadBound = "1";
+    }
+    setTimeout(pushShellContext, 50);
+    setTimeout(pushShellContext, 600);
+    setTimeout(pushShellContext, 2000);
   }
 
   // ===== Window actions =====
   function open(appId) {
     const app = apps[appId];
     if (!app) return;
-
-    // already open
+    window.OsEventLog && window.OsEventLog.push('info', 'app-open',
+      'Open: ' + appId + (app.kind ? ' [' + app.kind + ']' : '') + (app.authMode ? ' auth=' + app.authMode : ''), null);
     if (state.openMap.has(appId)) {
       restore(appId);
       focus(appId);
+      syncOpenServiceAuth(appId);
       pushRecent(appId);
       return;
     }
@@ -302,6 +356,9 @@ window.Windows = (function () {
     w.innerHTML = `
       <div class="wTitlebar">
         <div class="wTitle">
+          <button class="mobileBack" data-win="close" title="返回">
+            <svg viewBox="0 0 24 24"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+          </button>
           <span>${app.title}</span>
           <span class="badge">${app.badge || ""}</span>
         </div>
@@ -317,22 +374,7 @@ window.Windows = (function () {
 
     host.appendChild(w);
 
-    // ✅ Inject auth params (companyCode) into iframe src URL
-    const iframe = w.querySelector("iframe.appFrame");
-    if (iframe && app.kind === "micro") {
-      const authPayload = getAuthPayload();
-      if (authPayload.companyCode) {
-        try {
-          const url = new URL(iframe.src, window.location.origin);
-          url.searchParams.set("companyCode", authPayload.companyCode);
-          iframe.src = url.toString();
-        } catch (e) {
-          console.warn("Failed to inject companyCode into iframe URL:", e);
-        }
-      }
-    }
-
-    state.openMap.set(appId, { el: w, minimized: false, maximized: false, app });
+    state.openMap.set(appId, { el: w, minimized: false, maximized: false });
     addTask(appId, app.title);
 
     bindWindowBehavior(w);
@@ -340,7 +382,7 @@ window.Windows = (function () {
     pushRecent(appId);
 
     // ✅ Step 3: send auth context to iframe apps
-    postAuthToIframe(w, appId, app);
+    postAuthToIframe(w, appId);
   }
 
   function close(appId) {
@@ -387,8 +429,8 @@ window.Windows = (function () {
 
     w.addEventListener("mousedown", () => focus(appId));
 
-    // buttons
-    $$(".wBtn", w).forEach((btn) => {
+    // buttons (both desktop .wBtn and mobile .mobileBack)
+    $$("[data-win]", w).forEach((btn) => {
       btn.addEventListener("click", () => {
         const act = btn.dataset.win;
         if (act === "min") minimize(appId);
@@ -397,9 +439,10 @@ window.Windows = (function () {
       });
     });
 
-    // drag start
+    // drag start (desktop only)
     const bar = $(".wTitlebar", w);
     bar.addEventListener("mousedown", (e) => {
+      if (window.innerWidth <= 600) return;
       const meta = state.openMap.get(appId);
       if (meta?.maximized) return;
       if (e.target.closest(".wBtns")) return;
@@ -433,9 +476,11 @@ window.Windows = (function () {
       state.session.rsx = e.clientX;
       state.session.rsy = e.clientY;
 
+      // Store initial size in CSS pixels (not viewport pixels)
+      const z = getZoom();
       const rect = w.getBoundingClientRect();
-      state.session.rw = rect.width;
-      state.session.rh = rect.height;
+      state.session.rw = rect.width / z;
+      state.session.rh = rect.height / z;
 
       e.preventDefault();
       e.stopPropagation();
@@ -443,21 +488,26 @@ window.Windows = (function () {
   }
 
   // ===== One global mouse handlers =====
+  function getZoom() {
+    return parseFloat(document.documentElement.style.zoom) || 1;
+  }
+
   window.addEventListener("mousemove", (e) => {
     const s = state.session;
     if (!s.mode || !s.el) return;
+    const z = getZoom();
 
     if (s.mode === "drag") {
-      const dx = e.clientX - s.sx;
-      const dy = e.clientY - s.sy;
+      const dx = (e.clientX - s.sx) / z;
+      const dy = (e.clientY - s.sy) / z;
       s.el.style.left = Math.max(8, s.sl + dx) + "px";
       s.el.style.top = Math.max(8, s.st + dy) + "px";
       return;
     }
 
     if (s.mode === "resize") {
-      const dx = e.clientX - s.rsx;
-      const dy = e.clientY - s.rsy;
+      const dx = (e.clientX - s.rsx) / z;
+      const dy = (e.clientY - s.rsy) / z;
 
       const minW = parseInt(getComputedStyle(s.el).minWidth, 10) || 520;
       const minH = parseInt(getComputedStyle(s.el).minHeight, 10) || 320;
@@ -489,25 +539,24 @@ window.Windows = (function () {
       console.log("[toast]", msg.payload?.message || "");
     }
 
-    if (msg.action === "auth:request") {
-      const requestedAppId = msg.payload?.appId || findAppIdByIframeSource(event.source);
-      void replyAuthToSource(event.source, requestedAppId, msg.payload || {});
-    }
-
     if (msg.action === "recent:add") {
       if (msg.payload?.appId) pushRecent(msg.payload.appId);
     }
 
     if (msg.action === "window:close") {
-      const requestedId = msg.payload?.appId;
-      const resolvedId = requestedId || findAppIdByIframeSource(event.source);
-      if (resolvedId) close(resolvedId);
+      if (msg.payload?.appId) close(msg.payload.appId);
     }
 
     if (msg.action === "window:focus") {
-      const requestedId = msg.payload?.appId;
-      const resolvedId = requestedId || findAppIdByIframeSource(event.source);
-      if (resolvedId) focus(resolvedId);
+      if (msg.payload?.appId) focus(msg.payload.appId);
+    }
+
+    if (msg.action === "manifest:refresh") {
+      void refreshShellServices(msg.payload?.reason || "service-request");
+    }
+
+    if (msg.action === "auth:refresh") {
+      syncOpenServiceAuth(msg.payload?.appId || null);
     }
   });
 
@@ -515,9 +564,7 @@ window.Windows = (function () {
   window.addEventListener("theone:lang", (e) => {
     const lang = e?.detail?.lang || document.documentElement.lang || "zh-Hant";
     $$(".appFrame", host).forEach((iframe) => {
-      try {
-        iframe.contentWindow.postMessage({ type: "theone:lang", lang }, "*");
-      } catch (_) {}
+      postToIframe(iframe, { type: "theone:lang", lang });
     });
   });
 
@@ -528,11 +575,15 @@ window.Windows = (function () {
       document.body.dataset.theme ||
       "light";
     $$(".appFrame", host).forEach((iframe) => {
-      try {
-        iframe.contentWindow.postMessage({ type: "theone:theme", theme }, "*");
-      } catch (_) {}
+      postToIframe(iframe, { type: "theone:theme", theme });
     });
   });
 
-  return { open, close, minimize, restore, toggleMax, focus, state };
+  return { open, close, minimize, restore, toggleMax, focus, state, loadRecentFromServer, syncOpenServiceAuth };
 })();
+
+// Load recent apps from server once auth is ready
+window.addEventListener('theone:auth-ready', () => {
+  window.Windows?.loadRecentFromServer?.();
+  window.Windows?.syncOpenServiceAuth?.();
+});

@@ -5,6 +5,19 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>THE ONE · LIMS Admin Desktop</title>
   <link rel="stylesheet" href="css/theme.css" />
+  <script>
+    // Restore saved UI scale before first paint (CSS zoom = proportional)
+    (function(){
+      var s = localStorage.getItem("theone_ui_scale");
+      if(s) document.documentElement.style.zoom = parseInt(s, 10) / 100;
+      window.addEventListener("message", function(e){
+        if(e.data && e.data.type === "theone:ui-scale"){
+          var v = parseInt(e.data.scale, 10) || 100;
+          document.documentElement.style.zoom = v / 100;
+        }
+      });
+    })();
+  </script>
 </head>
 
 <body data-theme="theone-light">
@@ -93,6 +106,7 @@
   </div>
 
   <!-- JS: order matters -->
+  <script src="js/init-auth.js"></script>
   <script src="services/services-list.js"></script>
   <script src="js/app-registry.js"></script>
   <script src="js/storage.js"></script>
