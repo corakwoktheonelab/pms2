@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CRA-Compliant Secure SDLC &mdash; SOP &amp; Implementation Guide</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--pri:#0f2b5b;--pri2:#1e40af;--acc:#f59e0b;--bg:#f1f5f9;--card:#fff;--ok:#16a34a;--warn:#d97706;--fail:#dc2626}
+body{font-family:"Segoe UI","Calibri","Noto Sans TC",system-ui,sans-serif;background:var(--bg);color:#1a1a1a;line-height:1.6;font-size:10pt}
+a{color:var(--pri2);text-decoration:none}a:hover{text-decoration:underline}
+h1{font-size:15pt;color:var(--pri)}
+h2{font-size:12pt;color:var(--pri);margin:14pt 0 6pt;padding-bottom:3pt;border-bottom:2pt solid var(--pri2)}
+h3{font-size:10.5pt;color:var(--pri2);margin:10pt 0 5pt}
+h4{font-size:9.5pt;color:#333;margin:8pt 0 3pt}
+p,li{margin:2pt 0 5pt;font-size:9.5pt}
+ul,ol{padding-left:18pt;margin:4pt 0 8pt}
+table{border-collapse:collapse;width:100%;margin:6pt 0 10pt;font-size:9pt}
+th{background:var(--pri);color:#fff;padding:5pt 6pt;text-align:left;font-weight:600;border:1pt solid var(--pri)}
+td{padding:4pt 6pt;border:1pt solid #bbb;vertical-align:top}
+tr:nth-child(even){background:#f5f7fa}
+input[type=text],input[type=date]{width:100%;padding:3pt 5pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+input:focus,textarea:focus,select:focus{border-color:var(--pri2);outline:none;background:#eff6ff}
+textarea{width:100%;min-height:32pt;padding:4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:8.5pt;font-family:inherit;background:#fffff0;resize:vertical}
+select{padding:3pt 5pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+.topbar{background:var(--pri);color:#fff;padding:10px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.topbar h1{color:#fff;font-size:13pt;font-weight:700}
+.topbar .right{display:flex;align-items:center;gap:16px;font-size:9pt}
+.topbar a{color:#93c5fd}
+.tab-bar{background:#1e3a6e;position:sticky;top:44px;z-index:190;display:flex;overflow-x:auto;box-shadow:0 2px 6px rgba(0,0,0,.1);padding:0 12px}
+.tab-bar button{background:transparent;border:none;color:#a5bce0;padding:10px 14px;font-size:8.5pt;font-weight:600;cursor:pointer;white-space:nowrap;border-bottom:3px solid transparent;transition:all .15s;font-family:inherit}
+.tab-bar button:hover{color:#fff;background:rgba(255,255,255,.06)}
+.tab-bar button.active{color:#fff;border-bottom-color:#f59e0b;background:rgba(255,255,255,.08)}
+.container{max-width:1200px;margin:0 auto;padding:20px 24px}
+.tab-page{display:none;background:var(--card);border-radius:10px;padding:24px 28px;box-shadow:0 1px 6px rgba(0,0,0,.07);margin-bottom:20px}
+.tab-page.active{display:block}
+.note{background:#fffbeb;border-left:3pt solid #f59e0b;padding:6pt 8pt;margin:8pt 0;font-size:8.5pt;line-height:1.5}
+.info{background:#eff6ff;border-left:3pt solid #3b82f6;padding:6pt 8pt;margin:8pt 0;font-size:8.5pt;line-height:1.5}
+.ref{background:#f0fdf4;border-left:3pt solid #22c55e;padding:6pt 8pt;margin:8pt 0;font-size:8.5pt}
+.cra-ref{background:#faf5ff;border-left:3pt solid #8b5cf6;padding:6pt 8pt;margin:8pt 0;font-size:8.5pt;line-height:1.5}
+.example{background:#f0fdf4;border:2px solid #22c55e;border-radius:8pt;padding:14pt 16pt;margin:12pt 0}
+.example h4{color:#166534;margin:0 0 6pt;font-size:10pt}
+.example td{font-size:8.5pt}
+.flow-box{background:#f8fafc;border:1pt solid #e2e8f0;border-radius:6pt;padding:12pt;margin:8pt 0;font-family:"Cascadia Code","Fira Code",monospace;font-size:8.5pt;line-height:1.8;white-space:pre-wrap}
+.nav-btns{display:flex;justify-content:space-between;margin-top:18pt;padding-top:12pt;border-top:1px solid #e5e7eb}
+.nav-btns button{background:var(--pri2);color:#fff;border:none;padding:8px 20px;border-radius:6px;cursor:pointer;font-size:9pt;font-weight:600;font-family:inherit}
+.nav-btns button:hover{background:var(--pri)}
+.nav-btns button:disabled{background:#cbd5e1;cursor:default}
+.checklist label{display:block;margin:4pt 0;font-size:9.5pt;cursor:pointer}
+.checklist input[type=checkbox]{margin-right:6pt;transform:scale(1.1)}
+.process-map{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:12pt 0}
+.process-map .step{background:var(--pri2);color:#fff;padding:8pt 14pt;border-radius:8pt;font-size:8.5pt;font-weight:600;text-align:center;min-width:100pt}
+.process-map .arrow{color:var(--pri2);font-size:16pt;font-weight:700}
+.gate{background:#fef2f2;border:2px solid #dc2626;border-radius:8pt;padding:10pt 14pt;margin:12pt 0}
+.gate h4{color:#dc2626;margin:0 0 4pt;font-size:10pt}
+.gate p{font-size:8.5pt;margin:2pt 0}
+.print-btn{position:fixed;bottom:20px;right:20px;background:var(--pri);color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:100}
+@media print{
+  .topbar,.tab-bar,.print-btn,.nav-btns{display:none!important}
+  .tab-page{display:block!important;break-inside:avoid;box-shadow:none;border:1px solid #ccc;margin-bottom:12pt}
+  input,textarea,select{border:none!important;background:transparent!important}
+  body{background:#fff}
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div><h1>Secure SDLC SOP</h1></div>
+  <div class="right">
+    <a href="index.html">Back to Dashboard</a>
+    <a href="risk-assessment-sop.html">Risk Assessment SOP</a>
+    <span style="opacity:.6">|</span>
+    <span style="opacity:.7">TheONE x Wincomm</span>
+  </div>
+</div>
+
+<!-- TAB BAR -->
+<div class="tab-bar" id="tabBar">
+  <button class="active" data-tab="1">1. Overview</button>
+  <button data-tab="2">2. Planning</button>
+  <button data-tab="3">3. Architecture</button>
+  <button data-tab="4">4. Implementation</button>
+  <button data-tab="5">5. Testing</button>
+  <button data-tab="6">6. SBOM/HBOM</button>
+  <button data-tab="7">7. Production</button>
+  <button data-tab="8">8. Maintenance</button>
+  <button data-tab="9">9. Decommission</button>
+  <button data-tab="10">10. Quick Ref</button>
+</div>
+
+<button class="print-btn" onclick="window.print()">&#128424; Print</button>
+
+<div class="container">
+
+<!-- ==================== TAB 1: OVERVIEW ==================== -->
+<div class="tab-page active" data-tab="1">
+<h1>CRA-Compliant Secure Product Development Lifecycle &mdash; SOP &amp; Implementation Guide</h1>
+<p>This SOP defines the mandatory secure development lifecycle for all Wincomm products with digital elements, ensuring compliance with EU Cyber Resilience Act (2024/2847) and harmonised standards EN IEC 62443-4-1:2018/prAA:2026 and prEN 40000-1-2:2025.</p>
+
+<h2>Visual Process Map: 8 SDLC Phases &times; 9 IEC 62443-4-1 Practices</h2>
+<div class="process-map">
+  <div class="step">1. Security<br>Planning</div><div class="arrow">&rarr;</div>
+  <div class="step">2. Architecture<br>&amp; Design</div><div class="arrow">&rarr;</div>
+  <div class="step">3. Secure<br>Implementation</div><div class="arrow">&rarr;</div>
+  <div class="step">4. Security<br>Testing</div><div class="arrow">&rarr;</div>
+  <div class="step">5. SBOM &amp;<br>Components</div><div class="arrow">&rarr;</div>
+  <div class="step">6. Production<br>&amp; Release</div><div class="arrow">&rarr;</div>
+  <div class="step">7. Post-Release<br>Maintenance</div><div class="arrow">&rarr;</div>
+  <div class="step">8. Decommission</div>
+</div>
+
+<h3>IEC 62443-4-1 prAA Practices Mapped to SDLC Phases</h3>
+<table>
+<tr><th>Practice</th><th>ID</th><th>Primary SDLC Phase</th><th>Supporting Phases</th></tr>
+<tr><td>Security Management</td><td>SM</td><td>1. Planning</td><td>All phases (SM-12/13 in Phase 5, SM-14/15 in Phase 6)</td></tr>
+<tr><td>Security Risk Management</td><td>SRM</td><td>2. Architecture</td><td>Phase 1 (SRM-2/3), Phase 7 (SRM-9)</td></tr>
+<tr><td>Security Requirements</td><td>SR</td><td>1. Planning</td><td>Phase 4 (verification)</td></tr>
+<tr><td>Secure Design</td><td>SD</td><td>2. Architecture</td><td>Phase 8 (SD-6 reset procedure)</td></tr>
+<tr><td>Secure Implementation</td><td>SI</td><td>3. Implementation</td><td>&mdash;</td></tr>
+<tr><td>Security Verification &amp; Validation</td><td>SVV</td><td>4. Testing</td><td>Phase 7 (SVV-9 ongoing)</td></tr>
+<tr><td>Defect Management</td><td>DM</td><td>7. Maintenance</td><td>Phase 4 (DM findings)</td></tr>
+<tr><td>Security Update Management</td><td>SUM</td><td>7. Maintenance</td><td>Phase 6 (SUM-6/7 mechanisms)</td></tr>
+<tr><td>Security Guidelines</td><td>SG</td><td>6. Production</td><td>Phase 8 (SG-5 disposal)</td></tr>
+</table>
+
+<h3>Standards Traceability Matrix</h3>
+<table>
+<tr><th>Standard</th><th>Scope</th><th>Primary SDLC Phases</th></tr>
+<tr><td>CRA (EU) 2024/2847</td><td>Legal obligations: Art. 13, Annex I, Annex II, Annex VII</td><td>All phases</td></tr>
+<tr><td>EN IEC 62443-4-1 prAA</td><td>Secure development process (9 practices, ~60 requirements)</td><td>All phases</td></tr>
+<tr><td>prEN 40000-1-2:2025</td><td>Cybersecurity principles, risk management, activities</td><td>Phases 1-4, 7</td></tr>
+<tr><td>prEN 40000-1-3:2025</td><td>Vulnerability handling (PRE/RCP/VRF/RMD/RLS/PRA)</td><td>Phases 5, 7, 8</td></tr>
+<tr><td>BSI TR-03183-1</td><td>Risk-based controls, product security context</td><td>Phases 1, 2</td></tr>
+<tr><td>BSI TR-03183-2 v2.1.0</td><td>SBOM (CycloneDX/SPDX, SHA-512, depth)</td><td>Phase 5</td></tr>
+<tr><td>BSI TR-03183-3</td><td>CVD policy, security.txt, CSAF advisories</td><td>Phase 7</td></tr>
+<tr><td>ISO/IEC 30111 + 29147</td><td>Vulnerability handling and disclosure</td><td>Phase 7</td></tr>
+<tr><td>ISO 13485 &sect;7.3</td><td>Design Control integration</td><td>Phases 1-6 (gates)</td></tr>
+<tr><td>OWASP Developer Guide</td><td>Secure coding, ASVS, testing</td><td>Phases 3, 4</td></tr>
+<tr><td>ETSI TS 102 165-1</td><td>TVRA attack potential methodology</td><td>Phase 2</td></tr>
+</table>
+
+<h3>ISO 13485 &sect;7.3 Design Control Integration Points</h3>
+<table>
+<tr><th>#</th><th>Design Control Stage</th><th>Cybersecurity Integration</th><th>SDLC Phase</th></tr>
+<tr><td>1</td><td>Design Planning (&sect;7.3.2)</td><td>Security planning checklist, threat model scope, team roles</td><td>Phase 1</td></tr>
+<tr><td>2</td><td>Design Input (&sect;7.3.3)</td><td>Security requirements from risk assessment + CRA Annex I</td><td>Phase 1</td></tr>
+<tr><td>3</td><td>Design Output (&sect;7.3.4)</td><td>Secure architecture, default config baseline, SBOM</td><td>Phases 2, 5</td></tr>
+<tr><td>4</td><td>Design Review (&sect;7.3.5)</td><td>Security design review gate (Tab 3 gate)</td><td>Phase 2</td></tr>
+<tr><td>5</td><td>Design Verification (&sect;7.3.6)</td><td>Security testing: SAST, DAST, pentest, fuzz (Tab 5)</td><td>Phase 4</td></tr>
+<tr><td>6</td><td>Design Validation (&sect;7.3.7)</td><td>Pre-release security signoff (P3-D5)</td><td>Phase 6</td></tr>
+<tr><td>7</td><td>Design Change (&sect;7.3.9)</td><td>Security impact assessment for ECNs, re-risk if needed</td><td>Phase 7</td></tr>
+</table>
+
+<h3>Five Cybersecurity Principles (prEN 40000-1-2 Clause 5)</h3>
+<ol>
+<li><strong>Risk-based:</strong> Security controls proportional to assessed risk. Higher-risk interfaces receive more rigorous treatment.</li>
+<li><strong>Security by Design:</strong> Security considered from concept through decommissioning, not bolted on after development.</li>
+<li><strong>Secure by Default:</strong> Products ship in the most secure configuration usable. Users opt in to less-secure features.</li>
+<li><strong>Transparency:</strong> Users receive clear information on security properties, support period, update mechanisms, and known limitations.</li>
+<li><strong>Supply Chain Due Diligence:</strong> Third-party components assessed for security; SBOM maintained; supplier obligations flowed down.</li>
+</ol>
+
+<h3>IEC 62443-4-1 prAA Maturity Levels (Table 1)</h3>
+<table>
+<tr><th>Level</th><th>Name</th><th>Description</th><th>Wincomm Target</th></tr>
+<tr><td>1</td><td>Initial</td><td>Ad-hoc security practices, not documented</td><td>&mdash;</td></tr>
+<tr><td>2</td><td>Managed</td><td>Documented processes, followed per project</td><td>Minimum for CRA Default category</td></tr>
+<tr><td>3</td><td>Defined</td><td>Organization-wide standardized processes, metrics</td><td>Target for 2026 (this SOP)</td></tr>
+<tr><td>4</td><td>Improving</td><td>Continuous improvement, quantitative process management</td><td>Aspirational post-2027</td></tr>
+</table>
+
+<h3>When This SOP Applies</h3>
+<ul>
+<li><strong>NPI (New Product Introduction):</strong> Full SDLC execution, all 8 phases mandatory.</li>
+<li><strong>Major ECN:</strong> Re-enter at Phase 1 with scoped security impact assessment; may skip phases where no change.</li>
+<li><strong>WRDM Releases:</strong> Phases 3-5 mandatory for each software release; Phase 1-2 if new features.</li>
+<li><strong>Security Patches:</strong> Fast-track through Phases 3-5 with abbreviated documentation; Phase 7 DM process applies.</li>
+</ul>
+
+<h3>Roles &amp; Responsibilities</h3>
+<table>
+<tr><th>Role</th><th>Abbreviation</th><th>SDLC Responsibilities</th></tr>
+<tr><td>Firmware Engineer</td><td>RD-FW</td><td>BIOS/firmware security implementation, Secure Boot, firmware signing</td></tr>
+<tr><td>Hardware Engineer</td><td>RD-HW</td><td>Hardware security (TPM, debug port controls), HBOM</td></tr>
+<tr><td>Software Engineer</td><td>RD-SW</td><td>OS hardening, WRDM development, secure coding</td></tr>
+<tr><td>Quality Assurance</td><td>QA</td><td>Security test execution, verification, gate signoff</td></tr>
+<tr><td>Product Security Team</td><td>PSIRT</td><td>Vulnerability handling, CVD, advisories, risk assessment</td></tr>
+<tr><td>Product Manager</td><td>PDM</td><td>Security requirements ownership, release approval</td></tr>
+<tr><td>Supply Chain Mgmt</td><td>SCM</td><td>Supplier security assessment, component tracking</td></tr>
+<tr><td>Regulatory Affairs</td><td>RA</td><td>CRA compliance verification, DoC, technical documentation</td></tr>
+<tr><td>Manufacturing</td><td>MFG</td><td>Production security checks, secure provisioning</td></tr>
+</table>
+
+<div class="example">
+<h4>WLP-7H20 Industrial Panel PC &mdash; Product Context</h4>
+<p><strong>Product:</strong> WLP-7H20 &mdash; 22" P-Cap Touch Fanless Panel PC | <strong>CPU:</strong> Intel Alder Lake i5-1235U | <strong>Interfaces:</strong> 2&times; GbE (I226-V), 4&times; USB 3.2, 2&times; COM, 1&times; HDMI | <strong>OS:</strong> Windows IoT Enterprise LTSC 2024 | <strong>Deployment:</strong> Factory OT network, HMI/SCADA, instructed operators | <strong>Support Period:</strong> 5 years from first sale (CRA Art. 13(19))</p>
+<p>This SOP is triggered as an <strong>NPI</strong> project &mdash; full SDLC execution required. Risk assessment completed per <a href="risk-assessment-sop.html">risk-assessment-sop.html</a>.</p>
+</div>
+
+<div class="nav-btns"><button disabled>Start of SOP</button><button onclick="goTab(2)">Planning &rarr;</button></div>
+</div>
+
+<!-- ==================== TAB 2: PLANNING ==================== -->
+<div class="tab-page" data-tab="2">
+<h2>Phase 1 &mdash; Security Planning &amp; Requirements</h2>
+<p><strong>IEC 62443-4-1 Practices:</strong> SM (Security Management) + SR (Security Requirements) | <strong>prEN 40000-1-2:</strong> Clause 7.1-7.3</p>
+
+<h3>SOP Activities</h3>
+
+<h4>SM-1: Development Process Security Extension</h4>
+<p>Verify that the existing product development process (per ISO 13485 &sect;7.3) incorporates this Secure SDLC SOP. Confirm that design planning documents reference this SOP and include cybersecurity as a design input category.</p>
+
+<h4>SM-3: Statement of Applicability (SoA)</h4>
+<p>Document which products this SDLC applies to. All products with digital elements placed on the EU market require CRA compliance. Maintain a product register with applicability status.</p>
+
+<h4>SM-4: Security Expertise Verification</h4>
+<p>Confirm that personnel assigned to the project have adequate security training. Minimum: PSIRT members trained in vulnerability handling (ISO 30111); RD-FW/SW trained in secure coding; QA trained in security testing tools.</p>
+
+<h4>SM-5: Practice Scoping</h4>
+<p>For each project, determine which IEC 62443-4-1 practices and requirements apply. For a full NPI, all practices apply. For a security patch, only SI, SVV, DM, and SUM practices may be needed.</p>
+
+<h4>SRM-2: Intended Purpose and Reasonably Foreseeable Use (IPRFU)</h4>
+<p>Document the product's intended use, target users, deployment environment, and foreseeable misuse. This directly feeds the risk assessment (see <a href="risk-assessment-sop.html">risk-assessment-sop.html Tab 2</a>).</p>
+
+<h4>SRM-3: Product Security Context</h4>
+<p>Establish the security context: network topology, trust boundaries, data flows, user categories, physical access assumptions. Reference <a href="risk-assessment-sop.html">risk-assessment-sop.html Tab 2</a> for the detailed security context template.</p>
+
+<h4>SR-1: Derive Security Requirements</h4>
+<p>Security requirements come from three sources: (a) CRA Annex I Part I essential requirements, (b) risk assessment threat treatments, and (c) customer/regulatory specifications. Each requirement must be testable and traceable.</p>
+
+<h4>SR-2: Applicability Assessment (Annex C Workflow)</h4>
+<p>For each CRA Annex I requirement, apply the AAR-1/2/3/4 assessment workflow: AAR-1 (applicable, implemented), AAR-2 (applicable, partially implemented), AAR-3 (applicable, not yet implemented), AAR-4 (not applicable with justification). Reference <a href="risk-assessment-sop.html">risk-assessment-sop.html Tab 7</a>.</p>
+
+<h4>SR-4: Data Categorization</h4>
+<p>Identify and categorize all data the product stores, processes, or transmits. Apply data minimization: collect only what is necessary for intended function. Document data types, sensitivity, retention, and protection requirements.</p>
+
+<h3>Security Planning Checklist</h3>
+<div class="checklist">
+<label><input type="checkbox"> SM-1: Development process references Secure SDLC SOP</label>
+<label><input type="checkbox"> SM-3: Product listed in Statement of Applicability register</label>
+<label><input type="checkbox"> SM-4: Security expertise confirmed for all assigned personnel</label>
+<label><input type="checkbox"> SM-5: Applicable practices scoped for this project</label>
+<label><input type="checkbox"> SRM-2: IPRFU document completed</label>
+<label><input type="checkbox"> SRM-3: Product Security Context established</label>
+<label><input type="checkbox"> SR-1: Security requirements derived from risk assessment + Annex I</label>
+<label><input type="checkbox"> SR-2: Applicability assessment (AAR) completed for all Annex I items</label>
+<label><input type="checkbox"> SR-4: Data categorization and minimization review completed</label>
+<label><input type="checkbox"> Risk assessment initiated (per <a href="risk-assessment-sop.html">risk-assessment-sop.html</a>)</label>
+</div>
+
+<div class="example">
+<h4>WLP-7H20 &mdash; Phase 1 Worked Example</h4>
+<p><strong>IPRFU:</strong> Factory HMI panel for OT network deployment. Instructed operators (trained factory staff). Intended to display SCADA dashboards, accept touch input, run single-purpose HMI application. Reasonably foreseeable misuse: USB device insertion by operators, connection to IT network, use as general-purpose PC.</p>
+<p><strong>Key Security Requirements Derived from CRA Annex I Part I(2):</strong></p>
+<table>
+<tr><th>#</th><th>Annex I Ref</th><th>Requirement</th><th>WLP-7H20 Implementation Target</th></tr>
+<tr><td>1</td><td>(2)(a)</td><td>No known exploitable vulnerabilities</td><td>SBOM CVE scan clean at release; patch within 24h/72h/30d per severity</td></tr>
+<tr><td>2</td><td>(2)(b)</td><td>Secure default configuration</td><td>15 secure defaults defined in Tab 3 SD-5 baseline</td></tr>
+<tr><td>3</td><td>(2)(c)</td><td>Access control &mdash; protect against unauthorized access</td><td>Mandatory password change on first boot, failed login lockout</td></tr>
+<tr><td>4</td><td>(2)(d)</td><td>Protect confidentiality of stored/transmitted data</td><td>BitLocker disk encryption, TLS 1.2+ for all network services</td></tr>
+<tr><td>5</td><td>(2)(e)</td><td>Protect integrity of stored/transmitted/processed data</td><td>Secure Boot chain, signed firmware updates, HTTPS-only WRDM</td></tr>
+<tr><td>6</td><td>(2)(f)</td><td>Data minimization</td><td>No telemetry without consent; logs retained 90 days max</td></tr>
+<tr><td>7</td><td>(2)(g)</td><td>Protect availability &mdash; minimize negative impact of DoS</td><td>Rate limiting on network services, watchdog timer for critical processes</td></tr>
+<tr><td>8</td><td>(2)(h)</td><td>Minimize attack surface</td><td>Disable unused ports/services, application allowlisting</td></tr>
+</table>
+<p><strong>Applicability:</strong> All 13 Annex I Part I(2) items assessed as applicable (AAR-1 or AAR-3). See <a href="risk-assessment-sop.html">risk-assessment-sop.html Tab 7</a> for full applicability table.</p>
+</div>
+
+<div class="gate">
+<h4>GATE: Security Planning Review</h4>
+<p>All checklist items above must be completed and reviewed by PSIRT + PDM before entering Design phase. Record gate review date and participants.</p>
+<p>Gate Review Date: <input type="date"> Reviewers: <input type="text" placeholder="Names and roles..."></p>
+<p>Decision: <select><option>--Select--</option><option>Pass</option><option>Pass with conditions</option><option>Fail - rework needed</option></select></p>
+</div>
+
+<div class="nav-btns"><button onclick="goTab(1)">&larr; Overview</button><button onclick="goTab(3)">Architecture &rarr;</button></div>
+</div>
+
+<!-- ==================== TAB 3: ARCHITECTURE & DESIGN ==================== -->
+<div class="tab-page" data-tab="3">
+<h2>Phase 2 &mdash; Secure Architecture &amp; Design</h2>
+<p><strong>IEC 62443-4-1 Practices:</strong> SRM (Security Risk Management) + SD (Secure Design) | <strong>prEN 40000-1-2:</strong> Clause 7.4-7.6</p>
+
+<h3>SOP Activities</h3>
+
+<h4>SRM-4: Threat Modeling</h4>
+<p>Build a threat model for the product using STRIDE methodology on a Data Flow Diagram. For the detailed threat modeling procedure and templates, see <a href="risk-assessment-sop.html">risk-assessment-sop.html Tab 4</a>. Apply the four questions (Fisher): What are we building? What can go wrong? What are we going to do about it? Did we do a good enough job?</p>
+
+<h4>SRM-5/SRM-6: Risk Rating and Treatment</h4>
+<p>Rate each identified threat using the methodology in <a href="risk-assessment-sop.html">risk-assessment-sop.html Tab 5</a>. Define treatment (Mitigate, Accept, Transfer, Avoid) per <a href="risk-assessment-sop.html">risk-assessment-sop.html Tab 6</a>.</p>
+
+<h4>SD-1: Secure Design Principles &mdash; Interface Checklist</h4>
+<p>For EVERY product interface, complete the following analysis:</p>
+<table>
+<tr><th>Item</th><th>Analysis Required</th></tr>
+<tr><td>(a) Accessibility</td><td>Is this interface externally accessible or internal only? Document network exposure.</td></tr>
+<tr><td>(b) Security context</td><td>What security context does this interface operate in? What trust zone?</td></tr>
+<tr><td>(c) Potential users</td><td>Who can access this interface? Operators, admins, network attackers, physical attackers?</td></tr>
+<tr><td>(d) Trust boundary</td><td>Does data cross a trust boundary at this interface? Which boundary?</td></tr>
+<tr><td>(e) Threats</td><td>What threats apply to this interface? (Reference STRIDE from threat model)</td></tr>
+<tr><td>(f) Access control</td><td>What roles, privileges, and authentication apply?</td></tr>
+<tr><td>(g) Security capabilities</td><td>Input validation, error handling, encryption, rate limiting applied?</td></tr>
+<tr><td>(h) Third-party components</td><td>Any third-party software/firmware handling this interface?</td></tr>
+<tr><td>(i) Interface description</td><td>Protocol, data format, direction, frequency of use.</td></tr>
+<tr><td>(j) Threat mitigations</td><td>Specific mitigations from threat model mapped to this interface.</td></tr>
+<tr><td>(k) CIA requirements</td><td>Confidentiality, Integrity, Availability requirements and targets.</td></tr>
+</table>
+
+<h4>SD-2: Defense in Depth</h4>
+<p>Design layered security so that a single failure does not compromise the product:</p>
+<div class="flow-box">Hardware Layer:  Secure Boot root of trust (TPM 2.0) &rarr; debug port disable (JTAG/SPI fuse)
+Firmware Layer: Signed BIOS (AMI Secure Flash) &rarr; Intel Boot Guard &rarr; measured boot
+OS Layer:       Hardened Windows IoT (ASLR/DEP/CFG) &rarr; BitLocker &rarr; AppLocker &rarr; Windows Firewall
+Application:    Input validation &rarr; least privilege service accounts &rarr; session management
+Network:        TLS 1.2/1.3 only &rarr; firewall default-deny &rarr; network segmentation expected</div>
+
+<h4>SD-3: Security Design Review</h4>
+<p><strong>Who reviews:</strong> PSIRT lead + independent RD engineer (not the designer). <strong>What to check:</strong> Threat model completeness, secure-by-default configuration, cryptographic choices, attack surface minimization, compliance with SD-1 through SD-7. <strong>Record:</strong> Review meeting minutes with findings, dispositions, and action items.</p>
+
+<h4>SD-4: Secure Design Best Practices</h4>
+<div class="checklist">
+<label><input type="checkbox"> Least privilege: every component runs with minimum necessary permissions</label>
+<label><input type="checkbox"> Proven components: use well-tested libraries (OpenSSL, Windows CNG) not custom crypto</label>
+<label><input type="checkbox"> Economy of mechanism: keep security-critical code simple and auditable</label>
+<label><input type="checkbox"> Attack surface reduction: disable all unused interfaces, services, protocols</label>
+<label><input type="checkbox"> Remove debug facilities: JTAG, serial console, debug firmware disabled in production</label>
+<label><input type="checkbox"> Fail secure: on error, system defaults to secure state (deny access)</label>
+<label><input type="checkbox"> Complete mediation: every access to every resource is checked for authorization</label>
+<label><input type="checkbox"> Separation of duties: admin functions require elevated authentication</label>
+</div>
+
+<h4>SD-5: Secure-by-Default Configuration Baseline</h4>
+<table>
+<tr><th>Setting</th><th>Secure Default</th><th>Rationale</th><th>CRA Ref</th></tr>
+<tr><td>Admin password</td><td><input type="text" value="Force change on first boot"></td><td>Prevent default credential attacks</td><td>Annex I(2)(c)</td></tr>
+<tr><td>Unused network ports</td><td><input type="text" value="Disabled (only GbE1 active)"></td><td>Minimize attack surface</td><td>Annex I(2)(h)</td></tr>
+<tr><td>USB mass storage</td><td><input type="text" value="Disabled via Group Policy"></td><td>Prevent unauthorized data exfiltration/malware</td><td>Annex I(2)(h)</td></tr>
+<tr><td>Secure Boot</td><td><input type="text" value="Enabled, custom keys enrolled"></td><td>Firmware integrity protection</td><td>Annex I(2)(e)</td></tr>
+<tr><td>Automatic updates</td><td><input type="text" value="Enabled (WRDM channel)"></td><td>Timely security patching</td><td>Annex I Part II(2)</td></tr>
+<tr><td>Windows Firewall</td><td><input type="text" value="Enabled, default-deny inbound"></td><td>Network access control</td><td>Annex I(2)(g)</td></tr>
+<tr><td>Remote Desktop</td><td><input type="text" value="Disabled"></td><td>Reduce remote attack surface</td><td>Annex I(2)(h)</td></tr>
+<tr><td>BIOS password</td><td><input type="text" value="Set (unique per unit, stored encrypted)"></td><td>Prevent unauthorized firmware changes</td><td>Annex I(2)(c)</td></tr>
+<tr><td>Debug ports (JTAG/SPI)</td><td><input type="text" value="Disabled in production firmware"></td><td>Prevent hardware-level attacks</td><td>Annex I(2)(h)</td></tr>
+<tr><td>Telnet / FTP</td><td><input type="text" value="Not installed / disabled"></td><td>Insecure protocols eliminated</td><td>Annex I(2)(d)</td></tr>
+<tr><td>HTTPS enforcement</td><td><input type="text" value="HTTP redirects to HTTPS; HSTS enabled"></td><td>Encrypted web management</td><td>Annex I(2)(d)</td></tr>
+<tr><td>Session timeout</td><td><input type="text" value="15 minutes idle"></td><td>Prevent unauthorized use of abandoned sessions</td><td>Annex I(2)(c)</td></tr>
+<tr><td>Failed login lockout</td><td><input type="text" value="5 attempts, 30-min lockout"></td><td>Brute force prevention</td><td>Annex I(2)(c)</td></tr>
+<tr><td>Audit logging</td><td><input type="text" value="Enabled (security events, login, config changes)"></td><td>Incident investigation capability</td><td>Annex I(2)(l)</td></tr>
+<tr><td>NTP sync</td><td><input type="text" value="Enabled (configurable server)"></td><td>Accurate timestamps for logging and certificates</td><td>Annex I(2)(l)</td></tr>
+</table>
+
+<h4>SD-6: Reset to Defined State</h4>
+<p>Document the factory reset procedure that restores the product to its secure-by-default configuration (SD-5 baseline). The reset must: (a) restore all settings to defaults, (b) erase user data and credentials, (c) preserve current firmware version (do not downgrade), (d) be user-accessible without special tools.</p>
+
+<h4>SD-7: Cryptographic Use Cases</h4>
+<table>
+<tr><th>Use Case</th><th>Algorithm</th><th>Key Length</th><th>Justification</th><th>Standard Ref</th></tr>
+<tr><td>Secure Boot</td><td>RSA + SHA-256</td><td>2048-bit</td><td>Intel Boot Guard + UEFI standard</td><td>NIST SP 800-57</td></tr>
+<tr><td>TLS 1.2/1.3</td><td>AES-256-GCM</td><td>256-bit</td><td>Network encryption for WRDM, web UI</td><td>RFC 8446</td></tr>
+<tr><td>Firmware signing</td><td>RSA + SHA-256</td><td>2048-bit</td><td>AMI Secure Flash verification</td><td>NIST SP 800-57</td></tr>
+<tr><td>Disk encryption</td><td>AES-128-XTS</td><td>128-bit</td><td>BitLocker default; TPM-backed key</td><td>IEEE 1619</td></tr>
+<tr><td>Password hashing</td><td>bcrypt</td><td>cost=12</td><td>WRDM local accounts; slow hash resists brute force</td><td>OWASP guidelines</td></tr>
+<tr><td>WRDM mutual auth</td><td>X.509 certs (RSA-2048)</td><td>2048-bit</td><td>Device-to-server mutual TLS authentication</td><td>RFC 5280</td></tr>
+</table>
+
+<div class="example">
+<h4>WLP-7H20 &mdash; Phase 2 Worked Example</h4>
+<p><strong>Threat model:</strong> Completed per <a href="risk-assessment-sop.html">risk-assessment-sop.html Tab 4</a>. 18 threats identified across 6 interfaces (2x GbE, 4x USB, WRDM web UI, BIOS/firmware, physical chassis, COM ports). STRIDE analysis mapped to DFD with 3 trust boundaries (external network, OT network, device enclosure).</p>
+<p><strong>Defense in depth applied:</strong> 5-layer model from hardware (TPM + Secure Boot) through network (firewall + TLS). Each layer independently verifiable.</p>
+<p><strong>SD-5 baseline:</strong> All 15 secure defaults above completed for WLP-7H20. Documented in production image specification (P3-D4 Build Config).</p>
+<p><strong>Crypto review finding:</strong> Initial design used TLS 1.0 for backward compatibility with legacy SCADA. Disposition: TLS 1.0/1.1 removed; minimum TLS 1.2 enforced. Legacy systems must use a TLS-terminating gateway.</p>
+</div>
+
+<div class="gate">
+<h4>GATE: Security Design Review</h4>
+<p>Threat model, secure-by-default baseline, cryptographic use cases, and defense-in-depth architecture must be reviewed and approved before entering Implementation phase.</p>
+<p>Gate Review Date: <input type="date"> Reviewers: <input type="text" placeholder="Names and roles..."></p>
+<p>Decision: <select><option>--Select--</option><option>Pass</option><option>Pass with conditions</option><option>Fail - rework needed</option></select></p>
+</div>
+
+<div class="nav-btns"><button onclick="goTab(2)">&larr; Planning</button><button onclick="goTab(4)">Implementation &rarr;</button></div>
+</div>
+
+<!-- ==================== TAB 4: IMPLEMENTATION ==================== -->
+<div class="tab-page" data-tab="4">
+<h2>Phase 3 &mdash; Secure Implementation</h2>
+<p><strong>IEC 62443-4-1 Practice:</strong> SI (Secure Implementation) | <strong>OWASP Developer Guide</strong></p>
+
+<h3>SI-1: Security Implementation Review Checklist</h3>
+<div class="checklist">
+<label><input type="checkbox"> All security requirements from Tab 2 have corresponding implementation</label>
+<label><input type="checkbox"> No hardcoded credentials, keys, or tokens in source code</label>
+<label><input type="checkbox"> All inputs crossing trust boundaries are validated</label>
+<label><input type="checkbox"> Error handling does not expose internal details</label>
+<label><input type="checkbox"> Cryptographic operations use approved algorithms only (Tab 3 SD-7)</label>
+<label><input type="checkbox"> Third-party components scanned for known vulnerabilities before integration</label>
+<label><input type="checkbox"> Debug/test code removed from production build</label>
+<label><input type="checkbox"> Code reviewed by independent reviewer for security-critical modules</label>
+</div>
+
+<h3>SI-2: Secure Coding Standards</h3>
+<table>
+<tr><th>Category</th><th>Rule</th><th>Example</th><th>Detection Tool</th></tr>
+<tr><td>Input validation</td><td>Validate all inputs crossing trust boundaries</td><td>Prevent SQL injection, buffer overflow, path traversal</td><td>SAST</td></tr>
+<tr><td>Banned functions</td><td>No strcpy, sprintf, gets, strcat</td><td>Use strncpy, snprintf, fgets, strncat</td><td>SAST ban list</td></tr>
+<tr><td>Error handling</td><td>Never expose stack traces or internal error details</td><td>Return generic error messages to users</td><td>Code review</td></tr>
+<tr><td>Authentication</td><td>No hardcoded credentials or default passwords</td><td>Use secure credential store (Windows DPAPI)</td><td>SAST + secrets scanner</td></tr>
+<tr><td>Cryptography</td><td>No custom crypto; no MD5/SHA1 for security</td><td>Use Windows CNG or OpenSSL APIs</td><td>Code review</td></tr>
+<tr><td>Memory safety</td><td>Check buffer bounds, use safe allocators</td><td>Enable ASLR, stack canaries, /GS flag</td><td>SAST + fuzzing</td></tr>
+<tr><td>Integer overflow</td><td>Check arithmetic operations on untrusted input</td><td>Validate size parameters before allocation</td><td>SAST</td></tr>
+<tr><td>Least privilege</td><td>Run services as non-root/non-admin</td><td>Dedicated service accounts for WRDM agent</td><td>Architecture review</td></tr>
+<tr><td>Session management</td><td>Enforce timeouts, invalidate on logout</td><td>15-min idle timeout, secure cookie flags</td><td>DAST</td></tr>
+<tr><td>Logging</td><td>Log security events; never log credentials</td><td>Structured logging with event IDs</td><td>Code review</td></tr>
+<tr><td>Third-party code</td><td>Verify before integrating; check CVEs</td><td>SBOM scan before merge to main branch</td><td>SCA tool</td></tr>
+<tr><td>File operations</td><td>Validate file paths; prevent directory traversal</td><td>Canonicalize paths, reject ".." sequences</td><td>SAST</td></tr>
+<tr><td>Serialization</td><td>Do not deserialize untrusted data without validation</td><td>Use safe parsers; reject unexpected types</td><td>SAST</td></tr>
+<tr><td>Concurrency</td><td>Protect shared resources from race conditions</td><td>Use mutexes for config file access</td><td>SAST + threading analysis</td></tr>
+<tr><td>Network</td><td>Validate TLS certificates; check hostname</td><td>Reject self-signed certs in production</td><td>DAST</td></tr>
+<tr><td>Output encoding</td><td>Encode all output to prevent XSS</td><td>HTML-encode user data in web UI</td><td>SAST + DAST</td></tr>
+<tr><td>Dependency management</td><td>Pin dependency versions; verify checksums</td><td>Lock files with SHA-256 hashes</td><td>SCA tool</td></tr>
+<tr><td>Secrets management</td><td>Use environment variables or secure vaults</td><td>Never store keys in source code or config files</td><td>Secrets scanner</td></tr>
+<tr><td>API security</td><td>Authenticate all API calls; rate-limit endpoints</td><td>Bearer tokens + rate limiting on WRDM API</td><td>DAST</td></tr>
+<tr><td>Compiler flags</td><td>Enable all security-relevant compiler flags</td><td>/GS /DYNAMICBASE /NXCOMPAT /GUARD:CF</td><td>Build config review</td></tr>
+</table>
+
+<h3>SI-3: SAST Integration in CI/CD</h3>
+<ol>
+<li><strong>Setup:</strong> Integrate SAST tool (e.g., SonarQube, Coverity, Checkmarx) in CI pipeline to run on every commit to main/release branches.</li>
+<li><strong>Scope:</strong> Scan all source code, configuration files, and build scripts. Exclude generated code with documented justification.</li>
+<li><strong>Triage:</strong> Critical/High findings must be resolved before merge. Medium findings triaged within 5 business days. Low findings tracked in backlog.</li>
+<li><strong>False positives:</strong> Suppress with documented justification, reviewed by PSIRT. Never suppress without review.</li>
+</ol>
+
+<h3>Code Review Process</h3>
+<p><strong>Mandatory review for:</strong> Authentication/authorization modules, cryptographic code, network input parsing, BIOS/firmware configuration, privilege escalation paths, WRDM agent communication. <strong>Reviewer:</strong> Independent engineer with secure coding training; PSIRT for crypto modules. <strong>Checklist:</strong> Use SI-1 checklist above plus SI-2 coding standards verification.</p>
+
+<div class="example">
+<h4>WLP-7H20 &mdash; Phase 3 Worked Example</h4>
+<p><strong>Review target:</strong> BIOS configuration module (AMI Aptio V customization for Wincomm secure defaults).</p>
+<table>
+<tr><th>Finding #</th><th>Severity</th><th>Description</th><th>Disposition</th></tr>
+<tr><td>SI-F001</td><td style="background:#fed7aa;color:#9a3412;font-weight:700">High</td><td>BIOS setup password stored in NVRAM as plaintext (readable via UEFI variable)</td><td>Fixed: Hash password with SHA-256 before storing; verified by re-scan</td></tr>
+<tr><td>SI-F002</td><td style="background:#fef9c3;color:#854d0e">Medium</td><td>USB debug interface (DCI) not disabled in production fuse settings</td><td>Fixed: Added DCI disable to production fuse configuration; verified in Tab 5 pentest</td></tr>
+<tr><td>SI-F003</td><td style="background:#dcfce7;color:#166534">Low</td><td>BIOS boot logo BMP parser does not validate image dimensions before allocation</td><td>Fixed: Added bounds checking on BMP header width/height fields</td></tr>
+</table>
+<p><strong>SAST results (WRDM agent v2.3):</strong> 0 Critical, 1 High (resolved), 4 Medium (3 resolved, 1 accepted with justification), 12 Low (tracked in backlog).</p>
+</div>
+
+<div class="gate">
+<h4>GATE: Implementation Review</h4>
+<p>All Critical/High SAST findings resolved. Code review completed for security-critical modules. No known hardcoded credentials.</p>
+<p>Gate Review Date: <input type="date"> Reviewers: <input type="text" placeholder="Names and roles..."></p>
+<p>Decision: <select><option>--Select--</option><option>Pass</option><option>Pass with conditions</option><option>Fail - rework needed</option></select></p>
+</div>
+
+<div class="nav-btns"><button onclick="goTab(3)">&larr; Architecture</button><button onclick="goTab(5)">Testing &rarr;</button></div>
+</div>
+
+<!-- ==================== TAB 5: TESTING ==================== -->
+<div class="tab-page" data-tab="5">
+<h2>Phase 4 &mdash; Security Verification &amp; Validation Testing</h2>
+<p><strong>IEC 62443-4-1 Practice:</strong> SVV (Security Verification &amp; Validation) | <strong>OWASP Testing Guide</strong> | <strong>ETSI TS 102 165-1</strong></p>
+
+<h3>SVV-1: Tester Independence Requirements</h3>
+<table>
+<tr><th>Test Type</th><th>Independence Level</th><th>Who May Perform</th></tr>
+<tr><td>Security requirements testing (SVV-2)</td><td>Independent person</td><td>QA engineer (not the developer)</td></tr>
+<tr><td>Threat mitigation testing (SVV-3)</td><td>Independent person</td><td>QA engineer or PSIRT member</td></tr>
+<tr><td>Vulnerability scanning (SVV-4)</td><td>Independent person</td><td>QA engineer with scanning tools</td></tr>
+<tr><td>Fuzz testing (SVV-5)</td><td>Independent person</td><td>QA engineer or external lab</td></tr>
+<tr><td>Penetration testing (SVV-6)</td><td>Independent department</td><td>PSIRT (not RD) or external vendor</td></tr>
+</table>
+
+<h3>SVV-2: Security Requirements Testing</h3>
+<p>Test each security requirement from Phase 1 (Tab 2). Every requirement must have at least one test case with expected result, actual result, and pass/fail determination.</p>
+<table>
+<tr><th>Req ID</th><th>Test Case Description</th><th>Expected Result</th><th>Actual Result</th><th>Status</th></tr>
+<tr><td><input type="text" value="SR-01" style="width:60px"></td><td><input type="text" value="First boot forces password change before any operation"></td><td><input type="text" value="Login screen shows mandatory password change dialog"></td><td><input type="text" placeholder="Enter actual result..."></td><td><select><option>--</option><option>Pass</option><option>Fail</option></select></td></tr>
+<tr><td><input type="text" value="SR-02" style="width:60px"></td><td><input type="text" value="Secure Boot rejects unsigned OS loader"></td><td><input type="text" value="Boot fails with security violation error"></td><td><input type="text" placeholder="Enter actual result..."></td><td><select><option>--</option><option>Pass</option><option>Fail</option></select></td></tr>
+<tr><td><input type="text" value="SR-03" style="width:60px"></td><td><input type="text" value="Firewall blocks inbound connections on non-whitelisted ports"></td><td><input type="text" value="Port scan shows only expected ports open"></td><td><input type="text" placeholder="Enter actual result..."></td><td><select><option>--</option><option>Pass</option><option>Fail</option></select></td></tr>
+<tr><td><input type="text" value="SR-04" style="width:60px"></td><td><input type="text" value="WRDM web UI accessible only via HTTPS (HTTP redirects)"></td><td><input type="text" value="HTTP request returns 301 to HTTPS; HSTS header present"></td><td><input type="text" placeholder="Enter actual result..."></td><td><select><option>--</option><option>Pass</option><option>Fail</option></select></td></tr>
+<tr><td><input type="text" value="SR-05" style="width:60px"></td><td><input type="text" value="Session timeout at 15 minutes idle"></td><td><input type="text" value="Session invalidated; user redirected to login"></td><td><input type="text" placeholder="Enter actual result..."></td><td><select><option>--</option><option>Pass</option><option>Fail</option></select></td></tr>
+</table>
+
+<h3>SVV-3: Threat Mitigation Testing</h3>
+<p>For each threat treatment from the risk assessment (Tab 6 of <a href="risk-assessment-sop.html">risk-assessment-sop.html</a>), verify the control works AND attempt to defeat it. Document both positive (control works) and negative (attack blocked) test results.</p>
+
+<h3>SVV-4: Vulnerability Testing Suite</h3>
+<h4>(a) Attack Surface Analysis</h4>
+<p>Enumerate all external interfaces and confirm only necessary ones are active in default configuration. Compare against SD-5 baseline.</p>
+<h4>(b) Known Vulnerability Scanning</h4>
+<p>Feed SBOM into vulnerability scanner (Grype/Trivy/Dependency-Track). Run network vulnerability scan (Nessus/OpenVAS). Document all findings with CVE IDs and dispositions.</p>
+<h4>(c) Software Composition Analysis</h4>
+<p>Binary analysis of all executables, DLLs, firmware images. Verify all components match SBOM entries. Flag unknown binaries for investigation.</p>
+<h4>(d) DAST &mdash; Dynamic Application Security Testing</h4>
+<p>Test all web interfaces (WRDM web UI) and network services with DAST tools (OWASP ZAP, Burp Suite). Test authentication bypass, injection, XSS, CSRF, session management flaws.</p>
+
+<h3>SVV-5: Robustness / Fuzz Testing</h3>
+<table>
+<tr><th>Target Interface</th><th>Tool</th><th>Input Type</th><th>Duration</th><th>Pass Criteria</th></tr>
+<tr><td>Ethernet (TCP/IP stack)</td><td><input type="text" value="AFL++ / boofuzz"></td><td>Malformed packets</td><td>48 hours</td><td>No crashes, no memory corruption</td></tr>
+<tr><td>USB (mass storage)</td><td><input type="text" value="Facedancer / USBFuzz"></td><td>Malformed USB descriptors</td><td>24 hours</td><td>Graceful rejection, no kernel panic</td></tr>
+<tr><td>Touchscreen (HID)</td><td><input type="text" value="Custom HID fuzzer"></td><td>Random/malformed HID reports</td><td>8 hours</td><td>No input injection, no freeze</td></tr>
+<tr><td>Serial port (COM)</td><td><input type="text" value="Radamsa + serial bridge"></td><td>Random binary data</td><td>8 hours</td><td>No buffer overflow, graceful error</td></tr>
+<tr><td>WRDM Web UI</td><td><input type="text" value="OWASP ZAP fuzzer"></td><td>Malformed HTTP/JSON</td><td>24 hours</td><td>No 500 errors, no injection</td></tr>
+<tr><td>BIOS UEFI variables</td><td><input type="text" value="CHIPSEC + UEFIFuzz"></td><td>Malformed NVRAM variables</td><td>24 hours</td><td>No firmware corruption, safe fallback</td></tr>
+</table>
+
+<h3>SVV-6: Penetration Testing</h3>
+<p><strong>Scope definition:</strong></p>
+<table>
+<tr><th>Area</th><th>In Scope</th><th>Methodology</th></tr>
+<tr><td>Network services</td><td>All listening ports, TLS configuration, service enumeration</td><td>OWASP / PTES</td></tr>
+<tr><td>USB attack</td><td>BadUSB, USB Rubber Ducky, malicious mass storage</td><td>Physical attack simulation</td></tr>
+<tr><td>BIOS security</td><td>Secure Boot bypass, BIOS password bypass, SPI flash read</td><td>Hardware security testing (CHIPSEC)</td></tr>
+<tr><td>Privilege escalation</td><td>Local user to admin, service account abuse</td><td>Windows privilege escalation playbook</td></tr>
+<tr><td>WRDM (if installed)</td><td>Web app security, API security, authentication bypass</td><td>OWASP ASVS Level 2</td></tr>
+</table>
+<p><strong>Rules of engagement:</strong> Testing on dedicated test unit only; no production systems. Test window: <input type="text" placeholder="e.g., 2 weeks" style="width:120px">. Report due within 5 business days of test completion. All Critical/High findings require re-test after remediation.</p>
+
+<h3>SVV-7: Security Test Grade (STG)</h3>
+<table>
+<tr><th>Grade</th><th>Name</th><th>Testing Rigor</th><th>When to Use</th></tr>
+<tr><td>STG-1</td><td>Basic</td><td>Requirements testing + vulnerability scanning</td><td>Low-risk accessories, no network connectivity</td></tr>
+<tr><td>STG-2</td><td>Enhanced-Basic</td><td>STG-1 + fuzz testing + pentest (independent person)</td><td>Default category industrial products (standard)</td></tr>
+<tr><td>STG-3</td><td>Moderate</td><td>STG-2 + advanced pentest (independent dept) + formal review</td><td>Important Class I products</td></tr>
+<tr><td>STG-4</td><td>High</td><td>STG-3 + red team + independent lab validation</td><td>Important Class II / critical infrastructure</td></tr>
+</table>
+<div class="info"><strong>WLP-7H20 recommendation:</strong> STG-2 (Enhanced-Basic) &mdash; Default category industrial product with network connectivity. Rationale: standard OT deployment, instructed operators, not classified as Important Class I/II in CRA Annex III/IV.</div>
+
+<h3>Security Testing Summary Dashboard</h3>
+<table>
+<tr><th>Test Type</th><th>Tool</th><th>Frequency</th><th>Last Run</th><th>Findings (C/H/M/L)</th><th>Status</th></tr>
+<tr><td>SAST</td><td><input type="text" value="SonarQube" style="width:90px"></td><td><input type="text" value="Every commit" style="width:90px"></td><td><input type="date"></td><td><input type="text" placeholder="0/0/0/0" style="width:80px"></td><td><select><option>--</option><option>Clean</option><option>In Progress</option><option>Blocked</option></select></td></tr>
+<tr><td>DAST</td><td><input type="text" value="OWASP ZAP" style="width:90px"></td><td><input type="text" value="Each release" style="width:90px"></td><td><input type="date"></td><td><input type="text" placeholder="0/0/0/0" style="width:80px"></td><td><select><option>--</option><option>Clean</option><option>In Progress</option><option>Blocked</option></select></td></tr>
+<tr><td>SCA / CVE scan</td><td><input type="text" value="Grype" style="width:90px"></td><td><input type="text" value="Weekly" style="width:90px"></td><td><input type="date"></td><td><input type="text" placeholder="0/0/0/0" style="width:80px"></td><td><select><option>--</option><option>Clean</option><option>In Progress</option><option>Blocked</option></select></td></tr>
+<tr><td>Fuzz testing</td><td><input type="text" value="AFL++ / boofuzz" style="width:90px"></td><td><input type="text" value="Each release" style="width:90px"></td><td><input type="date"></td><td><input type="text" placeholder="0/0/0/0" style="width:80px"></td><td><select><option>--</option><option>Clean</option><option>In Progress</option><option>Blocked</option></select></td></tr>
+<tr><td>Penetration test</td><td><input type="text" value="Manual + tools" style="width:90px"></td><td><input type="text" value="Annual + major release" style="width:90px"></td><td><input type="date"></td><td><input type="text" placeholder="0/0/0/0" style="width:80px"></td><td><select><option>--</option><option>Clean</option><option>In Progress</option><option>Blocked</option></select></td></tr>
+<tr><td>Network scan</td><td><input type="text" value="OpenVAS" style="width:90px"></td><td><input type="text" value="Each release" style="width:90px"></td><td><input type="date"></td><td><input type="text" placeholder="0/0/0/0" style="width:80px"></td><td><select><option>--</option><option>Clean</option><option>In Progress</option><option>Blocked</option></select></td></tr>
+</table>
+
+<div class="example">
+<h4>WLP-7H20 &mdash; Phase 4 Worked Example</h4>
+<p><strong>SVV-2 results:</strong> 5/5 security requirement tests passed. Password change forced on first boot verified. Secure Boot rejection tested with test-signed loader. Firewall port scan confirmed only ports 443 (WRDM) and 3389 (disabled) visible.</p>
+<p><strong>SVV-5 fuzz results:</strong> 48-hour Ethernet fuzz: 0 crashes. 24-hour USB fuzz: 1 finding (kernel warning on malformed HID descriptor) &mdash; classified Medium, patched in driver update. BIOS UEFI variable fuzz: 0 findings.</p>
+<p><strong>SVV-6 pentest:</strong> 2-week engagement. 0 Critical, 1 High (BIOS password readable from OS via UEFI RT variable &mdash; fixed in SI-F001), 2 Medium (TLS cipher suite included CBC mode &mdash; removed; WRDM session cookie missing Secure flag &mdash; fixed). All re-tested and verified.</p>
+</div>
+
+<div class="gate">
+<h4>GATE: Security Testing Complete</h4>
+<p>No unresolved Critical/High findings. SBOM CVE scan clean or all findings dispositioned. Fuzz testing completed on all external interfaces. Penetration test report accepted.</p>
+<p>Gate Review Date: <input type="date"> Reviewers: <input type="text" placeholder="Names and roles..."></p>
+<p>Decision: <select><option>--Select--</option><option>Pass</option><option>Pass with conditions</option><option>Fail - rework needed</option></select></p>
+</div>
+
+<div class="nav-btns"><button onclick="goTab(4)">&larr; Implementation</button><button onclick="goTab(6)">SBOM/HBOM &rarr;</button></div>
+</div>
+
+<!-- ==================== TAB 6: SBOM/HBOM ==================== -->
+<div class="tab-page" data-tab="6">
+<h2>Phase 5 &mdash; SBOM, HBOM &amp; Component Management</h2>
+<p><strong>IEC 62443-4-1:</strong> SM-12, SM-13 | <strong>prEN 40000-1-3:</strong> PRE-7, PRE-8 | <strong>BSI TR-03183-2 v2.1.0</strong></p>
+
+<h3>SM-12: Complete Component Inventory</h3>
+<p>Maintain a complete inventory of all hardware and software components, including: OS packages, libraries, drivers, BIOS modules, firmware blobs, third-party applications, and hardware ICs with programmable firmware.</p>
+
+<h3>SM-13: Machine-Readable SBOM</h3>
+<p>Generate SBOM in CycloneDX 1.5+ or SPDX 2.3+ format. BSI TR-03183-2 mandates the following fields:</p>
+<table>
+<tr><th>#</th><th>Field (Mandatory)</th><th>Description</th></tr>
+<tr><td>1</td><td>Supplier Name</td><td>Name of the component supplier / manufacturer</td></tr>
+<tr><td>2</td><td>Component Name</td><td>Name as used in the product (package name)</td></tr>
+<tr><td>3</td><td>Unique Identifier</td><td>CPE, PURL, or SWID (machine-parseable)</td></tr>
+<tr><td>4</td><td>Version</td><td>Exact version string deployed</td></tr>
+<tr><td>5</td><td>Cryptographic Hash</td><td>SHA-512 of the deployed binary/package</td></tr>
+<tr><td>6</td><td>Dependency Relationship</td><td>Direct vs. transitive dependency mapping</td></tr>
+<tr><td>7</td><td>Component Type</td><td>Library, framework, application, firmware, OS</td></tr>
+<tr><td>8</td><td>SBOM Author</td><td>Organization generating the SBOM</td></tr>
+<tr><td>9</td><td>Timestamp</td><td>Date and time of SBOM generation</td></tr>
+<tr><td>10</td><td>SBOM Format Version</td><td>CycloneDX specVersion or SPDX version</td></tr>
+</table>
+<p><strong>Additional recommended fields:</strong> License (SPDX identifier), Pedigree/Provenance, External References (advisory URLs), EOL/support dates.</p>
+
+<h3>SBOM Generation Step-by-Step</h3>
+<ol>
+<li><strong>Identify all components:</strong> OS packages (dpkg/rpm list), libraries, drivers, BIOS modules, firmware blobs, WRDM agent and dependencies.</li>
+<li><strong>Run SBOM generation tool:</strong>
+<div class="flow-box"># Syft (CycloneDX output)
+syft dir:/path/to/image -o cyclonedx-json > sbom-wlp7h20-v1.0.cdx.json
+
+# Trivy (SPDX output)
+trivy fs /path/to/image --format spdx-json -o sbom-wlp7h20-v1.0.spdx.json
+
+# CycloneDX CLI validation
+cyclonedx validate --input-file sbom-wlp7h20-v1.0.cdx.json --input-version 1.5</div>
+</li>
+<li><strong>Verify completeness:</strong> Compare SBOM against build manifest. Every deployed component must appear. Flag gaps.</li>
+<li><strong>Add SHA-512 hashes:</strong> Compute and embed SHA-512 for all deployable components (executables, DLLs, firmware images).</li>
+<li><strong>Add license information:</strong> Use SPDX license identifiers (e.g., MIT, Apache-2.0, GPL-2.0-only). Flag any copyleft or proprietary licenses for legal review.</li>
+<li><strong>Validate format compliance:</strong> Run CycloneDX or SPDX schema validator. Ensure all 10 mandatory fields are present.</li>
+<li><strong>Archive with traceability:</strong> Store SBOM alongside product version in document management system. Filename convention: <code>sbom-{product}-{version}.cdx.json</code></li>
+</ol>
+
+<h3>HBOM Creation</h3>
+<table>
+<tr><th>Producer</th><th>Component Name</th><th>Identifier</th><th>FW Version</th><th>CVE Source</th></tr>
+<tr><td><input type="text" placeholder="e.g., Intel"></td><td><input type="text" placeholder="Component name"></td><td><input type="text" placeholder="Part number"></td><td><input type="text" placeholder="Version"></td><td><input type="text" placeholder="Advisory source"></td></tr>
+<tr><td><input type="text" placeholder="e.g., Intel"></td><td><input type="text" placeholder="Component name"></td><td><input type="text" placeholder="Part number"></td><td><input type="text" placeholder="Version"></td><td><input type="text" placeholder="Advisory source"></td></tr>
+<tr><td><input type="text" placeholder="e.g., Realtek"></td><td><input type="text" placeholder="Component name"></td><td><input type="text" placeholder="Part number"></td><td><input type="text" placeholder="Version"></td><td><input type="text" placeholder="Advisory source"></td></tr>
+</table>
+
+<h3>CVE Scanning Workflow</h3>
+<ol>
+<li><strong>Feed SBOM into scanner:</strong> <code>grype sbom:sbom-wlp7h20-v1.0.cdx.json</code> or upload to Dependency-Track.</li>
+<li><strong>Review findings:</strong> Triage each CVE by CVSS score, exploitability, and applicability to product configuration.</li>
+<li><strong>Disposition each CVE:</strong> Fix (patch/upgrade) | Mitigate (compensating control) | Accept (documented risk) | Not Affected (VEX statement).</li>
+<li><strong>Generate VEX:</strong> For "Not Affected" items, produce a VEX (Vulnerability Exploitability eXchange) document explaining why.</li>
+<li><strong>Repeat:</strong> Re-scan with every build and at minimum weekly for released products.</li>
+</ol>
+
+<div class="example">
+<h4>WLP-7H20 &mdash; Phase 5 Worked Example</h4>
+<p><strong>Partial SBOM (15 key components):</strong></p>
+<table>
+<tr><th>Supplier</th><th>Component</th><th>Version</th><th>Type</th><th>SHA-512 (first 16 chars)</th></tr>
+<tr><td>Microsoft</td><td>Windows IoT Enterprise LTSC</td><td>10.0.26100</td><td>OS</td><td>a3f8e2c1b9d7...</td></tr>
+<tr><td>Intel</td><td>i226-V Ethernet driver</td><td>1.12.130.2</td><td>Driver</td><td>7b2c4e9f1a3d...</td></tr>
+<tr><td>AMI</td><td>Aptio V BIOS core</td><td>5.29</td><td>Firmware</td><td>d4e6f8a2c1b3...</td></tr>
+<tr><td>OpenSSL</td><td>OpenSSL</td><td>3.2.1</td><td>Library</td><td>9c1d3e5f7a2b...</td></tr>
+<tr><td>systemd (MS port)</td><td>Windows service manager</td><td>N/A (native)</td><td>Framework</td><td>e2f4a6c8d1b3...</td></tr>
+<tr><td>EETI</td><td>eGalaxTouch driver</td><td>7.2.1.8</td><td>Driver</td><td>b5d7f9a1c3e5...</td></tr>
+<tr><td>Intel</td><td>CPU Microcode</td><td>0x431</td><td>Firmware</td><td>f1a3c5e7d9b2...</td></tr>
+<tr><td>Wincomm</td><td>WRDM agent</td><td>2.3.0</td><td>Application</td><td>c4e6a8d2f1b3...</td></tr>
+<tr><td>GNU</td><td>glibc (MSYS2)</td><td>2.38</td><td>Library</td><td>a7c9e1d3f5b2...</td></tr>
+<tr><td>Intel</td><td>Management Engine FW</td><td>16.1.25.2006</td><td>Firmware</td><td>d8f2a4c6e1b3...</td></tr>
+<tr><td>Microsoft</td><td>.NET Runtime</td><td>8.0.4</td><td>Framework</td><td>e3f5a7c9d1b2...</td></tr>
+<tr><td>SQLite</td><td>SQLite</td><td>3.45.1</td><td>Library</td><td>b1d3f5a7c9e2...</td></tr>
+<tr><td>Wincomm</td><td>WPC Watchdog driver</td><td>1.4.0</td><td>Driver</td><td>f6a8c2e4d1b3...</td></tr>
+<tr><td>Intel</td><td>Intel AX211 WiFi driver</td><td>23.40.0</td><td>Driver</td><td>a2c4e6f8d1b3...</td></tr>
+<tr><td>Microsoft</td><td>BitLocker (OS component)</td><td>10.0.26100</td><td>Application</td><td>c5e7a9d1f3b2...</td></tr>
+</table>
+
+<p><strong>HBOM (6 hardware components):</strong></p>
+<table>
+<tr><th>Producer</th><th>Component</th><th>Identifier</th><th>FW Version</th><th>CVE Source</th></tr>
+<tr><td>Intel</td><td>Core i5-1235U (Alder Lake)</td><td>SRLCV</td><td>Microcode 0x431</td><td>Intel PSIRT (intel.com/security)</td></tr>
+<tr><td>Intel</td><td>I226-V 2.5GbE Controller</td><td>I226-V</td><td>Driver 1.12.130.2</td><td>Intel PSIRT</td></tr>
+<tr><td>EETI</td><td>eGalaxTouch P-Cap Controller</td><td>EXC80H60</td><td>FW 7.2.1.8</td><td>EETI vendor advisories</td></tr>
+<tr><td>AMI</td><td>Aptio V BIOS ROM</td><td>AMIBIOS-5.29</td><td>WLP7H20 BIOS v1.0</td><td>AMI security advisories</td></tr>
+<tr><td>Intel</td><td>AX211 WiFi (optional)</td><td>AX211NGW</td><td>FW 23.40.0</td><td>Intel PSIRT</td></tr>
+<tr><td>Samsung/SK Hynix</td><td>8GB DDR4-3200 SO-DIMM</td><td>M471A1K43EB1</td><td>N/A (no firmware)</td><td>N/A</td></tr>
+</table>
+
+<p><strong>CVE scan results (sample):</strong></p>
+<table>
+<tr><th>CVE</th><th>Component</th><th>CVSS</th><th>Severity</th><th>Disposition</th></tr>
+<tr><td>CVE-2024-5535</td><td>OpenSSL 3.2.1</td><td>7.5</td><td style="background:#fed7aa;color:#9a3412;font-weight:700">High</td><td>Fix: Upgrade to OpenSSL 3.2.2 in next build</td></tr>
+<tr><td>CVE-2024-26923</td><td>Linux kernel reference (N/A Win)</td><td>5.5</td><td style="background:#fef9c3;color:#854d0e">Medium</td><td>Not Affected: Windows IoT, Linux CVE not applicable (VEX issued)</td></tr>
+<tr><td>CVE-2024-33599</td><td>glibc 2.38</td><td>3.3</td><td style="background:#dcfce7;color:#166534">Low</td><td>Accept: Only used in build toolchain, not deployed on target</td></tr>
+</table>
+</div>
+
+<div class="nav-btns"><button onclick="goTab(5)">&larr; Testing</button><button onclick="goTab(7)">Production &rarr;</button></div>
+</div>
+
+<!-- ==================== TAB 7: PRODUCTION & RELEASE ==================== -->
+<div class="tab-page" data-tab="7">
+<h2>Phase 6 &mdash; Secure Production &amp; Release</h2>
+<p><strong>IEC 62443-4-1:</strong> SUM (Security Update Management) + SG (Security Guidelines) + SM-14/SM-15 | <strong>CRA Annex II &amp; VII</strong></p>
+
+<h3>SM-14: Pre-Release Security Checklist (P3-D5)</h3>
+<div class="checklist">
+<label><input type="checkbox"> All security requirements verified (SVV-2 test results)</label>
+<label><input type="checkbox"> All Critical/High vulnerabilities resolved or accepted with documented justification</label>
+<label><input type="checkbox"> Threat model up to date; all treatments implemented and tested</label>
+<label><input type="checkbox"> SBOM generated, validated, and archived (Tab 6)</label>
+<label><input type="checkbox"> Secure-by-default configuration baseline applied to production image (SD-5)</label>
+<label><input type="checkbox"> Penetration test report accepted; all findings dispositioned</label>
+<label><input type="checkbox"> Cryptographic implementation reviewed (SD-7 use cases verified)</label>
+<label><input type="checkbox"> Security guidelines documentation complete (SG-1 through SG-8)</label>
+<label><input type="checkbox"> Annex II User Information prepared</label>
+<label><input type="checkbox"> Annex VII Technical Documentation compiled</label>
+<label><input type="checkbox"> Update mechanism tested and operational (SUM-6)</label>
+<label><input type="checkbox"> Factory reset procedure documented and tested (SD-6)</label>
+</div>
+
+<h3>SM-15: Security Process Verification</h3>
+<p>Verify that all required security processes were followed during development. Review: gate records from Phases 1-4, code review logs, SAST/DAST/pentest reports, SBOM validation.</p>
+
+<h3>SUM-6/SUM-7: Update Mechanism</h3>
+<p><strong>SUM-6:</strong> Automatic update mechanism via WRDM. Devices check for updates on configurable schedule (default: daily). Updates are signed and verified before installation. <strong>SUM-7:</strong> Security updates can be delivered separately from feature updates via dedicated WRDM channel to minimize deployment risk.</p>
+
+<h3>Firmware Signing &amp; Verification</h3>
+<ol>
+<li><strong>Key management:</strong> Signing keys stored in HSM. Access requires dual authorization (RD-FW lead + PSIRT). Key rotation: every 2 years or on compromise.</li>
+<li><strong>Signing workflow:</strong> Build system produces unsigned image &rarr; signing server (HSM-backed) signs with RSA-2048/SHA-256 &rarr; signed image stored in release repository.</li>
+<li><strong>Verification:</strong> Device verifies signature before applying update. Signature failure = update rejected, event logged.</li>
+</ol>
+
+<h3>Production Line Security Checks</h3>
+<table>
+<tr><th>#</th><th>Check</th><th>Method</th><th>Pass Criteria</th></tr>
+<tr><td>1</td><td>Secure Boot enabled</td><td>BIOS readback via production tool</td><td>Secure Boot = Enabled, custom PK enrolled</td></tr>
+<tr><td>2</td><td>Default password removed</td><td>First-boot script verification</td><td>No default admin password; force-change flag set</td></tr>
+<tr><td>3</td><td>Firmware version correct</td><td>BIOS version string check</td><td>Matches release manifest version</td></tr>
+<tr><td>4</td><td>SD-5 baseline applied</td><td>Configuration audit script</td><td>All 15 defaults match baseline</td></tr>
+<tr><td>5</td><td>TPM provisioned</td><td>TPM attestation check</td><td>TPM 2.0 active, EK certificate present</td></tr>
+<tr><td>6</td><td>Debug ports disabled</td><td>Hardware probe test</td><td>JTAG/DCI non-responsive</td></tr>
+</table>
+
+<h3>SG-1 through SG-8: Security Guidelines Documentation</h3>
+<table>
+<tr><th>SG</th><th>Document</th><th>Content Summary</th><th>Status</th></tr>
+<tr><td>SG-1</td><td>Product description</td><td>Name, model, version, intended use, support period (5 years), component list</td><td><select><option>--</option><option>Complete</option><option>In Progress</option><option>Not Started</option></select></td></tr>
+<tr><td>SG-2</td><td>Product defense in depth</td><td>Security architecture: 5-layer defense model (Tab 3 SD-2)</td><td><select><option>--</option><option>Complete</option><option>In Progress</option><option>Not Started</option></select></td></tr>
+<tr><td>SG-3</td><td>Environment defense in depth</td><td>Expected network segmentation, physical access controls, monitoring</td><td><select><option>--</option><option>Complete</option><option>In Progress</option><option>Not Started</option></select></td></tr>
+<tr><td>SG-4</td><td>Hardening guidelines</td><td>Integrator guide: recommended firewall rules, network isolation, password policy</td><td><select><option>--</option><option>Complete</option><option>In Progress</option><option>Not Started</option></select></td></tr>
+<tr><td>SG-5</td><td>Secure disposal</td><td>Factory reset, data erasure, certificate revocation procedures</td><td><select><option>--</option><option>Complete</option><option>In Progress</option><option>Not Started</option></select></td></tr>
+<tr><td>SG-6</td><td>Secure operation</td><td>Day-to-day security practices: update policy, backup, monitoring</td><td><select><option>--</option><option>Complete</option><option>In Progress</option><option>Not Started</option></select></td></tr>
+<tr><td>SG-7</td><td>Account management</td><td>User roles, password policy, privilege levels, audit log review</td><td><select><option>--</option><option>Complete</option><option>In Progress</option><option>Not Started</option></select></td></tr>
+<tr><td>SG-8</td><td>Documentation review</td><td>Annual review of all SG documents; update after ECN or major release</td><td><select><option>--</option><option>Complete</option><option>In Progress</option><option>Not Started</option></select></td></tr>
+</table>
+
+<h3>CRA Annex II &mdash; User Information (9 Items)</h3>
+<table>
+<tr><th>#</th><th>Required Information</th><th>WLP-7H20 Content</th></tr>
+<tr><td>1</td><td>Manufacturer name, address, contact</td><td><input type="text" value="Wincomm Corporation, Taipei, Taiwan; psirt@wincomm.com.tw"></td></tr>
+<tr><td>2</td><td>Single point of contact for vulnerability reporting</td><td><input type="text" value="https://www.wincomm.com.tw/.well-known/security.txt"></td></tr>
+<tr><td>3</td><td>Product name, version, identifier</td><td><input type="text" value="WLP-7H20, BIOS v1.0, Windows IoT LTSC 2024"></td></tr>
+<tr><td>4</td><td>Intended purpose and essential functionalities</td><td><input type="text" value="Industrial panel PC for factory HMI/SCADA applications"></td></tr>
+<tr><td>5</td><td>Known residual cybersecurity risks</td><td><input type="text" value="See risk register (P3-D3); accepted risks documented with mitigations"></td></tr>
+<tr><td>6</td><td>SBOM or access mechanism</td><td><input type="text" value="SBOM available via WRDM portal or on request (CycloneDX 1.5)"></td></tr>
+<tr><td>7</td><td>Instructions for secure installation and operation</td><td><input type="text" value="See SG-4 Hardening Guide and SG-6 Secure Operation Guide"></td></tr>
+<tr><td>8</td><td>Support period end date</td><td><input type="text" value="5 years from first sale (displayed on device label per Art. 13(19))"></td></tr>
+<tr><td>9</td><td>How to receive security updates</td><td><input type="text" value="Automatic via WRDM; manual download from Wincomm support portal"></td></tr>
+</table>
+
+<h3>CRA Annex VII &mdash; Technical Documentation Compilation</h3>
+<div class="checklist">
+<label><input type="checkbox"> Product description (general, intended purpose, versions)</label>
+<label><input type="checkbox"> Design and development process description (this SOP)</label>
+<label><input type="checkbox"> Cybersecurity risk assessment (P3-D2 + risk-assessment-sop.html output)</label>
+<label><input type="checkbox"> Applied harmonised standards list (IEC 62443-4-1, prEN 40000 series)</label>
+<label><input type="checkbox"> Statement of conformity (SoA from Tab 2)</label>
+<label><input type="checkbox"> Security test reports (SVV outputs from Tab 5)</label>
+<label><input type="checkbox"> SBOM (Tab 6 output)</label>
+<label><input type="checkbox"> Vulnerability handling process (P2-D1 through P2-D4)</label>
+<label><input type="checkbox"> EU Declaration of Conformity</label>
+<label><input type="checkbox"> Support period declaration</label>
+</div>
+
+<div class="example">
+<h4>WLP-7H20 &mdash; Phase 6 Worked Example</h4>
+<p><strong>Pre-release checklist:</strong> All 12 items checked. Gate signoff by RD-FW Lead, QA Manager, PSIRT Lead, and Product Manager on 2026-03-15.</p>
+<p><strong>Security guidelines TOC:</strong> SG-1 Product Description (8 pages) | SG-2 Defense in Depth (5 pages) | SG-3 Environment Requirements (4 pages) | SG-4 Hardening Guide (12 pages) | SG-5 Disposal Guide (3 pages) | SG-6 Operations Guide (6 pages) | SG-7 Account Management (4 pages). Total: 42 pages.</p>
+<p><strong>Annex II summary:</strong> All 9 items completed. Support period: 5 years from first commercial sale (projected Q3 2026, end Q3 2031). SBOM delivery: embedded in WRDM portal, CycloneDX 1.5 JSON format, updated with each release.</p>
+</div>
+
+<div class="gate">
+<h4>GATE: Release Security Signoff (P3-D5)</h4>
+<p>Signed by RD, QA, PSIRT, and PDM. All Annex VII documentation compiled. Annex II information prepared for user delivery.</p>
+<p>Gate Review Date: <input type="date"> Signatories: <input type="text" placeholder="Names, roles, signatures..."></p>
+<p>Decision: <select><option>--Select--</option><option>Approved for release</option><option>Conditional release</option><option>Rejected</option></select></p>
+</div>
+
+<div class="nav-btns"><button onclick="goTab(6)">&larr; SBOM/HBOM</button><button onclick="goTab(8)">Maintenance &rarr;</button></div>
+</div>
+
+<!-- ==================== TAB 8: MAINTENANCE ==================== -->
+<div class="tab-page" data-tab="8">
+<h2>Phase 7 &mdash; Post-Release Maintenance &amp; Monitoring</h2>
+<p><strong>IEC 62443-4-1:</strong> DM (Defect Management) + SM-16 + SUM | <strong>prEN 40000-1-3</strong> | <strong>BSI TR-03183-3</strong> | <strong>ISO/IEC 30111 + 29147</strong></p>
+
+<h3>SM-16: Regular Product Security Reviews</h3>
+<p>Conduct a security review at minimum annually, even if no design changes have occurred. Also trigger on: new attack methods published, supplier EOL notification, significant customer feedback, or major vulnerability trend.</p>
+<div class="checklist">
+<label><input type="checkbox"> Threat landscape review: new attack methods applicable to this product class?</label>
+<label><input type="checkbox"> Vulnerability trend analysis: patterns in CVEs affecting our components?</label>
+<label><input type="checkbox"> Supplier EOL check: any components approaching end-of-life or end-of-support?</label>
+<label><input type="checkbox"> Customer feedback review: security-related complaints or feature requests?</label>
+<label><input type="checkbox"> SBOM freshness: all components still supported and receiving patches?</label>
+<label><input type="checkbox"> Risk assessment still valid? Any assumptions changed?</label>
+<label><input type="checkbox"> Security guidelines (SG-1 through SG-8) still accurate?</label>
+<label><input type="checkbox"> Review date and findings documented</label>
+</div>
+
+<h3>DM-1 through DM-7: Vulnerability Management Lifecycle</h3>
+
+<h4>DM-1: Receiving Notifications</h4>
+<p>Monitor the following sources continuously:</p>
+<ul>
+<li><strong>CVE/NVD/EUVD:</strong> Automated feed scan against SBOM components (daily)</li>
+<li><strong>Intel PSIRT:</strong> Subscribe to Intel security advisories (SA/advisory RSS)</li>
+<li><strong>AMI:</strong> BIOS vendor security bulletins</li>
+<li><strong>Microsoft:</strong> Patch Tuesday advisories for Windows IoT</li>
+<li><strong>Customer reports:</strong> Support ticket channel with security tag</li>
+<li><strong>Security researchers:</strong> CVD inbox (psirt@wincomm.com.tw) per P2-D3</li>
+<li><strong>SBOM scans:</strong> Weekly automated Grype/Dependency-Track scan</li>
+</ul>
+
+<h4>DM-2: Initial Triage</h4>
+<p>Within 24 hours of notification, PSIRT performs initial triage: (a) Is the component present in our product? (b) Is the vulnerable code path reachable? (c) Is the vulnerability exploitable in our configuration? Reference P2-D2 SOP for detailed triage workflow.</p>
+
+<h4>DM-3: Assessment</h4>
+<p>Score using CVSS v3.1/v4.0 (base + environmental). Perform root cause analysis per IEC 62740. Determine impact on each affected product. Document assessment in vulnerability tracker.</p>
+
+<h4>DM-4: Remediation</h4>
+<p>Timeline based on SRM-5 risk rating:</p>
+<table>
+<tr><th>Risk Level</th><th>Remediation Timeline</th><th>Conditions</th></tr>
+<tr><td style="background:#fecaca;color:#991b1b;font-weight:700">Critical</td><td>24 hours (emergency patch)</td><td>Active exploitation or CVSS &ge; 9.0</td></tr>
+<tr><td style="background:#fed7aa;color:#9a3412;font-weight:700">High</td><td>72 hours</td><td>CVSS 7.0-8.9, public exploit available</td></tr>
+<tr><td style="background:#fef9c3;color:#854d0e">Medium</td><td>30 days</td><td>CVSS 4.0-6.9, no public exploit</td></tr>
+<tr><td style="background:#dcfce7;color:#166534">Low</td><td>Next scheduled release</td><td>CVSS &lt; 4.0, limited impact</td></tr>
+</table>
+
+<h4>DM-5: Disclosure</h4>
+<p>Publish two forms of advisory: (a) Human-readable advisory on Wincomm security page, and (b) CSAF v2.0 machine-readable advisory at <code>/.well-known/csaf/</code>. Notify EUVD per CRA Art. 14. Include: affected products/versions, CVE ID, CVSS score, remediation (update version), workaround if available, credit to reporter.</p>
+
+<h4>DM-6: Practice Review</h4>
+<p>Annually review the defect management process. Metrics: mean time to detect, mean time to remediate, number of vulnerabilities by severity, re-occurrence rate.</p>
+
+<h4>DM-7: CVD Policy Maintenance</h4>
+<p>Maintain public Coordinated Vulnerability Disclosure policy per P2-D3 and BSI TR-03183-3. Update <code>security.txt</code> (RFC 9116) with current contact, encryption key, preferred languages, and policy URL.</p>
+
+<h3>SUM-1 through SUM-7: Security Update Lifecycle</h3>
+<table>
+<tr><th>SUM</th><th>Requirement</th><th>Implementation</th></tr>
+<tr><td>SUM-1</td><td>Update qualification</td><td>Verify update fixes intended vulnerability without regression. Run SVV-2 test suite on patched build.</td></tr>
+<tr><td>SUM-2</td><td>Update documentation</td><td>Release notes: affected versions, fixed CVEs, installation steps, reboot requirement, risk of not updating.</td></tr>
+<tr><td>SUM-3</td><td>Dependent component updates</td><td>When Intel/MS/AMI releases a patch, integrate and test within remediation timeline.</td></tr>
+<tr><td>SUM-4</td><td>Delivery authenticity</td><td>All updates signed (RSA-2048/SHA-256). Device verifies signature before install. HTTPS delivery only.</td></tr>
+<tr><td>SUM-5</td><td>Timely delivery</td><td>Push via WRDM automatic channel. Manual download available on support portal within timeline.</td></tr>
+<tr><td>SUM-6</td><td>Automatic updates</td><td>WRDM agent checks daily; configurable schedule. Customer can opt for manual approval.</td></tr>
+<tr><td>SUM-7</td><td>Separate security updates</td><td>Security-only channel in WRDM separate from feature updates to reduce deployment risk.</td></tr>
+</table>
+
+<h3>SBOM Maintenance</h3>
+<p>Update SBOM with every product version. Archived SBOMs provide complete version history. Re-scan for CVEs after each SBOM update. Track component EOL dates and plan migration before support expires.</p>
+
+<h3>Art. 14 Readiness: PSIRT Capability</h3>
+<p>Maintain PSIRT capability per P2-D1 (PSIRT charter) and P2-D4 (PSIRT operations). Ensure ability to: receive vulnerability reports 24/7, triage within 24 hours, notify ENISA within 24 hours (early warning) and 72 hours (detailed notification) for actively exploited vulnerabilities, publish advisories per DM-5.</p>
+
+<h3>Support Period Tracking</h3>
+<table>
+<tr><th>Product</th><th>First Sale</th><th>Support Period</th><th>End of Support</th><th>Notification Plan</th></tr>
+<tr><td><input type="text" value="WLP-7H20"></td><td><input type="date"></td><td><input type="text" value="5 years"></td><td><input type="date"></td><td><input type="text" value="12 months, 6 months, 3 months, 1 month before EOL"></td></tr>
+</table>
+
+<div class="example">
+<h4>WLP-7H20 &mdash; Phase 7 Worked Example</h4>
+<p><strong>Annual review (2027-Q1):</strong> All 8 checklist items reviewed. Finding: Intel ME firmware 16.1.25 has 2 new medium-severity CVEs (SA-00962). Action: Update to ME 16.1.30 in next BIOS release. No threat model changes required; existing mitigations sufficient.</p>
+<p><strong>Sample vulnerability handling case:</strong></p>
+<table>
+<tr><th>Step</th><th>Date</th><th>Action</th></tr>
+<tr><td>DM-1 Receive</td><td>2027-02-10</td><td>Intel PSIRT publishes SA-00962: Intel ME CVE-2027-XXXX (CVSS 6.8 Medium)</td></tr>
+<tr><td>DM-2 Triage</td><td>2027-02-10</td><td>PSIRT confirms ME 16.1.25 is deployed on WLP-7H20. Vulnerable code path reachable via network.</td></tr>
+<tr><td>DM-3 Assess</td><td>2027-02-11</td><td>Environmental CVSS: 5.9 (OT network reduces attack surface). Risk: Medium.</td></tr>
+<tr><td>DM-4 Remediate</td><td>2027-02-28</td><td>Integrate ME 16.1.30 into BIOS v1.2. SVV regression test passed. 30-day timeline met.</td></tr>
+<tr><td>SUM-1/2</td><td>2027-03-01</td><td>BIOS v1.2 qualified. Release notes published. Signed package uploaded to WRDM.</td></tr>
+<tr><td>DM-5 Disclose</td><td>2027-03-01</td><td>Advisory published: Wincomm-SA-2027-003. CSAF v2.0 document at /.well-known/csaf/. EUVD notified.</td></tr>
+<tr><td>SBOM update</td><td>2027-03-01</td><td>SBOM v1.2 generated with updated ME version. CVE re-scan: clean.</td></tr>
+</table>
+</div>
+
+<div class="nav-btns"><button onclick="goTab(7)">&larr; Production</button><button onclick="goTab(9)">Decommission &rarr;</button></div>
+</div>
+
+<!-- ==================== TAB 9: DECOMMISSION ==================== -->
+<div class="tab-page" data-tab="9">
+<h2>Phase 8 &mdash; Secure Decommissioning &amp; Lifecycle Summary</h2>
+<p><strong>IEC 62443-4-1:</strong> SG-5 | <strong>CRA Art. 13(19)(23)</strong></p>
+
+<h3>Secure Decommissioning Guidelines</h3>
+
+<h4>Factory Reset Procedure (SD-6)</h4>
+<ol>
+<li>Access BIOS Setup (requires BIOS password) and select "Restore Security Defaults"</li>
+<li>Boot into Windows Recovery and select "Reset this PC &rarr; Remove Everything"</li>
+<li>System restores to SD-5 secure-by-default baseline with first-boot password setup</li>
+<li>Verify: all user data erased, all credentials cleared, firmware version preserved</li>
+</ol>
+
+<h4>Secure Data Erasure (NIST SP 800-88)</h4>
+<table>
+<tr><th>Media Type</th><th>Method</th><th>Standard</th></tr>
+<tr><td>SSD / eMMC</td><td>ATA Secure Erase (Enhanced) or Cryptographic Erase (if BitLocker)</td><td>NIST SP 800-88 Rev. 1 &mdash; Purge</td></tr>
+<tr><td>TPM</td><td>TPM2_Clear (clears all keys and owner authorization)</td><td>TCG TPM 2.0 Library Specification</td></tr>
+<tr><td>BIOS NVRAM</td><td>Restore factory defaults (clears saved passwords, custom keys)</td><td>UEFI Specification</td></tr>
+</table>
+
+<h4>Certificate and Key Revocation</h4>
+<p>If device used client certificates (e.g., WRDM mutual TLS), revoke the device certificate in the CA before disposal. Remove any enrolled Wi-Fi/VPN credentials.</p>
+
+<h4>Customer Notification of End-of-Life</h4>
+<p>Per CRA Art. 13(19): Display support period end date on device and packaging. Notify customers at: 12 months, 6 months, 3 months, and 1 month before end of support. After EOL: no new security updates, but existing advisories remain available.</p>
+
+<h4>CRA Art. 13(23): Manufacturer Cessation</h4>
+<p>If Wincomm ceases operations or discontinues the product line before end of support period: notify market surveillance authorities and users. Where practicable, make source code or tools available to allow continued security maintenance.</p>
+
+<h3>Product Lifecycle Summary Dashboard</h3>
+<table>
+<tr><th>Phase</th><th>Key Activities</th><th>Deliverables</th><th>Standards</th><th>Status</th></tr>
+<tr><td>1. Planning</td><td>IPRFU, security context, requirements, SoA</td><td>Security plan, requirements doc</td><td>SM, SR, CRA Annex I</td><td><select><option>--</option><option>Complete</option><option>In Progress</option><option>Not Started</option></select></td></tr>
+<tr><td>2. Architecture</td><td>Threat model, secure design, defaults, crypto</td><td>Design spec, config baseline</td><td>SRM, SD, ETSI TVRA</td><td><select><option>--</option><option>Complete</option><option>In Progress</option><option>Not Started</option></select></td></tr>
+<tr><td>3. Implementation</td><td>Secure coding, SAST, code review</td><td>Reviewed code, SAST report</td><td>SI, OWASP</td><td><select><option>--</option><option>Complete</option><option>In Progress</option><option>Not Started</option></select></td></tr>
+<tr><td>4. Testing</td><td>Requirements test, vuln scan, fuzz, pentest</td><td>Test reports, pentest report</td><td>SVV, OWASP Testing</td><td><select><option>--</option><option>Complete</option><option>In Progress</option><option>Not Started</option></select></td></tr>
+<tr><td>5. SBOM</td><td>SBOM/HBOM generation, CVE scan, VEX</td><td>SBOM (CycloneDX), HBOM, VEX</td><td>SM-12/13, BSI TR-03183-2</td><td><select><option>--</option><option>Complete</option><option>In Progress</option><option>Not Started</option></select></td></tr>
+<tr><td>6. Production</td><td>Security signoff, guidelines, Annex II/VII</td><td>P3-D5, SG docs, tech documentation</td><td>SUM, SG, CRA Annex II/VII</td><td><select><option>--</option><option>Complete</option><option>In Progress</option><option>Not Started</option></select></td></tr>
+<tr><td>7. Maintenance</td><td>Vuln monitoring, patches, annual review</td><td>Advisories, updates, SBOM updates</td><td>DM, SUM, ISO 30111/29147</td><td><select><option>--</option><option>Complete</option><option>In Progress</option><option>Not Started</option></select></td></tr>
+<tr><td>8. Decommission</td><td>EOL notification, secure disposal, key revocation</td><td>EOL notice, disposal guide</td><td>SG-5, CRA Art. 13(19)(23)</td><td><select><option>--</option><option>Complete</option><option>In Progress</option><option>Not Started</option></select></td></tr>
+</table>
+
+<h3>IEC 62443-4-1 prAA Complete Requirements Cross-Reference</h3>
+<table>
+<tr><th>Practice</th><th>Req ID</th><th>Requirement Name</th><th>SDLC Phase</th><th>Done?</th></tr>
+<tr><td>SM</td><td>SM-1</td><td>Development process (security extension)</td><td>Phase 1</td><td><input type="checkbox"></td></tr>
+<tr><td>SM</td><td>SM-2</td><td>Identification of responsibilities</td><td>Phase 1</td><td><input type="checkbox"></td></tr>
+<tr><td>SM</td><td>SM-3</td><td>Identification of applicability</td><td>Phase 1</td><td><input type="checkbox"></td></tr>
+<tr><td>SM</td><td>SM-4</td><td>Security expertise</td><td>Phase 1</td><td><input type="checkbox"></td></tr>
+<tr><td>SM</td><td>SM-5</td><td>Process scoping</td><td>Phase 1</td><td><input type="checkbox"></td></tr>
+<tr><td>SM</td><td>SM-6</td><td>File integrity</td><td>Phase 3</td><td><input type="checkbox"></td></tr>
+<tr><td>SM</td><td>SM-7</td><td>Development environment security</td><td>Phase 3</td><td><input type="checkbox"></td></tr>
+<tr><td>SM</td><td>SM-8</td><td>Controls for private keys</td><td>Phase 6</td><td><input type="checkbox"></td></tr>
+<tr><td>SM</td><td>SM-9</td><td>Security requirements for infrastructure</td><td>Phase 3</td><td><input type="checkbox"></td></tr>
+<tr><td>SM</td><td>SM-10</td><td>Security of development tools</td><td>Phase 3</td><td><input type="checkbox"></td></tr>
+<tr><td>SM</td><td>SM-11</td><td>Managing security-related issues</td><td>Phase 7</td><td><input type="checkbox"></td></tr>
+<tr><td>SM</td><td>SM-12</td><td>Component inventory</td><td>Phase 5</td><td><input type="checkbox"></td></tr>
+<tr><td>SM</td><td>SM-13</td><td>SBOM (machine-readable)</td><td>Phase 5</td><td><input type="checkbox"></td></tr>
+<tr><td>SM</td><td>SM-14</td><td>Pre-release security assessment</td><td>Phase 6</td><td><input type="checkbox"></td></tr>
+<tr><td>SM</td><td>SM-15</td><td>Security process verification</td><td>Phase 6</td><td><input type="checkbox"></td></tr>
+<tr><td>SM</td><td>SM-16</td><td>Regular security reviews</td><td>Phase 7</td><td><input type="checkbox"></td></tr>
+<tr><td>SM</td><td>SM-17</td><td>Continuous improvement</td><td>Phase 7</td><td><input type="checkbox"></td></tr>
+<tr><td>SRM</td><td>SRM-1</td><td>Product security context</td><td>Phase 1</td><td><input type="checkbox"></td></tr>
+<tr><td>SRM</td><td>SRM-2</td><td>Intended purpose / foreseeable use</td><td>Phase 1</td><td><input type="checkbox"></td></tr>
+<tr><td>SRM</td><td>SRM-3</td><td>Security context documentation</td><td>Phase 1</td><td><input type="checkbox"></td></tr>
+<tr><td>SRM</td><td>SRM-4</td><td>Threat model</td><td>Phase 2</td><td><input type="checkbox"></td></tr>
+<tr><td>SRM</td><td>SRM-5</td><td>Risk rating</td><td>Phase 2</td><td><input type="checkbox"></td></tr>
+<tr><td>SRM</td><td>SRM-6</td><td>Risk treatment</td><td>Phase 2</td><td><input type="checkbox"></td></tr>
+<tr><td>SRM</td><td>SRM-7</td><td>Residual risk documentation</td><td>Phase 2</td><td><input type="checkbox"></td></tr>
+<tr><td>SRM</td><td>SRM-8</td><td>Vulnerability assessment</td><td>Phase 4</td><td><input type="checkbox"></td></tr>
+<tr><td>SRM</td><td>SRM-9</td><td>Risk management review</td><td>Phase 7</td><td><input type="checkbox"></td></tr>
+<tr><td>SR</td><td>SR-1</td><td>Security requirements definition</td><td>Phase 1</td><td><input type="checkbox"></td></tr>
+<tr><td>SR</td><td>SR-2</td><td>Applicability assessment</td><td>Phase 1</td><td><input type="checkbox"></td></tr>
+<tr><td>SR</td><td>SR-3</td><td>Security requirements allocation</td><td>Phase 2</td><td><input type="checkbox"></td></tr>
+<tr><td>SR</td><td>SR-4</td><td>Data categorization</td><td>Phase 1</td><td><input type="checkbox"></td></tr>
+<tr><td>SD</td><td>SD-1</td><td>Secure design principles</td><td>Phase 2</td><td><input type="checkbox"></td></tr>
+<tr><td>SD</td><td>SD-2</td><td>Defense in depth</td><td>Phase 2</td><td><input type="checkbox"></td></tr>
+<tr><td>SD</td><td>SD-3</td><td>Security design review</td><td>Phase 2</td><td><input type="checkbox"></td></tr>
+<tr><td>SD</td><td>SD-4</td><td>Secure design best practices</td><td>Phase 2</td><td><input type="checkbox"></td></tr>
+<tr><td>SD</td><td>SD-5</td><td>Secure by default</td><td>Phase 2</td><td><input type="checkbox"></td></tr>
+<tr><td>SD</td><td>SD-6</td><td>Reset to defined state</td><td>Phase 8</td><td><input type="checkbox"></td></tr>
+<tr><td>SD</td><td>SD-7</td><td>Cryptographic use cases</td><td>Phase 2</td><td><input type="checkbox"></td></tr>
+<tr><td>SI</td><td>SI-1</td><td>Security implementation review</td><td>Phase 3</td><td><input type="checkbox"></td></tr>
+<tr><td>SI</td><td>SI-2</td><td>Secure coding standards</td><td>Phase 3</td><td><input type="checkbox"></td></tr>
+<tr><td>SI</td><td>SI-3</td><td>SAST integration</td><td>Phase 3</td><td><input type="checkbox"></td></tr>
+<tr><td>SVV</td><td>SVV-1</td><td>Tester independence</td><td>Phase 4</td><td><input type="checkbox"></td></tr>
+<tr><td>SVV</td><td>SVV-2</td><td>Security requirements testing</td><td>Phase 4</td><td><input type="checkbox"></td></tr>
+<tr><td>SVV</td><td>SVV-3</td><td>Threat mitigation testing</td><td>Phase 4</td><td><input type="checkbox"></td></tr>
+<tr><td>SVV</td><td>SVV-4</td><td>Vulnerability testing</td><td>Phase 4</td><td><input type="checkbox"></td></tr>
+<tr><td>SVV</td><td>SVV-5</td><td>Robustness / fuzz testing</td><td>Phase 4</td><td><input type="checkbox"></td></tr>
+<tr><td>SVV</td><td>SVV-6</td><td>Penetration testing</td><td>Phase 4</td><td><input type="checkbox"></td></tr>
+<tr><td>SVV</td><td>SVV-7</td><td>Security Test Grade</td><td>Phase 4</td><td><input type="checkbox"></td></tr>
+<tr><td>SVV</td><td>SVV-8</td><td>Test plan and report</td><td>Phase 4</td><td><input type="checkbox"></td></tr>
+<tr><td>SVV</td><td>SVV-9</td><td>Regular testing schedule</td><td>Phase 7</td><td><input type="checkbox"></td></tr>
+<tr><td>DM</td><td>DM-1</td><td>Receiving notifications</td><td>Phase 7</td><td><input type="checkbox"></td></tr>
+<tr><td>DM</td><td>DM-2</td><td>Reviewing issues</td><td>Phase 7</td><td><input type="checkbox"></td></tr>
+<tr><td>DM</td><td>DM-3</td><td>Assessing issues</td><td>Phase 7</td><td><input type="checkbox"></td></tr>
+<tr><td>DM</td><td>DM-4</td><td>Addressing issues</td><td>Phase 7</td><td><input type="checkbox"></td></tr>
+<tr><td>DM</td><td>DM-5</td><td>Disclosing issues</td><td>Phase 7</td><td><input type="checkbox"></td></tr>
+<tr><td>DM</td><td>DM-6</td><td>Periodic review</td><td>Phase 7</td><td><input type="checkbox"></td></tr>
+<tr><td>DM</td><td>DM-7</td><td>CVD policy</td><td>Phase 7</td><td><input type="checkbox"></td></tr>
+<tr><td>SUM</td><td>SUM-1</td><td>Update qualification</td><td>Phase 7</td><td><input type="checkbox"></td></tr>
+<tr><td>SUM</td><td>SUM-2</td><td>Update documentation</td><td>Phase 7</td><td><input type="checkbox"></td></tr>
+<tr><td>SUM</td><td>SUM-3</td><td>Dependent component updates</td><td>Phase 7</td><td><input type="checkbox"></td></tr>
+<tr><td>SUM</td><td>SUM-4</td><td>Delivery authenticity</td><td>Phase 7</td><td><input type="checkbox"></td></tr>
+<tr><td>SUM</td><td>SUM-5</td><td>Timely delivery</td><td>Phase 7</td><td><input type="checkbox"></td></tr>
+<tr><td>SUM</td><td>SUM-6</td><td>Automatic updates</td><td>Phase 6/7</td><td><input type="checkbox"></td></tr>
+<tr><td>SUM</td><td>SUM-7</td><td>Separate security updates</td><td>Phase 6/7</td><td><input type="checkbox"></td></tr>
+<tr><td>SG</td><td>SG-1</td><td>Product description</td><td>Phase 6</td><td><input type="checkbox"></td></tr>
+<tr><td>SG</td><td>SG-2</td><td>Product defense in depth</td><td>Phase 6</td><td><input type="checkbox"></td></tr>
+<tr><td>SG</td><td>SG-3</td><td>Environment defense in depth</td><td>Phase 6</td><td><input type="checkbox"></td></tr>
+<tr><td>SG</td><td>SG-4</td><td>Hardening guidelines</td><td>Phase 6</td><td><input type="checkbox"></td></tr>
+<tr><td>SG</td><td>SG-5</td><td>Secure disposal</td><td>Phase 8</td><td><input type="checkbox"></td></tr>
+<tr><td>SG</td><td>SG-6</td><td>Secure operation</td><td>Phase 6</td><td><input type="checkbox"></td></tr>
+<tr><td>SG</td><td>SG-7</td><td>Account management</td><td>Phase 6</td><td><input type="checkbox"></td></tr>
+<tr><td>SG</td><td>SG-8</td><td>Documentation review</td><td>Phase 6/7</td><td><input type="checkbox"></td></tr>
+</table>
+
+<div class="example">
+<h4>WLP-7H20 &mdash; Lifecycle Summary</h4>
+<p><strong>Project timeline:</strong> NPI started 2025-Q4, Phase 1-2 completed 2026-Q1, Phase 3-5 completed 2026-Q2, Phase 6 release 2026-Q3. Support period: 5 years (end 2031-Q3). Phase 7 ongoing. Phase 8 planned for 2031-Q2 (EOL notification campaign).</p>
+<p><strong>Requirements cross-reference:</strong> 62 of 62 IEC 62443-4-1 prAA requirements addressed. 0 gaps identified at SM-16 annual review 2027-Q1.</p>
+</div>
+
+<div class="nav-btns"><button onclick="goTab(8)">&larr; Maintenance</button><button onclick="goTab(10)">Quick Ref &rarr;</button></div>
+</div>
+
+<!-- ==================== TAB 10: QUICK REFERENCE ==================== -->
+<div class="tab-page" data-tab="10">
+<h2>Quick Reference &amp; Templates</h2>
+
+<h3>IEC 62443-4-1 prAA Requirements Summary</h3>
+<table>
+<tr><th>Practice</th><th>Req IDs</th><th>Count</th><th>This SOP Tab</th></tr>
+<tr><td>SM &mdash; Security Management</td><td>SM-1 to SM-17</td><td>17</td><td>Tabs 2, 5, 6, 7</td></tr>
+<tr><td>SRM &mdash; Security Risk Management</td><td>SRM-1 to SRM-9</td><td>9</td><td>Tabs 2, 3, 8</td></tr>
+<tr><td>SR &mdash; Security Requirements</td><td>SR-1 to SR-4</td><td>4</td><td>Tab 2</td></tr>
+<tr><td>SD &mdash; Secure Design</td><td>SD-1 to SD-7</td><td>7</td><td>Tab 3</td></tr>
+<tr><td>SI &mdash; Secure Implementation</td><td>SI-1 to SI-3</td><td>3</td><td>Tab 4</td></tr>
+<tr><td>SVV &mdash; Security V&amp;V</td><td>SVV-1 to SVV-9</td><td>9</td><td>Tab 5</td></tr>
+<tr><td>DM &mdash; Defect Management</td><td>DM-1 to DM-7</td><td>7</td><td>Tab 8</td></tr>
+<tr><td>SUM &mdash; Security Update Mgmt</td><td>SUM-1 to SUM-7</td><td>7</td><td>Tabs 7, 8</td></tr>
+<tr><td>SG &mdash; Security Guidelines</td><td>SG-1 to SG-8</td><td>8</td><td>Tabs 7, 9</td></tr>
+<tr><td colspan="2"><strong>Total</strong></td><td><strong>71</strong></td><td></td></tr>
+</table>
+
+<h3>prEN 40000-1-2 Clause 7 Activities Mapping</h3>
+<table>
+<tr><th>Clause</th><th>Activity</th><th>SDLC Phase</th></tr>
+<tr><td>7.1</td><td>Cybersecurity risk assessment</td><td>Phase 1-2 (+ risk-assessment-sop.html)</td></tr>
+<tr><td>7.2</td><td>Secure development (design, implementation, verification)</td><td>Phases 2-4</td></tr>
+<tr><td>7.3</td><td>Vulnerability management</td><td>Phase 7 (DM-1 to DM-7)</td></tr>
+<tr><td>7.4</td><td>Security update management</td><td>Phase 7 (SUM-1 to SUM-7)</td></tr>
+<tr><td>7.5</td><td>Product documentation</td><td>Phase 6 (SG-1 to SG-8, Annex II/VII)</td></tr>
+<tr><td>7.6</td><td>Third-party component management</td><td>Phase 5 (SBOM/HBOM)</td></tr>
+</table>
+
+<h3>CRA Annex I Complete Reference</h3>
+<h4>Part I &mdash; Security Requirements for Products with Digital Elements</h4>
+<table>
+<tr><th>Ref</th><th>Requirement</th><th>SDLC Coverage</th></tr>
+<tr><td>(1)</td><td>Products designed, developed, produced to ensure appropriate level of cybersecurity based on risks</td><td>All phases</td></tr>
+<tr><td>(2)(a)</td><td>No known exploitable vulnerabilities at time of placing on market</td><td>Phase 4-5</td></tr>
+<tr><td>(2)(b)</td><td>Secure by default configuration</td><td>Phase 2 (SD-5)</td></tr>
+<tr><td>(2)(c)</td><td>Protect against unauthorized access (access control)</td><td>Phase 2-3</td></tr>
+<tr><td>(2)(d)</td><td>Protect confidentiality of data (encryption)</td><td>Phase 2 (SD-7)</td></tr>
+<tr><td>(2)(e)</td><td>Protect integrity of data and commands</td><td>Phase 2-3</td></tr>
+<tr><td>(2)(f)</td><td>Data minimization</td><td>Phase 1 (SR-4)</td></tr>
+<tr><td>(2)(g)</td><td>Protect availability, minimize DoS impact</td><td>Phase 2-4</td></tr>
+<tr><td>(2)(h)</td><td>Minimize attack surface</td><td>Phase 2 (SD-4)</td></tr>
+<tr><td>(2)(i)</td><td>Reduce impact of incidents (least privilege)</td><td>Phase 2-3</td></tr>
+<tr><td>(2)(j)</td><td>Security-relevant information recording/monitoring</td><td>Phase 2 (SD-5 logging)</td></tr>
+<tr><td>(2)(k)</td><td>Security updates, including automatic</td><td>Phase 6-7 (SUM)</td></tr>
+<tr><td>(2)(l)</td><td>Inform users about security properties</td><td>Phase 6 (Annex II)</td></tr>
+<tr><td>(2)(m)</td><td>Secure removal of data</td><td>Phase 8 (SG-5)</td></tr>
+</table>
+
+<h4>Part II &mdash; Vulnerability Handling Requirements</h4>
+<table>
+<tr><th>Ref</th><th>Requirement</th><th>SDLC Coverage</th></tr>
+<tr><td>(1)</td><td>Identify and document vulnerabilities including components</td><td>Phase 5, 7</td></tr>
+<tr><td>(2)</td><td>Apply and provide security updates without delay</td><td>Phase 7 (SUM-5)</td></tr>
+<tr><td>(3)</td><td>Apply effective and regular tests and reviews</td><td>Phase 4 (SVV-9)</td></tr>
+<tr><td>(4)</td><td>Disclose vulnerabilities publicly</td><td>Phase 7 (DM-5)</td></tr>
+<tr><td>(5)</td><td>Coordinated Vulnerability Disclosure policy</td><td>Phase 7 (DM-7)</td></tr>
+<tr><td>(6)</td><td>Share information about vulnerabilities</td><td>Phase 7 (CSAF)</td></tr>
+<tr><td>(7)</td><td>Provide mechanism for secure update distribution</td><td>Phase 6 (SUM-6)</td></tr>
+<tr><td>(8)</td><td>Distribute security patches free of charge, with advisory</td><td>Phase 7 (SUM-2/5)</td></tr>
+</table>
+
+<h3>Secure-by-Default Configuration Template (Blank)</h3>
+<table>
+<tr><th>Setting</th><th>Secure Default Value</th><th>Rationale</th><th>CRA Annex I Ref</th></tr>
+<tr><td><input type="text" placeholder="Setting name"></td><td><input type="text" placeholder="Default value"></td><td><input type="text" placeholder="Why this default"></td><td><input type="text" placeholder="e.g., (2)(b)" style="width:80px"></td></tr>
+<tr><td><input type="text" placeholder="Setting name"></td><td><input type="text" placeholder="Default value"></td><td><input type="text" placeholder="Why this default"></td><td><input type="text" placeholder="e.g., (2)(c)" style="width:80px"></td></tr>
+<tr><td><input type="text" placeholder="Setting name"></td><td><input type="text" placeholder="Default value"></td><td><input type="text" placeholder="Why this default"></td><td><input type="text" placeholder="e.g., (2)(h)" style="width:80px"></td></tr>
+</table>
+
+<h3>Cryptographic Use Cases Template (Blank)</h3>
+<table>
+<tr><th>Use Case</th><th>Algorithm</th><th>Key Length</th><th>Justification</th><th>Standard</th></tr>
+<tr><td><input type="text" placeholder="e.g., Disk encryption"></td><td><input type="text" placeholder="Algorithm"></td><td><input type="text" placeholder="Bits" style="width:60px"></td><td><input type="text" placeholder="Why chosen"></td><td><input type="text" placeholder="Reference"></td></tr>
+<tr><td><input type="text" placeholder="Use case"></td><td><input type="text" placeholder="Algorithm"></td><td><input type="text" placeholder="Bits" style="width:60px"></td><td><input type="text" placeholder="Why chosen"></td><td><input type="text" placeholder="Reference"></td></tr>
+</table>
+
+<h3>Security Test Plan Template (Blank)</h3>
+<table>
+<tr><th>Test Type</th><th>Tool</th><th>Scope / Target</th><th>Frequency</th><th>Pass Criteria</th><th>Owner</th></tr>
+<tr><td><input type="text" placeholder="e.g., SAST"></td><td><input type="text" placeholder="Tool name"></td><td><input type="text" placeholder="What to test"></td><td><input type="text" placeholder="When" style="width:80px"></td><td><input type="text" placeholder="Criteria"></td><td><input type="text" placeholder="Role" style="width:60px"></td></tr>
+<tr><td><input type="text" placeholder="Test type"></td><td><input type="text" placeholder="Tool name"></td><td><input type="text" placeholder="What to test"></td><td><input type="text" placeholder="When" style="width:80px"></td><td><input type="text" placeholder="Criteria"></td><td><input type="text" placeholder="Role" style="width:60px"></td></tr>
+</table>
+
+<h3>SBOM Validation Checklist</h3>
+<div class="checklist">
+<label><input type="checkbox"> Format: CycloneDX 1.5+ or SPDX 2.3+ (valid JSON/XML)</label>
+<label><input type="checkbox"> All 10 mandatory BSI TR-03183-2 fields present</label>
+<label><input type="checkbox"> SHA-512 hash present for every deployable component</label>
+<label><input type="checkbox"> Unique identifiers (CPE/PURL) present for all components</label>
+<label><input type="checkbox"> License information (SPDX identifier) for all components</label>
+<label><input type="checkbox"> Dependency relationships correctly modeled (direct vs. transitive)</label>
+<label><input type="checkbox"> Component count matches build manifest (no missing entries)</label>
+<label><input type="checkbox"> SBOM author and timestamp present</label>
+<label><input type="checkbox"> Schema validation passes (cyclonedx validate / spdx-tools verify)</label>
+<label><input type="checkbox"> Archived with product version traceability</label>
+</div>
+
+<h3>Glossary</h3>
+<table>
+<tr><th style="width:22%">Term</th><th>Definition</th></tr>
+<tr><td>CRA</td><td>Cyber Resilience Act &mdash; EU Regulation 2024/2847 on horizontal cybersecurity requirements for products with digital elements</td></tr>
+<tr><td>Annex I</td><td>Essential cybersecurity requirements (Part I: product, Part II: vulnerability handling)</td></tr>
+<tr><td>Annex II</td><td>Information and instructions to the user (9 mandatory items)</td></tr>
+<tr><td>Annex VII</td><td>Technical documentation content requirements for conformity assessment</td></tr>
+<tr><td>SBOM</td><td>Software Bill of Materials &mdash; machine-readable inventory of all software components</td></tr>
+<tr><td>HBOM</td><td>Hardware Bill of Materials &mdash; inventory of hardware components with programmable firmware</td></tr>
+<tr><td>VEX</td><td>Vulnerability Exploitability eXchange &mdash; document stating why a CVE does not affect a product</td></tr>
+<tr><td>CSAF</td><td>Common Security Advisory Framework &mdash; machine-readable security advisory format (v2.0)</td></tr>
+<tr><td>STRIDE</td><td>Threat modeling: Spoofing, Tampering, Repudiation, Information Disclosure, DoS, Elevation of Privilege</td></tr>
+<tr><td>PSIRT</td><td>Product Security Incident Response Team</td></tr>
+<tr><td>CVD</td><td>Coordinated Vulnerability Disclosure</td></tr>
+<tr><td>EUVD</td><td>European Vulnerability Database (CRA Art. 12)</td></tr>
+<tr><td>SAST</td><td>Static Application Security Testing &mdash; source code analysis for vulnerabilities</td></tr>
+<tr><td>DAST</td><td>Dynamic Application Security Testing &mdash; runtime testing of running application</td></tr>
+<tr><td>SCA</td><td>Software Composition Analysis &mdash; identify third-party components and known vulnerabilities</td></tr>
+<tr><td>STG</td><td>Security Test Grade &mdash; IEC 62443-4-2 prAA testing rigor level (STG-1 to STG-4)</td></tr>
+<tr><td>SoA</td><td>Statement of Applicability &mdash; which requirements apply to a product</td></tr>
+<tr><td>IPRFU</td><td>Intended Purpose and Reasonably Foreseeable Use</td></tr>
+<tr><td>WRDM</td><td>Wincomm Remote Device Management &mdash; fleet management and OTA update platform</td></tr>
+<tr><td>OT</td><td>Operational Technology &mdash; industrial control systems and networks</td></tr>
+<tr><td>NPI</td><td>New Product Introduction</td></tr>
+<tr><td>ECN</td><td>Engineering Change Notice</td></tr>
+<tr><td>ASVS</td><td>OWASP Application Security Verification Standard</td></tr>
+<tr><td>HSM</td><td>Hardware Security Module &mdash; tamper-resistant device for cryptographic key management</td></tr>
+</table>
+
+<div class="nav-btns"><button onclick="goTab(9)">&larr; Decommission</button><button disabled>End of SOP</button></div>
+</div>
+
+</div><!-- /container -->
+
+<script>
+function goTab(n) {
+  document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-bar button').forEach(b => b.classList.remove('active'));
+  const page = document.querySelector('.tab-page[data-tab="'+n+'"]');
+  const btn = document.querySelector('.tab-bar button[data-tab="'+n+'"]');
+  if (page) page.classList.add('active');
+  if (btn) btn.classList.add('active');
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+document.getElementById('tabBar').addEventListener('click', function(e) {
+  if (e.target.tagName === 'BUTTON' && e.target.dataset.tab) {
+    goTab(parseInt(e.target.dataset.tab));
+  }
+});
+</script>
+
+  <script src="home-fab.js"></script>
+  <script src="state-sync.js"></script>
+</body>
+</html>

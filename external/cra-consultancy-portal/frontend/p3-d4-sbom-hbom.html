@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>P3-D4 SBOM/HBOM Management Procedure</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Calibri","Microsoft JhengHei","Noto Sans TC",sans-serif;color:#1a1a1a;line-height:1.6;font-size:10pt;padding:18mm 15mm;max-width:210mm;margin:0 auto;background:#fff}
+h1{font-size:16pt;color:#0f2b5b;text-align:center;margin-bottom:2pt}
+h2{font-size:12pt;color:#0f2b5b;margin:16pt 0 5pt;padding-bottom:3pt;border-bottom:2pt solid #1e40af;page-break-after:avoid}
+h3{font-size:10.5pt;color:#1e40af;margin:10pt 0 4pt}
+h4{font-size:9.5pt;color:#333;margin:7pt 0 3pt}
+p{margin:2pt 0 5pt}
+table{border-collapse:collapse;width:100%;margin:5pt 0 8pt;font-size:9pt}
+th{background:#0f2b5b;color:#fff;padding:4pt 5pt;text-align:left;font-weight:600;border:1pt solid #0f2b5b}
+td{padding:4pt 5pt;border:1pt solid #bbb;vertical-align:top}
+tr:nth-child(even){background:#f5f7fa}
+.header{text-align:center;border-bottom:3pt solid #0f2b5b;padding-bottom:10pt;margin-bottom:12pt}
+.header .logos{font-size:8.5pt;color:#666;margin-bottom:5pt}
+.header .doc-id{font-size:7.5pt;color:#888;margin-top:5pt}
+.meta td{padding:3pt 5pt;border:1pt solid #ccc}
+.meta td:first-child{background:#f0f4f8;font-weight:bold;width:25%}
+input[type=text],input[type=email],input[type=url]{width:100%;padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+input:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+textarea{width:100%;min-height:35pt;padding:4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:8.5pt;font-family:inherit;background:#fffff0;resize:vertical}
+textarea:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+select{padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+.note{background:#fffbeb;border-left:3pt solid #f59e0b;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.warn{background:#fef2f2;border-left:3pt solid #ef4444;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.ref{background:#f0fdf4;border-left:3pt solid #22c55e;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt}
+.info{background:#eff6ff;border-left:3pt solid #3b82f6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.cra-ref{background:#faf5ff;border-left:3pt solid #8b5cf6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.toc div{margin:2pt 0;padding-left:8pt;font-size:9pt}
+.footer{text-align:center;font-size:7pt;color:#999;margin-top:16pt;border-top:1pt solid #ddd;padding-top:4pt}
+.print-btn{position:fixed;bottom:20px;right:20px;background:#0f2b5b;color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:100}
+.flow-box{background:#f8fafc;border:1pt solid #e2e8f0;border-radius:6pt;padding:10pt;margin:6pt 0;font-family:monospace;font-size:8.5pt;line-height:1.7;white-space:pre-wrap}
+.diagram-box{background:#f8fafc;border:2pt solid #e2e8f0;border-radius:8pt;padding:12pt;margin:8pt 0;font-family:monospace;font-size:8pt;line-height:1.6;white-space:pre;overflow-x:auto}
+@media print{
+.print-btn{display:none!important}
+input,textarea,select{border:none!important;background:transparent!important}
+}
+</style>
+</head>
+<body>
+
+<button class="print-btn" onclick="window.print()">&#128424; Print</button>
+
+<!-- COVER -->
+<div class="header">
+<div class="logos"><input type="text" value="TheONE Testing Technology Co., Ltd." style="text-align:center;border:none;background:transparent;color:#666;font-size:8.5pt;width:48%"> &times; <input type="text" value="Wincomm Corporation" style="text-align:center;border:none;background:transparent;color:#666;font-size:8.5pt;width:48%"></div>
+<h1>SBOM / HBOM Management Procedure<br/><span style="font-size:12pt">Software &amp; Hardware Bill of Materials</span></h1>
+<p style="font-size:10pt;color:#444">EU Cyber Resilience Act &mdash; Annex I Part II (1), Annex VII; BSI TR-03183-2 v2.1.0</p>
+<div class="doc-id">Document ID: P3-D4 | Version: 1.0 | Classification: Confidential</div>
+</div>
+
+<table class="meta">
+<tr><td>Document ID</td><td><input type="text" value="THEONE-WINCOMM-CRA-P3-D4-v1.0"></td></tr>
+<tr><td>Effective Date</td><td><input type="text" placeholder="2026-__-__"></td></tr>
+<tr><td>Owner</td><td><input type="text" placeholder="RD Manager / QA Manager (co-owners)"></td></tr>
+<tr><td>Approver</td><td><input type="text" placeholder="Management approver name / title"></td></tr>
+<tr><td>Review Cycle</td><td><input type="text" value="Annually, or upon major regulatory / tooling change"></td></tr>
+<tr><td>Scope</td><td><input type="text" value="All CRA-applicable products (WMP/WPC/WLP/WTP/WTPE/WRDM) including firmware, OS, middleware, and application software"></td></tr>
+<tr><td>Legal Basis</td><td><input type="text" value="CRA Art. 13(5)(23), Annex I Part II (1), Annex VII (2)(b); BSI TR-03183-2 v2.1.0; EN IEC 62443-4-1:2018/prAA:2026 SM-12/SM-13; prEN 40000-1-3:2025 PRE-7/PRE-8"></td></tr>
+<tr><td>Integration</td><td><input type="text" value="P3-D1 Secure SDLC, P2-D1 PSIRT, P2-D2 Vulnerability Triage SOP, existing ISO 9001/13485 QMS"></td></tr>
+</table>
+
+<h3>Version History</h3>
+<table>
+<tr><th style="width:10%">Version</th><th style="width:14%">Date</th><th style="width:18%">Author</th><th style="width:18%">Reviewer</th><th>Description</th></tr>
+<tr><td>1.0</td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" value="Initial release (with TheONE consulting support)"></td></tr>
+<tr><td><input type="text" style="width:30pt"></td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text"></td></tr>
+</table>
+
+<!-- TOC -->
+<h2>Table of Contents</h2>
+<div class="toc">
+<div><b>1.</b> Purpose &amp; Legal Basis</div>
+<div><b>2.</b> SBOM Policy (Format Requirements)</div>
+<div><b>3.</b> SBOM Required Fields</div>
+<div><b>4.</b> SBOM Generation Process</div>
+<div><b>5.</b> SBOM Depth &amp; Scope</div>
+<div><b>6.</b> HBOM (Hardware BOM) Requirements</div>
+<div><b>7.</b> SBOM / HBOM Maintenance</div>
+<div><b>8.</b> SBOM &amp; Vulnerability Management Integration</div>
+<div><b>9.</b> Licence Compliance</div>
+<div><b>10.</b> Per-Product SBOM Record Template</div>
+</div>
+
+<!-- ================================================================ -->
+<!-- 1. PURPOSE & LEGAL BASIS -->
+<!-- ================================================================ -->
+<h2>1. Purpose &amp; Legal Basis</h2>
+
+<h3>1.1 Purpose</h3>
+<p>This procedure defines how Wincomm creates, maintains, distributes, and uses Software Bills of Materials (SBOM) and Hardware Bills of Materials (HBOM) for all products with digital elements subject to the EU Cyber Resilience Act. An accurate SBOM enables vulnerability tracking, licence compliance, and supply-chain transparency throughout the product lifecycle.</p>
+
+<h3>1.2 CRA Requirement</h3>
+<div class="cra-ref">
+<b>CRA Annex I Part II (1):</b> Manufacturers shall identify and document components contained in the product, including by drawing up a <b>software bill of materials</b> in a commonly used and <b>machine-readable format</b> covering at a minimum the <b>top-level dependencies</b> of the product.<br/><br/>
+<b>CRA Annex VII (2)(b):</b> Technical documentation shall include a description of the design and development of the product, including, where applicable, a reference to the SBOM.<br/><br/>
+<b>CRA Art. 13(5):</b> Manufacturers shall exercise due diligence when integrating components from third parties, ensuring those components do not compromise cybersecurity. This requires maintaining an accurate inventory of all integrated components.
+</div>
+
+<h3>1.3 Harmonised &amp; Supporting Standards</h3>
+<div class="ref">
+<b>BSI TR-03183-2 v2.1.0</b> &mdash; Cyber Resilience Requirements for Manufacturers and Products, Part 2: Software Bill of Materials (SBOM). Defines format, fields, depth, and lifecycle requirements.<br/>
+<b>EN IEC 62443-4-1:2018/prAA:2026</b> &mdash; SM-12 (Component Inventory): maintain a list of all third-party components. SM-13 (SBOM): generate machine-readable SBOM per product version.<br/>
+<b>prEN 40000-1-3:2025</b> &mdash; PRE-7 (Software Components): track all software components. PRE-8 (Hardware Components): track hardware components with firmware.<br/>
+<b>CycloneDX &ge;1.6</b> and <b>SPDX &ge;3.0.1</b> &mdash; accepted SBOM formats per BSI TR-03183-2 &sect;5.1.
+</div>
+
+<!-- ================================================================ -->
+<!-- 2. SBOM POLICY -->
+<!-- ================================================================ -->
+<h2>2. SBOM Policy (Format Requirements)</h2>
+
+<p>All Wincomm products with digital elements shall have an accompanying SBOM that meets the following requirements derived from BSI TR-03183-2 v2.1.0:</p>
+
+<table>
+<tr><th style="width:25%">Policy Item</th><th style="width:35%">Requirement</th><th>Reference</th></tr>
+<tr><td><b>Format Standard</b></td><td>CycloneDX &ge;1.6 <b>or</b> SPDX &ge;3.0.1</td><td>BSI TR-03183-2 &sect;5.1</td></tr>
+<tr><td><b>Serialisation</b></td><td>JSON (primary) or XML; machine-readable</td><td>BSI TR-03183-2 &sect;5.1</td></tr>
+<tr><td><b>Hash Algorithm</b></td><td>SHA-512 for all component hashes</td><td>BSI TR-03183-2 &sect;5.2.2</td></tr>
+<tr><td><b>Minimum Depth</b></td><td>Delivery-item level (all components shipped in the product image)</td><td>BSI TR-03183-2 &sect;5.3</td></tr>
+<tr><td><b>One SBOM per Version</b></td><td>A separate SBOM shall be generated for each product release version</td><td>BSI TR-03183-2 &sect;5.4</td></tr>
+<tr><td><b>No Vulnerability Data</b></td><td>SBOM shall <b>NOT</b> contain vulnerability information; use VEX documents instead</td><td>BSI TR-03183-2 &sect;5.5</td></tr>
+<tr><td><b>Licence Identifiers</b></td><td>SPDX Licence Identifiers for all components</td><td>BSI TR-03183-2 &sect;6.1</td></tr>
+<tr><td><b>Retention</b></td><td>Archived for minimum 10 years (CRA Art. 13(13))</td><td>CRA Art. 13(13)</td></tr>
+</table>
+
+<div class="note">
+<b>Wincomm Default:</b> CycloneDX 1.6 JSON is the preferred format. SPDX 3.0.1 may be used when required by a specific customer or market surveillance authority.
+</div>
+
+<!-- ================================================================ -->
+<!-- 3. SBOM REQUIRED FIELDS -->
+<!-- ================================================================ -->
+<h2>3. SBOM Required Fields</h2>
+
+<p>Per BSI TR-03183-2 &sect;5.2.2, every SBOM shall include at minimum the following fields for each component:</p>
+
+<h3>3.1 Mandatory Fields</h3>
+<table>
+<tr><th style="width:5%">#</th><th style="width:22%">Field</th><th style="width:38%">Description</th><th style="width:18%">CycloneDX Mapping</th><th>SPDX Mapping</th></tr>
+<tr><td>1</td><td><b>Creator / Supplier</b></td><td>Organisation or individual that created / supplied the component</td><td>component.supplier</td><td>PackageSupplier</td></tr>
+<tr><td>2</td><td><b>Component Name</b></td><td>Canonical name of the software component</td><td>component.name</td><td>PackageName</td></tr>
+<tr><td>3</td><td><b>Version</b></td><td>Specific version string of the component</td><td>component.version</td><td>PackageVersion</td></tr>
+<tr><td>4</td><td><b>Filename / Package</b></td><td>Filename or package identifier of the distributed artefact</td><td>component.purl (filename)</td><td>PackageFileName</td></tr>
+<tr><td>5</td><td><b>Dependencies</b></td><td>List of direct dependencies with <b>completeness indicator</b> ("complete" or "incomplete")</td><td>dependencies[] + metadata.properties[completeness]</td><td>Relationship (DEPENDS_ON)</td></tr>
+<tr><td>6</td><td><b>Distribution Licences</b></td><td>Licence(s) under which the component is distributed (SPDX ID)</td><td>component.licenses[]</td><td>PackageLicenseDeclared</td></tr>
+<tr><td>7</td><td><b>SHA-512 Hash</b></td><td>Cryptographic hash of the component binary/source artefact</td><td>component.hashes[] (alg: SHA-512)</td><td>PackageChecksum (SHA512)</td></tr>
+<tr><td>8a</td><td><b>Executable Property</b></td><td>Whether the component is delivered as an executable</td><td>component.properties[] (executable)</td><td>PackageComment / Annotation</td></tr>
+<tr><td>8b</td><td><b>Archive Property</b></td><td>Whether the component is delivered inside an archive</td><td>component.properties[] (archive)</td><td>PackageComment / Annotation</td></tr>
+<tr><td>8c</td><td><b>Structured Property</b></td><td>Whether the component has structured metadata (e.g., inner SBOM)</td><td>component.properties[] (structured)</td><td>PackageComment / Annotation</td></tr>
+</table>
+
+<h3>3.2 Additional Recommended Fields</h3>
+<table>
+<tr><th style="width:5%">#</th><th style="width:22%">Field</th><th style="width:43%">Description</th><th>Reference</th></tr>
+<tr><td>9</td><td><b>SBOM-URI</b></td><td>Persistent URI pointing to this SBOM document for external reference</td><td>BSI TR-03183-2 &sect;5.2.3</td></tr>
+<tr><td>10</td><td><b>Source Code URI</b></td><td>URI to the source repository (especially for open-source components)</td><td>BSI TR-03183-2 &sect;5.2.3</td></tr>
+<tr><td>11</td><td><b>Unique Identifiers (CPE / PURL)</b></td><td>CPE 2.3 and/or Package URL for unambiguous component identification and CVE matching</td><td>BSI TR-03183-2 &sect;5.2.3</td></tr>
+<tr><td>12</td><td><b>Original Licences</b></td><td>Licence(s) as originally declared by the upstream author (may differ from distribution licence)</td><td>BSI TR-03183-2 &sect;6.1</td></tr>
+</table>
+
+<div class="info">
+<b>Wincomm Practice:</b> Fields 9-12 are treated as mandatory in Wincomm's SBOM generation pipeline to maximise CVE matching accuracy (via CPE/PURL) and licence compliance traceability.
+</div>
+
+<!-- ================================================================ -->
+<!-- 4. SBOM GENERATION PROCESS -->
+<!-- ================================================================ -->
+<h2>4. SBOM Generation Process</h2>
+
+<h3>4.1 Trigger Events</h3>
+<p>An SBOM shall be generated (or regenerated) upon any of the following events:</p>
+<table>
+<tr><th style="width:5%">#</th><th style="width:30%">Trigger</th><th>Description</th></tr>
+<tr><td>1</td><td>New product build / release</td><td>Every official firmware or software build that will be shipped to customers</td></tr>
+<tr><td>2</td><td>Component version update</td><td>Any third-party library, kernel module, driver, or firmware is updated (e.g., Linux kernel 6.6.30 &rarr; 6.6.45)</td></tr>
+<tr><td>3</td><td>Component addition / removal</td><td>A new component is integrated or an existing one is removed from the product image</td></tr>
+<tr><td>4</td><td>Security patch release</td><td>Hotfix or security update that changes any component binary</td></tr>
+<tr><td>5</td><td>Annual review</td><td>Even without changes, re-validate the SBOM against the current build artefact</td></tr>
+</table>
+
+<h3>4.2 SBOM Generation Tools</h3>
+<table>
+<tr><th style="width:25%">Tool / Stage</th><th style="width:35%">Tool Name</th><th>Notes</th></tr>
+<tr><td>Primary SBOM Generator</td><td><input type="text" value="Syft (anchore/syft)" style="width:90%"></td><td><input type="text" value="Generates CycloneDX 1.6 JSON from container/filesystem images" style="width:95%"></td></tr>
+<tr><td>Secondary / Validation</td><td><input type="text" value="Trivy (aquasecurity/trivy)" style="width:90%"></td><td><input type="text" value="Cross-validation of SBOM completeness; also used for CVE scanning" style="width:95%"></td></tr>
+<tr><td>Binary Analysis (firmware)</td><td><input type="text" value="FOSSA / Binary Analysis Tool" style="width:90%"></td><td><input type="text" value="For proprietary BIOS/firmware blobs where source-level analysis is not possible" style="width:95%"></td></tr>
+<tr><td>Licence Scanner</td><td><input type="text" value="Scancode Toolkit" style="width:90%"></td><td><input type="text" value="Identifies licences in source trees; outputs SPDX licence IDs" style="width:95%"></td></tr>
+<tr><td>SBOM Editor / Review</td><td><input type="text" value="CycloneDX CLI / SBOM Workbench" style="width:90%"></td><td><input type="text" value="Manual review and enrichment of auto-generated SBOMs" style="width:95%"></td></tr>
+</table>
+
+<h3>4.3 CI/CD Integration</h3>
+<div class="flow-box">Build Pipeline &mdash; SBOM Integration Points
+
+[Source Code Repo]
+       |
+       v
+[Build Stage] ──&gt; Compile firmware image (Yocto / Buildroot)
+       |
+       v
+[SBOM Generation] ──&gt; syft &lt;image&gt; -o cyclonedx-json &gt; sbom-&lt;product&gt;-&lt;version&gt;.cdx.json
+       |
+       v
+[SBOM Validation] ──&gt; Verify mandatory fields present (schema validation)
+       |                Check SHA-512 hashes match actual binaries
+       v
+[CVE Scan] ──&gt; grype sbom:sbom-&lt;product&gt;-&lt;version&gt;.cdx.json (link to P2-D2 triage)
+       |
+       v
+[Artefact Store] ──&gt; Upload SBOM to versioned artefact repository
+       |
+       v
+[Release Gate] ──&gt; SBOM completeness check = PASS required for release</div>
+
+<div class="warn">
+<b>Mandatory Gate:</b> No product release shall proceed without a validated SBOM attached. The release sign-off (P3-D5) shall verify SBOM presence and completeness.
+</div>
+
+<!-- ================================================================ -->
+<!-- 5. SBOM DEPTH & SCOPE -->
+<!-- ================================================================ -->
+<h2>5. SBOM Depth &amp; Scope</h2>
+
+<h3>5.1 Delivery-Item SBOM (Minimum Requirement)</h3>
+<p>Per BSI TR-03183-2 &sect;5.3, the SBOM must cover at minimum the <b>delivery-item</b> scope: all software components that are part of the product image as shipped to the end user. This includes the OS kernel, system libraries, middleware, application software, and firmware blobs.</p>
+
+<h3>5.2 Scope Diagram</h3>
+<div class="diagram-box">
++=====================================================================+
+|                    DELIVERY-ITEM SCOPE (in SBOM)                    |
+|                                                                     |
+|  +------------------+  +------------------+  +-------------------+  |
+|  | Linux Kernel     |  | System Libraries |  | Wincomm App Layer |  |
+|  | e.g. 6.6.x LTS  |  | glibc, openssl,  |  | WinGUI, WinTouch, |  |
+|  |                  |  | zlib, curl, ...  |  | WinMonitor, ...   |  |
+|  +------------------+  +------------------+  +-------------------+  |
+|                                                                     |
+|  +------------------+  +------------------+  +-------------------+  |
+|  | WiFi Driver      |  | Touch Panel FW   |  | BIOS / UEFI       |  |
+|  | e.g. Intel AX200 |  | e.g. EETI eGTouch|  | e.g. AMI Aptio V  |  |
+|  | iwlwifi module   |  | firmware blob    |  | vendor firmware    |  |
+|  +------------------+  +------------------+  +-------------------+  |
++=====================================================================+
+
++---------------------------------------------------------------------+
+|              EXTERNAL / BUILD-TIME ONLY (not in SBOM)               |
+|                                                                     |
+|  Build tools (gcc, make), CI server, test frameworks,               |
+|  development-only libraries, documentation generators               |
++---------------------------------------------------------------------+
+</div>
+
+<h3>5.3 Component Description Levels</h3>
+<table>
+<tr><th style="width:25%">Level</th><th style="width:40%">Description</th><th>When Used</th></tr>
+<tr><td><b>Fully Described</b></td><td>All mandatory fields (name, version, hash, licence, supplier, dependencies) are present</td><td>Default for all first-party and known open-source components</td></tr>
+<tr><td><b>Identified</b></td><td>Name and version known, but hash or licence may be incomplete</td><td>Proprietary third-party firmware blobs (e.g., Intel ME, BIOS modules) where vendor does not disclose full details</td></tr>
+<tr><td><b>Unknown</b></td><td>Component detected but not yet identified</td><td>Binary analysis discovers an unrecognised library; triggers investigation</td></tr>
+</table>
+
+<div class="note">
+<b>Goal:</b> Wincomm shall aim for &ge;95% "Fully Described" components in every delivery-item SBOM. Any "Identified" or "Unknown" components must have a tracking ticket for resolution.
+</div>
+
+<!-- ================================================================ -->
+<!-- 6. HBOM REQUIREMENTS -->
+<!-- ================================================================ -->
+<h2>6. HBOM (Hardware BOM) Requirements</h2>
+
+<h3>6.1 Regulatory Basis</h3>
+<div class="cra-ref">
+<b>prEN 40000-1-3:2025 PRE-8 (Hardware Components):</b> The manufacturer shall maintain a record of hardware components that contain firmware or have cybersecurity-relevant properties, including: hardware producer, component name, unique identifier (part number), and firmware version.<br/><br/>
+<b>prEN 40000-1-3:2025 PRE-7 (Software Components):</b> For each hardware component with embedded firmware, a corresponding software component entry shall exist in the SBOM.
+</div>
+
+<h3>6.2 HBOM Template</h3>
+<p>The following table shall be maintained per product model, documenting all hardware components with cybersecurity relevance (those containing firmware, cryptographic capabilities, or network interfaces):</p>
+
+<table>
+<tr><th style="width:4%">#</th><th style="width:16%">Component Type</th><th style="width:14%">Producer</th><th style="width:16%">Component Name</th><th style="width:12%">Part Number</th><th style="width:12%">FW Version</th><th style="width:10%">SBOM Link</th><th>Notes</th></tr>
+<tr>
+<td>1</td>
+<td>CPU / SoC</td>
+<td><input type="text" value="Intel" style="width:95%"></td>
+<td><input type="text" value="Core i5-1235U" style="width:95%"></td>
+<td><input type="text" value="FJ8071504822606" style="width:95%"></td>
+<td><input type="text" value="Microcode 0x2f" style="width:95%"></td>
+<td><input type="text" value="SBOM row #" style="width:95%"></td>
+<td><input type="text" value="Includes Intel ME firmware" style="width:95%"></td>
+</tr>
+<tr>
+<td>2</td>
+<td>BIOS / UEFI</td>
+<td><input type="text" value="AMI (American Megatrends)" style="width:95%"></td>
+<td><input type="text" value="Aptio V UEFI" style="width:95%"></td>
+<td><input type="text" value="AMIBIOS-xxxx" style="width:95%"></td>
+<td><input type="text" value="5.19.1" style="width:95%"></td>
+<td><input type="text" value="SBOM row #" style="width:95%"></td>
+<td><input type="text" value="Vendor-managed firmware blob" style="width:95%"></td>
+</tr>
+<tr>
+<td>3</td>
+<td>WiFi Module</td>
+<td><input type="text" value="Intel" style="width:95%"></td>
+<td><input type="text" value="Wi-Fi 6E AX211" style="width:95%"></td>
+<td><input type="text" value="AX211NGW" style="width:95%"></td>
+<td><input type="text" value="iwlwifi-ty-a0-gf-a0-83" style="width:95%"></td>
+<td><input type="text" value="SBOM row #" style="width:95%"></td>
+<td><input type="text" value="Firmware loaded by iwlwifi driver" style="width:95%"></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Touch Controller</td>
+<td><input type="text" value="EETI (eGalax)" style="width:95%"></td>
+<td><input type="text" value="eGTouch EXC80H60" style="width:95%"></td>
+<td><input type="text" value="EXC80H60-xxxx" style="width:95%"></td>
+<td><input type="text" value="FW 2.10.3" style="width:95%"></td>
+<td><input type="text" value="SBOM row #" style="width:95%"></td>
+<td><input type="text" value="Touch panel firmware, field-updatable" style="width:95%"></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Ethernet Controller</td>
+<td><input type="text" value="Intel" style="width:95%"></td>
+<td><input type="text" value="I226-V" style="width:95%"></td>
+<td><input type="text" value="I226V-xxxx" style="width:95%"></td>
+<td><input type="text" value="NVM 2.10" style="width:95%"></td>
+<td><input type="text" value="SBOM row #" style="width:95%"></td>
+<td><input type="text" value="NVM firmware for 2.5GbE controller" style="width:95%"></td>
+</tr>
+<tr>
+<td><input type="text" style="width:20pt"></td>
+<td><input type="text" style="width:95%"></td>
+<td><input type="text" style="width:95%"></td>
+<td><input type="text" style="width:95%"></td>
+<td><input type="text" style="width:95%"></td>
+<td><input type="text" style="width:95%"></td>
+<td><input type="text" style="width:95%"></td>
+<td><input type="text" style="width:95%"></td>
+</tr>
+</table>
+
+<div class="info">
+<b>HBOM &harr; SBOM Linkage:</b> Every hardware component with firmware shall have a corresponding entry in the product SBOM. The "SBOM Link" column provides traceability between the HBOM and the SBOM component row.
+</div>
+
+<!-- ================================================================ -->
+<!-- 7. SBOM/HBOM MAINTENANCE -->
+<!-- ================================================================ -->
+<h2>7. SBOM / HBOM Maintenance</h2>
+
+<h3>7.1 Update Triggers</h3>
+<table>
+<tr><th style="width:5%">#</th><th style="width:30%">Trigger Event</th><th style="width:35%">Action Required</th><th>Responsible</th></tr>
+<tr><td>1</td><td>New firmware / software release</td><td>Generate new SBOM; archive previous version</td><td>RD / Build Engineer</td></tr>
+<tr><td>2</td><td>Component version change</td><td>Regenerate SBOM; update HBOM if hardware firmware changed</td><td>RD / Build Engineer</td></tr>
+<tr><td>3</td><td>Supplier notification (new component version)</td><td>Evaluate impact; update SBOM/HBOM if adopted</td><td>Supply Chain + RD</td></tr>
+<tr><td>4</td><td>CVE discovered in a component</td><td>Update VEX status (not SBOM); if component is patched, regenerate SBOM</td><td>PSIRT + RD</td></tr>
+<tr><td>5</td><td>Annual review cycle</td><td>Validate current SBOM against live build; correct any drift</td><td>QA</td></tr>
+<tr><td>6</td><td>Product end-of-life</td><td>Final SBOM snapshot; begin 10-year archive period</td><td>PM + QA</td></tr>
+</table>
+
+<h3>7.2 Version Tracking</h3>
+<p>Each SBOM file shall be named following the convention:</p>
+<div class="flow-box">sbom-&lt;ProductModel&gt;-&lt;FW_Version&gt;-&lt;YYYYMMDD&gt;.cdx.json
+
+Example: sbom-WMP-24J-v3.2.1-20260415.cdx.json</div>
+
+<h3>7.3 Archive Policy</h3>
+<table>
+<tr><th style="width:25%">Item</th><th style="width:35%">Retention Period</th><th>Reference</th></tr>
+<tr><td>SBOM (all versions)</td><td><input type="text" value="10 years from product end-of-support"></td><td>CRA Art. 13(13)</td></tr>
+<tr><td>HBOM (all versions)</td><td><input type="text" value="10 years from product end-of-support"></td><td>CRA Art. 13(13)</td></tr>
+<tr><td>VEX documents</td><td><input type="text" value="10 years, linked to corresponding SBOM version"></td><td>CRA Art. 13(13)</td></tr>
+<tr><td>SBOM generation logs</td><td><input type="text" value="5 years (build pipeline logs)"></td><td>Internal QMS policy</td></tr>
+</table>
+
+<div class="note">
+<b>Medical products (WMP/WPC):</b> Per MDR requirements, SBOM/HBOM records for medical-grade panel PCs shall be retained for <b>15 years</b>.
+</div>
+
+<!-- ================================================================ -->
+<!-- 8. SBOM & VULNERABILITY MANAGEMENT INTEGRATION -->
+<!-- ================================================================ -->
+<h2>8. SBOM &amp; Vulnerability Management Integration</h2>
+
+<h3>8.1 CVE Scanning from SBOM</h3>
+<p>The SBOM serves as the primary input for continuous vulnerability monitoring. The following tools and processes are used:</p>
+
+<table>
+<tr><th style="width:25%">Tool / Process</th><th style="width:35%">Description</th><th>Configuration</th></tr>
+<tr><td>CVE Scanner</td><td><input type="text" value="Grype (anchore/grype)" style="width:95%"></td><td><input type="text" value="Scheduled daily scan against NVD + OSV databases" style="width:95%"></td></tr>
+<tr><td>Dependency-Track</td><td><input type="text" value="OWASP Dependency-Track" style="width:95%"></td><td><input type="text" value="Continuous SBOM ingestion; policy-based alerts for CVSS >= 7.0" style="width:95%"></td></tr>
+<tr><td>Manual Review</td><td>PSIRT team quarterly review of all active product SBOMs</td><td>Per P2-D1 PSIRT charter</td></tr>
+</table>
+
+<h3>8.2 VEX (Vulnerability Exploitability eXchange)</h3>
+<div class="warn">
+<b>BSI TR-03183-2 &sect;5.5:</b> Vulnerability information shall <b>NOT</b> be included in the SBOM. Instead, a separate <b>VEX document</b> shall be used to communicate the exploitability status of known vulnerabilities in the context of the specific product.
+</div>
+
+<p>VEX documents are generated per product version and contain:</p>
+<table>
+<tr><th style="width:20%">VEX Field</th><th>Description</th></tr>
+<tr><td>CVE ID</td><td>The vulnerability identifier (e.g., CVE-2025-12345)</td></tr>
+<tr><td>Product &amp; Version</td><td>Which product/version this assessment applies to</td></tr>
+<tr><td>Status</td><td><b>Not Affected</b> / <b>Affected</b> / <b>Fixed</b> / <b>Under Investigation</b></td></tr>
+<tr><td>Justification</td><td>Why the product is not affected (e.g., vulnerable code path not reachable)</td></tr>
+<tr><td>Action Statement</td><td>Remediation guidance if affected (e.g., "Update to firmware v3.2.2")</td></tr>
+</table>
+
+<h3>8.3 CSAF for Security Advisories</h3>
+<p>When a vulnerability is confirmed as affecting a Wincomm product, a CSAF (Common Security Advisory Framework) advisory shall be published per the P2-D1 PSIRT process. The advisory references both the SBOM component and the VEX status.</p>
+
+<div class="info">
+<b>Process Linkage:</b><br/>
+&bull; <b>P2-D1 PSIRT Charter</b> &mdash; defines who evaluates CVEs and publishes advisories<br/>
+&bull; <b>P2-D2 Vulnerability Triage SOP</b> &mdash; defines severity-based response timelines<br/>
+&bull; <b>P2-D4 Art. 14 Notification</b> &mdash; ENISA / CSIRT notification for actively exploited vulnerabilities
+</div>
+
+<!-- ================================================================ -->
+<!-- 9. LICENCE COMPLIANCE -->
+<!-- ================================================================ -->
+<h2>9. Licence Compliance</h2>
+
+<h3>9.1 SPDX Licence Identifiers</h3>
+<p>Per BSI TR-03183-2 &sect;6.1, all component licences in the SBOM shall be expressed using <b>SPDX Licence Identifiers</b> from the official SPDX Licence List (<a href="https://spdx.org/licenses/" style="color:#1e40af">spdx.org/licenses</a>).</p>
+
+<table>
+<tr><th style="width:30%">Licence Type</th><th style="width:25%">Example SPDX ID</th><th>Wincomm Obligation</th></tr>
+<tr><td>Permissive</td><td>MIT, Apache-2.0, BSD-2-Clause</td><td>Include licence text in product documentation</td></tr>
+<tr><td>Weak Copyleft</td><td>LGPL-2.1-only, MPL-2.0</td><td>Provide modified source of the library upon request</td></tr>
+<tr><td>Strong Copyleft</td><td>GPL-2.0-only, GPL-3.0-or-later</td><td>Provide complete corresponding source; verify no GPL-incompatible linking</td></tr>
+<tr><td>Proprietary</td><td>LicenseRef-Wincomm-Proprietary</td><td>No source disclosure; record in SBOM as proprietary</td></tr>
+<tr><td>Dual Licence</td><td>GPL-2.0-only OR MIT</td><td>Document which licence is elected for distribution</td></tr>
+</table>
+
+<h3>9.2 Fallback for Non-SPDX Licences</h3>
+<p>If a component's licence is not listed in the SPDX Licence List, use the <b>Scancode LicenseDB</b> (<a href="https://scancode-licensedb.aboutcode.org/" style="color:#1e40af">scancode-licensedb.aboutcode.org</a>) as the fallback reference, per BSI TR-03183-2 &sect;6.1. Record the licence using the format <code>LicenseRef-scancode-&lt;key&gt;</code>.</p>
+
+<h3>9.3 Wincomm Component Licence Examples</h3>
+<table>
+<tr><th style="width:30%">Component</th><th style="width:25%">SPDX Licence ID</th><th>Compliance Action</th></tr>
+<tr><td>Linux Kernel 6.6.x</td><td>GPL-2.0-only</td><td>Provide kernel source via written offer or download link</td></tr>
+<tr><td>OpenSSL 3.x</td><td>Apache-2.0</td><td>Include licence notice in documentation</td></tr>
+<tr><td>glibc 2.x</td><td>LGPL-2.1-or-later</td><td>Provide modified glibc source upon request; dynamic linking preferred</td></tr>
+<tr><td>AMI Aptio V BIOS</td><td>LicenseRef-Wincomm-AMI-Proprietary</td><td>Proprietary; no source disclosure; governed by supplier agreement</td></tr>
+<tr><td>Intel iwlwifi firmware</td><td>LicenseRef-scancode-linux-fw-redistribution</td><td>Redistribution permitted per linux-firmware licence; include notice</td></tr>
+<tr><td>EETI eGTouch driver</td><td>LicenseRef-Wincomm-EETI-Proprietary</td><td>Binary-only distribution per supplier agreement</td></tr>
+<tr><td>Wincomm WinGUI Application</td><td>LicenseRef-Wincomm-Proprietary</td><td>Internal proprietary; no disclosure</td></tr>
+</table>
+
+<!-- ================================================================ -->
+<!-- 10. PER-PRODUCT SBOM RECORD TEMPLATE -->
+<!-- ================================================================ -->
+<h2>10. Per-Product SBOM Record Template</h2>
+
+<p>Maintain one row per product version. This table provides a management-level overview of all active SBOMs:</p>
+
+<table>
+<tr>
+<th style="width:11%">Product Model</th>
+<th style="width:9%">FW Version</th>
+<th style="width:9%">SBOM Format</th>
+<th style="width:14%">SBOM URI / Path</th>
+<th style="width:9%">Gen. Date</th>
+<th style="width:11%">Generator Tool</th>
+<th style="width:8%">Depth</th>
+<th style="width:7%"># Components</th>
+<th style="width:10%">Last CVE Scan</th>
+<th style="width:12%">Status</th>
+</tr>
+<tr>
+<td><input type="text" value="WMP-24J" style="width:95%"></td>
+<td><input type="text" value="v3.2.1" style="width:95%"></td>
+<td><input type="text" value="CycloneDX 1.6" style="width:95%"></td>
+<td><input type="text" value="/sbom/wmp-24j/v3.2.1/" style="width:95%"></td>
+<td><input type="text" value="2026-04-01" style="width:95%"></td>
+<td><input type="text" value="Syft 1.x" style="width:95%"></td>
+<td><input type="text" value="Delivery" style="width:95%"></td>
+<td><input type="text" value="247" style="width:95%"></td>
+<td><input type="text" value="2026-04-02" style="width:95%"></td>
+<td><input type="text" value="Active" style="width:95%"></td>
+</tr>
+<tr>
+<td><input type="text" value="WLP-7F20" style="width:95%"></td>
+<td><input type="text" value="v2.1.0" style="width:95%"></td>
+<td><input type="text" value="CycloneDX 1.6" style="width:95%"></td>
+<td><input type="text" value="/sbom/wlp-7f20/v2.1.0/" style="width:95%"></td>
+<td><input type="text" value="2026-03-15" style="width:95%"></td>
+<td><input type="text" value="Syft 1.x" style="width:95%"></td>
+<td><input type="text" value="Delivery" style="width:95%"></td>
+<td><input type="text" value="189" style="width:95%"></td>
+<td><input type="text" value="2026-03-20" style="width:95%"></td>
+<td><input type="text" value="Active" style="width:95%"></td>
+</tr>
+<tr>
+<td><input type="text" value="WTP-8B66" style="width:95%"></td>
+<td><input type="text" value="v1.5.3" style="width:95%"></td>
+<td><input type="text" value="CycloneDX 1.6" style="width:95%"></td>
+<td><input type="text" value="/sbom/wtp-8b66/v1.5.3/" style="width:95%"></td>
+<td><input type="text" value="2026-02-28" style="width:95%"></td>
+<td><input type="text" value="Syft 1.x" style="width:95%"></td>
+<td><input type="text" value="Delivery" style="width:95%"></td>
+<td><input type="text" value="203" style="width:95%"></td>
+<td><input type="text" value="2026-03-01" style="width:95%"></td>
+<td><input type="text" value="Active" style="width:95%"></td>
+</tr>
+<tr>
+<td><input type="text" style="width:95%"></td>
+<td><input type="text" style="width:95%"></td>
+<td><input type="text" style="width:95%"></td>
+<td><input type="text" style="width:95%"></td>
+<td><input type="text" style="width:95%"></td>
+<td><input type="text" style="width:95%"></td>
+<td><input type="text" style="width:95%"></td>
+<td><input type="text" style="width:95%"></td>
+<td><input type="text" style="width:95%"></td>
+<td><input type="text" style="width:95%"></td>
+</tr>
+<tr>
+<td><input type="text" style="width:95%"></td>
+<td><input type="text" style="width:95%"></td>
+<td><input type="text" style="width:95%"></td>
+<td><input type="text" style="width:95%"></td>
+<td><input type="text" style="width:95%"></td>
+<td><input type="text" style="width:95%"></td>
+<td><input type="text" style="width:95%"></td>
+<td><input type="text" style="width:95%"></td>
+<td><input type="text" style="width:95%"></td>
+<td><input type="text" style="width:95%"></td>
+</tr>
+</table>
+
+<div class="note">
+<b>SBOM URI Convention:</b> Store SBOMs in the versioned artefact repository at <code>/sbom/&lt;product-model&gt;/&lt;fw-version&gt;/</code>. Each directory contains the SBOM JSON file, corresponding VEX document, and SHA-512 checksum file.
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+<input type="text" value="TheONE Testing Technology Co., Ltd." style="text-align:center;border:none;background:transparent;color:#999;font-size:7pt;width:45%"> &mdash; EU CRA Compliance Consulting Service<br/>
+P3-D4 SBOM/HBOM Management Procedure v1.0 | Classification: Confidential | Unauthorised reproduction or distribution prohibited
+</div>
+
+  <script src="home-fab.js"></script>
+  <script src="state-sync.js"></script>
+</body>
+</html>

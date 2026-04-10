@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>P4-D3 演練驗證檢核表</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Calibri","Microsoft JhengHei","Noto Sans TC",sans-serif;color:#1a1a1a;line-height:1.6;font-size:10pt;padding:18mm 15mm;max-width:210mm;margin:0 auto;background:#fff}
+h1{font-size:16pt;color:#0f2b5b;text-align:center;margin-bottom:2pt}
+h2{font-size:12pt;color:#0f2b5b;margin:16pt 0 5pt;padding-bottom:3pt;border-bottom:2pt solid #1e40af;page-break-after:avoid}
+h3{font-size:10.5pt;color:#1e40af;margin:10pt 0 4pt}
+h4{font-size:9.5pt;color:#333;margin:7pt 0 3pt}
+p{margin:2pt 0 5pt}
+table{border-collapse:collapse;width:100%;margin:5pt 0 8pt;font-size:9pt}
+th{background:#0f2b5b;color:#fff;padding:4pt 5pt;text-align:left;font-weight:600;border:1pt solid #0f2b5b}
+td{padding:4pt 5pt;border:1pt solid #bbb;vertical-align:top}
+tr:nth-child(even){background:#f5f7fa}
+.header{text-align:center;border-bottom:3pt solid #0f2b5b;padding-bottom:10pt;margin-bottom:12pt}
+.header .logos{font-size:8.5pt;color:#666;margin-bottom:5pt}
+.header .doc-id{font-size:7.5pt;color:#888;margin-top:5pt}
+.meta td{padding:3pt 5pt;border:1pt solid #ccc}
+.meta td:first-child{background:#f0f4f8;font-weight:bold;width:25%}
+input[type=text],input[type=email]{width:100%;padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+input:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+textarea{width:100%;min-height:35pt;padding:4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:8.5pt;font-family:inherit;background:#fffff0;resize:vertical}
+textarea:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+select{padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+.note{background:#fffbeb;border-left:3pt solid #f59e0b;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.warn{background:#fef2f2;border-left:3pt solid #ef4444;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.ref{background:#f0fdf4;border-left:3pt solid #22c55e;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt}
+.info{background:#eff6ff;border-left:3pt solid #3b82f6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.cra-ref{background:#faf5ff;border-left:3pt solid #8b5cf6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.toc div{margin:2pt 0;padding-left:8pt;font-size:9pt}
+.footer{text-align:center;font-size:7pt;color:#999;margin-top:16pt;border-top:1pt solid #ddd;padding-top:4pt}
+.print-btn{position:fixed;bottom:20px;right:20px;background:#0f2b5b;color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:100}
+.pass{background:#dcfce7;color:#166534;font-weight:700;text-align:center}
+.fail{background:#fecaca;color:#991b1b;font-weight:700;text-align:center}
+@media print{
+.print-btn{display:none!important}
+input,textarea,select{border:none!important;background:transparent!important}
+}
+</style>
+</head>
+<body>
+
+<button class="print-btn" onclick="window.print()">&#128424; Print</button>
+
+<!-- COVER -->
+<div class="header">
+<div class="logos"><input type="text" value="歐恩壹檢測技術股份有限公司 TheONE" style="text-align:center;border:none;background:transparent;color:#666;font-size:8.5pt;width:48%"> &times; <input type="text" value="Wincomm Corporation 中美萬泰科技股份有限公司" style="text-align:center;border:none;background:transparent;color:#666;font-size:8.5pt;width:48%"></div>
+<h1>演練驗證檢核表<br/>Drill Verification Checklist</h1>
+<p style="font-size:10pt;color:#444">EU Cyber Resilience Act — AEV/CVE 模擬演練結果驗證</p>
+<div class="doc-id">文件編號：P4-D3 ｜ 版本：1.0 ｜ 機密等級：限閱</div>
+</div>
+
+<table class="meta">
+<tr><td>文件編號</td><td><input type="text" value="THEONE-WINCOMM-CRA-P4-D3-v1.0"></td></tr>
+<tr><td>生效日期</td><td><input type="text" placeholder="2026 年　月　日"></td></tr>
+<tr><td>擁有者</td><td><input type="text" placeholder="PSIRT 主管"></td></tr>
+<tr><td>核准者</td><td><input type="text" placeholder="管理層核准者姓名 / 職稱"></td></tr>
+<tr><td>審查週期</td><td><input type="text" value="每次演練後更新；至少每年一次定期演練"></td></tr>
+<tr><td>適用範圍</td><td><input type="text" value="CRA 適用產品（WMP/WPC/WLP/WTP/WTPE/WRDM）相關演練"></td></tr>
+</table>
+
+<h3>版本歷程</h3>
+<table>
+<tr><th style="width:10%">版本</th><th style="width:14%">日期</th><th style="width:18%">修改者</th><th style="width:18%">審查者</th><th>修改說明</th></tr>
+<tr><td>1.0</td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" value="初版發行（TheONE 顧問協助建立）"></td></tr>
+<tr><td><input type="text" style="width:30pt"></td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text"></td></tr>
+</table>
+
+<!-- TOC -->
+<h2>目錄</h2>
+<div class="toc">
+<div>1. 演練資訊（Drill Information）</div>
+<div>2. AEV 情境演練（AEV Scenario Drill）</div>
+<div>3. CVE 分類演練（CVE Triage Drill）</div>
+<div>4. Art. 14 通報演練（Art. 14 Notification Drill）</div>
+<div>5. SBOM 審查演練（SBOM Review Drill）</div>
+<div>6. 發現與改善行動（Findings &amp; Improvement Actions）</div>
+<div>7. 整體演練評估（Overall Drill Assessment）</div>
+<div>8. 簽核（Sign-off）</div>
+</div>
+
+<!-- §1 -->
+<h2>1. 演練資訊（Drill Information）</h2>
+
+<table class="meta">
+<tr><td>演練日期</td><td><input type="text" placeholder="2026 年　月　日"></td></tr>
+<tr><td>演練類型</td><td><select><option>AEV Simulation 積極利用漏洞模擬</option><option>CVE Triage CVE 分類演練</option><option>Art. 14 Notification Art. 14 通報演練</option><option>SBOM Review SBOM 審查演練</option><option>Combined 綜合演練（全部）</option></select></td></tr>
+<tr><td>演練主持人</td><td><input type="text" placeholder="TheONE 顧問 / PSIRT 主管"></td></tr>
+<tr><td>參加人員</td><td><textarea rows="2" placeholder="列出所有參加人員姓名與部門..."></textarea></td></tr>
+<tr><td>對應產品線</td><td><input type="text" value="WMP/WPC/WLP/WTP/WTPE/WRDM（依情境選定）"></td></tr>
+<tr><td>對應文件</td><td><input type="text" value="P2-D1 PSIRT, P2-D2 Vuln Triage SOP, P2-D3 CVD Policy, P2-D4 Art. 14 Notification"></td></tr>
+</table>
+
+<!-- §2 -->
+<h2>2. AEV 情境演練（AEV Scenario Drill）</h2>
+
+<h3>2.1 情境描述</h3>
+<textarea rows="4" placeholder="描述 AEV 演練情境，例如：Wincomm WPC-xxxx 系列產品使用之 OpenSSL 元件被發現存在零日漏洞 CVE-2026-XXXX，CVSS 9.8 Critical，已有野外主動利用報告..."></textarea>
+
+<h3>2.2 時效性檢核</h3>
+<div class="warn">
+<b>Art. 14 時限要求：</b>早期預警 24hr / 漏洞通報 72hr / 最終報告 14 天 / 使用者通知：不當延遲
+</div>
+
+<table>
+<tr><th style="width:5%">#</th><th style="width:40%">檢核項目</th><th style="width:15%">要求時限</th><th style="width:15%">實際耗時</th><th style="width:12%">達成</th><th style="width:13%">備註</th></tr>
+<tr><td>1</td><td>AEV 於內部識別確認</td><td><input type="text" value="≤ 2 小時"></td><td><input type="text" placeholder=""></td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><input type="text"></td></tr>
+<tr><td>2</td><td>PSIRT Lead 獲通知</td><td><input type="text" value="≤ 1 小時"></td><td><input type="text" placeholder=""></td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><input type="text"></td></tr>
+<tr><td>3</td><td>24hr 早期預警草稿完成</td><td><input type="text" value="≤ 24 小時"></td><td><input type="text" placeholder=""></td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><input type="text"></td></tr>
+<tr><td>4</td><td>72hr 漏洞通報草稿完成</td><td><input type="text" value="≤ 72 小時"></td><td><input type="text" placeholder=""></td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><input type="text"></td></tr>
+<tr><td>5</td><td>使用者通知草稿完成</td><td><input type="text" value="不當延遲"></td><td><input type="text" placeholder=""></td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><input type="text"></td></tr>
+<tr><td>6</td><td>CSIRT 正確判定（NCSC-NL）</td><td><input type="text" value="—"></td><td><input type="text" placeholder=""></td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><input type="text"></td></tr>
+</table>
+
+<h3>2.3 通報內容品質檢核</h3>
+<table>
+<tr><th style="width:5%">#</th><th style="width:45%">檢核項目</th><th style="width:12%">達成</th><th style="width:38%">評語</th></tr>
+<tr><td>1</td><td>早期預警包含：AEV 描述、惡意利用指標、跨境影響初判</td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><input type="text"></td></tr>
+<tr><td>2</td><td>漏洞通報包含：CVE ID、CVSS、影響產品（WMP/WPC/WLP/WTP/WTPE/WRDM）、修補狀態</td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><input type="text"></td></tr>
+<tr><td>3</td><td>TLP 標記正確（TLP:AMBER 或依情境判斷）</td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><input type="text"></td></tr>
+<tr><td>4</td><td>通報對象正確（ENISA 單一通報平台 → CSIRT NCSC-NL）</td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><input type="text"></td></tr>
+<tr><td>5</td><td>使用者通知包含：風險說明、建議措施、修補下載連結</td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><input type="text"></td></tr>
+</table>
+
+<h3>2.4 AEV 演練總判定</h3>
+<table class="meta">
+<tr><td>演練結果</td><td><select><option></option><option>Pass 通過</option><option>Conditional Pass 有條件通過</option><option>Fail 未通過</option></select></td></tr>
+<tr><td>評語</td><td><textarea rows="2" placeholder="整體評語..."></textarea></td></tr>
+</table>
+
+<!-- §3 -->
+<h2>3. CVE 分類演練（CVE Triage Drill）</h2>
+
+<h3>3.1 情境描述</h3>
+<textarea rows="3" placeholder="描述 CVE 分類演練情境，例如：提供 5 個模擬 CVE，學員需依 P2-D2 分類流程進行 CVSS 評分、SBOM 交叉比對、優先級判斷..."></textarea>
+
+<h3>3.2 CVE 分類結果檢核</h3>
+<table>
+<tr><th style="width:12%">CVE ID</th><th style="width:15%">正確 CVSS</th><th style="width:15%">學員 CVSS</th><th style="width:10%">評分準確</th><th style="width:10%">SBOM 比對</th><th style="width:13%">分類正確</th><th style="width:25%">備註</th></tr>
+<tr><td><input type="text" value="CVE-2026-0001"></td><td><input type="text" placeholder=""></td><td><input type="text" placeholder=""></td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="CVE-2026-0002"></td><td><input type="text" placeholder=""></td><td><input type="text" placeholder=""></td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="CVE-2026-0003"></td><td><input type="text" placeholder=""></td><td><input type="text" placeholder=""></td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="CVE-2026-0004"></td><td><input type="text" placeholder=""></td><td><input type="text" placeholder=""></td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text" value="CVE-2026-0005"></td><td><input type="text" placeholder=""></td><td><input type="text" placeholder=""></td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><input type="text"></td></tr>
+</table>
+
+<h3>3.3 CVE 分類演練總判定</h3>
+<table class="meta">
+<tr><td>CVSS 評分準確率</td><td><input type="text" placeholder="__/5 正確（≥3/5 為通過）"></td></tr>
+<tr><td>SBOM 交叉比對成功率</td><td><input type="text" placeholder="__/5 正確"></td></tr>
+<tr><td>分類決策正確率</td><td><input type="text" placeholder="__/5 正確"></td></tr>
+<tr><td>演練結果</td><td><select><option></option><option>Pass 通過</option><option>Conditional Pass 有條件通過</option><option>Fail 未通過</option></select></td></tr>
+</table>
+
+<!-- §4 -->
+<h2>4. Art. 14 通報演練（Art. 14 Notification Drill）</h2>
+
+<h3>4.1 通報表單完整性檢核</h3>
+<table>
+<tr><th style="width:5%">#</th><th style="width:45%">檢核項目</th><th style="width:12%">達成</th><th style="width:38%">評語</th></tr>
+<tr><td>1</td><td>製造商資訊完整填寫（公司名稱、聯繫人、地址、EU 授權代表）</td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><input type="text"></td></tr>
+<tr><td>2</td><td>產品識別資訊正確（產品名稱、型號、版本、受影響產品線碼 WMP/WPC/WLP/WTP/WTPE/WRDM）</td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><input type="text"></td></tr>
+<tr><td>3</td><td>漏洞技術描述完整（CVE ID、CWE、CVSS、attack vector）</td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><input type="text"></td></tr>
+<tr><td>4</td><td>影響評估正確（受影響用戶數、地理範圍、嚴重程度）</td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><input type="text"></td></tr>
+<tr><td>5</td><td>修補/緩解措施描述（已採取措施、計畫時程）</td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><input type="text"></td></tr>
+<tr><td>6</td><td>TLP 標記正確</td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><input type="text"></td></tr>
+<tr><td>7</td><td>通報時效合規（24hr/72hr）</td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><input type="text"></td></tr>
+</table>
+
+<h3>4.2 Art. 14 演練總判定</h3>
+<table class="meta">
+<tr><td>表單完整性</td><td><input type="text" placeholder="__/7 項目通過"></td></tr>
+<tr><td>演練結果</td><td><select><option></option><option>Pass 通過</option><option>Conditional Pass 有條件通過</option><option>Fail 未通過</option></select></td></tr>
+<tr><td>評語</td><td><textarea rows="2" placeholder=""></textarea></td></tr>
+</table>
+
+<!-- §5 -->
+<h2>5. SBOM 審查演練（SBOM Review Drill）</h2>
+
+<h3>5.1 SBOM 格式合規檢核</h3>
+<table>
+<tr><th style="width:5%">#</th><th style="width:45%">檢核項目</th><th style="width:12%">達成</th><th style="width:38%">評語</th></tr>
+<tr><td>1</td><td>SBOM 格式符合 CycloneDX 1.6 或 SPDX 2.3 規範</td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><input type="text"></td></tr>
+<tr><td>2</td><td>元件名稱、版本、供應商資訊完整</td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><input type="text"></td></tr>
+<tr><td>3</td><td>授權資訊（License）標註正確</td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><input type="text"></td></tr>
+<tr><td>4</td><td>相依關係（Dependency）正確描述</td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><input type="text"></td></tr>
+<tr><td>5</td><td>所有直接元件均已識別（無遺漏）</td><td><select><option></option><option>Pass</option><option>Fail</option></select></td><td><input type="text"></td></tr>
+</table>
+
+<h3>5.2 元件識別完整性</h3>
+<table class="meta">
+<tr><td>SBOM 總元件數</td><td><input type="text" placeholder=""></td></tr>
+<tr><td>學員識別之元件數</td><td><input type="text" placeholder=""></td></tr>
+<tr><td>遺漏元件數</td><td><input type="text" placeholder=""></td></tr>
+<tr><td>識別完整率</td><td><input type="text" placeholder="___%"></td></tr>
+</table>
+
+<h3>5.3 CVE 掃描結果</h3>
+<table>
+<tr><th style="width:15%">元件名稱</th><th style="width:12%">版本</th><th style="width:15%">CVE ID</th><th style="width:10%">CVSS</th><th style="width:12%">學員識別</th><th style="width:36%">備註</th></tr>
+<tr><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><select><option></option><option>已識別</option><option>未識別</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><select><option></option><option>已識別</option><option>未識別</option></select></td><td><input type="text"></td></tr>
+<tr><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><select><option></option><option>已識別</option><option>未識別</option></select></td><td><input type="text"></td></tr>
+</table>
+
+<h3>5.4 SBOM 演練總判定</h3>
+<table class="meta">
+<tr><td>格式合規</td><td><select><option></option><option>Pass</option><option>Fail</option></select></td></tr>
+<tr><td>元件識別完整率</td><td><input type="text" placeholder="≥90% 為通過"></td></tr>
+<tr><td>CVE 掃描識別率</td><td><input type="text" placeholder=""></td></tr>
+<tr><td>演練結果</td><td><select><option></option><option>Pass 通過</option><option>Conditional Pass 有條件通過</option><option>Fail 未通過</option></select></td></tr>
+</table>
+
+<!-- §6 -->
+<h2>6. 發現與改善行動（Findings &amp; Improvement Actions）</h2>
+
+<table>
+<tr><th style="width:5%">#</th><th style="width:25%">發現事項</th><th style="width:10%">嚴重度</th><th style="width:20%">改善行動</th><th style="width:13%">負責人</th><th style="width:12%">期限</th><th style="width:15%">狀態</th></tr>
+<tr><td>F1</td><td><textarea rows="2"></textarea></td><td><select><option></option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></td><td><textarea rows="2"></textarea></td><td><input type="text"></td><td><input type="text"></td><td><select><option></option><option>Open 開啟</option><option>In Progress 進行中</option><option>Closed 已關閉</option></select></td></tr>
+<tr><td>F2</td><td><textarea rows="2"></textarea></td><td><select><option></option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></td><td><textarea rows="2"></textarea></td><td><input type="text"></td><td><input type="text"></td><td><select><option></option><option>Open 開啟</option><option>In Progress 進行中</option><option>Closed 已關閉</option></select></td></tr>
+<tr><td>F3</td><td><textarea rows="2"></textarea></td><td><select><option></option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></td><td><textarea rows="2"></textarea></td><td><input type="text"></td><td><input type="text"></td><td><select><option></option><option>Open 開啟</option><option>In Progress 進行中</option><option>Closed 已關閉</option></select></td></tr>
+<tr><td>F4</td><td><textarea rows="2"></textarea></td><td><select><option></option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></td><td><textarea rows="2"></textarea></td><td><input type="text"></td><td><input type="text"></td><td><select><option></option><option>Open 開啟</option><option>In Progress 進行中</option><option>Closed 已關閉</option></select></td></tr>
+<tr><td>F5</td><td><textarea rows="2"></textarea></td><td><select><option></option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></td><td><textarea rows="2"></textarea></td><td><input type="text"></td><td><input type="text"></td><td><select><option></option><option>Open 開啟</option><option>In Progress 進行中</option><option>Closed 已關閉</option></select></td></tr>
+</table>
+
+<!-- §7 -->
+<h2>7. 整體演練評估（Overall Drill Assessment）</h2>
+
+<h3>7.1 各演練通過判定</h3>
+<table>
+<tr><th style="width:30%">演練類型</th><th style="width:15%">執行狀態</th><th style="width:15%">結果</th><th style="width:40%">備註</th></tr>
+<tr><td>AEV Scenario Drill</td><td><select><option></option><option>已執行</option><option>未執行</option><option>部分執行</option></select></td><td><select><option></option><option>Pass</option><option>Conditional Pass</option><option>Fail</option><option>N/A</option></select></td><td><input type="text"></td></tr>
+<tr><td>CVE Triage Drill</td><td><select><option></option><option>已執行</option><option>未執行</option><option>部分執行</option></select></td><td><select><option></option><option>Pass</option><option>Conditional Pass</option><option>Fail</option><option>N/A</option></select></td><td><input type="text"></td></tr>
+<tr><td>Art. 14 Notification Drill</td><td><select><option></option><option>已執行</option><option>未執行</option><option>部分執行</option></select></td><td><select><option></option><option>Pass</option><option>Conditional Pass</option><option>Fail</option><option>N/A</option></select></td><td><input type="text"></td></tr>
+<tr><td>SBOM Review Drill</td><td><select><option></option><option>已執行</option><option>未執行</option><option>部分執行</option></select></td><td><select><option></option><option>Pass</option><option>Conditional Pass</option><option>Fail</option><option>N/A</option></select></td><td><input type="text"></td></tr>
+</table>
+
+<h3>7.2 整體準備度評估</h3>
+<table class="meta">
+<tr><td>整體準備度評級</td><td><select><option></option><option>Ready 已就緒</option><option>Mostly Ready 大致就緒（需小幅改善）</option><option>Partially Ready 部分就緒（需顯著改善）</option><option>Not Ready 未就緒（需重大改善）</option></select></td></tr>
+<tr><td>主要優勢</td><td><textarea rows="2" placeholder="列出演練中表現良好的方面..."></textarea></td></tr>
+<tr><td>主要弱點</td><td><textarea rows="2" placeholder="列出演練中需要改善的方面..."></textarea></td></tr>
+<tr><td>下次演練建議日期</td><td><input type="text" placeholder=""></td></tr>
+</table>
+
+<!-- §8 -->
+<h2>8. 簽核（Sign-off）</h2>
+
+<table>
+<tr><th style="width:20%">角色</th><th style="width:25%">姓名</th><th style="width:25%">職稱</th><th style="width:15%">日期</th><th style="width:15%">簽章</th></tr>
+<tr><td><b>演練主持人</b></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td></tr>
+<tr><td><b>PSIRT 主管</b></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td></tr>
+<tr><td><b>RD 主管</b></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td></tr>
+<tr><td><b>管理層代表</b></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td></tr>
+</table>
+
+<!-- FOOTER -->
+<div class="footer">
+<input type="text" value="歐恩壹檢測技術股份有限公司" style="text-align:center;border:none;background:transparent;color:#999;font-size:7pt;width:45%"> — EU CRA Compliance Consulting Service<br/>
+P4-D3 演練驗證檢核表 v1.0 ｜ 機密等級：限閱（Confidential）｜ 未經授權不得複製或散佈
+</div>
+
+  <script src="home-fab.js"></script>
+  <script src="state-sync.js"></script>
+</body>
+</html>

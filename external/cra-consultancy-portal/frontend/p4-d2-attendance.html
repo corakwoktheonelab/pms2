@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>P4-D2 訓練出席紀錄</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Calibri","Microsoft JhengHei","Noto Sans TC",sans-serif;color:#1a1a1a;line-height:1.6;font-size:10pt;padding:18mm 15mm;max-width:210mm;margin:0 auto;background:#fff}
+h1{font-size:16pt;color:#0f2b5b;text-align:center;margin-bottom:2pt}
+h2{font-size:12pt;color:#0f2b5b;margin:16pt 0 5pt;padding-bottom:3pt;border-bottom:2pt solid #1e40af;page-break-after:avoid}
+h3{font-size:10.5pt;color:#1e40af;margin:10pt 0 4pt}
+h4{font-size:9.5pt;color:#333;margin:7pt 0 3pt}
+p{margin:2pt 0 5pt}
+table{border-collapse:collapse;width:100%;margin:5pt 0 8pt;font-size:9pt}
+th{background:#0f2b5b;color:#fff;padding:4pt 5pt;text-align:left;font-weight:600;border:1pt solid #0f2b5b}
+td{padding:4pt 5pt;border:1pt solid #bbb;vertical-align:top}
+tr:nth-child(even){background:#f5f7fa}
+.header{text-align:center;border-bottom:3pt solid #0f2b5b;padding-bottom:10pt;margin-bottom:12pt}
+.header .logos{font-size:8.5pt;color:#666;margin-bottom:5pt}
+.header .doc-id{font-size:7.5pt;color:#888;margin-top:5pt}
+.meta td{padding:3pt 5pt;border:1pt solid #ccc}
+.meta td:first-child{background:#f0f4f8;font-weight:bold;width:25%}
+input[type=text],input[type=email]{width:100%;padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+input:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+textarea{width:100%;min-height:35pt;padding:4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:8.5pt;font-family:inherit;background:#fffff0;resize:vertical}
+textarea:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+select{padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+.note{background:#fffbeb;border-left:3pt solid #f59e0b;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.warn{background:#fef2f2;border-left:3pt solid #ef4444;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.ref{background:#f0fdf4;border-left:3pt solid #22c55e;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt}
+.info{background:#eff6ff;border-left:3pt solid #3b82f6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.cra-ref{background:#faf5ff;border-left:3pt solid #8b5cf6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.toc div{margin:2pt 0;padding-left:8pt;font-size:9pt}
+.footer{text-align:center;font-size:7pt;color:#999;margin-top:16pt;border-top:1pt solid #ddd;padding-top:4pt}
+.print-btn{position:fixed;bottom:20px;right:20px;background:#0f2b5b;color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:100}
+@media print{
+.print-btn{display:none!important}
+input,textarea,select{border:none!important;background:transparent!important}
+}
+</style>
+</head>
+<body>
+
+<button class="print-btn" onclick="window.print()">&#128424; Print</button>
+
+<!-- COVER -->
+<div class="header">
+<div class="logos"><input type="text" value="歐恩壹檢測技術股份有限公司 TheONE" style="text-align:center;border:none;background:transparent;color:#666;font-size:8.5pt;width:48%"> &times; <input type="text" value="Wincomm Corporation 中美萬泰科技股份有限公司" style="text-align:center;border:none;background:transparent;color:#666;font-size:8.5pt;width:48%"></div>
+<h1>訓練出席紀錄<br/>Training Attendance Records</h1>
+<p style="font-size:10pt;color:#444">EU Cyber Resilience Act — Phase 4 訓練與演練出席追蹤</p>
+<div class="doc-id">文件編號：P4-D2 ｜ 版本：1.0 ｜ 機密等級：限閱</div>
+</div>
+
+<table class="meta">
+<tr><td>文件編號</td><td><input type="text" value="THEONE-WINCOMM-CRA-P4-D2-v1.0"></td></tr>
+<tr><td>生效日期</td><td><input type="text" placeholder="2026 年　月　日"></td></tr>
+<tr><td>擁有者</td><td><input type="text" placeholder="HR 主管"></td></tr>
+<tr><td>核准者</td><td><input type="text" placeholder="管理層核准者姓名 / 職稱"></td></tr>
+<tr><td>審查週期</td><td><input type="text" value="每次訓練後更新"></td></tr>
+<tr><td>適用範圍</td><td><input type="text" value="CRA 內部教育訓練（P4-D1）全體參訓人員"></td></tr>
+</table>
+
+<h3>版本歷程</h3>
+<table>
+<tr><th style="width:10%">版本</th><th style="width:14%">日期</th><th style="width:18%">修改者</th><th style="width:18%">審查者</th><th>修改說明</th></tr>
+<tr><td>1.0</td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" value="初版發行（TheONE 顧問協助建立）"></td></tr>
+<tr><td><input type="text" style="width:30pt"></td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text"></td></tr>
+</table>
+
+<!-- TOC -->
+<h2>目錄</h2>
+<div class="toc">
+<div>1. 訓練場次資訊（Training Session Info）</div>
+<div>2. 出席紀錄表（Attendance Table）</div>
+<div>3. 訓練完成率摘要（Training Completion Summary）</div>
+<div>4. 訓後評量摘要（Post-Training Evaluation Summary）</div>
+<div>5. 簽核（Sign-off）</div>
+</div>
+
+<!-- §1 -->
+<h2>1. 訓練場次資訊（Training Session Info）</h2>
+
+<table class="meta">
+<tr><td>訓練名稱</td><td><input type="text" value="EU Cyber Resilience Act (CRA) 內部合規教育訓練"></td></tr>
+<tr><td>訓練日期</td><td><input type="text" placeholder="2026 年　月　日"></td></tr>
+<tr><td>訓練時間</td><td><input type="text" placeholder="09:00 - 17:30"></td></tr>
+<tr><td>訓練地點</td><td><input type="text" placeholder="Wincomm 會議室 / 線上會議連結"></td></tr>
+<tr><td>授課講師</td><td><input type="text" placeholder="TheONE 顧問姓名 / Wincomm 內部講師姓名"></td></tr>
+<tr><td>訓練主題</td><td><input type="text" value="CRA 法規架構、產品適用範圍（WMP/WPC/WLP/WTP/WTPE/WRDM）、PSIRT、Secure SDLC、實作演練"></td></tr>
+<tr><td>對應文件</td><td><input type="text" value="P4-D1 CRA 內部教育訓練大綱 (THEONE-WINCOMM-CRA-P4-D1)"></td></tr>
+</table>
+
+<!-- §2 -->
+<h2>2. 出席紀錄表（Attendance Table）</h2>
+
+<div class="note">
+<b>填表說明：</b>請於訓練當日由各學員簽到。線上參訓者於「出席狀態」選擇「Online」。缺席者請註明原因。
+</div>
+
+<table>
+<tr><th style="width:4%">#</th><th style="width:14%">姓名</th><th style="width:14%">部門</th><th style="width:12%">員工編號</th><th style="width:18%">Email</th><th style="width:16%">簽名</th><th style="width:12%">出席狀態</th><th style="width:10%">備註</th></tr>
+<tr><td>1</td><td><input type="text"></td><td><select><option></option><option>RD 研發</option><option>QA 品保</option><option>PM 專案管理</option><option>Sales 業務</option><option>SCM 供應鏈</option><option>HR 人資</option><option>Management 管理層</option><option>PSIRT</option><option>IT 資訊</option><option>Finance 財務</option></select></td><td><input type="text"></td><td><input type="email"></td><td><input type="text"></td><td><select><option></option><option>Present 出席</option><option>Absent 缺席</option><option>Online 線上</option></select></td><td><input type="text"></td></tr>
+<tr><td>2</td><td><input type="text"></td><td><select><option></option><option>RD 研發</option><option>QA 品保</option><option>PM 專案管理</option><option>Sales 業務</option><option>SCM 供應鏈</option><option>HR 人資</option><option>Management 管理層</option><option>PSIRT</option><option>IT 資訊</option><option>Finance 財務</option></select></td><td><input type="text"></td><td><input type="email"></td><td><input type="text"></td><td><select><option></option><option>Present 出席</option><option>Absent 缺席</option><option>Online 線上</option></select></td><td><input type="text"></td></tr>
+<tr><td>3</td><td><input type="text"></td><td><select><option></option><option>RD 研發</option><option>QA 品保</option><option>PM 專案管理</option><option>Sales 業務</option><option>SCM 供應鏈</option><option>HR 人資</option><option>Management 管理層</option><option>PSIRT</option><option>IT 資訊</option><option>Finance 財務</option></select></td><td><input type="text"></td><td><input type="email"></td><td><input type="text"></td><td><select><option></option><option>Present 出席</option><option>Absent 缺席</option><option>Online 線上</option></select></td><td><input type="text"></td></tr>
+<tr><td>4</td><td><input type="text"></td><td><select><option></option><option>RD 研發</option><option>QA 品保</option><option>PM 專案管理</option><option>Sales 業務</option><option>SCM 供應鏈</option><option>HR 人資</option><option>Management 管理層</option><option>PSIRT</option><option>IT 資訊</option><option>Finance 財務</option></select></td><td><input type="text"></td><td><input type="email"></td><td><input type="text"></td><td><select><option></option><option>Present 出席</option><option>Absent 缺席</option><option>Online 線上</option></select></td><td><input type="text"></td></tr>
+<tr><td>5</td><td><input type="text"></td><td><select><option></option><option>RD 研發</option><option>QA 品保</option><option>PM 專案管理</option><option>Sales 業務</option><option>SCM 供應鏈</option><option>HR 人資</option><option>Management 管理層</option><option>PSIRT</option><option>IT 資訊</option><option>Finance 財務</option></select></td><td><input type="text"></td><td><input type="email"></td><td><input type="text"></td><td><select><option></option><option>Present 出席</option><option>Absent 缺席</option><option>Online 線上</option></select></td><td><input type="text"></td></tr>
+<tr><td>6</td><td><input type="text"></td><td><select><option></option><option>RD 研發</option><option>QA 品保</option><option>PM 專案管理</option><option>Sales 業務</option><option>SCM 供應鏈</option><option>HR 人資</option><option>Management 管理層</option><option>PSIRT</option><option>IT 資訊</option><option>Finance 財務</option></select></td><td><input type="text"></td><td><input type="email"></td><td><input type="text"></td><td><select><option></option><option>Present 出席</option><option>Absent 缺席</option><option>Online 線上</option></select></td><td><input type="text"></td></tr>
+<tr><td>7</td><td><input type="text"></td><td><select><option></option><option>RD 研發</option><option>QA 品保</option><option>PM 專案管理</option><option>Sales 業務</option><option>SCM 供應鏈</option><option>HR 人資</option><option>Management 管理層</option><option>PSIRT</option><option>IT 資訊</option><option>Finance 財務</option></select></td><td><input type="text"></td><td><input type="email"></td><td><input type="text"></td><td><select><option></option><option>Present 出席</option><option>Absent 缺席</option><option>Online 線上</option></select></td><td><input type="text"></td></tr>
+<tr><td>8</td><td><input type="text"></td><td><select><option></option><option>RD 研發</option><option>QA 品保</option><option>PM 專案管理</option><option>Sales 業務</option><option>SCM 供應鏈</option><option>HR 人資</option><option>Management 管理層</option><option>PSIRT</option><option>IT 資訊</option><option>Finance 財務</option></select></td><td><input type="text"></td><td><input type="email"></td><td><input type="text"></td><td><select><option></option><option>Present 出席</option><option>Absent 缺席</option><option>Online 線上</option></select></td><td><input type="text"></td></tr>
+<tr><td>9</td><td><input type="text"></td><td><select><option></option><option>RD 研發</option><option>QA 品保</option><option>PM 專案管理</option><option>Sales 業務</option><option>SCM 供應鏈</option><option>HR 人資</option><option>Management 管理層</option><option>PSIRT</option><option>IT 資訊</option><option>Finance 財務</option></select></td><td><input type="text"></td><td><input type="email"></td><td><input type="text"></td><td><select><option></option><option>Present 出席</option><option>Absent 缺席</option><option>Online 線上</option></select></td><td><input type="text"></td></tr>
+<tr><td>10</td><td><input type="text"></td><td><select><option></option><option>RD 研發</option><option>QA 品保</option><option>PM 專案管理</option><option>Sales 業務</option><option>SCM 供應鏈</option><option>HR 人資</option><option>Management 管理層</option><option>PSIRT</option><option>IT 資訊</option><option>Finance 財務</option></select></td><td><input type="text"></td><td><input type="email"></td><td><input type="text"></td><td><select><option></option><option>Present 出席</option><option>Absent 缺席</option><option>Online 線上</option></select></td><td><input type="text"></td></tr>
+<tr><td>11</td><td><input type="text"></td><td><select><option></option><option>RD 研發</option><option>QA 品保</option><option>PM 專案管理</option><option>Sales 業務</option><option>SCM 供應鏈</option><option>HR 人資</option><option>Management 管理層</option><option>PSIRT</option><option>IT 資訊</option><option>Finance 財務</option></select></td><td><input type="text"></td><td><input type="email"></td><td><input type="text"></td><td><select><option></option><option>Present 出席</option><option>Absent 缺席</option><option>Online 線上</option></select></td><td><input type="text"></td></tr>
+<tr><td>12</td><td><input type="text"></td><td><select><option></option><option>RD 研發</option><option>QA 品保</option><option>PM 專案管理</option><option>Sales 業務</option><option>SCM 供應鏈</option><option>HR 人資</option><option>Management 管理層</option><option>PSIRT</option><option>IT 資訊</option><option>Finance 財務</option></select></td><td><input type="text"></td><td><input type="email"></td><td><input type="text"></td><td><select><option></option><option>Present 出席</option><option>Absent 缺席</option><option>Online 線上</option></select></td><td><input type="text"></td></tr>
+<tr><td>13</td><td><input type="text"></td><td><select><option></option><option>RD 研發</option><option>QA 品保</option><option>PM 專案管理</option><option>Sales 業務</option><option>SCM 供應鏈</option><option>HR 人資</option><option>Management 管理層</option><option>PSIRT</option><option>IT 資訊</option><option>Finance 財務</option></select></td><td><input type="text"></td><td><input type="email"></td><td><input type="text"></td><td><select><option></option><option>Present 出席</option><option>Absent 缺席</option><option>Online 線上</option></select></td><td><input type="text"></td></tr>
+<tr><td>14</td><td><input type="text"></td><td><select><option></option><option>RD 研發</option><option>QA 品保</option><option>PM 專案管理</option><option>Sales 業務</option><option>SCM 供應鏈</option><option>HR 人資</option><option>Management 管理層</option><option>PSIRT</option><option>IT 資訊</option><option>Finance 財務</option></select></td><td><input type="text"></td><td><input type="email"></td><td><input type="text"></td><td><select><option></option><option>Present 出席</option><option>Absent 缺席</option><option>Online 線上</option></select></td><td><input type="text"></td></tr>
+<tr><td>15</td><td><input type="text"></td><td><select><option></option><option>RD 研發</option><option>QA 品保</option><option>PM 專案管理</option><option>Sales 業務</option><option>SCM 供應鏈</option><option>HR 人資</option><option>Management 管理層</option><option>PSIRT</option><option>IT 資訊</option><option>Finance 財務</option></select></td><td><input type="text"></td><td><input type="email"></td><td><input type="text"></td><td><select><option></option><option>Present 出席</option><option>Absent 缺席</option><option>Online 線上</option></select></td><td><input type="text"></td></tr>
+<tr><td>16</td><td><input type="text"></td><td><select><option></option><option>RD 研發</option><option>QA 品保</option><option>PM 專案管理</option><option>Sales 業務</option><option>SCM 供應鏈</option><option>HR 人資</option><option>Management 管理層</option><option>PSIRT</option><option>IT 資訊</option><option>Finance 財務</option></select></td><td><input type="text"></td><td><input type="email"></td><td><input type="text"></td><td><select><option></option><option>Present 出席</option><option>Absent 缺席</option><option>Online 線上</option></select></td><td><input type="text"></td></tr>
+<tr><td>17</td><td><input type="text"></td><td><select><option></option><option>RD 研發</option><option>QA 品保</option><option>PM 專案管理</option><option>Sales 業務</option><option>SCM 供應鏈</option><option>HR 人資</option><option>Management 管理層</option><option>PSIRT</option><option>IT 資訊</option><option>Finance 財務</option></select></td><td><input type="text"></td><td><input type="email"></td><td><input type="text"></td><td><select><option></option><option>Present 出席</option><option>Absent 缺席</option><option>Online 線上</option></select></td><td><input type="text"></td></tr>
+<tr><td>18</td><td><input type="text"></td><td><select><option></option><option>RD 研發</option><option>QA 品保</option><option>PM 專案管理</option><option>Sales 業務</option><option>SCM 供應鏈</option><option>HR 人資</option><option>Management 管理層</option><option>PSIRT</option><option>IT 資訊</option><option>Finance 財務</option></select></td><td><input type="text"></td><td><input type="email"></td><td><input type="text"></td><td><select><option></option><option>Present 出席</option><option>Absent 缺席</option><option>Online 線上</option></select></td><td><input type="text"></td></tr>
+<tr><td>19</td><td><input type="text"></td><td><select><option></option><option>RD 研發</option><option>QA 品保</option><option>PM 專案管理</option><option>Sales 業務</option><option>SCM 供應鏈</option><option>HR 人資</option><option>Management 管理層</option><option>PSIRT</option><option>IT 資訊</option><option>Finance 財務</option></select></td><td><input type="text"></td><td><input type="email"></td><td><input type="text"></td><td><select><option></option><option>Present 出席</option><option>Absent 缺席</option><option>Online 線上</option></select></td><td><input type="text"></td></tr>
+<tr><td>20</td><td><input type="text"></td><td><select><option></option><option>RD 研發</option><option>QA 品保</option><option>PM 專案管理</option><option>Sales 業務</option><option>SCM 供應鏈</option><option>HR 人資</option><option>Management 管理層</option><option>PSIRT</option><option>IT 資訊</option><option>Finance 財務</option></select></td><td><input type="text"></td><td><input type="email"></td><td><input type="text"></td><td><select><option></option><option>Present 出席</option><option>Absent 缺席</option><option>Online 線上</option></select></td><td><input type="text"></td></tr>
+</table>
+
+<!-- §3 -->
+<h2>3. 訓練完成率摘要（Training Completion Summary）</h2>
+
+<div class="note">
+<b>目標：</b>訓練出席率 ≥ 80%。未達標準之部門需安排補訓。
+</div>
+
+<table>
+<tr><th style="width:20%">部門</th><th style="width:15%">受邀人數</th><th style="width:15%">出席人數</th><th style="width:15%">線上參加</th><th style="width:15%">出席率</th><th style="width:20%">達標判定</th></tr>
+<tr><td>RD 研發</td><td><input type="text" style="width:50pt"></td><td><input type="text" style="width:50pt"></td><td><input type="text" style="width:50pt"></td><td><input type="text" style="width:50pt"></td><td><select><option></option><option>達標 ≥80%</option><option>未達標 &lt;80%</option></select></td></tr>
+<tr><td>QA 品保</td><td><input type="text" style="width:50pt"></td><td><input type="text" style="width:50pt"></td><td><input type="text" style="width:50pt"></td><td><input type="text" style="width:50pt"></td><td><select><option></option><option>達標 ≥80%</option><option>未達標 &lt;80%</option></select></td></tr>
+<tr><td>PM 專案管理</td><td><input type="text" style="width:50pt"></td><td><input type="text" style="width:50pt"></td><td><input type="text" style="width:50pt"></td><td><input type="text" style="width:50pt"></td><td><select><option></option><option>達標 ≥80%</option><option>未達標 &lt;80%</option></select></td></tr>
+<tr><td>Sales 業務</td><td><input type="text" style="width:50pt"></td><td><input type="text" style="width:50pt"></td><td><input type="text" style="width:50pt"></td><td><input type="text" style="width:50pt"></td><td><select><option></option><option>達標 ≥80%</option><option>未達標 &lt;80%</option></select></td></tr>
+<tr><td>SCM 供應鏈</td><td><input type="text" style="width:50pt"></td><td><input type="text" style="width:50pt"></td><td><input type="text" style="width:50pt"></td><td><input type="text" style="width:50pt"></td><td><select><option></option><option>達標 ≥80%</option><option>未達標 &lt;80%</option></select></td></tr>
+<tr><td>HR 人資</td><td><input type="text" style="width:50pt"></td><td><input type="text" style="width:50pt"></td><td><input type="text" style="width:50pt"></td><td><input type="text" style="width:50pt"></td><td><select><option></option><option>達標 ≥80%</option><option>未達標 &lt;80%</option></select></td></tr>
+<tr><td>Management 管理層</td><td><input type="text" style="width:50pt"></td><td><input type="text" style="width:50pt"></td><td><input type="text" style="width:50pt"></td><td><input type="text" style="width:50pt"></td><td><select><option></option><option>達標 ≥80%</option><option>未達標 &lt;80%</option></select></td></tr>
+<tr><td>PSIRT</td><td><input type="text" style="width:50pt"></td><td><input type="text" style="width:50pt"></td><td><input type="text" style="width:50pt"></td><td><input type="text" style="width:50pt"></td><td><select><option></option><option>達標 ≥80%</option><option>未達標 &lt;80%</option></select></td></tr>
+<tr><td>IT 資訊</td><td><input type="text" style="width:50pt"></td><td><input type="text" style="width:50pt"></td><td><input type="text" style="width:50pt"></td><td><input type="text" style="width:50pt"></td><td><select><option></option><option>達標 ≥80%</option><option>未達標 &lt;80%</option></select></td></tr>
+<tr style="background:#e0e7ff"><td><b>合計</b></td><td><input type="text" style="width:50pt"></td><td><input type="text" style="width:50pt"></td><td><input type="text" style="width:50pt"></td><td><input type="text" style="width:50pt"></td><td><select><option></option><option>達標 ≥80%</option><option>未達標 &lt;80%</option></select></td></tr>
+</table>
+
+<!-- §4 -->
+<h2>4. 訓後評量摘要（Post-Training Evaluation Summary）</h2>
+
+<table class="meta">
+<tr><td>測驗通過人數</td><td><input type="text" placeholder="__ / __ 人（通過標準：≥70 分）"></td></tr>
+<tr><td>測驗通過率</td><td><input type="text" placeholder="___%"></td></tr>
+<tr><td>平均測驗分數</td><td><input type="text" placeholder="___ 分"></td></tr>
+<tr><td>最高分</td><td><input type="text" placeholder="___ 分"></td></tr>
+<tr><td>最低分</td><td><input type="text" placeholder="___ 分"></td></tr>
+</table>
+
+<h3>4.1 滿意度調查結果</h3>
+<table>
+<tr><th>評量項目</th><th style="width:15%">平均分數 (1-5)</th></tr>
+<tr><td>訓練內容與工作相關性</td><td><input type="text" style="width:50pt"></td></tr>
+<tr><td>講師表達清晰度</td><td><input type="text" style="width:50pt"></td></tr>
+<tr><td>教材品質</td><td><input type="text" style="width:50pt"></td></tr>
+<tr><td>實作演練實用性</td><td><input type="text" style="width:50pt"></td></tr>
+<tr><td>整體滿意度</td><td><input type="text" style="width:50pt"></td></tr>
+</table>
+
+<h3>4.2 關鍵回饋摘要</h3>
+<textarea rows="4" placeholder="彙整學員之主要回饋意見與改善建議..."></textarea>
+
+<h3>4.3 補訓安排</h3>
+<table>
+<tr><th style="width:18%">姓名</th><th style="width:15%">部門</th><th style="width:18%">缺席原因</th><th style="width:18%">補訓日期</th><th style="width:15%">補訓方式</th><th style="width:16%">完成狀態</th></tr>
+<tr><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><select><option></option><option>實體補訓</option><option>線上補訓</option><option>自學+測驗</option></select></td><td><select><option></option><option>待安排</option><option>已完成</option><option>未完成</option></select></td></tr>
+<tr><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><select><option></option><option>實體補訓</option><option>線上補訓</option><option>自學+測驗</option></select></td><td><select><option></option><option>待安排</option><option>已完成</option><option>未完成</option></select></td></tr>
+<tr><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><select><option></option><option>實體補訓</option><option>線上補訓</option><option>自學+測驗</option></select></td><td><select><option></option><option>待安排</option><option>已完成</option><option>未完成</option></select></td></tr>
+</table>
+
+<!-- §5 -->
+<h2>5. 簽核（Sign-off）</h2>
+
+<table>
+<tr><th style="width:20%">角色</th><th style="width:25%">姓名</th><th style="width:25%">職稱</th><th style="width:15%">日期</th><th style="width:15%">簽章</th></tr>
+<tr><td><b>授課講師</b></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td></tr>
+<tr><td><b>HR 主管</b></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td></tr>
+<tr><td><b>管理層代表</b></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td></tr>
+</table>
+
+<!-- FOOTER -->
+<div class="footer">
+<input type="text" value="歐恩壹檢測技術股份有限公司" style="text-align:center;border:none;background:transparent;color:#999;font-size:7pt;width:45%"> — EU CRA Compliance Consulting Service<br/>
+P4-D2 訓練出席紀錄 v1.0 ｜ 機密等級：限閱（Confidential）｜ 未經授權不得複製或散佈
+</div>
+
+  <script src="home-fab.js"></script>
+  <script src="state-sync.js"></script>
+</body>
+</html>

@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>P2-D2 漏洞受理與分級 SOP</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Calibri","Microsoft JhengHei","Noto Sans TC",sans-serif;color:#1a1a1a;line-height:1.6;font-size:10pt;padding:18mm 15mm;max-width:210mm;margin:0 auto;background:#fff}
+h1{font-size:16pt;color:#0f2b5b;text-align:center;margin-bottom:2pt}
+h2{font-size:12pt;color:#0f2b5b;margin:16pt 0 5pt;padding-bottom:3pt;border-bottom:2pt solid #1e40af;page-break-after:avoid}
+h3{font-size:10.5pt;color:#1e40af;margin:10pt 0 4pt}
+h4{font-size:9.5pt;color:#333;margin:7pt 0 3pt}
+p{margin:2pt 0 5pt}
+table{border-collapse:collapse;width:100%;margin:5pt 0 8pt;font-size:9pt}
+th{background:#0f2b5b;color:#fff;padding:4pt 5pt;text-align:left;font-weight:600;border:1pt solid #0f2b5b}
+td{padding:4pt 5pt;border:1pt solid #bbb;vertical-align:top}
+tr:nth-child(even){background:#f5f7fa}
+.header{text-align:center;border-bottom:3pt solid #0f2b5b;padding-bottom:10pt;margin-bottom:12pt}
+.header .logos{font-size:8.5pt;color:#666;margin-bottom:5pt}
+.header .doc-id{font-size:7.5pt;color:#888;margin-top:5pt}
+.meta td{padding:3pt 5pt;border:1pt solid #ccc}
+.meta td:first-child{background:#f0f4f8;font-weight:bold;width:25%}
+input[type=text],input[type=email],input[type=url]{width:100%;padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+input:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+textarea{width:100%;min-height:35pt;padding:4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:8.5pt;font-family:inherit;background:#fffff0;resize:vertical}
+textarea:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+select{padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+.note{background:#fffbeb;border-left:3pt solid #f59e0b;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.warn{background:#fef2f2;border-left:3pt solid #ef4444;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.ref{background:#f0fdf4;border-left:3pt solid #22c55e;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt}
+.info{background:#eff6ff;border-left:3pt solid #3b82f6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.flow-box{background:#f8fafc;border:1pt solid #e2e8f0;border-radius:6pt;padding:10pt;margin:6pt 0;font-family:monospace;font-size:8.5pt;line-height:1.7;white-space:pre-wrap}
+.sev-crit{background:#fecaca;color:#991b1b;font-weight:700;text-align:center}
+.sev-high{background:#fed7aa;color:#9a3412;font-weight:700;text-align:center}
+.sev-med{background:#fef9c3;color:#854d0e;font-weight:700;text-align:center}
+.sev-low{background:#dcfce7;color:#166534;text-align:center}
+.sev-info{background:#e5e7eb;color:#555;text-align:center}
+.toc div{margin:2pt 0;padding-left:8pt;font-size:9pt}
+.footer{text-align:center;font-size:7pt;color:#999;margin-top:16pt;border-top:1pt solid #ddd;padding-top:4pt}
+.print-btn{position:fixed;bottom:20px;right:20px;background:#0f2b5b;color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:100}
+.checklist{list-style:none;padding:0;margin:4pt 0}
+.checklist li{padding:3pt 0 3pt 18pt;position:relative;font-size:9pt}
+.checklist li::before{content:"☐";position:absolute;left:0;font-size:11pt}
+.step-num{display:inline-block;width:22pt;height:22pt;border-radius:50%;background:#1e40af;color:#fff;text-align:center;line-height:22pt;font-weight:700;font-size:9pt;margin-right:4pt;vertical-align:middle}
+@media print{
+.print-btn{display:none!important}
+input,textarea,select{border:none!important;background:transparent!important}
+}
+</style>
+</head>
+<body>
+
+<button class="print-btn" onclick="window.print()">&#128424; Print</button>
+
+<!-- COVER -->
+<div class="header">
+<div class="logos"><input type="text" value="歐恩壹檢測技術股份有限公司 TheONE" style="text-align:center;border:none;background:transparent;color:#666;font-size:8.5pt;width:48%"> &times; <input type="text" value="Wincomm Corporation 中美萬泰科技股份有限公司" style="text-align:center;border:none;background:transparent;color:#666;font-size:8.5pt;width:48%"></div>
+<h1>漏洞受理與分級作業程序<br/>Vulnerability Intake &amp; Triage SOP</h1>
+<p style="font-size:10pt;color:#444">EU Cyber Resilience Act — Art. 14, Annex I Part II</p>
+<div class="doc-id">文件編號：P2-D2 ｜ 版本：1.0 ｜ 機密等級：限閱</div>
+</div>
+
+<table class="meta">
+<tr><td>文件編號</td><td><input type="text" value="THEONE-WINCOMM-CRA-P2-D2-v1.0"></td></tr>
+<tr><td>生效日期</td><td><input type="text" placeholder="2026 年　月　日"></td></tr>
+<tr><td>擁有者</td><td><input type="text" placeholder="PSIRT 主管姓名 / 職稱"></td></tr>
+<tr><td>核准者</td><td><input type="text" placeholder="管理層核准者姓名 / 職稱"></td></tr>
+<tr><td>審查週期</td><td><input type="text" value="每年一次，或重大事件後即時審查"></td></tr>
+<tr><td>下次審查日</td><td><input type="text" placeholder="2027 年　月　日"></td></tr>
+<tr><td>適用範圍</td><td><input type="text" value="全部 CRA 適用產品（依 P0-D3 判定結果）"></td></tr>
+<tr><td>上位文件</td><td><input type="text" value="P2-D1 PSIRT 作業程序文件 §5.1–§5.3"></td></tr>
+<tr><td>法規依據</td><td><input type="text" value="CRA Art. 14, Annex I Part II §(1)–(6), ISO/IEC 30111:2019, ISO/IEC 29147:2018"></td></tr>
+</table>
+
+<h3>版本歷程</h3>
+<table>
+<tr><th style="width:10%">版本</th><th style="width:14%">日期</th><th style="width:18%">修改者</th><th style="width:18%">審查者</th><th>修改說明</th></tr>
+<tr><td>1.0</td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" value="初版發行（TheONE 顧問協助建立）"></td></tr>
+<tr><td><input type="text" style="width:30pt"></td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text"></td></tr>
+</table>
+
+<!-- TOC -->
+<h2>目錄</h2>
+<div class="toc">
+<div><b>1.</b> 目的與範圍</div>
+<div><b>2.</b> 用語定義</div>
+<div><b>3.</b> 漏洞受理管道與來源</div>
+<div><b>4.</b> 受理作業流程</div>
+<div><b>5.</b> 漏洞嚴重度分級標準（CVSS）</div>
+<div><b>6.</b> 分級決策矩陣</div>
+<div><b>7.</b> 處置決策與升級規則</div>
+<div><b>8.</b> SLA 時限定義</div>
+<div><b>9.</b> 工單管理與追蹤</div>
+<div><b>10.</b> 與其他流程的銜接</div>
+<div><b>11.</b> KPI 指標</div>
+<div><b>附件 A.</b> 漏洞受理工單範本</div>
+<div><b>附件 B.</b> 受理回覆範本</div>
+<div><b>附件 C.</b> 分級決策記錄表</div>
+</div>
+
+<!-- 1 -->
+<h2>1. 目的與範圍</h2>
+
+<h3>1.1 目的</h3>
+<p>本文件為 P2-D1 PSIRT 作業程序文件的下位 SOP，詳細定義漏洞從<b>接獲通報</b>到<b>完成分級並進入處置決策</b>的標準化作業程序。確保每一筆漏洞通報都能在規定時限內被有效受理、評估與分級，以滿足 CRA Art. 14 的通報時限要求。</p>
+
+<h3>1.2 適用範圍</h3>
+<table>
+<tr><td style="width:20%;font-weight:bold;background:#f8fafc">適用產品</td><td><input type="text" placeholder="依 P0-D3 判定之全部 CRA 適用產品，例：WMP（醫療面板電腦）、WPC（面板電腦）、WLP（超薄面板電腦）、WTP（不鏽鋼面板電腦）、WTPE（防爆面板電腦）、WRDM（機架式顯示器）" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">適用人員</td><td><input type="text" value="PSIRT 全體成員（核心+擴展）、安全通報信箱管理者、客服/技術支援人員"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">適用情境</td><td><input type="text" value="所有漏洞來源（外部通報、內部發現、供應商通知、CVE/NVD 監控）"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">排除範圍</td><td><input type="text" value="IT 基礎設施安全事件（由 IT-CSIRT 處理）、非安全性的軟體 Bug"></td></tr>
+</table>
+
+<div class="warn">
+<b>依 CRA Art. 69(3)，本 SOP 適用於所有已上市之 CRA 適用產品的漏洞，包括 2027/12/11 前已上市的現有產品。</b>
+</div>
+
+<h3>1.3 與上位文件的關係</h3>
+<div class="ref">
+<b>文件層級：</b><br/>
+P2-D1 PSIRT 作業程序文件（上位 — 定義完整生命週期）<br/>
+&nbsp;&nbsp;├── <b>P2-D2 漏洞受理與分級 SOP（本文件 — 偵測→受理→評估→分級）</b><br/>
+&nbsp;&nbsp;├── P2-D3 協調式漏洞揭露政策（CVD — 外部通報管道規範）<br/>
+&nbsp;&nbsp;├── P2-D4 Article 14 通報範本（AEV 通報 ENISA）<br/>
+&nbsp;&nbsp;└── P2-D5 供應商安全評估範本（供應商漏洞通知管理）
+</div>
+
+<!-- 2 -->
+<h2>2. 用語定義</h2>
+<table>
+<tr><th style="width:22%">用語</th><th style="width:38%">定義</th><th style="width:40%">備註</th></tr>
+<tr><td><b>漏洞（Vulnerability）</b></td><td>產品中可被利用來危害機密性、完整性或可用性的弱點</td><td>CRA Art. 3(40)</td></tr>
+<tr><td><b>AEV</b></td><td>Actively Exploited Vulnerability — 已有可靠證據顯示被惡意行為者在真實系統中利用的漏洞</td><td>CRA Art. 3(41)；觸發 Art. 14 通報義務</td></tr>
+<tr><td><b>受理（Intake）</b></td><td>接收漏洞通報、驗證有效性、建立追蹤工單的過程</td><td>ISO/IEC 30111 §6.2</td></tr>
+<tr><td><b>分級（Triage）</b></td><td>根據 CVSS 評分與業務影響評估漏洞嚴重度，決定處置優先順序</td><td>ISO/IEC 30111 §6.3</td></tr>
+<tr><td><b>CVSS</b></td><td>Common Vulnerability Scoring System — 通用漏洞評分系統</td><td>本文件採用 <input type="text" value="CVSS v3.1" style="width:80pt">，可併行評估 v4.0</td></tr>
+<tr><td><b>SBOM</b></td><td>Software Bill of Materials — 軟體物料清單</td><td>用於交叉比對受影響元件</td></tr>
+<tr><td><b>VEX</b></td><td>Vulnerability Exploitability eXchange — 漏洞可利用性聲明</td><td>用於宣告產品對特定 CVE 的影響狀態</td></tr>
+<tr><td><b>CVD</b></td><td>Coordinated Vulnerability Disclosure — 協調式漏洞揭露</td><td>見 P2-D3 CVD 政策</td></tr>
+</table>
+
+<!-- 3 -->
+<h2>3. 漏洞受理管道與來源</h2>
+
+<div class="info">
+<b>所有漏洞來源最終都必須匯入同一個工單系統</b>，確保不遺漏任何通報。不論來源為何，受理流程一致。
+</div>
+
+<h3>3.1 外部來源</h3>
+<table>
+<tr><th style="width:5%">#</th><th style="width:18%">來源</th><th style="width:25%">接收管道</th><th style="width:22%">負責人</th><th style="width:30%">目前狀態 / 工具</th></tr>
+<tr>
+<td>1</td>
+<td>安全研究員 / 白帽駭客</td>
+<td>security@<input type="text" placeholder="公司域名" style="width:90pt"><br/>（依 P2-D3 CVD 政策）</td>
+<td><input type="text" placeholder="PSIRT 分析師"></td>
+<td><input type="text" placeholder="信箱狀態：已建立 / 待建立"></td>
+</tr>
+<tr>
+<td>2</td>
+<td>客戶 / OEM 品牌商</td>
+<td><input type="text" placeholder="客服信箱 / 專屬通報管道"></td>
+<td><input type="text" placeholder="客服窗口 → 轉 PSIRT"></td>
+<td><input type="text" placeholder="轉介流程：已建立 / 待建立"></td>
+</tr>
+<tr>
+<td>3</td>
+<td>CVE / NVD 資料庫</td>
+<td><input type="text" placeholder="自動掃描工具 / RSS 訂閱"></td>
+<td><input type="text" placeholder="PSIRT 分析師"></td>
+<td><input type="text" placeholder="工具名稱：OpenCVE / NVD API / 其他"></td>
+</tr>
+<tr>
+<td>4</td>
+<td>CERT/CC / 國家資安中心</td>
+<td><input type="text" placeholder="Email / 官方通報平台"></td>
+<td><input type="text" placeholder="PSIRT 主管"></td>
+<td><input type="text" placeholder="聯繫狀態"></td>
+</tr>
+<tr>
+<td>5</td>
+<td>供應商安全通告</td>
+<td><input type="text" value="Intel PSIRT / BIOS 供應商（AMI/Insyde/Phoenix）/ Microsoft (Windows IoT) / Linux Kernel Security Team / WiFi/BT 模組供應商"></td>
+<td><input type="text" placeholder="PSIRT 分析師 + SCM"></td>
+<td><input type="text" placeholder="已訂閱的供應商通告："></td>
+</tr>
+<tr>
+<td>6</td>
+<td>媒體 / 公開揭露</td>
+<td><input type="text" placeholder="安全新聞監控 / Twitter / 社群"></td>
+<td><input type="text" placeholder="PSIRT 分析師"></td>
+<td><input type="text" placeholder="監控方式："></td>
+</tr>
+</table>
+
+<h3>3.2 內部來源</h3>
+<table>
+<tr><th style="width:5%">#</th><th style="width:18%">來源</th><th style="width:25%">接收管道</th><th style="width:22%">負責人</th><th style="width:30%">目前狀態 / 工具</th></tr>
+<tr>
+<td>1</td>
+<td>安全測試（SAST/DAST）</td>
+<td><input type="text" placeholder="測試報告 → 工單系統"></td>
+<td><input type="text" placeholder="QA / 安全測試人員"></td>
+<td><input type="text" placeholder="工具："></td>
+</tr>
+<tr>
+<td>2</td>
+<td>SBOM CVE 自動掃描</td>
+<td><input type="text" placeholder="SBOM 工具自動告警"></td>
+<td><input type="text" placeholder="PSIRT 分析師"></td>
+<td><input type="text" placeholder="工具：Grype / Snyk / Trivy / 其他"></td>
+</tr>
+<tr>
+<td>3</td>
+<td>程式碼審查（Code Review）</td>
+<td><input type="text" placeholder="Review 系統 Flag → 工單"></td>
+<td><input type="text" placeholder="RD-FW/SW 開發人員"></td>
+<td><input type="text" placeholder="工具：GitLab / GitHub / 其他"></td>
+</tr>
+<tr>
+<td>4</td>
+<td>滲透測試報告</td>
+<td><input type="text" placeholder="外部滲透測試廠商報告"></td>
+<td><input type="text" placeholder="PSIRT 主管"></td>
+<td><input type="text" placeholder="頻率：每年 / 每產品 / 其他"></td>
+</tr>
+<tr>
+<td>5</td>
+<td>內部員工發現</td>
+<td><input type="text" placeholder="內部通報信箱 / 即時通訊"></td>
+<td><input type="text" placeholder="各部門 → PSIRT"></td>
+<td><input type="text" placeholder="通報機制："></td>
+</tr>
+</table>
+
+<!-- 4 -->
+<h2>4. 受理作業流程</h2>
+
+<div class="warn">
+<b>時限要求：</b>所有漏洞通報必須在接獲後 <b><input type="text" value="4" style="width:25pt;text-align:center"> 小時內</b>完成初步受理。外部通報者須在 <b><input type="text" value="48" style="width:25pt;text-align:center"> 小時內</b>收到確認回覆（依 P2-D3 CVD 政策）。
+</div>
+
+<h3>4.1 受理流程圖</h3>
+<div class="flow-box">
+  ┌──────────────┐
+  │ 接獲漏洞通報 │
+  └──────┬───────┘
+         │
+  ┌──────┴───────┐
+  │ Step 1       │
+  │ 初步篩選     │  ← 是否為有效漏洞通報？（非垃圾郵件/廣告/無關內容）
+  └──────┬───────┘
+         │
+    ┌────┴────┐
+    │有效      │無效 → 記錄原因 → 結束（若為外部通報仍回覆告知）
+    │          │
+  ┌─┴──────────┐
+  │ Step 2      │
+  │ 重複檢查    │  ← 是否已有相同漏洞的工單？
+  └──────┬──────┘
+         │
+    ┌────┴────┐
+    │新漏洞    │重複 → 合併至現有工單 → 通知通報者
+    │          │
+  ┌─┴──────────┐
+  │ Step 3      │
+  │ 建立工單    │  ← 在工單系統建立新工單（見附件 A）
+  │ 指定追蹤 ID │
+  └──────┬──────┘
+         │
+  ┌──────┴───────┐
+  │ Step 4        │
+  │ 初步嚴重度    │  ← 快速判斷：Critical/High/Medium/Low
+  │ 預判          │     若疑似 Critical 或 AEV → 立即通知 PSIRT 主管
+  └──────┬────────┘
+         │
+  ┌──────┴───────┐
+  │ Step 5        │
+  │ 回覆通報者    │  ← 外部通報：發送收到確認（見附件 B）
+  └──────┬────────┘
+         │
+  ┌──────┴───────┐
+  │ Step 6        │
+  │ 進入分級評估  │  → §5 CVSS 評分 + §6 分級決策
+  └──────────────┘
+</div>
+
+<h3>4.2 Step 1：初步篩選</h3>
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#f8fafc">負責人</td><td><input type="text" value="PSIRT 分析師"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">時限</td><td><input type="text" value="收到通報後 1 小時內"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">判定標準</td><td>
+<table style="margin:0">
+<tr><th style="width:25%">通報類型</th><th style="width:15%">判定</th><th style="width:60%">處置方式</th></tr>
+<tr><td>安全漏洞（有技術細節）</td><td style="color:#16a34a;font-weight:700">有效</td><td>→ Step 2</td></tr>
+<tr><td>安全漏洞（僅概述/不完整）</td><td style="color:#f59e0b;font-weight:700">待補充</td><td>→ 回覆請通報者補充細節，同時建立待補充工單</td></tr>
+<tr><td>功能 Bug（非安全相關）</td><td style="color:#dc2626">非安全</td><td>→ 轉交 RD Bug Tracker，通知通報者</td></tr>
+<tr><td>垃圾郵件 / 無關內容</td><td style="color:#dc2626">無效</td><td>→ 記錄後歸檔，不建立工單</td></tr>
+<tr><td>供應商安全通告（Intel 等）</td><td style="color:#16a34a;font-weight:700">有效</td><td>→ Step 2（依 P2-D5 供應商流程處理）</td></tr>
+</table>
+</td></tr>
+</table>
+
+<h3>4.3 Step 2：重複檢查</h3>
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#f8fafc">檢查方式</td><td>
+1. 以 CVE ID 搜尋現有工單<br/>
+2. 以受影響元件 + 版本搜尋<br/>
+3. 以漏洞描述關鍵字搜尋
+</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">工單系統</td><td><input type="text" placeholder="填入使用的工單系統：Jira / Redmine / GitHub Issues / 其他" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">重複處理</td><td>若為重複通報：合併至原工單，在原工單備註新通報來源，回覆通報者已在處理中</td></tr>
+</table>
+
+<h3>4.4 Step 3：建立漏洞工單</h3>
+<div class="note">
+<b>工單必填欄位（見附件 A 完整範本）：</b><br/>
+1. 追蹤 ID（自動產生）<br/>
+2. 通報來源與日期<br/>
+3. CVE ID（若有）<br/>
+4. 漏洞描述<br/>
+5. 受影響元件/產品（初步判斷）<br/>
+6. 初步嚴重度預判<br/>
+7. 受理人員
+</div>
+
+<p><b>追蹤 ID 命名規則：</b></p>
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#f8fafc">格式</td><td><input type="text" value="PSIRT-YYYY-NNNN" style="width:150pt">（例：PSIRT-2026-0001）</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">說明</td><td><input type="text" value="PSIRT = 固定前綴，YYYY = 年份，NNNN = 序號（每年重新起算）"></td></tr>
+</table>
+
+<h3>4.5 Step 4：初步嚴重度預判</h3>
+<div class="info">
+<b>此步驟為快速預判</b>，目的是識別需要緊急處理的漏洞。正式 CVSS 評分在 §5 進行。
+</div>
+<table>
+<tr><th style="width:20%">預判等級</th><th style="width:45%">快速判定指標</th><th style="width:35%">後續動作</th></tr>
+<tr>
+<td class="sev-crit">疑似 Critical / AEV</td>
+<td>• 已有公開 Exploit<br/>• 媒體廣泛報導<br/>• 供應商標記為 Critical<br/>• 已知被主動利用</td>
+<td style="color:#dc2626;font-weight:700">立即通知 PSIRT 主管<br/>→ 啟動緊急模式<br/>→ 進入 §7 AEV 判定</td>
+</tr>
+<tr>
+<td class="sev-high">疑似 High</td>
+<td>• 遠端可利用<br/>• 影響核心功能<br/>• 供應商標記為 High</td>
+<td>通知 PSIRT 主管<br/>→ 24hr 內完成 CVSS 評分</td>
+</tr>
+<tr>
+<td class="sev-med">疑似 Medium</td>
+<td>• 需本地存取或使用者互動<br/>• 影響範圍有限</td>
+<td>排入常態分級流程<br/>→ 48hr 內完成 CVSS 評分</td>
+</tr>
+<tr>
+<td class="sev-low">疑似 Low</td>
+<td>• 利用條件嚴苛<br/>• 資訊性發現</td>
+<td>排入常態分級流程<br/>→ 1 週內完成 CVSS 評分</td>
+</tr>
+</table>
+
+<div class="warn">
+<b>Art. 14 通報須透過 ENISA 單一通報平台提交至 NCSC-NL（荷蘭）</b>— 本公司歐盟授權代表 European Portwell Technology B.V. 所在成員國之 CSIRT designated as coordinator。詳見 P2-D4 §3。
+</div>
+
+<h3>4.6 Step 5：回覆通報者</h3>
+<p>外部通報者必須收到受理確認回覆（見附件 B）。回覆內容包括：</p>
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#f8fafc">時限</td><td><input type="text" value="48 小時內（依 P2-D3 CVD 政策承諾）"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">回覆內容</td><td>1. 確認收到通報<br/>2. 提供追蹤 ID<br/>3. 說明後續處理流程與預估時程<br/>4. 提供 PSIRT 聯繫方式</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">回覆管道</td><td><input type="text" value="透過通報者的原始聯繫方式回覆（Email 優先）"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">範本</td><td>見附件 B</td></tr>
+</table>
+
+<!-- 5 -->
+<h2>5. 漏洞嚴重度分級標準（CVSS）</h2>
+
+<h3>5.1 CVSS 嚴重度等級</h3>
+<table>
+<tr><th style="width:14%">等級</th><th style="width:14%">CVSS 分數</th><th style="width:40%">定義</th><th style="width:32%">處理時限（SLA）</th></tr>
+<tr><td class="sev-crit">Critical</td><td class="sev-crit">9.0 – 10.0</td><td><input type="text" value="無需使用者互動即可遠端利用；可能導致完整系統控制或大規模資料外洩"></td><td><input type="text" value="24hr 內完成評估；若為 AEV 則啟動 Art.14 通報"></td></tr>
+<tr><td class="sev-high">High</td><td class="sev-high">7.0 – 8.9</td><td><input type="text" value="可遠端利用但需特定條件；可能導致部分系統控制或敏感資料存取"></td><td><input type="text" value="48hr 內完成評估；排入最近一次安全更新"></td></tr>
+<tr><td class="sev-med">Medium</td><td class="sev-med">4.0 – 6.9</td><td><input type="text" value="需本地存取或使用者互動；影響範圍有限"></td><td><input type="text" value="1 週內完成評估；排入下季安全更新"></td></tr>
+<tr><td class="sev-low">Low</td><td class="sev-low">0.1 – 3.9</td><td><input type="text" value="利用條件嚴苛；影響極有限"></td><td><input type="text" value="2 週內完成評估；選擇性修補"></td></tr>
+<tr><td class="sev-info">Informational</td><td class="sev-info">0.0</td><td><input type="text" value="不構成安全威脅的發現（最佳實踐建議等）"></td><td><input type="text" value="記錄追蹤；納入未來改善計畫"></td></tr>
+</table>
+
+<h3>5.2 CVSS 評分程序</h3>
+<table>
+<tr><td style="width:5%;text-align:center;font-weight:700">1</td><td style="width:18%;font-weight:bold">取得基礎資訊</td><td>收集漏洞技術細節、影響元件、攻擊向量等資訊。若為已知 CVE，參考 NVD 官方 CVSS 評分。</td></tr>
+<tr><td style="text-align:center;font-weight:700">2</td><td style="font-weight:bold">評估 Base Score</td><td>使用 CVSS <input type="text" value="v3.1" style="width:40pt"> 計算器，評估 8 個基礎指標：<br/>Attack Vector (AV) / Attack Complexity (AC) / Privileges Required (PR) / User Interaction (UI) / Scope (S) / Confidentiality (C) / Integrity (I) / Availability (A)</td></tr>
+<tr><td style="text-align:center;font-weight:700">3</td><td style="font-weight:bold">調整環境指標</td><td>根據產品實際部署環境調整（嵌入式/工業/醫療環境的特殊考量）</td></tr>
+<tr><td style="text-align:center;font-weight:700">4</td><td style="font-weight:bold">記錄評分依據</td><td>在工單中記錄完整的 CVSS 向量字串與評分理由</td></tr>
+<tr><td style="text-align:center;font-weight:700">5</td><td style="font-weight:bold">雙人確認</td><td>Critical / High 等級的漏洞，CVSS 評分須由第二位成員覆核</td></tr>
+</table>
+
+<h3>5.3 產品特殊評分考量</h3>
+<div class="note">
+<b>嵌入式面板電腦/工業電腦的特殊考量：</b><br/>
+<textarea placeholder="請依產品特性填入 CVSS 評分注意事項，例如：
+• Attack Vector：面板電腦通常部署在受控的工業/醫療環境，遠端攻擊向量（Network）比消費者設備的風險可能略低
+• User Interaction：面板電腦常以觸控螢幕操作，部分漏洞可能需要物理接觸才能利用
+• Scope：若連接 OT 網路或醫療系統，一台被入侵可能影響整個生產線或醫療流程（Scope: Changed）
+• Availability：工業面板電腦的可用性通常是最重要的影響維度" style="min-height:60pt"></textarea>
+</div>
+
+<!-- 6 -->
+<h2>6. 分級決策矩陣</h2>
+
+<div class="info">
+<b>分級決策 = CVSS 嚴重度 × 業務影響 × 可利用性。</b>不僅看 CVSS 分數，還需考慮業務面的影響因素。
+</div>
+
+<h3>6.1 業務影響因素</h3>
+<table>
+<tr><th style="width:22%">影響因素</th><th style="width:38%">評估問題</th><th style="width:20%">高影響</th><th style="width:20%">低影響</th></tr>
+<tr>
+<td><b>受影響產品數量</b></td>
+<td>有多少產品線 / 型號受影響？</td>
+<td><input type="text" value="≥3 產品線" style="width:100%"></td>
+<td><input type="text" value="1 產品線" style="width:100%"></td>
+</tr>
+<tr>
+<td><b>出貨量 / 市場量</b></td>
+<td>受影響產品的已出貨數量？</td>
+<td><input type="text" value="≥1000 台" style="width:100%"></td>
+<td><input type="text" value="<100 台" style="width:100%"></td>
+</tr>
+<tr>
+<td><b>客戶敏感度</b></td>
+<td>受影響客戶是否為關鍵客戶或法規敏感產業？</td>
+<td><input type="text" value="醫療/關鍵基礎設施客戶" style="width:100%"></td>
+<td><input type="text" value="一般工業客戶" style="width:100%"></td>
+</tr>
+<tr>
+<td><b>供應鏈影響</b></td>
+<td>是否影響 OEM/ODM 品牌商產品？</td>
+<td><input type="text" value="OEM 品牌商產品受影響" style="width:100%"></td>
+<td><input type="text" value="僅自有品牌" style="width:100%"></td>
+</tr>
+<tr>
+<td><b>媒體曝光度</b></td>
+<td>是否已有媒體報導或公開揭露？</td>
+<td><input type="text" value="已被媒體報導" style="width:100%"></td>
+<td><input type="text" value="未公開" style="width:100%"></td>
+</tr>
+</table>
+
+<h3>6.2 綜合分級矩陣</h3>
+<table>
+<tr><th></th><th style="text-align:center">業務影響：高</th><th style="text-align:center">業務影響：中</th><th style="text-align:center">業務影響：低</th></tr>
+<tr><th>CVSS Critical (9.0–10.0)</th><td class="sev-crit">S1 — 最高緊急</td><td class="sev-crit">S1 — 最高緊急</td><td style="background:#fed7aa;color:#9a3412;font-weight:700;text-align:center">S2 — 緊急</td></tr>
+<tr><th>CVSS High (7.0–8.9)</th><td class="sev-crit">S1 — 最高緊急</td><td style="background:#fed7aa;color:#9a3412;font-weight:700;text-align:center">S2 — 緊急</td><td style="background:#fef9c3;color:#854d0e;font-weight:700;text-align:center">S3 — 高</td></tr>
+<tr><th>CVSS Medium (4.0–6.9)</th><td style="background:#fed7aa;color:#9a3412;font-weight:700;text-align:center">S2 — 緊急</td><td style="background:#fef9c3;color:#854d0e;font-weight:700;text-align:center">S3 — 高</td><td style="background:#dcfce7;color:#166534;text-align:center">S4 — 中</td></tr>
+<tr><th>CVSS Low (0.1–3.9)</th><td style="background:#fef9c3;color:#854d0e;font-weight:700;text-align:center">S3 — 高</td><td style="background:#dcfce7;color:#166534;text-align:center">S4 — 中</td><td style="background:#e5e7eb;color:#555;text-align:center">S5 — 低</td></tr>
+</table>
+
+<h3>6.3 分級結果對照 SLA</h3>
+<table>
+<tr><th style="width:12%">綜合等級</th><th style="width:20%">評估完成時限</th><th style="width:20%">修補完成目標</th><th style="width:20%">安全公告時限</th><th style="width:28%">升級要求</th></tr>
+<tr><td class="sev-crit">S1 最高緊急</td><td><input type="text" value="4 小時"></td><td><input type="text" value="7 日（或臨時緩解 24hr）"></td><td><input type="text" value="修補發布後 24hr 內"></td><td><input type="text" value="PSIRT 主管 + 管理層"></td></tr>
+<tr><td style="background:#fed7aa;color:#9a3412;font-weight:700;text-align:center">S2 緊急</td><td><input type="text" value="24 小時"></td><td><input type="text" value="14 日"></td><td><input type="text" value="修補發布後 48hr 內"></td><td><input type="text" value="PSIRT 主管"></td></tr>
+<tr><td style="background:#fef9c3;color:#854d0e;font-weight:700;text-align:center">S3 高</td><td><input type="text" value="48 小時"></td><td><input type="text" value="30 日"></td><td><input type="text" value="修補發布後 1 週內"></td><td><input type="text" value="PSIRT 分析師可自行處理"></td></tr>
+<tr><td style="background:#dcfce7;color:#166534;text-align:center">S4 中</td><td><input type="text" value="1 週"></td><td><input type="text" value="90 日（下季更新）"></td><td><input type="text" value="隨季度更新公告"></td><td><input type="text" value="常態流程"></td></tr>
+<tr><td style="background:#e5e7eb;color:#555;text-align:center">S5 低</td><td><input type="text" value="2 週"></td><td><input type="text" value="下一版本"></td><td><input type="text" value="選擇性公告"></td><td><input type="text" value="常態流程"></td></tr>
+</table>
+
+<!-- 7 -->
+<h2>7. 處置決策與升級規則</h2>
+
+<h3>7.1 處置選項</h3>
+<table>
+<tr><th style="width:18%">處置方式</th><th style="width:42%">定義</th><th style="width:40%">適用場景</th></tr>
+<tr>
+<td style="font-weight:700">修補（Fix）</td>
+<td>開發並發布修補程式（韌體/BIOS 更新）徹底解決漏洞</td>
+<td><input type="text" value="大多數已確認的漏洞；CVSS ≥ 4.0 的漏洞必須修補"></td>
+</tr>
+<tr>
+<td style="font-weight:700">緩解（Mitigate）</td>
+<td>透過設定變更或 Workaround 降低風險，無需修改程式碼</td>
+<td><input type="text" value="修補程式開發期間的臨時方案；利用條件可透過設定規避"></td>
+</tr>
+<tr>
+<td style="font-weight:700">接受風險（Accept）</td>
+<td>評估後決定不修補，接受殘餘風險</td>
+<td><input type="text" value="CVSS Low 且不影響 CRA 合規；產品即將 EOL（須管理層核准）"></td>
+</tr>
+<tr>
+<td style="font-weight:700">不受影響（Not Affected）</td>
+<td>確認漏洞不影響本公司產品（發布 VEX 聲明）</td>
+<td><input type="text" value="SBOM 比對確認受影響元件不在產品中使用；或使用方式不受影響"></td>
+</tr>
+</table>
+
+<div class="note">
+<b>注意：</b>若漏洞存在於第三方元件且本公司開發了修補，依 CRA Art. 13(6) 須向元件維護者通報漏洞並分享修補程式碼/文件。詳見 P2-D5 §6。
+</div>
+
+<h3>7.2 升級規則</h3>
+<table>
+<tr><th style="width:22%">觸發條件</th><th style="width:25%">升級對象</th><th style="width:18%">升級時限</th><th style="width:35%">升級方式</th></tr>
+<tr>
+<td>確認為 AEV</td>
+<td><input type="text" value="PSIRT 主管 → 管理層"></td>
+<td><input type="text" value="立即"></td>
+<td><input type="text" value="電話 + Email（同時啟動 Art. 14 通報流程）"></td>
+</tr>
+<tr>
+<td>CVSS ≥ 9.0（Critical）</td>
+<td><input type="text" value="PSIRT 主管"></td>
+<td><input type="text" value="1 小時內"></td>
+<td><input type="text" value="電話 + 即時通訊"></td>
+</tr>
+<tr>
+<td>CVSS 7.0–8.9（High）</td>
+<td><input type="text" value="PSIRT 主管"></td>
+<td><input type="text" value="4 小時內"></td>
+<td><input type="text" value="Email + 即時通訊"></td>
+</tr>
+<tr>
+<td>影響 OEM 品牌商產品</td>
+<td><input type="text" value="PSIRT 主管 + MKT/對外溝通窗口"></td>
+<td><input type="text" value="確認後 4 小時內"></td>
+<td><input type="text" value="Email"></td>
+</tr>
+<tr>
+<td>影響醫療產品（MDR 管轄）</td>
+<td><input type="text" value="PSIRT 主管 + RA（法規事務）"></td>
+<td><input type="text" value="確認後 4 小時內"></td>
+<td><input type="text" value="Email + 電話（評估 MDR Art. 87 通報義務）"></td>
+</tr>
+<tr>
+<td>SLA 逾期</td>
+<td><input type="text" value="PSIRT 主管 → 管理層"></td>
+<td><input type="text" value="逾期當日"></td>
+<td><input type="text" value="Email + 週報標示"></td>
+</tr>
+<tr>
+<td>AEV 確認（任何時點）</td>
+<td><input type="text" value="PSIRT 主管 + 對外溝通窗口"></td>
+<td><input type="text" value="無遲延"></td>
+<td><input type="text" value="Art. 14(8)：通知受影響使用者漏洞資訊及風險緩解/矯正措施。詳見 P2-D4 §8。"></td>
+</tr>
+</table>
+
+<div class="warn">
+<b>⚠ Art. 64(2)：未遵守 Art. 14 通報義務，最高罰款 EUR 15,000,000 或全球年營業額 2.5%。</b>
+</div>
+
+<!-- 8 -->
+<h2>8. SLA 時限定義</h2>
+
+<table>
+<tr><th style="width:18%">階段</th><th style="width:18%">S1 最高緊急</th><th style="width:16%">S2 緊急</th><th style="width:16%">S3 高</th><th style="width:16%">S4 中</th><th style="width:16%">S5 低</th></tr>
+<tr><td style="font-weight:bold">受理確認</td><td><input type="text" value="1 hr" style="width:50pt"></td><td><input type="text" value="2 hr" style="width:50pt"></td><td><input type="text" value="4 hr" style="width:50pt"></td><td><input type="text" value="8 hr" style="width:50pt"></td><td><input type="text" value="24 hr" style="width:50pt"></td></tr>
+<tr><td style="font-weight:bold">CVSS 評分完成</td><td><input type="text" value="4 hr" style="width:50pt"></td><td><input type="text" value="24 hr" style="width:50pt"></td><td><input type="text" value="48 hr" style="width:50pt"></td><td><input type="text" value="1 週" style="width:50pt"></td><td><input type="text" value="2 週" style="width:50pt"></td></tr>
+<tr><td style="font-weight:bold">處置決策</td><td><input type="text" value="4 hr" style="width:50pt"></td><td><input type="text" value="24 hr" style="width:50pt"></td><td><input type="text" value="48 hr" style="width:50pt"></td><td><input type="text" value="1 週" style="width:50pt"></td><td><input type="text" value="2 週" style="width:50pt"></td></tr>
+<tr><td style="font-weight:bold">修補完成</td><td><input type="text" value="7 日" style="width:50pt"></td><td><input type="text" value="14 日" style="width:50pt"></td><td><input type="text" value="30 日" style="width:50pt"></td><td><input type="text" value="90 日" style="width:50pt"></td><td><input type="text" value="下版本" style="width:50pt"></td></tr>
+<tr><td style="font-weight:bold">安全公告發布</td><td><input type="text" value="修補+24hr" style="width:50pt"></td><td><input type="text" value="修補+48hr" style="width:50pt"></td><td><input type="text" value="修補+1週" style="width:50pt"></td><td><input type="text" value="季度公告" style="width:50pt"></td><td><input type="text" value="選擇性" style="width:50pt"></td></tr>
+<tr><td style="font-weight:bold">通報者回覆</td><td><input type="text" value="4 hr" style="width:50pt"></td><td><input type="text" value="24 hr" style="width:50pt"></td><td><input type="text" value="48 hr" style="width:50pt"></td><td><input type="text" value="48 hr" style="width:50pt"></td><td><input type="text" value="48 hr" style="width:50pt"></td></tr>
+</table>
+
+<div class="note">
+<b>SLA 計算說明：</b><br/>
+<textarea placeholder="請填入 SLA 計算規則，例如：
+• SLA 時限以工作時間計算還是日曆時間？（建議：S1/S2 以日曆時間計，S3-S5 以工作日計）
+• 假日期間 S1/S2 漏洞由 On-Call 人員處理
+• SLA 逾期定義與升級方式"></textarea>
+</div>
+
+<!-- 9 -->
+<h2>9. 工單管理與追蹤</h2>
+
+<h3>9.1 工單系統設定</h3>
+<table>
+<tr><td style="width:20%;font-weight:bold;background:#f8fafc">工單系統</td><td><input type="text" placeholder="填入使用的系統：Jira / Redmine / GitHub Issues / 其他"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">專案/空間名稱</td><td><input type="text" placeholder="例：PSIRT / Security / 其他"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">存取權限</td><td><input type="text" value="僅 PSIRT 核心成員 + 擴展成員可存取；非安全人員不可檢視漏洞工單詳情"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">機密標記</td><td><input type="text" value="所有漏洞工單預設標記為「限閱 — Confidential」；公開揭露前不得外流"></td></tr>
+</table>
+
+<h3>9.2 工單狀態流轉</h3>
+<div class="flow-box">
+  New → Acknowledged → Under Analysis → Triaged → In Remediation → In Review → Released → Closed
+                                                         │
+                                                         ├→ Not Affected → Closed
+                                                         ├→ Risk Accepted → Closed（需管理層核准）
+                                                         └→ Deferred → 排入未來版本
+</div>
+
+<h3>9.3 週期性追蹤</h3>
+<table>
+<tr><th style="width:22%">追蹤活動</th><th style="width:18%">頻率</th><th style="width:25%">負責人</th><th style="width:35%">內容</th></tr>
+<tr>
+<td>工單狀態檢查</td>
+<td><input type="text" value="每日"></td>
+<td><input type="text" value="PSIRT 分析師"></td>
+<td><input type="text" value="檢查是否有逾期工單、新通報未受理"></td>
+</tr>
+<tr>
+<td>PSIRT 週會</td>
+<td><input type="text" value="每週"></td>
+<td><input type="text" value="PSIRT 主管主持"></td>
+<td><input type="text" value="檢視所有進行中工單、SLA 達成率、逾期項目追蹤"></td>
+</tr>
+<tr>
+<td>月度統計報告</td>
+<td><input type="text" value="每月"></td>
+<td><input type="text" value="PSIRT 分析師撰寫、主管審核"></td>
+<td><input type="text" value="工單統計、SLA 達成率、趨勢分析、改善建議"></td>
+</tr>
+</table>
+
+<!-- 10 -->
+<h2>10. 與其他流程的銜接</h2>
+
+<table>
+<tr><th style="width:22%">銜接流程</th><th style="width:20%">對應文件</th><th style="width:22%">觸發點</th><th style="width:36%">說明</th></tr>
+<tr>
+<td>PSIRT 完整生命週期</td>
+<td>P2-D1</td>
+<td><input type="text" value="分級完成後 → P2-D1 §5.4 決策階段"></td>
+<td><input type="text" value="本 SOP 涵蓋 P2-D1 流程的偵測→受理→評估階段"></td>
+</tr>
+<tr>
+<td>CVD 政策</td>
+<td>P2-D3</td>
+<td><input type="text" value="外部安全研究員通報時"></td>
+<td><input type="text" value="依 CVD 政策的時程承諾回覆與揭露"></td>
+</tr>
+<tr>
+<td>Art. 14 ENISA 通報</td>
+<td>P2-D4</td>
+<td><input type="text" value="確認為 AEV 時 → 24hr 通報倒數"></td>
+<td><input type="text" value="使用 P2-D4 通報範本，由 PSIRT 主管授權提交"></td>
+</tr>
+<tr>
+<td>供應商漏洞管理</td>
+<td>P2-D5</td>
+<td><input type="text" value="供應商安全通告進入時"></td>
+<td><input type="text" value="依 P2-D5 流程評估供應商漏洞的影響"></td>
+</tr>
+<tr>
+<td>SBOM / HBOM 管理</td>
+<td>P3-D4</td>
+<td><input type="text" value="受影響產品確認階段"></td>
+<td><input type="text" value="以 SBOM 交叉比對漏洞受影響元件與產品"></td>
+</tr>
+<tr>
+<td>安全更新發布</td>
+<td>P2-D1 §8</td>
+<td><input type="text" value="修補完成並通過測試後"></td>
+<td><input type="text" value="依 P2-D1 §8 的發布流程發布安全更新"></td>
+</tr>
+</table>
+
+<!-- 11 -->
+<h2>11. KPI 指標</h2>
+
+<table>
+<tr><th style="width:5%">#</th><th style="width:28%">指標名稱</th><th style="width:18%">計算方式</th><th style="width:15%">目標值</th><th style="width:15%">量測頻率</th><th style="width:19%">負責人</th></tr>
+<tr>
+<td>1</td>
+<td>受理時效達成率</td>
+<td><input type="text" value="在 SLA 內完成受理 / 總通報數"></td>
+<td><input type="text" value="≥ 95%"></td>
+<td><input type="text" value="每月"></td>
+<td><input type="text" value="PSIRT 分析師"></td>
+</tr>
+<tr>
+<td>2</td>
+<td>分級時效達成率</td>
+<td><input type="text" value="在 SLA 內完成 CVSS 評分 / 總受理數"></td>
+<td><input type="text" value="≥ 90%"></td>
+<td><input type="text" value="每月"></td>
+<td><input type="text" value="PSIRT 分析師"></td>
+</tr>
+<tr>
+<td>3</td>
+<td>通報者回覆時效</td>
+<td><input type="text" value="外部通報在 48hr 內回覆確認 / 總外部通報數"></td>
+<td><input type="text" value="100%"></td>
+<td><input type="text" value="每月"></td>
+<td><input type="text" value="PSIRT 分析師"></td>
+</tr>
+<tr>
+<td>4</td>
+<td>漏洞遺漏率</td>
+<td><input type="text" value="事後發現未被受理的漏洞 / 總通報數"></td>
+<td><input type="text" value="0%"></td>
+<td><input type="text" value="每季"></td>
+<td><input type="text" value="PSIRT 主管"></td>
+</tr>
+<tr>
+<td>5</td>
+<td>CVSS 評分偏差率</td>
+<td><input type="text" value="內部評分與 NVD 官方評分偏差 ≥ 1.0 的比例"></td>
+<td><input type="text" value="≤ 10%"></td>
+<td><input type="text" value="每季"></td>
+<td><input type="text" value="PSIRT 主管"></td>
+</tr>
+</table>
+
+<!-- 附件 A -->
+<h2>附件 A. 漏洞受理工單範本</h2>
+
+<div class="info">
+<b>每筆漏洞通報必須建立一張工單。</b>以下為工單標準欄位。可依工單系統實際設定調整。
+</div>
+
+<table>
+<tr><th style="width:25%">欄位</th><th style="width:75%">內容</th></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">追蹤 ID</td><td><input type="text" placeholder="PSIRT-2026-NNNN（自動產生）"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">通報日期時間</td><td><input type="text" placeholder="YYYY-MM-DD HH:MM (UTC+8)"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">通報來源</td><td>
+<select>
+<option>— 請選擇 —</option>
+<option>外部：安全研究員</option>
+<option>外部：客戶/OEM 品牌商</option>
+<option>外部：CVE/NVD 監控</option>
+<option>外部：CERT/CC/國家資安中心</option>
+<option>外部：供應商安全通告</option>
+<option>外部：媒體/公開揭露</option>
+<option>內部：安全測試（SAST/DAST）</option>
+<option>內部：SBOM CVE 掃描</option>
+<option>內部：程式碼審查</option>
+<option>內部：滲透測試</option>
+<option>內部：員工發現</option>
+</select>
+</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">通報者資訊</td><td>姓名：<input type="text" style="width:120pt"> Email：<input type="text" style="width:160pt"> 組織：<input type="text" style="width:120pt"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">CVE ID</td><td><input type="text" placeholder="CVE-YYYY-NNNN（若有）"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">漏洞標題</td><td><input type="text" placeholder="簡短描述漏洞，例：Intel CPU Side-Channel Vulnerability"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">漏洞描述</td><td><textarea placeholder="詳細描述漏洞的技術細節、攻擊向量、利用條件、影響等"></textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">受影響元件</td><td><input type="text" placeholder="元件名稱 + 版本，例：Linux Kernel 5.15.x / Intel Microcode / OpenSSL 3.0.x"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">受影響產品（初判）</td><td><textarea placeholder="列出可能受影響的產品線/型號（正式確認在分級階段以 SBOM 交叉比對）"></textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">初步嚴重度預判</td><td>
+<select>
+<option>— 請選擇 —</option>
+<option>Critical（疑似 AEV / 可立即遠端利用）</option>
+<option>High（遠端可利用，需特定條件）</option>
+<option>Medium（需本地存取/使用者互動）</option>
+<option>Low（利用條件嚴苛）</option>
+<option>Informational（非安全威脅）</option>
+</select>
+</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">AEV 疑似？</td><td>
+<select>
+<option>否</option>
+<option>是 — 已通知 PSIRT 主管</option>
+<option>待確認</option>
+</select>
+</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">受理人員</td><td><input type="text" placeholder="姓名"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">狀態</td><td>
+<select>
+<option>New</option>
+<option>Acknowledged</option>
+<option>Under Analysis</option>
+<option>Triaged</option>
+<option>In Remediation</option>
+<option>In Review</option>
+<option>Released</option>
+<option>Closed</option>
+<option>Not Affected</option>
+<option>Risk Accepted</option>
+<option>Deferred</option>
+</select>
+</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">備註</td><td><textarea placeholder="任何額外資訊、參考連結、相關工單等"></textarea></td></tr>
+</table>
+
+<!-- 附件 B -->
+<h2>附件 B. 受理回覆範本</h2>
+
+<h3>B.1 外部通報者 — 受理確認回覆（中文）</h3>
+<div style="background:#f8fafc;border:1pt solid #e2e8f0;border-radius:6pt;padding:10pt;margin:6pt 0;font-size:9pt;line-height:1.8">
+<p>主旨：<input type="text" value="[PSIRT] 漏洞通報受理確認 — {追蹤 ID}" style="width:90%"></p>
+<hr style="border:none;border-top:1pt solid #e2e8f0;margin:4pt 0">
+<p><input type="text" value="尊敬的 {通報者姓名}：" style="width:90%"></p>
+<p><textarea style="min-height:80pt">感謝您向 {公司名稱} 產品安全事件應變團隊（PSIRT）通報安全漏洞。
+
+我們已收到您的通報，並已指定追蹤編號：{追蹤 ID}。
+
+我們的團隊將在 {SLA 時限} 內完成初步評估，並在評估完成後通知您後續處理計畫。在此期間，懇請您依照我們的協調式漏洞揭露政策（CVD Policy），在我們完成修補並發布安全更新前，暫時不對外揭露此漏洞的技術細節。
+
+如有任何問題，歡迎透過以下方式聯繫我們：
+• Email：security@{公司域名}
+• 參考追蹤 ID：{追蹤 ID}
+
+再次感謝您對產品安全的貢獻。
+
+{公司名稱} PSIRT</textarea></p>
+</div>
+
+<h3>B.2 外部通報者 — 受理確認回覆（English）</h3>
+<div style="background:#f8fafc;border:1pt solid #e2e8f0;border-radius:6pt;padding:10pt;margin:6pt 0;font-size:9pt;line-height:1.8">
+<p>Subject: <input type="text" value="[PSIRT] Vulnerability Report Acknowledgement — {Tracking ID}" style="width:90%"></p>
+<hr style="border:none;border-top:1pt solid #e2e8f0;margin:4pt 0">
+<p><input type="text" value="Dear {Reporter Name}," style="width:90%"></p>
+<p><textarea style="min-height:80pt">Thank you for reporting a security vulnerability to {Company Name} Product Security Incident Response Team (PSIRT).
+
+We have received your report and assigned tracking ID: {Tracking ID}.
+
+Our team will complete the initial assessment within {SLA timeframe} and notify you of the remediation plan once the evaluation is complete. In the meantime, we kindly request that you follow our Coordinated Vulnerability Disclosure (CVD) Policy and refrain from publicly disclosing the technical details of this vulnerability until we have released a security update.
+
+If you have any questions, please contact us at:
+• Email: security@{company domain}
+• Reference: {Tracking ID}
+
+Thank you for helping us improve the security of our products.
+
+{Company Name} PSIRT</textarea></p>
+</div>
+
+<!-- 附件 C -->
+<h2>附件 C. 分級決策記錄表</h2>
+
+<div class="info">
+<b>每筆漏洞完成分級後，必須填寫此記錄表</b>附加於工單中，作為分級決策的依據留存。
+</div>
+
+<table>
+<tr><th style="width:25%">項目</th><th style="width:75%">內容</th></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">追蹤 ID</td><td><input type="text" placeholder="PSIRT-2026-NNNN"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">CVE ID</td><td><input type="text" placeholder="CVE-YYYY-NNNN"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">漏洞標題</td><td><input type="text" placeholder=""></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">CVSS 向量字串</td><td><input type="text" placeholder="例：CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">CVSS Base Score</td><td><input type="text" placeholder="0.0 – 10.0" style="width:60pt"> → 嚴重度等級：<select><option>Critical</option><option>High</option><option>Medium</option><option>Low</option><option>Informational</option></select></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">評分依據</td><td><textarea placeholder="說明為何此 CVSS 評分合理：攻擊向量、複雜度、影響等的判斷依據"></textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">受影響產品確認</td><td><textarea placeholder="列出 SBOM 比對後確認的受影響產品/版本清單"></textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">業務影響評估</td><td>
+受影響產品數：<input type="text" style="width:60pt">
+出貨量：<input type="text" style="width:80pt">
+客戶敏感度：<select><option>高</option><option>中</option><option>低</option></select>
+OEM 影響：<select><option>是</option><option>否</option></select>
+</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">綜合等級</td><td><select><option>S1 — 最高緊急</option><option>S2 — 緊急</option><option>S3 — 高</option><option>S4 — 中</option><option>S5 — 低</option></select></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">AEV 判定</td><td><select><option>否 — 非 AEV</option><option>是 — 確認為 AEV（啟動 Art. 14 通報）</option><option>疑似 — 待進一步確認</option></select></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">處置決策</td><td><select><option>修補（Fix）</option><option>緩解（Mitigate）</option><option>接受風險（Accept）</option><option>不受影響（Not Affected）</option><option>延後處理（Defer）</option></select></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">修補目標日期</td><td><input type="text" placeholder="YYYY-MM-DD（依 SLA）"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">評估人員</td><td><input type="text" placeholder="姓名 / 職稱"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">覆核人員</td><td><input type="text" placeholder="姓名 / 職稱（Critical/High 必填）"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">評估日期</td><td><input type="text" placeholder="YYYY-MM-DD"></td></tr>
+</table>
+
+<!-- FOOTER -->
+<div class="footer">
+<input type="text" value="歐恩壹檢測技術股份有限公司" style="text-align:center;border:none;background:transparent;color:#999;font-size:7pt;width:45%"> — EU CRA Compliance Consulting Service<br/>
+P2-D2 漏洞受理與分級 SOP v1.0 ｜ 機密等級：限閱（Confidential）｜ 未經授權不得複製或散佈
+</div>
+
+  <script src="home-fab.js"></script>
+  <script src="state-sync.js"></script>
+</body>
+</html>

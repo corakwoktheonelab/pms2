@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CRA Compliance Evidence Collection Guide</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Calibri","Microsoft JhengHei","Noto Sans TC",sans-serif;color:#1a1a1a;line-height:1.6;font-size:10pt;padding:18mm 15mm;max-width:210mm;margin:0 auto;background:#fff}
+h1{font-size:16pt;color:#0f2b5b;text-align:center;margin-bottom:2pt}
+h2{font-size:12pt;color:#0f2b5b;margin:16pt 0 5pt;padding-bottom:3pt;border-bottom:2pt solid #1e40af;page-break-after:avoid}
+h3{font-size:10.5pt;color:#1e40af;margin:10pt 0 4pt}
+h4{font-size:9.5pt;color:#333;margin:7pt 0 3pt}
+p{margin:2pt 0 5pt}
+table{border-collapse:collapse;width:100%;margin:5pt 0 8pt;font-size:9pt}
+th{background:#0f2b5b;color:#fff;padding:4pt 5pt;text-align:left;font-weight:600;border:1pt solid #0f2b5b}
+td{padding:4pt 5pt;border:1pt solid #bbb;vertical-align:top}
+tr:nth-child(even){background:#f5f7fa}
+.header{text-align:center;border-bottom:3pt solid #0f2b5b;padding-bottom:10pt;margin-bottom:12pt}
+.header .logos{font-size:8.5pt;color:#666;margin-bottom:5pt}
+.header .doc-id{font-size:7.5pt;color:#888;margin-top:5pt}
+.meta td{padding:3pt 5pt;border:1pt solid #ccc}
+.meta td:first-child{background:#f0f4f8;font-weight:bold;width:25%}
+input[type=text],input[type=email],input[type=url]{width:100%;padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+input:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+textarea{width:100%;min-height:35pt;padding:4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:8.5pt;font-family:inherit;background:#fffff0;resize:vertical}
+textarea:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+select{padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+.note{background:#fffbeb;border-left:3pt solid #f59e0b;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.warn{background:#fef2f2;border-left:3pt solid #ef4444;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.ref{background:#f0fdf4;border-left:3pt solid #22c55e;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt}
+.info{background:#eff6ff;border-left:3pt solid #3b82f6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.cra-ref{background:#faf5ff;border-left:3pt solid #8b5cf6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.toc div{margin:2pt 0;padding-left:8pt;font-size:9pt}
+.footer{text-align:center;font-size:7pt;color:#999;margin-top:16pt;border-top:1pt solid #ddd;padding-top:4pt}
+.print-btn{position:fixed;bottom:20px;right:20px;background:#0f2b5b;color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:100}
+.chk{font-size:10pt}
+@media print{
+.print-btn{display:none!important}
+input,textarea,select{border:none!important;background:transparent!important}
+}
+</style>
+</head>
+<body>
+
+<button class="print-btn" onclick="window.print()">&#128424; Print</button>
+
+<!-- COVER -->
+<div class="header">
+<div class="logos"><input type="text" value="TheONE Testing Technology Co., Ltd." style="text-align:center;border:none;background:transparent;color:#666;font-size:8.5pt;width:48%"> &times; <input type="text" value="Wincomm Corporation" style="text-align:center;border:none;background:transparent;color:#666;font-size:8.5pt;width:48%"></div>
+<h1>CRA Compliance Evidence Collection Guide</h1>
+<p style="font-size:10pt;color:#444">EU Cyber Resilience Act (Regulation 2024/2847) &mdash; Evidence for Conformity Assessment &amp; Market Surveillance</p>
+<div class="doc-id">Document ID: THEONE-WINCOMM-CRA-EVIDENCE-GUIDE-v1.0 | Version: 1.0 | Classification: Confidential</div>
+</div>
+
+<table class="meta">
+<tr><td>Document ID</td><td><input type="text" value="THEONE-WINCOMM-CRA-EVIDENCE-GUIDE-v1.0"></td></tr>
+<tr><td>Effective Date</td><td><input type="text" placeholder="2026-__-__"></td></tr>
+<tr><td>Owner</td><td><input type="text" placeholder="QA Manager / PSIRT Lead"></td></tr>
+<tr><td>Approver</td><td><input type="text" placeholder="Management approver name / title"></td></tr>
+<tr><td>Review Cycle</td><td><input type="text" value="Annually, or upon regulatory / product change"></td></tr>
+<tr><td>Scope</td><td><input type="text" value="All CRA-applicable products (WMP/WPC/WLP/WTP/WTPE/WRDM)"></td></tr>
+<tr><td>Legal Basis</td><td><input type="text" value="CRA Art. 13(12)(13)(22), Art. 14, Art. 31, Annex I, Annex VII"></td></tr>
+</table>
+
+<h3>Version History</h3>
+<table>
+<tr><th style="width:10%">Version</th><th style="width:14%">Date</th><th style="width:18%">Author</th><th style="width:18%">Reviewer</th><th>Description</th></tr>
+<tr><td>1.0</td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" value="Initial release (with TheONE consulting support)"></td></tr>
+<tr><td><input type="text" style="width:30pt"></td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text"></td></tr>
+</table>
+
+<!-- TOC -->
+<h2>Table of Contents</h2>
+<div class="toc">
+<div><b>1.</b> Purpose &amp; Legal Basis</div>
+<div><b>2.</b> Evidence Storage Requirements</div>
+<div><b>3.</b> CRA Annex I Part I &mdash; Product Security Requirements Evidence Matrix</div>
+<div><b>4.</b> CRA Annex I Part II &mdash; Vulnerability Handling Evidence Matrix</div>
+<div><b>5.</b> Art. 13 Manufacturer Obligations Evidence</div>
+<div><b>6.</b> Art. 14 Reporting Readiness Evidence</div>
+<div><b>7.</b> Annex VII Technical Documentation Checklist</div>
+<div><b>8.</b> Evidence Collection Timeline</div>
+<div><b>9.</b> Audit Readiness Checklist</div>
+</div>
+
+<!-- ============================================================ -->
+<h2>1. Purpose &amp; Legal Basis</h2>
+
+<p>This guide defines what evidence the manufacturer must collect, maintain, and present for CRA conformity assessment (Module A self-assessment or third-party audit). Evidence must be available to market surveillance authorities upon request.</p>
+
+<div class="cra-ref"><b>CRA References:</b> Art. 13(12) &mdash; manufacturer shall make technical documentation available; Art. 13(13) &mdash; keep documentation for 10 years after placing on market; Art. 13(22) &mdash; provide all information and documentation to market surveillance authority upon reasoned request; Art. 31 &mdash; conformity assessment procedures; Annex VII &mdash; contents of technical documentation.</div>
+
+<h3>Evidence Supports</h3>
+<ul style="margin:4pt 0 6pt 18pt;font-size:9pt">
+<li>Conformity assessment (Module A self-assessment per Annex VIII, or third-party per Art. 32)</li>
+<li>Market surveillance authority requests (Art. 13(22), Art. 52)</li>
+<li>Customer audits and supply chain due diligence inquiries</li>
+</ul>
+
+<div class="warn"><b>Retention Requirement:</b> Minimum <b>10 years</b> after the last unit is placed on the market (Art. 13(13)). For MDR-classified medical device products, retain for <b>15 years</b> per MDR Art. 10(8).</div>
+
+<!-- ============================================================ -->
+<h2>2. Evidence Storage Requirements</h2>
+
+<table class="meta">
+<tr><td>Central Repository</td><td><input type="text" placeholder="e.g., SharePoint: https://wincomm.sharepoint.com/sites/CRA-Evidence / Confluence / File Server path"></td></tr>
+<tr><td>Access Control</td><td><input type="text" placeholder="e.g., QA/RD/PSIRT: Read+Write; Management: Read-only; External auditors: Read-only upon NDA"></td></tr>
+<tr><td>Backup Policy</td><td><input type="text" placeholder="e.g., Daily incremental, weekly full, offsite replica, 30-day retention of backups"></td></tr>
+<tr><td>Version Control</td><td><input type="text" placeholder="e.g., Git for code artifacts; SharePoint versioning for documents; major.minor versioning scheme"></td></tr>
+</table>
+
+<h3>Naming Convention</h3>
+<div class="info"><b>Standard format:</b> <code>[ProductLine]-[DeliverableID]-[Version]-[Date]</code><br/>
+Example: <code>WMP-P3D3-RiskRegister-v1.2-20260415</code><br/>
+Example: <code>WLP-SBOM-CycloneDX-v2.0-20260501</code></div>
+
+<!-- ============================================================ -->
+<h2>3. CRA Annex I Part I &mdash; Product Security Requirements Evidence Matrix</h2>
+
+<p>All 13 essential cybersecurity requirements with corresponding evidence artifacts.</p>
+
+<table>
+<tr><th style="width:7%">CRA Ref</th><th style="width:13%">Requirement</th><th style="width:18%">Evidence Type</th><th style="width:14%">Evidence Source</th><th style="width:10%">Responsible Dept</th><th style="width:14%">Storage Location</th><th style="width:8%">Frequency</th><th style="width:10%">Status</th></tr>
+
+<tr><td>Part I (1)</td><td>Risk-based design &amp; development</td><td>Risk assessment report, threat model, design review records</td><td>P3-D3 Risk Register, P3-D2 Risk Assessment</td><td><input type="text" placeholder="RD/QA" style="width:60pt"></td><td><input type="text" style="width:90pt"></td><td>Per release</td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>Part I (2)(a)</td><td>No known exploitable vulnerabilities</td><td>SBOM CVE scan report (dated), vulnerability scan results, remediation records</td><td>P3-D4 SBOM, CVE scanning tool</td><td><input type="text" placeholder="RD/PSIRT" style="width:60pt"></td><td><input type="text" style="width:90pt"></td><td>Per release + monthly</td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>Part I (2)(b)</td><td>Secure default configuration</td><td>Secure-by-default config baseline document, test report verifying defaults</td><td>P3-D1 Secure SDLC, test reports</td><td><input type="text" placeholder="RD/QA" style="width:60pt"></td><td><input type="text" style="width:90pt"></td><td>Per release</td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>Part I (2)(c)</td><td>Security updates mechanism</td><td>Update mechanism design doc, test report showing update works, OTA test evidence</td><td>P3-D1 Secure SDLC, RD design docs</td><td><input type="text" placeholder="RD" style="width:60pt"></td><td><input type="text" style="width:90pt"></td><td>Per release</td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>Part I (2)(d)</td><td>Access control &amp; authentication</td><td>Authentication design doc, RBAC/password policy test report</td><td>RD design docs, QA test reports</td><td><input type="text" placeholder="RD/QA" style="width:60pt"></td><td><input type="text" style="width:90pt"></td><td>Per release</td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>Part I (2)(e)</td><td>Confidentiality of data</td><td>Encryption design doc (TLS config, disk encryption), encryption test report</td><td>RD design docs, QA test reports</td><td><input type="text" placeholder="RD" style="width:60pt"></td><td><input type="text" style="width:90pt"></td><td>Per release</td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>Part I (2)(f)</td><td>Integrity protection</td><td>Secure Boot config evidence, firmware signing certificate, code signing process doc</td><td>RD design docs, build system config</td><td><input type="text" placeholder="RD" style="width:60pt"></td><td><input type="text" style="width:90pt"></td><td>Per release</td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>Part I (2)(g)</td><td>Data minimization</td><td>Data flow diagram, privacy review record, data processing justification</td><td>RD design docs, privacy review</td><td><input type="text" placeholder="RD/Legal" style="width:60pt"></td><td><input type="text" style="width:90pt"></td><td>Per release</td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>Part I (2)(h)</td><td>Availability &amp; resilience</td><td>DoS mitigation design, resilience test report, watchdog configuration</td><td>RD design docs, QA test reports</td><td><input type="text" placeholder="RD/QA" style="width:60pt"></td><td><input type="text" style="width:90pt"></td><td>Per release</td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>Part I (2)(i)</td><td>Minimize impact on network</td><td>Network isolation design, broadcast limiting config, traffic analysis report</td><td>RD design docs, network test reports</td><td><input type="text" placeholder="RD" style="width:60pt"></td><td><input type="text" style="width:90pt"></td><td>Per release</td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>Part I (2)(j)</td><td>Attack surface minimization</td><td>Attack surface analysis report, disabled services list, interface audit</td><td>P3-D2 Risk Assessment, RD docs</td><td><input type="text" placeholder="RD/PSIRT" style="width:60pt"></td><td><input type="text" style="width:90pt"></td><td>Per release</td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>Part I (2)(k)</td><td>Exploit impact mitigation</td><td>ASLR/DEP/Canary verification, compiler flags documentation, hardening report</td><td>Build system config, RD docs</td><td><input type="text" placeholder="RD" style="width:60pt"></td><td><input type="text" style="width:90pt"></td><td>Per release</td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>Part I (2)(l)</td><td>Security event logging</td><td>Log configuration doc, sample audit log output, log retention policy</td><td>RD design docs, system config</td><td><input type="text" placeholder="RD/QA" style="width:60pt"></td><td><input type="text" style="width:90pt"></td><td>Per release</td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>Part I (2)(m)</td><td>Secure data removal</td><td>Factory reset test report, data erasure procedure, verification evidence</td><td>QA test reports, RD procedure docs</td><td><input type="text" placeholder="RD/QA" style="width:60pt"></td><td><input type="text" style="width:90pt"></td><td>Per release</td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2>4. CRA Annex I Part II &mdash; Vulnerability Handling Evidence Matrix</h2>
+
+<p>All 8 vulnerability handling requirements with corresponding evidence artifacts.</p>
+
+<table>
+<tr><th style="width:7%">CRA Ref</th><th style="width:13%">Requirement</th><th style="width:18%">Evidence Type</th><th style="width:14%">Evidence Source</th><th style="width:10%">Responsible Dept</th><th style="width:14%">Storage Location</th><th style="width:8%">Frequency</th><th style="width:10%">Status</th></tr>
+
+<tr><td>Part II (1)</td><td>SBOM identification of components</td><td>SBOM file (CycloneDX/SPDX), SBOM validation report</td><td>P3-D4 SBOM/HBOM</td><td><input type="text" placeholder="RD" style="width:60pt"></td><td><input type="text" style="width:90pt"></td><td>Per release</td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>Part II (2)</td><td>Timely vulnerability remediation</td><td>Vulnerability handling SLA doc, patch release records, remediation timeline evidence</td><td>P2-D2 Vuln Triage SOP</td><td><input type="text" placeholder="PSIRT/RD" style="width:60pt"></td><td><input type="text" style="width:90pt"></td><td>Per incident</td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>Part II (3)</td><td>Regular security testing</td><td>Security test plan, test execution records, annual pentest report</td><td>P3-D1 Secure SDLC, external pentest</td><td><input type="text" placeholder="QA/PSIRT" style="width:60pt"></td><td><input type="text" style="width:90pt"></td><td>Per release + annual</td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>Part II (4)</td><td>Public vulnerability disclosure</td><td>Published security advisories, CVE records filed</td><td>PSIRT advisory records</td><td><input type="text" placeholder="PSIRT" style="width:60pt"></td><td><input type="text" style="width:90pt"></td><td>Per incident</td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>Part II (5)</td><td>Coordinated vulnerability disclosure policy</td><td>Published CVD policy URL, security.txt file, PGP key</td><td>P2-D3 CVD Policy</td><td><input type="text" placeholder="PSIRT" style="width:60pt"></td><td><input type="text" style="width:90pt"></td><td>Annual review</td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>Part II (6)</td><td>Vulnerability information sharing</td><td>PSIRT contact info published, security@ mailbox operational evidence</td><td>P2-D1 PSIRT Charter</td><td><input type="text" placeholder="PSIRT" style="width:60pt"></td><td><input type="text" style="width:90pt"></td><td>Annual review</td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>Part II (7)</td><td>Secure update distribution</td><td>Signed update packages, TLS certificate for update server, integrity check evidence</td><td>RD build system, IT infrastructure</td><td><input type="text" placeholder="RD/IT" style="width:60pt"></td><td><input type="text" style="width:90pt"></td><td>Per release</td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>Part II (8)</td><td>Free security updates with advisory</td><td>Security advisory archive, update download page screenshot, distribution records</td><td>PSIRT advisory records, website</td><td><input type="text" placeholder="PSIRT/IT" style="width:60pt"></td><td><input type="text" style="width:90pt"></td><td>Per incident</td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2>5. Art. 13 Manufacturer Obligations Evidence</h2>
+
+<p>Key manufacturer obligations under Art. 13 requiring documented evidence.</p>
+
+<table>
+<tr><th style="width:10%">CRA Ref</th><th style="width:18%">Obligation</th><th style="width:22%">Required Evidence</th><th style="width:16%">Source Deliverable</th><th style="width:14%">Storage Location</th><th style="width:10%">Status</th></tr>
+
+<tr><td>Art. 13(5)</td><td>Supply chain due diligence</td><td>Supplier assessment records, contract security clauses, third-party component audit trail</td><td>P2-D5 Supplier Assessment</td><td><input type="text" style="width:90pt"></td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>Art. 13(8)</td><td>Support period definition</td><td>Product labeling showing support end date, support policy document, published lifecycle info</td><td>Product documentation, website</td><td><input type="text" style="width:90pt"></td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>Art. 13(13)</td><td>10-year documentation retention</td><td>Document management policy, archive access verification, backup confirmation</td><td>QMS procedure, IT backup records</td><td><input type="text" style="width:90pt"></td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>Art. 13(17)</td><td>Single point of contact</td><td>Published contact info, security.txt on website, Annex II user information package</td><td>Website, product manual</td><td><input type="text" style="width:90pt"></td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>Art. 13(18)</td><td>User information &amp; instructions</td><td>Product manual security section, quick start guide with security info, digital user guide</td><td>Product documentation</td><td><input type="text" style="width:90pt"></td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2>6. Art. 14 Reporting Readiness Evidence</h2>
+
+<p>Evidence demonstrating readiness for mandatory vulnerability and incident reporting to ENISA and national CSIRTs.</p>
+
+<table>
+<tr><th style="width:5%">#</th><th style="width:25%">Readiness Item</th><th style="width:25%">Required Evidence</th><th style="width:15%">Source Deliverable</th><th style="width:14%">Storage Location</th><th style="width:10%">Status</th></tr>
+
+<tr><td>1</td><td>PSIRT operating procedure signed and in effect</td><td>Signed PSIRT charter, role assignments, escalation matrix</td><td>P2-D1 PSIRT</td><td><input type="text" style="width:90pt"></td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>2</td><td>ENISA reporting platform account/access</td><td>Account registration confirmation, designated reporter credentials (when platform available)</td><td>ENISA platform</td><td><input type="text" style="width:90pt"></td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>3</td><td>Art. 14 notification templates tested</td><td>Completed template samples (early warning, vulnerability notification, final report)</td><td>P2-D4 Art. 14 Notification</td><td><input type="text" style="width:90pt"></td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>4</td><td>AEV (actively exploited vulnerability) drill records</td><td>Drill scenario, execution log, timeline analysis, lessons learned</td><td>P4-D3 Drill Verification</td><td><input type="text" style="width:90pt"></td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>5</td><td>PSIRT notification authorization letter signed</td><td>Signed authorization letter (Annex B) designating personnel authorized to report</td><td>P2-D4 Annex B</td><td><input type="text" style="width:90pt"></td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2>7. Annex VII Technical Documentation Checklist</h2>
+
+<p>Cross-reference to the <a href="annex-vii-technical-doc.html">Annex VII Technical Documentation template</a>. Track evidence status for each required section.</p>
+
+<table>
+<tr><th style="width:8%">Annex VII Ref</th><th style="width:28%">Required Content</th><th style="width:22%">Evidence Artifact</th><th style="width:14%">Storage Location</th><th style="width:10%">Status</th></tr>
+
+<tr><td>(1)</td><td>Product description (intended purpose, versions, hardware)</td><td>Product specification sheet, datasheet</td><td><input type="text" style="width:90pt"></td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>(2)(a)</td><td>Design &amp; development description</td><td>System architecture doc, design review records</td><td><input type="text" style="width:90pt"></td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>(2)(b)</td><td>SBOM</td><td>CycloneDX/SPDX SBOM file, validation report</td><td><input type="text" style="width:90pt"></td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>(3)</td><td>Cybersecurity risk assessment</td><td>P3-D2 Risk Assessment, P3-D3 Risk Register</td><td><input type="text" style="width:90pt"></td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>(4)</td><td>Harmonised standards / CS applied</td><td>Standards mapping matrix, compliance evidence per standard</td><td><input type="text" style="width:90pt"></td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>(5)</td><td>Test reports</td><td>Security test reports, functional test reports, pentest reports</td><td><input type="text" style="width:90pt"></td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>(6)</td><td>Support period &amp; contact information</td><td>Support policy, product labeling, contact details</td><td><input type="text" style="width:90pt"></td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+
+<tr><td>(7)</td><td>EU Declaration of Conformity</td><td>Signed DoC per Annex V format</td><td><input type="text" style="width:90pt"></td>
+<td><select><option>Pending</option><option>Collected</option><option>N/A</option></select></td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2>8. Evidence Collection Timeline</h2>
+
+<p>When each type of evidence becomes available during the 13-week engagement.</p>
+
+<table>
+<tr><th style="width:8%">Phase</th><th style="width:8%">Week</th><th style="width:30%">Evidence to Collect</th><th style="width:20%">Deliverable Source</th><th style="width:10%">Status</th></tr>
+
+<tr><td rowspan="3">P0 Kickoff</td><td>W1</td><td>Project charter, RACI matrix, product applicability assessment</td><td>P0-D1, P0-D2, P0-D3</td>
+<td><select><option>Pending</option><option>Collected</option></select></td></tr>
+<tr><td>W1</td><td>Project timeline, baseline scope</td><td>P0-D4</td>
+<td><select><option>Pending</option><option>Collected</option></select></td></tr>
+<tr><td>W2</td><td>Gap analysis report, maturity assessment</td><td>P1-D1, P1-D3</td>
+<td><select><option>Pending</option><option>Collected</option></select></td></tr>
+
+<tr><td rowspan="2">P1 Assess</td><td>W2&ndash;W3</td><td>Recommendations report, remediation priority list</td><td>P1-D2</td>
+<td><select><option>Pending</option><option>Collected</option></select></td></tr>
+<tr><td>W3</td><td>Current-state documentation inventory</td><td>P1-D1 Annex</td>
+<td><select><option>Pending</option><option>Collected</option></select></td></tr>
+
+<tr><td rowspan="4">P2 Governance</td><td>W3&ndash;W4</td><td>PSIRT charter (signed), CVD policy, security.txt</td><td>P2-D1, P2-D3</td>
+<td><select><option>Pending</option><option>Collected</option></select></td></tr>
+<tr><td>W4&ndash;W5</td><td>Vulnerability triage SOP, handling SLAs</td><td>P2-D2</td>
+<td><select><option>Pending</option><option>Collected</option></select></td></tr>
+<tr><td>W5</td><td>Art. 14 notification templates, authorization letter</td><td>P2-D4</td>
+<td><select><option>Pending</option><option>Collected</option></select></td></tr>
+<tr><td>W5&ndash;W6</td><td>Supplier assessment records, contract clauses</td><td>P2-D5</td>
+<td><select><option>Pending</option><option>Collected</option></select></td></tr>
+
+<tr><td rowspan="5">P3 Technical</td><td>W6&ndash;W7</td><td>Secure SDLC procedure, security gates definition</td><td>P3-D1</td>
+<td><select><option>Pending</option><option>Collected</option></select></td></tr>
+<tr><td>W7&ndash;W8</td><td>Risk assessment report, threat model</td><td>P3-D2</td>
+<td><select><option>Pending</option><option>Collected</option></select></td></tr>
+<tr><td>W8&ndash;W9</td><td>Risk register (all product lines)</td><td>P3-D3</td>
+<td><select><option>Pending</option><option>Collected</option></select></td></tr>
+<tr><td>W9&ndash;W10</td><td>SBOM/HBOM files, validation reports</td><td>P3-D4</td>
+<td><select><option>Pending</option><option>Collected</option></select></td></tr>
+<tr><td>W10&ndash;W11</td><td>Release sign-off checklist, CRA compliance checklist</td><td>P3-D5, P3-D6</td>
+<td><select><option>Pending</option><option>Collected</option></select></td></tr>
+
+<tr><td rowspan="3">P4 Validate</td><td>W11&ndash;W12</td><td>Training materials, attendance records</td><td>P4-D1, P4-D2</td>
+<td><select><option>Pending</option><option>Collected</option></select></td></tr>
+<tr><td>W12</td><td>AEV drill records, tabletop exercise results</td><td>P4-D3</td>
+<td><select><option>Pending</option><option>Collected</option></select></td></tr>
+<tr><td>W13</td><td>Final compliance confirmation, evidence archive verification</td><td>P4-D4</td>
+<td><select><option>Pending</option><option>Collected</option></select></td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2>9. Audit Readiness Checklist</h2>
+
+<p>Final checklist for when a market surveillance authority requests documentation (Art. 13(22), Art. 52).</p>
+
+<div class="warn"><b>Legal Deadline:</b> Art. 13(22) requires manufacturers to provide all information and documentation necessary to demonstrate conformity upon reasoned request. Technical documentation must be accessible within <b>10 working days</b>.</div>
+
+<table>
+<tr><th style="width:5%">Done</th><th style="width:55%">Readiness Item</th><th style="width:20%">Verified By</th><th style="width:15%">Date Verified</th></tr>
+
+<tr><td style="text-align:center"><input type="checkbox"></td><td>Annex VII technical documentation accessible within 10 working days (Art. 13(22))</td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:80pt"></td></tr>
+
+<tr><td style="text-align:center"><input type="checkbox"></td><td>EU Declaration of Conformity (DoC) available in required language(s)</td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:80pt"></td></tr>
+
+<tr><td style="text-align:center"><input type="checkbox"></td><td>All evidence organized per this guide's naming convention and storage structure</td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:80pt"></td></tr>
+
+<tr><td style="text-align:center"><input type="checkbox"></td><td>SBOM current and CVE-scanned (no unresolved critical/high vulnerabilities)</td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:80pt"></td></tr>
+
+<tr><td style="text-align:center"><input type="checkbox"></td><td>Risk assessment up to date (reflects current product version and threat landscape)</td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:80pt"></td></tr>
+
+<tr><td style="text-align:center"><input type="checkbox"></td><td>Security test reports current (within last release cycle or 12 months)</td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:80pt"></td></tr>
+
+<tr><td style="text-align:center"><input type="checkbox"></td><td>PSIRT operational with functioning security@ inbox and published CVD policy</td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:80pt"></td></tr>
+
+<tr><td style="text-align:center"><input type="checkbox"></td><td>Support period clearly communicated on product and documentation</td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:80pt"></td></tr>
+
+<tr><td style="text-align:center"><input type="checkbox"></td><td>CE marking and manufacturer contact information affixed to product</td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:80pt"></td></tr>
+
+<tr><td style="text-align:center"><input type="checkbox"></td><td>Art. 14 reporting capability verified (drill completed within last 12 months)</td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:80pt"></td></tr>
+
+<tr><td style="text-align:center"><input type="checkbox"></td><td>Supplier security assessment records current for all third-party components</td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:80pt"></td></tr>
+
+<tr><td style="text-align:center"><input type="checkbox"></td><td>Document retention policy in place ensuring 10-year minimum archival</td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:80pt"></td></tr>
+</table>
+
+<div class="note"><b>Tip:</b> Schedule a quarterly internal audit readiness review using this checklist. Assign the QA Manager or PSIRT Lead as the owner of this recurring review.</div>
+
+<!-- FOOTER -->
+<div class="footer">
+THEONE-WINCOMM-CRA-EVIDENCE-GUIDE-v1.0 &mdash; CRA Compliance Evidence Collection Guide &mdash; Confidential<br/>
+&copy; TheONE Testing Technology Co., Ltd. &amp; Wincomm Corporation
+</div>
+
+  <script src="home-fab.js"></script>
+  <script src="state-sync.js"></script>
+</body>
+</html>

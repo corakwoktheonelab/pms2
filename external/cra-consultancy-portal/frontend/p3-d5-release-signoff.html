@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>P3-D5 Release Security Signoff</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Calibri","Microsoft JhengHei","Noto Sans TC",sans-serif;color:#1a1a1a;line-height:1.6;font-size:10pt;padding:18mm 15mm;max-width:210mm;margin:0 auto;background:#fff}
+h1{font-size:16pt;color:#0f2b5b;text-align:center;margin-bottom:2pt}
+h2{font-size:12pt;color:#0f2b5b;margin:16pt 0 5pt;padding-bottom:3pt;border-bottom:2pt solid #1e40af;page-break-after:avoid}
+h3{font-size:10.5pt;color:#1e40af;margin:10pt 0 4pt}
+h4{font-size:9.5pt;color:#333;margin:7pt 0 3pt}
+p{margin:2pt 0 5pt}
+table{border-collapse:collapse;width:100%;margin:5pt 0 8pt;font-size:9pt}
+th{background:#0f2b5b;color:#fff;padding:4pt 5pt;text-align:left;font-weight:600;border:1pt solid #0f2b5b}
+td{padding:4pt 5pt;border:1pt solid #bbb;vertical-align:top}
+tr:nth-child(even){background:#f5f7fa}
+.header{text-align:center;border-bottom:3pt solid #0f2b5b;padding-bottom:10pt;margin-bottom:12pt}
+.header .logos{font-size:8.5pt;color:#666;margin-bottom:5pt}
+.header .doc-id{font-size:7.5pt;color:#888;margin-top:5pt}
+.meta td{padding:3pt 5pt;border:1pt solid #ccc}
+.meta td:first-child{background:#f0f4f8;font-weight:bold;width:25%}
+input[type=text],input[type=date],input[type=email]{width:100%;padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+input:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+textarea{width:100%;min-height:35pt;padding:4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:8.5pt;font-family:inherit;background:#fffff0;resize:vertical}
+textarea:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+select{padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+.note{background:#fffbeb;border-left:3pt solid #f59e0b;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.warn{background:#fef2f2;border-left:3pt solid #ef4444;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.ref{background:#f0fdf4;border-left:3pt solid #22c55e;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt}
+.info{background:#eff6ff;border-left:3pt solid #3b82f6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.cra-ref{background:#faf5ff;border-left:3pt solid #8b5cf6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.toc div{margin:2pt 0;padding-left:8pt;font-size:9pt}
+.footer{text-align:center;font-size:7pt;color:#999;margin-top:16pt;border-top:1pt solid #ddd;padding-top:4pt}
+.print-btn{position:fixed;bottom:20px;right:20px;background:#0f2b5b;color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:100}
+.gate-pass{background:#dcfce7;color:#166534;font-weight:700;text-align:center}
+.gate-fail{background:#fecaca;color:#991b1b;font-weight:700;text-align:center}
+.gate-na{background:#f5f7fa;color:#666;text-align:center}
+.checklist-cat{background:#e0e7ff;font-weight:700;color:#1e3a5f}
+@media print{
+.print-btn{display:none!important}
+input,textarea,select{border:none!important;background:transparent!important}
+}
+</style>
+</head>
+<body>
+
+<button class="print-btn" onclick="window.print()">&#128424; Print</button>
+
+<!-- COVER -->
+<div class="header">
+<div class="logos"><input type="text" value="TheONE Testing Technology" style="text-align:center;border:none;background:transparent;color:#666;font-size:8.5pt;width:48%"> &times; <input type="text" value="Wincomm Corporation" style="text-align:center;border:none;background:transparent;color:#666;font-size:8.5pt;width:48%"></div>
+<h1>Release Security Signoff<br/>產品發行安全簽核表</h1>
+<p style="font-size:10pt;color:#444">EU Cyber Resilience Act — Art. 13(1)(12), Annex I Part I(2)(a), Annex VII; EN IEC 62443-4-1 prAA SM-14/SM-15; prEN 40000-1-2 &sect;7.7</p>
+<div class="doc-id">文件編號：P3-D5 ｜ 版本：1.0 ｜ 機密等級：限閱</div>
+</div>
+
+<table class="meta">
+<tr><td>文件編號</td><td><input type="text" value="THEONE-WINCOMM-CRA-P3-D5-v1.0"></td></tr>
+<tr><td>生效日期</td><td><input type="text" placeholder="2026 年　月　日"></td></tr>
+<tr><td>擁有者</td><td><input type="text" placeholder="RD 主管 / QA 主管（共同擁有）"></td></tr>
+<tr><td>核准者</td><td><input type="text" placeholder="管理層核准者姓名 / 職稱"></td></tr>
+<tr><td>審查週期</td><td><input type="text" value="每次產品發行前填寫；範本每年審查一次"></td></tr>
+<tr><td>適用範圍</td><td><input type="text" value="全部 CRA 適用產品（WMP/WPC/WLP/WTP/WTPE/WRDM）"></td></tr>
+<tr><td>法規依據</td><td><input type="text" value="CRA Art. 13(1)(12), Annex I Part I(2)(a), Annex VII; EN IEC 62443-4-1:2018/prAA:2026 SM-14, SM-15; prEN 40000-1-2:2025 §7.7"></td></tr>
+</table>
+
+<h3>版本歷程</h3>
+<table>
+<tr><th style="width:10%">版本</th><th style="width:14%">日期</th><th style="width:18%">修改者</th><th style="width:18%">審查者</th><th>修改說明</th></tr>
+<tr><td>1.0</td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" value="初版發行（TheONE 顧問協助建立）"></td></tr>
+<tr><td><input type="text" style="width:30pt"></td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text"></td></tr>
+</table>
+
+<!-- TOC -->
+<h2>目錄</h2>
+<div class="toc">
+<div><b>1.</b> Release Information 發行資訊</div>
+<div><b>2.</b> Pre-Release Security Checklist 發行前安全查檢表</div>
+<div><b>3.</b> Open Issues 未結事項</div>
+<div><b>4.</b> Sign-off 簽核</div>
+<div><b>5.</b> Post-Release Actions 發行後行動</div>
+</div>
+
+<div class="cra-ref">
+<b>Purpose：</b>本表為產品發行前的安全門禁查核（Security Gate Review），確保所有 CRA 法規要求、安全測試與文件均已完成，方可核准發行。<br/>
+<b>SM-14 (Security issues before release)：</b>在發行前確認所有已知安全問題已被處理或經核准接受。<br/>
+<b>SM-15 (Process verification)：</b>驗證安全開發流程已被正確執行。<br/>
+<b>prEN 40000-1-2 &sect;7.7：</b>安全生產與發行控制。
+</div>
+
+<!-- §1 RELEASE INFORMATION -->
+<h2>1. Release Information 發行資訊</h2>
+
+<table class="meta">
+<tr><td>產品名稱 Product Name</td><td><input type="text" placeholder="e.g., WMP-24G-PIS"></td></tr>
+<tr><td>產品版本 Version</td><td><input type="text" placeholder="e.g., FW v2.1.0 / BIOS v1.3"></td></tr>
+<tr><td>發行類型 Release Type</td><td>
+<select style="width:100%">
+<option value="">— 請選擇 —</option>
+<option value="new">New Product 新產品</option>
+<option value="major">Major Update 重大更新</option>
+<option value="security">Security Patch 安全修補</option>
+<option value="minor">Minor Update 小幅更新</option>
+</select>
+</td></tr>
+<tr><td>預計發行日期 Planned Release Date</td><td><input type="date"></td></tr>
+<tr><td>SBOM 版本</td><td><input type="text" placeholder="e.g., SBOM-WMP24G-v2.1.0-20260401"></td></tr>
+<tr><td>關聯風險評估 Risk Assessment Ref</td><td><input type="text" placeholder="e.g., P3-D3 RA-WMP-24G-v2.0"></td></tr>
+<tr><td>備註 Notes</td><td><textarea placeholder="任何額外說明"></textarea></td></tr>
+</table>
+
+<!-- §2 PRE-RELEASE SECURITY CHECKLIST -->
+<h2>2. Pre-Release Security Checklist 發行前安全查檢表</h2>
+
+<div class="note"><b>填寫說明：</b>每項查核點選擇 Pass（通過）/ Fail（未通過）/ N/A（不適用）。未通過項目須於 §3 登錄為 Open Issue 並經核准。</div>
+
+<table>
+<tr><th style="width:4%">#</th><th style="width:46%">查核項目 Gate Item</th><th style="width:14%">標準參照</th><th style="width:12%">狀態 Status</th><th style="width:24%">備註 / 證據連結</th></tr>
+
+<!-- Risk Assessment -->
+<tr><td colspan="5" class="checklist-cat">A. Risk Assessment 風險評估</td></tr>
+<tr><td>A1</td><td>Risk assessment completed and documented (P3-D2/D3)</td><td>SRM-1~6</td>
+<td><select><option>— 選擇 —</option><option>Pass</option><option>Fail</option><option>N/A</option></select></td>
+<td><input type="text" placeholder="證據連結或說明"></td></tr>
+<tr><td>A2</td><td>All Critical/High risks treated 所有嚴重/高風險已處理</td><td>SRM-6</td>
+<td><select><option>— 選擇 —</option><option>Pass</option><option>Fail</option><option>N/A</option></select></td>
+<td><input type="text" placeholder=""></td></tr>
+<tr><td>A3</td><td>Residual risks approved by risk owner 殘餘風險經風險擁有者核准</td><td>SRM-5</td>
+<td><select><option>— 選擇 —</option><option>Pass</option><option>Fail</option><option>N/A</option></select></td>
+<td><input type="text" placeholder=""></td></tr>
+
+<!-- Security Requirements -->
+<tr><td colspan="5" class="checklist-cat">B. Security Requirements 安全需求</td></tr>
+<tr><td>B1</td><td>All security requirements verified (SR-1)</td><td>SR-1</td>
+<td><select><option>— 選擇 —</option><option>Pass</option><option>Fail</option><option>N/A</option></select></td>
+<td><input type="text" placeholder=""></td></tr>
+<tr><td>B2</td><td>Requirements traceability matrix complete 需求追溯矩陣完整</td><td>SR-1, SM-15</td>
+<td><select><option>— 選擇 —</option><option>Pass</option><option>Fail</option><option>N/A</option></select></td>
+<td><input type="text" placeholder=""></td></tr>
+
+<!-- Secure Design -->
+<tr><td colspan="5" class="checklist-cat">C. Secure Design 安全設計</td></tr>
+<tr><td>C1</td><td>Threat model verified (SRM-7)</td><td>SRM-7</td>
+<td><select><option>— 選擇 —</option><option>Pass</option><option>Fail</option><option>N/A</option></select></td>
+<td><input type="text" placeholder=""></td></tr>
+<tr><td>C2</td><td>Security design review completed (SD-3)</td><td>SD-3</td>
+<td><select><option>— 選擇 —</option><option>Pass</option><option>Fail</option><option>N/A</option></select></td>
+<td><input type="text" placeholder=""></td></tr>
+<tr><td>C3</td><td>Secure-by-default configuration verified (SD-5)</td><td>SD-5</td>
+<td><select><option>— 選擇 —</option><option>Pass</option><option>Fail</option><option>N/A</option></select></td>
+<td><input type="text" placeholder=""></td></tr>
+<tr><td>C4</td><td>Cryptographic mechanisms documented (SD-7)</td><td>SD-7</td>
+<td><select><option>— 選擇 —</option><option>Pass</option><option>Fail</option><option>N/A</option></select></td>
+<td><input type="text" placeholder=""></td></tr>
+
+<!-- Secure Implementation -->
+<tr><td colspan="5" class="checklist-cat">D. Secure Implementation 安全實作</td></tr>
+<tr><td>D1</td><td>SAST completed, no Critical/High findings 靜態分析完成，無嚴重/高發現</td><td>SI-1</td>
+<td><select><option>— 選擇 —</option><option>Pass</option><option>Fail</option><option>N/A</option></select></td>
+<td><input type="text" placeholder=""></td></tr>
+<tr><td>D2</td><td>Secure coding standards followed (SI-2)</td><td>SI-2</td>
+<td><select><option>— 選擇 —</option><option>Pass</option><option>Fail</option><option>N/A</option></select></td>
+<td><input type="text" placeholder=""></td></tr>
+<tr><td>D3</td><td>Code review completed for security modules 安全模組程式碼審查完成</td><td>SI-2, SM-15</td>
+<td><select><option>— 選擇 —</option><option>Pass</option><option>Fail</option><option>N/A</option></select></td>
+<td><input type="text" placeholder=""></td></tr>
+
+<!-- Security Testing -->
+<tr><td colspan="5" class="checklist-cat">E. Security Testing 安全測試</td></tr>
+<tr><td>E1</td><td>Security requirements testing passed (SVV-2)</td><td>SVV-2</td>
+<td><select><option>— 選擇 —</option><option>Pass</option><option>Fail</option><option>N/A</option></select></td>
+<td><input type="text" placeholder=""></td></tr>
+<tr><td>E2</td><td>Threat mitigation testing passed (SVV-3)</td><td>SVV-3</td>
+<td><select><option>— 選擇 —</option><option>Pass</option><option>Fail</option><option>N/A</option></select></td>
+<td><input type="text" placeholder=""></td></tr>
+<tr><td>E3</td><td>Vulnerability testing completed (SVV-4)</td><td>SVV-4</td>
+<td><select><option>— 選擇 —</option><option>Pass</option><option>Fail</option><option>N/A</option></select></td>
+<td><input type="text" placeholder=""></td></tr>
+<tr><td>E4</td><td>Penetration testing completed (SVV-6)</td><td>SVV-6</td>
+<td><select><option>— 選擇 —</option><option>Pass</option><option>Fail</option><option>N/A</option></select></td>
+<td><input type="text" placeholder=""></td></tr>
+<tr><td>E5</td><td>Robustness testing completed (SVV-5)</td><td>SVV-5</td>
+<td><select><option>— 選擇 —</option><option>Pass</option><option>Fail</option><option>N/A</option></select></td>
+<td><input type="text" placeholder=""></td></tr>
+<tr><td>E6</td><td>SBOM CVE scan — no known exploitable vulnerabilities</td><td>Annex I Part I(2)(a)</td>
+<td><select><option>— 選擇 —</option><option>Pass</option><option>Fail</option><option>N/A</option></select></td>
+<td><input type="text" placeholder="掃描報告編號"></td></tr>
+
+<!-- SBOM/HBOM -->
+<tr><td colspan="5" class="checklist-cat">F. SBOM / HBOM 軟硬體物料清單</td></tr>
+<tr><td>F1</td><td>SBOM generated (BSI TR-03183-2 compliant)</td><td>SM-12, TR-03183-2</td>
+<td><select><option>— 選擇 —</option><option>Pass</option><option>Fail</option><option>N/A</option></select></td>
+<td><input type="text" placeholder=""></td></tr>
+<tr><td>F2</td><td>HBOM recorded 硬體物料清單已記錄</td><td>SM-12</td>
+<td><select><option>— 選擇 —</option><option>Pass</option><option>Fail</option><option>N/A</option></select></td>
+<td><input type="text" placeholder=""></td></tr>
+<tr><td>F3</td><td>Component inventory up to date (SM-12) 元件清冊已更新</td><td>SM-12</td>
+<td><select><option>— 選擇 —</option><option>Pass</option><option>Fail</option><option>N/A</option></select></td>
+<td><input type="text" placeholder=""></td></tr>
+
+<!-- Documentation -->
+<tr><td colspan="5" class="checklist-cat">G. Documentation 文件</td></tr>
+<tr><td>G1</td><td>Annex II user information prepared 使用者資訊已備妥</td><td>CRA Annex II</td>
+<td><select><option>— 選擇 —</option><option>Pass</option><option>Fail</option><option>N/A</option></select></td>
+<td><input type="text" placeholder=""></td></tr>
+<tr><td>G2</td><td>Annex VII technical documentation updated 技術文件已更新</td><td>CRA Annex VII</td>
+<td><select><option>— 選擇 —</option><option>Pass</option><option>Fail</option><option>N/A</option></select></td>
+<td><input type="text" placeholder=""></td></tr>
+<tr><td>G3</td><td>Security guidelines updated (SG-1 through SG-8) 安全指引已更新</td><td>SG-1~SG-8</td>
+<td><select><option>— 選擇 —</option><option>Pass</option><option>Fail</option><option>N/A</option></select></td>
+<td><input type="text" placeholder=""></td></tr>
+<tr><td>G4</td><td>Statement of Applicability (SoA) completed 適用性聲明已完成</td><td>SM-15</td>
+<td><select><option>— 選擇 —</option><option>Pass</option><option>Fail</option><option>N/A</option></select></td>
+<td><input type="text" placeholder=""></td></tr>
+
+<!-- Production -->
+<tr><td colspan="5" class="checklist-cat">H. Production 生產</td></tr>
+<tr><td>H1</td><td>Secure Boot configuration verified 安全開機設定已驗證</td><td>&sect;7.7</td>
+<td><select><option>— 選擇 —</option><option>Pass</option><option>Fail</option><option>N/A</option></select></td>
+<td><input type="text" placeholder=""></td></tr>
+<tr><td>H2</td><td>Default credentials removed/randomized 預設憑證已移除或隨機化</td><td>Annex I Part I(1)(e)</td>
+<td><select><option>— 選擇 —</option><option>Pass</option><option>Fail</option><option>N/A</option></select></td>
+<td><input type="text" placeholder=""></td></tr>
+<tr><td>H3</td><td>Firmware signed 韌體已簽署</td><td>&sect;7.7, SD-7</td>
+<td><select><option>— 選擇 —</option><option>Pass</option><option>Fail</option><option>N/A</option></select></td>
+<td><input type="text" placeholder=""></td></tr>
+<tr><td>H4</td><td>Production security checks passed 產線安全檢查已通過</td><td>&sect;7.7</td>
+<td><select><option>— 選擇 —</option><option>Pass</option><option>Fail</option><option>N/A</option></select></td>
+<td><input type="text" placeholder=""></td></tr>
+</table>
+
+<div class="warn"><b>Gate Rule：</b>任何 Category A~H 中有 <b>Fail</b> 項目且未於 §3 登錄並經核准接受（Accepted），則不得核准發行。</div>
+
+<!-- §3 OPEN ISSUES -->
+<h2>3. Open Issues 未結事項</h2>
+
+<div class="info"><b>SM-14：</b>所有已知安全問題須在發行前被記錄。Fail 或 Deferred 項目須有明確處置與核准。</div>
+
+<table>
+<tr><th style="width:8%">Issue ID</th><th style="width:28%">Description 描述</th><th style="width:10%">Severity 嚴重度</th><th style="width:12%">Disposition 處置</th><th style="width:24%">Justification 理由</th><th style="width:18%">Approver 核准者</th></tr>
+<tr>
+<td><input type="text" placeholder="e.g., SI-001"></td>
+<td><input type="text" placeholder="Issue description"></td>
+<td><select><option>— 選擇 —</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></td>
+<td><select><option>— 選擇 —</option><option>Fixed</option><option>Deferred</option><option>Accepted</option></select></td>
+<td><input type="text" placeholder="Why deferred/accepted"></td>
+<td><input type="text" placeholder="核准者姓名"></td>
+</tr>
+<tr>
+<td><input type="text"></td>
+<td><input type="text"></td>
+<td><select><option>— 選擇 —</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></td>
+<td><select><option>— 選擇 —</option><option>Fixed</option><option>Deferred</option><option>Accepted</option></select></td>
+<td><input type="text"></td>
+<td><input type="text"></td>
+</tr>
+<tr>
+<td><input type="text"></td>
+<td><input type="text"></td>
+<td><select><option>— 選擇 —</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></td>
+<td><select><option>— 選擇 —</option><option>Fixed</option><option>Deferred</option><option>Accepted</option></select></td>
+<td><input type="text"></td>
+<td><input type="text"></td>
+</tr>
+<tr>
+<td><input type="text"></td>
+<td><input type="text"></td>
+<td><select><option>— 選擇 —</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></td>
+<td><select><option>— 選擇 —</option><option>Fixed</option><option>Deferred</option><option>Accepted</option></select></td>
+<td><input type="text"></td>
+<td><input type="text"></td>
+</tr>
+<tr>
+<td><input type="text"></td>
+<td><input type="text"></td>
+<td><select><option>— 選擇 —</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></td>
+<td><select><option>— 選擇 —</option><option>Fixed</option><option>Deferred</option><option>Accepted</option></select></td>
+<td><input type="text"></td>
+<td><input type="text"></td>
+</tr>
+</table>
+
+<!-- §4 SIGN-OFF -->
+<h2>4. Sign-off 簽核</h2>
+
+<div class="note"><b>簽核規則：</b>所有必要角色須選擇 Approve 方可發行。任一角色選擇 Reject 則發行暫停，須解決問題後重新簽核。RA (if medical) 僅適用於醫療級產品。</div>
+
+<table>
+<tr><th style="width:16%">Role 角色</th><th style="width:20%">Name 姓名</th><th style="width:14%">Date 日期</th><th style="width:14%">Decision 決定</th><th style="width:36%">Comments 意見</th></tr>
+<tr>
+<td style="font-weight:700">RD Lead<br/>研發主管</td>
+<td><input type="text" placeholder="姓名"></td>
+<td><input type="date"></td>
+<td><select><option>— 選擇 —</option><option>Approve</option><option>Reject</option></select></td>
+<td><textarea placeholder="意見或條件"></textarea></td>
+</tr>
+<tr>
+<td style="font-weight:700">QA Lead<br/>品保主管</td>
+<td><input type="text" placeholder="姓名"></td>
+<td><input type="date"></td>
+<td><select><option>— 選擇 —</option><option>Approve</option><option>Reject</option></select></td>
+<td><textarea placeholder="意見或條件"></textarea></td>
+</tr>
+<tr>
+<td style="font-weight:700">PSIRT Lead<br/>PSIRT 主管</td>
+<td><input type="text" placeholder="姓名"></td>
+<td><input type="date"></td>
+<td><select><option>— 選擇 —</option><option>Approve</option><option>Reject</option></select></td>
+<td><textarea placeholder="意見或條件"></textarea></td>
+</tr>
+<tr>
+<td style="font-weight:700">Product Manager<br/>產品經理</td>
+<td><input type="text" placeholder="姓名"></td>
+<td><input type="date"></td>
+<td><select><option>— 選擇 —</option><option>Approve</option><option>Reject</option></select></td>
+<td><textarea placeholder="意見或條件"></textarea></td>
+</tr>
+<tr>
+<td style="font-weight:700">RA (if medical)<br/>法規主管（醫療級）</td>
+<td><input type="text" placeholder="姓名（如適用）"></td>
+<td><input type="date"></td>
+<td><select><option>— 選擇 —</option><option>Approve</option><option>Reject</option><option>N/A</option></select></td>
+<td><textarea placeholder="意見或條件；非醫療產品請選 N/A"></textarea></td>
+</tr>
+</table>
+
+<!-- §5 POST-RELEASE ACTIONS -->
+<h2>5. Post-Release Actions 發行後行動</h2>
+
+<div class="ref"><b>目的：</b>確保發行後的持續監控與客戶溝通義務（CRA Art. 13(6)(8)）得以履行。</div>
+
+<table>
+<tr><th style="width:4%">#</th><th style="width:50%">Action Item 行動項目</th><th style="width:14%">Status 狀態</th><th style="width:16%">Owner 負責人</th><th style="width:16%">Due Date 期限</th></tr>
+<tr>
+<td>P1</td><td>Security advisory drafted (if applicable) 安全公告已擬稿（如適用）</td>
+<td><select><option>— 選擇 —</option><option>Done</option><option>Pending</option><option>N/A</option></select></td>
+<td><input type="text" placeholder="負責人"></td>
+<td><input type="date"></td>
+</tr>
+<tr>
+<td>P2</td><td>SBOM archived to document repository SBOM 已歸檔至文件庫</td>
+<td><select><option>— 選擇 —</option><option>Done</option><option>Pending</option><option>N/A</option></select></td>
+<td><input type="text" placeholder="負責人"></td>
+<td><input type="date"></td>
+</tr>
+<tr>
+<td>P3</td><td>CVE monitoring activated for all components 全元件 CVE 監控已啟動</td>
+<td><select><option>— 選擇 —</option><option>Done</option><option>Pending</option><option>N/A</option></select></td>
+<td><input type="text" placeholder="負責人"></td>
+<td><input type="date"></td>
+</tr>
+<tr>
+<td>P4</td><td>Customer notification planned 客戶通知計畫已備妥</td>
+<td><select><option>— 選擇 —</option><option>Done</option><option>Pending</option><option>N/A</option></select></td>
+<td><input type="text" placeholder="負責人"></td>
+<td><input type="date"></td>
+</tr>
+<tr>
+<td>P5</td><td>Vulnerability disclosure timeline confirmed (P2-D3) 漏洞揭露時程已確認</td>
+<td><select><option>— 選擇 —</option><option>Done</option><option>Pending</option><option>N/A</option></select></td>
+<td><input type="text" placeholder="負責人"></td>
+<td><input type="date"></td>
+</tr>
+<tr>
+<td>P6</td><td>Support period start date recorded 支援期開始日已記錄</td>
+<td><select><option>— 選擇 —</option><option>Done</option><option>Pending</option><option>N/A</option></select></td>
+<td><input type="text" placeholder="負責人"></td>
+<td><input type="date"></td>
+</tr>
+</table>
+
+<!-- FOOTER -->
+<div class="footer">
+<input type="text" value="歐恩壹檢測技術股份有限公司" style="text-align:center;border:none;background:transparent;color:#999;font-size:7pt;width:45%"> — EU CRA Compliance Consulting Service<br/>
+P3-D5 Release Security Signoff v1.0 ｜ 機密等級：限閱（Confidential）｜ 未經授權不得複製或散佈
+</div>
+
+  <script src="home-fab.js"></script>
+  <script src="state-sync.js"></script>
+</body>
+</html>

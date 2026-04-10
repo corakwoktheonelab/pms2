@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CRA Consulting Engagement Planner — 13-Week Schedule & Meeting Agendas</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--pri:#0f2b5b;--pri2:#1e40af;--acc:#f59e0b;--bg:#f1f5f9;--card:#fff;--ok:#16a34a;--warn:#d97706;--fail:#dc2626}
+body{font-family:"Segoe UI","Calibri","Noto Sans TC",system-ui,sans-serif;background:var(--bg);color:#1a1a1a;line-height:1.6;font-size:10pt}
+a{color:var(--pri2);text-decoration:none}a:hover{text-decoration:underline}
+h1{font-size:15pt;color:var(--pri)}
+h2{font-size:12pt;color:var(--pri);margin:18pt 0 8pt;padding-bottom:3pt;border-bottom:2pt solid var(--pri2)}
+h3{font-size:10.5pt;color:var(--pri2);margin:12pt 0 6pt}
+h4{font-size:9.5pt;color:#333;margin:8pt 0 3pt}
+p,li{margin:2pt 0 5pt;font-size:9.5pt}
+ul,ol{padding-left:18pt;margin:4pt 0 8pt}
+table{border-collapse:collapse;width:100%;margin:6pt 0 10pt;font-size:9pt}
+th{background:var(--pri);color:#fff;padding:5pt 6pt;text-align:left;font-weight:600;border:1pt solid var(--pri)}
+td{padding:4pt 6pt;border:1pt solid #bbb;vertical-align:top}
+tr:nth-child(even){background:#f5f7fa}
+input[type=text],input[type=date]{width:100%;padding:3pt 5pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+input:focus,textarea:focus,select:focus{border-color:var(--pri2);outline:none;background:#eff6ff}
+textarea{width:100%;min-height:32pt;padding:4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:8.5pt;font-family:inherit;background:#fffff0;resize:vertical}
+select{padding:3pt 5pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+.topbar{background:var(--pri);color:#fff;padding:10px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.topbar h1{color:#fff;font-size:13pt;font-weight:700}
+.topbar .right{display:flex;align-items:center;gap:16px;font-size:9pt}
+.topbar a{color:#93c5fd}
+.container{max-width:1300px;margin:0 auto;padding:20px 24px}
+.note{background:#fffbeb;border-left:3pt solid #f59e0b;padding:6pt 8pt;margin:8pt 0;font-size:8.5pt;line-height:1.5}
+.info{background:#eff6ff;border-left:3pt solid #3b82f6;padding:6pt 8pt;margin:8pt 0;font-size:8.5pt;line-height:1.5}
+.ref{background:#f0fdf4;border-left:3pt solid #22c55e;padding:6pt 8pt;margin:8pt 0;font-size:8.5pt}
+
+/* Schedule table */
+.sched-table td select{min-width:90pt}
+.sched-table td textarea{min-height:26pt;font-size:8.5pt}
+.sched-table td{font-size:8.5pt}
+.sched-table th{font-size:8.5pt;white-space:nowrap}
+.phase-tag{display:inline-block;padding:1pt 8pt;border-radius:10pt;font-size:8pt;font-weight:700;color:#fff}
+.phase-p0{background:#6366f1}
+.phase-p1{background:#0891b2}
+.phase-p2{background:#d97706}
+.phase-p3{background:#059669}
+.phase-p4{background:#dc2626}
+
+/* Meeting agenda cards */
+.agenda-card{background:var(--card);border-radius:10px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.08);overflow:hidden}
+.agenda-header{padding:10px 16px;font-weight:700;font-size:10.5pt;color:#fff;display:flex;justify-content:space-between;align-items:center;cursor:pointer;user-select:none}
+.agenda-header:hover{filter:brightness(1.1)}
+.agenda-header .meta-tag{background:rgba(255,255,255,.25);padding:2px 10px;border-radius:10px;font-size:8pt;font-weight:400}
+.agenda-header .toggle{font-size:14pt;transition:transform .2s}
+.agenda-body{padding:16px;display:none}
+.agenda-body.open{display:block}
+.agenda-body h4{color:var(--pri2);margin:10pt 0 4pt;font-size:9.5pt}
+.agenda-body table{font-size:8.5pt}
+.dept-checks{display:flex;flex-wrap:wrap;gap:8px;margin:4pt 0 8pt}
+.dept-checks label{font-size:8.5pt;display:flex;align-items:center;gap:3px;cursor:pointer}
+.dept-checks input[type=checkbox]{transform:scale(1.05)}
+
+/* Checklist */
+.checklist label{display:block;margin:4pt 0;font-size:9.5pt;cursor:pointer}
+.checklist input[type=checkbox]{margin-right:6pt;transform:scale(1.1)}
+
+.print-btn{position:fixed;bottom:20px;right:20px;background:var(--pri);color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:100}
+@media print{
+  .topbar,.print-btn{display:none!important}
+  .agenda-body{display:block!important}
+  input,textarea,select{border:none!important;background:transparent!important}
+  body{background:#fff}
+  .agenda-card{break-inside:avoid;box-shadow:none;border:1px solid #ccc}
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div><h1>CRA Engagement Planner</h1></div>
+  <div class="right">
+    <a href="index.html">Back to Dashboard</a>
+    <a href="client-prep-guide.html">Client Prep Guide</a>
+    <a href="p0-d4-timeline.html">P0-D4 Timeline</a>
+    <span style="opacity:.6">|</span>
+    <span style="opacity:.7">TheONE x Wincomm</span>
+  </div>
+</div>
+
+<button class="print-btn" onclick="window.print()">Print / Save PDF</button>
+
+<div class="container">
+
+<h2>CRA Consulting Engagement Planner</h2>
+<p>13-Week Schedule & Meeting Agendas for TheONE consulting engineers. Use this document to plan, prepare for, and execute each phase of the CRA compliance engagement.</p>
+
+<div class="info">
+  <b>Document Purpose:</b> Internal planning tool for TheONE consultants. Share the <a href="client-prep-guide.html">Client Preparation Guide</a> with the client 2 weeks before W1 kickoff. Cross-reference <a href="p0-d4-timeline.html">P0-D4 Project Timeline</a> for contractual milestones.
+</div>
+
+<!-- ===================== SECTION 1: SCHEDULE ===================== -->
+<h2>1. Week-by-Week Schedule (W1 &ndash; W13)</h2>
+
+<div class="note">All weeks are editable. Adjust dates and activities to match the actual engagement timeline. Phase references (P0&ndash;P4) and deliverable IDs (e.g., P0-D1) correspond to the project deliverable structure.</div>
+
+<table class="sched-table">
+<thead>
+<tr>
+  <th style="width:5%">Week</th>
+  <th style="width:6%">Phase</th>
+  <th style="width:10%">Onsite / Remote</th>
+  <th style="width:22%">Key Activities</th>
+  <th style="width:17%">Meetings</th>
+  <th style="width:14%">Deliverables Due</th>
+  <th style="width:26%">Client Prep Needed</th>
+</tr>
+</thead>
+<tbody>
+<!-- W1 -->
+<tr>
+  <td><b>W1</b></td>
+  <td><span class="phase-tag phase-p0">P0</span></td>
+  <td><select><option selected>Onsite</option><option>Remote</option><option>Hybrid</option></select></td>
+  <td><textarea>Kickoff meeting, product review, project charter finalization, RACI confirmation, timeline walkthrough</textarea></td>
+  <td><textarea>Kickoff Meeting (3 hr)</textarea></td>
+  <td><textarea>P0-D1 Project Charter
+P0-D2 RACI Matrix
+P0-D3 Product Applicability
+P0-D4 Timeline</textarea></td>
+  <td><textarea>Department contacts ready, product list prepared, meeting room reserved for kickoff</textarea></td>
+</tr>
+<!-- W2 -->
+<tr>
+  <td><b>W2</b></td>
+  <td><span class="phase-tag phase-p1">P1</span></td>
+  <td><select><option selected>Onsite</option><option>Remote</option><option>Hybrid</option></select></td>
+  <td><textarea>Department interviews (6 departments), gap analysis against CRA Annex I, current-state maturity scoring</textarea></td>
+  <td><textarea>6 Department Interviews (1.5 hr each)
+Gap Analysis Readout (2 hr)</textarea></td>
+  <td><textarea>P1-D1 Gap Analysis
+P1-D2 Recommendations
+P1-D3 Maturity Scorecard</textarea></td>
+  <td><textarea>Documents gathered per prep guide, department representatives available per interview schedule</textarea></td>
+</tr>
+<!-- W3 -->
+<tr>
+  <td><b>W3</b></td>
+  <td><span class="phase-tag phase-p2">P2</span></td>
+  <td><select><option selected>Onsite</option><option>Remote</option><option>Hybrid</option></select></td>
+  <td><textarea>PSIRT organizational design, role assignments, on-call rotation design, tool selection, CVD policy drafting</textarea></td>
+  <td><textarea>PSIRT Design Workshop (3 hr)</textarea></td>
+  <td><textarea>P2-D1 PSIRT Charter (draft)
+P2-D2 Vuln Triage SOP (draft)</textarea></td>
+  <td><textarea>SEC/IT team available, existing incident response docs gathered</textarea></td>
+</tr>
+<!-- W4 -->
+<tr>
+  <td><b>W4</b></td>
+  <td><span class="phase-tag phase-p2">P2</span></td>
+  <td><select><option>Onsite</option><option selected>Remote</option><option>Hybrid</option></select></td>
+  <td><textarea>Continue PSIRT design, security@ mailbox configuration, CVD policy finalization</textarea></td>
+  <td><textarea>PSIRT Progress Check (1 hr, remote)</textarea></td>
+  <td><textarea>P2-D1 PSIRT Charter (final)
+P2-D2 Vuln Triage SOP (final)</textarea></td>
+  <td><textarea>security@ mailbox creation in progress</textarea></td>
+</tr>
+<!-- W5 -->
+<tr>
+  <td><b>W5</b></td>
+  <td><span class="phase-tag phase-p2">P2</span></td>
+  <td><select><option>Onsite</option><option selected>Remote</option><option>Hybrid</option></select></td>
+  <td><textarea>CVD policy development, Art. 14 notification procedure, supplier security assessment framework</textarea></td>
+  <td><textarea>CVD / Art. 14 Review (1.5 hr, remote)</textarea></td>
+  <td><textarea>P2-D3 CVD Policy (draft)
+P2-D4 Art. 14 Notification (draft)
+P2-D5 Supplier Assessment (draft)</textarea></td>
+  <td><textarea>security@ mailbox set up, supplier list available</textarea></td>
+</tr>
+<!-- W6 -->
+<tr>
+  <td><b>W6</b></td>
+  <td><span class="phase-tag phase-p2">P2</span></td>
+  <td><select><option selected>Onsite</option><option>Remote</option><option>Hybrid</option></select></td>
+  <td><textarea>PSIRT readiness verification, Art. 14 notification workflow test, CSIRT registration (NCSC-NL)</textarea></td>
+  <td><textarea>PSIRT Readiness Review (2 hr)</textarea></td>
+  <td><textarea>P2-D3 CVD Policy (final)
+P2-D4 Art. 14 Notification (final)
+P2-D5 Supplier Assessment (final)</textarea></td>
+  <td><textarea>security@ mailbox operational, test notification prepared</textarea></td>
+</tr>
+<!-- W7 -->
+<tr>
+  <td><b>W7</b></td>
+  <td><span class="phase-tag phase-p3">P3</span></td>
+  <td><select><option selected>Onsite</option><option>Remote</option><option>Hybrid</option></select></td>
+  <td><textarea>SDLC security integration, map security gates to ISO 13485 Design Control, threat modeling demo, secure coding standards</textarea></td>
+  <td><textarea>SDLC Integration Workshop (4 hr)</textarea></td>
+  <td><textarea>P3-D1 Secure SDLC (draft)</textarea></td>
+  <td><textarea>ISO 13485 procedures available, current SDLC documentation gathered</textarea></td>
+</tr>
+<!-- W8 -->
+<tr>
+  <td><b>W8</b></td>
+  <td><span class="phase-tag phase-p3">P3</span></td>
+  <td><select><option selected>Onsite</option><option>Remote</option><option>Hybrid</option></select></td>
+  <td><textarea>Continue SDLC integration, SAST tool selection and setup, secure coding guidelines finalization</textarea></td>
+  <td><textarea>SDLC Progress Check (1 hr)</textarea></td>
+  <td><textarea>P3-D1 Secure SDLC (final)</textarea></td>
+  <td><textarea>Development environment access for SAST tool evaluation</textarea></td>
+</tr>
+<!-- W9 -->
+<tr>
+  <td><b>W9</b></td>
+  <td><span class="phase-tag phase-p3">P3</span></td>
+  <td><select><option selected>Onsite</option><option>Remote</option><option>Hybrid</option></select></td>
+  <td><textarea>Hands-on risk assessment for WLP-7H20 (reference product), STRIDE threat modeling exercise, risk scoring</textarea></td>
+  <td><textarea>Risk Assessment Workshop (4 hr)</textarea></td>
+  <td><textarea>P3-D2 Risk Assessment (draft)
+P3-D3 Risk Register (draft)</textarea></td>
+  <td><textarea>Product BOM and SW inventory available, demo unit of WLP-7H20 ready</textarea></td>
+</tr>
+<!-- W10 -->
+<tr>
+  <td><b>W10</b></td>
+  <td><span class="phase-tag phase-p3">P3</span></td>
+  <td><select><option>Onsite</option><option selected>Remote</option><option>Hybrid</option></select></td>
+  <td><textarea>SBOM/HBOM generation, risk register finalization, release sign-off process design</textarea></td>
+  <td><textarea>SBOM Review (1.5 hr, remote)</textarea></td>
+  <td><textarea>P3-D2 Risk Assessment (final)
+P3-D3 Risk Register (final)
+P3-D4 SBOM/HBOM (draft)</textarea></td>
+  <td><textarea>Component inventory finalized, SW bill of materials data</textarea></td>
+</tr>
+<!-- W11 -->
+<tr>
+  <td><b>W11</b></td>
+  <td><span class="phase-tag phase-p3">P3</span></td>
+  <td><select><option>Onsite</option><option selected>Remote</option><option>Hybrid</option></select></td>
+  <td><textarea>Documentation finalization: SBOM/HBOM, release sign-off, CRA compliance checklist</textarea></td>
+  <td><textarea>Documentation Review (1.5 hr, remote)</textarea></td>
+  <td><textarea>P3-D4 SBOM/HBOM (final)
+P3-D5 Release Sign-off (draft)</textarea></td>
+  <td><textarea>Review draft deliverables, provide feedback</textarea></td>
+</tr>
+<!-- W12 -->
+<tr>
+  <td><b>W12</b></td>
+  <td><span class="phase-tag phase-p3">P3</span></td>
+  <td><select><option>Onsite</option><option selected>Remote</option><option>Hybrid</option></select></td>
+  <td><textarea>Finalize all P3 documentation, prepare training materials, confirm W13 logistics</textarea></td>
+  <td><textarea>Pre-Training Prep Meeting (1 hr)</textarea></td>
+  <td><textarea>P3-D5 Release Sign-off (final)
+P3-D6 CRA Compliance Checklist</textarea></td>
+  <td><textarea>Training logistics confirmed, all departments notified for W13, training room booked</textarea></td>
+</tr>
+<!-- W13 -->
+<tr>
+  <td><b>W13</b></td>
+  <td><span class="phase-tag phase-p4">P4</span></td>
+  <td><select><option selected>Onsite</option><option>Remote</option><option>Hybrid</option></select></td>
+  <td><textarea>CRA awareness training (5 modules), hands-on incident response drills, project closeout, deliverable handover, management sign-off</textarea></td>
+  <td><textarea>Training Day (7 hr)
+Project Closeout (2 hr)</textarea></td>
+  <td><textarea>P4-D1 Training Materials
+P4-D2 Attendance Records
+P4-D3 Drill Verification
+P4-D4 Compliance Confirmation</textarea></td>
+  <td><textarea>All departments available for full-day training, conference room with projector, management present for closeout</textarea></td>
+</tr>
+</tbody>
+</table>
+
+<!-- ===================== SECTION 2: MEETING AGENDAS ===================== -->
+<h2>2. Meeting Agendas</h2>
+
+<p>Click each meeting card to expand its full agenda. All fields are editable.</p>
+
+<div style="margin-bottom:10px;display:flex;gap:8px">
+  <button onclick="expandAllAgendas()" style="padding:6px 14px;border-radius:6px;font-size:9pt;font-weight:600;cursor:pointer;border:none;color:#fff;background:var(--pri2)">Expand All</button>
+  <button onclick="collapseAllAgendas()" style="padding:6px 14px;border-radius:6px;font-size:9pt;font-weight:600;cursor:pointer;border:none;color:#fff;background:#94a3b8">Collapse All</button>
+</div>
+
+<!-- Meeting 1: W1 Kickoff -->
+<div class="agenda-card">
+  <div class="agenda-header" style="background:#6366f1" onclick="toggleAgenda(this)">
+    <span>1. W1 Kickoff Meeting <span class="meta-tag">3 hr | Onsite</span></span>
+    <span class="toggle">+</span>
+  </div>
+  <div class="agenda-body">
+    <h4>Objectives</h4>
+    <ul>
+      <li>Introduce TheONE team and project scope to all Wincomm stakeholders</li>
+      <li>Confirm CRA applicability and product scope (P0-D3)</li>
+      <li>Review and confirm RACI matrix (P0-D2)</li>
+      <li>Walk through 13-week timeline (P0-D4)</li>
+      <li>Establish communication channels and meeting cadence</li>
+    </ul>
+    <h4>Attendees</h4>
+    <div class="dept-checks">
+      <label><input type="checkbox" checked> Executive Management</label>
+      <label><input type="checkbox" checked> RD-FW (BIOS/Firmware)</label>
+      <label><input type="checkbox" checked> RD-HW (Hardware)</label>
+      <label><input type="checkbox" checked> QA / QMS</label>
+      <label><input type="checkbox" checked> RA (Regulatory)</label>
+      <label><input type="checkbox" checked> SEC / IT</label>
+      <label><input type="checkbox" checked> SCM (Supply Chain)</label>
+      <label><input type="checkbox" checked> PM (Product Mgmt)</label>
+      <label><input type="checkbox" checked> Sales / Marketing</label>
+    </div>
+    <h4>Preparation</h4>
+    <table>
+    <tr><th style="width:50%">Consultant Brings</th><th style="width:50%">Client Prepares</th></tr>
+    <tr>
+      <td><textarea>CRA overview presentation (30 slides), draft Project Charter (P0-D1), draft RACI (P0-D2), product applicability template (P0-D3), printed timeline poster</textarea></td>
+      <td><textarea>Complete product model list, department representative list, conference room with projector, all department heads present</textarea></td>
+    </tr>
+    </table>
+    <h4>Agenda</h4>
+    <table>
+    <tr><th style="width:14%">Time</th><th style="width:32%">Topic</th><th style="width:18%">Presenter</th><th style="width:36%">Materials</th></tr>
+    <tr><td><input type="text" value="09:00-09:30"></td><td><input type="text" value="Welcome & introductions"></td><td><input type="text" value="Client PM + Consultant"></td><td><input type="text" value="Attendee list"></td></tr>
+    <tr><td><input type="text" value="09:30-10:15"></td><td><input type="text" value="CRA overview & implications for Wincomm"></td><td><input type="text" value="Consultant"></td><td><input type="text" value="CRA overview presentation"></td></tr>
+    <tr><td><input type="text" value="10:15-10:30"></td><td><input type="text" value="Break"></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+    <tr><td><input type="text" value="10:30-11:00"></td><td><input type="text" value="Product scope confirmation (P0-D3)"></td><td><input type="text" value="Consultant + PM"></td><td><input type="text" value="Product applicability matrix"></td></tr>
+    <tr><td><input type="text" value="11:00-11:30"></td><td><input type="text" value="RACI review & role assignments (P0-D2)"></td><td><input type="text" value="Consultant"></td><td><input type="text" value="Draft RACI matrix"></td></tr>
+    <tr><td><input type="text" value="11:30-11:50"></td><td><input type="text" value="Timeline walkthrough (P0-D4)"></td><td><input type="text" value="Consultant"></td><td><input type="text" value="13-week timeline"></td></tr>
+    <tr><td><input type="text" value="11:50-12:00"></td><td><input type="text" value="Q&A and next steps"></td><td><input type="text" value="All"></td><td><input type="text" value="Action item tracker"></td></tr>
+    </table>
+    <h4>Expected Outputs</h4>
+    <ul>
+      <li>Confirmed project scope and product applicability</li>
+      <li>Signed-off RACI matrix</li>
+      <li>Agreed timeline and W2 interview schedule</li>
+      <li>Communication channels established (email group, shared folder)</li>
+    </ul>
+    <h4>Follow-up Actions</h4>
+    <textarea style="min-height:40pt">Distribute meeting minutes within 24 hr. Finalize P0-D1 through P0-D4. Send W2 interview schedule and document request list to each department.</textarea>
+  </div>
+</div>
+
+<!-- Meeting 2: W2 Department Interviews -->
+<div class="agenda-card">
+  <div class="agenda-header" style="background:#0891b2" onclick="toggleAgenda(this)">
+    <span>2. W2 Department Interviews <span class="meta-tag">6 x 1.5 hr | Onsite</span></span>
+    <span class="toggle">+</span>
+  </div>
+  <div class="agenda-body">
+    <h4>Objectives</h4>
+    <ul>
+      <li>Assess current cybersecurity posture across all relevant departments</li>
+      <li>Identify gaps against CRA Annex I requirements</li>
+      <li>Gather documentation and evidence for gap analysis (P1-D1)</li>
+    </ul>
+    <h4>Interview Schedule</h4>
+    <table>
+    <tr><th style="width:14%">Time</th><th style="width:18%">Department</th><th style="width:34%">Key Topics</th><th style="width:34%">Documents to Review</th></tr>
+    <tr><td><input type="text" value="09:00-10:30"></td><td><input type="text" value="RD-FW (BIOS/Firmware)"></td><td><textarea>BIOS/firmware development process, Secure Boot implementation, SBOM practices, update mechanisms</textarea></td><td><textarea>FW development SOP, Secure Boot config docs, existing SBOM (if any)</textarea></td></tr>
+    <tr><td><input type="text" value="10:45-12:15"></td><td><input type="text" value="RD-HW (Hardware)"></td><td><textarea>HW design process, interface security (USB/LAN/COM), JTAG/debug port management, tamper protection</textarea></td><td><textarea>HW design guidelines, interface specifications, debug access policy</textarea></td></tr>
+    <tr><td><input type="text" value="13:00-14:30"></td><td><input type="text" value="QA / QMS"></td><td><textarea>Testing procedures, ISO 13485 V&V processes, security testing practices, CAPA procedures</textarea></td><td><textarea>ISO 13485 QMS manual, V&V procedures, CAPA log</textarea></td></tr>
+    <tr><td><input type="text" value="14:45-16:15"></td><td><input type="text" value="RA (Regulatory)"></td><td><textarea>MDR compliance, CE marking process, DoC management, CRA awareness</textarea></td><td><textarea>MDR technical files, CE documentation, DoC templates</textarea></td></tr>
+    <tr><td><input type="text" value="Day 2: 09:00-10:30"></td><td><input type="text" value="SEC / IT"></td><td><textarea>Vulnerability monitoring, incident response capabilities, network security, security tool inventory</textarea></td><td><textarea>Security policies, incident response plan (if any), network diagrams</textarea></td></tr>
+    <tr><td><input type="text" value="Day 2: 10:45-12:15"></td><td><input type="text" value="SCM (Supply Chain)"></td><td><textarea>Supplier management, Intel relationship, component sourcing, supplier security requirements</textarea></td><td><textarea>Supplier management SOP, approved supplier list, supplier agreements</textarea></td></tr>
+    </table>
+    <h4>Attendees per Interview</h4>
+    <div class="dept-checks">
+      <label><input type="checkbox" checked> Department head</label>
+      <label><input type="checkbox" checked> 1-2 senior engineers/staff</label>
+      <label><input type="checkbox"> QMS representative (optional)</label>
+    </div>
+    <h4>Preparation</h4>
+    <table>
+    <tr><th style="width:50%">Consultant Brings</th><th style="width:50%">Client Prepares</th></tr>
+    <tr>
+      <td><textarea>Interview question templates (per department), CRA Annex I checklist, gap analysis scoring rubric, recording device (with permission)</textarea></td>
+      <td><textarea>Documents per prep guide gathered, department representatives confirmed, quiet meeting room reserved</textarea></td>
+    </tr>
+    </table>
+    <h4>Expected Outputs</h4>
+    <ul>
+      <li>Completed interview notes for all 6 departments</li>
+      <li>Initial gap identification per CRA Annex I requirement</li>
+      <li>Document inventory and evidence collection</li>
+    </ul>
+    <h4>Follow-up Actions</h4>
+    <textarea style="min-height:40pt">Compile interview findings into P1-D1 Gap Analysis. Score maturity levels for P1-D3. Draft P1-D2 Recommendations. Prepare readout presentation for management.</textarea>
+  </div>
+</div>
+
+<!-- Meeting 3: W2 Gap Analysis Readout -->
+<div class="agenda-card">
+  <div class="agenda-header" style="background:#0891b2" onclick="toggleAgenda(this)">
+    <span>3. W2 Gap Analysis Readout <span class="meta-tag">2 hr | Onsite</span></span>
+    <span class="toggle">+</span>
+  </div>
+  <div class="agenda-body">
+    <h4>Objectives</h4>
+    <ul>
+      <li>Present gap analysis findings (P1-D1) to management</li>
+      <li>Review maturity scorecard (P1-D3) and benchmark against CRA requirements</li>
+      <li>Discuss priority recommendations (P1-D2) and resource requirements</li>
+      <li>Gain management buy-in for remediation plan</li>
+    </ul>
+    <h4>Attendees</h4>
+    <div class="dept-checks">
+      <label><input type="checkbox" checked> Executive Management</label>
+      <label><input type="checkbox" checked> Department Heads (all)</label>
+      <label><input type="checkbox" checked> QA Manager</label>
+      <label><input type="checkbox"> RA Manager</label>
+    </div>
+    <h4>Preparation</h4>
+    <table>
+    <tr><th style="width:50%">Consultant Brings</th><th style="width:50%">Client Prepares</th></tr>
+    <tr>
+      <td><textarea>Gap analysis presentation, maturity scorecard visualization, priority matrix, resource estimate for remediation, printed executive summary</textarea></td>
+      <td><textarea>Management attendance confirmed, decision-making authority present for resource allocation</textarea></td>
+    </tr>
+    </table>
+    <h4>Agenda</h4>
+    <table>
+    <tr><th style="width:14%">Time</th><th style="width:32%">Topic</th><th style="width:18%">Presenter</th><th style="width:36%">Materials</th></tr>
+    <tr><td><input type="text" value="14:00-14:15"></td><td><input type="text" value="Executive summary of findings"></td><td><input type="text" value="Consultant"></td><td><input type="text" value="Executive summary (1 page)"></td></tr>
+    <tr><td><input type="text" value="14:15-14:45"></td><td><input type="text" value="Detailed gap analysis per CRA Annex I"></td><td><input type="text" value="Consultant"></td><td><input type="text" value="P1-D1 Gap Analysis report"></td></tr>
+    <tr><td><input type="text" value="14:45-15:00"></td><td><input type="text" value="Maturity scorecard review"></td><td><input type="text" value="Consultant"></td><td><input type="text" value="P1-D3 Maturity Scorecard"></td></tr>
+    <tr><td><input type="text" value="15:00-15:30"></td><td><input type="text" value="Priority recommendations & resource needs"></td><td><input type="text" value="Consultant"></td><td><input type="text" value="P1-D2 Recommendations"></td></tr>
+    <tr><td><input type="text" value="15:30-16:00"></td><td><input type="text" value="Discussion, decisions & next steps"></td><td><input type="text" value="All"></td><td><input type="text" value="Action items tracker"></td></tr>
+    </table>
+    <h4>Expected Outputs</h4>
+    <ul>
+      <li>Management understanding and agreement on gaps</li>
+      <li>Approved priority order for remediation</li>
+      <li>Resource commitments for P2 (PSIRT) and P3 (SDLC/Risk)</li>
+    </ul>
+    <h4>Follow-up Actions</h4>
+    <textarea style="min-height:40pt">Finalize P1-D1, P1-D2, P1-D3 based on management feedback. Distribute meeting minutes. Begin P2 PSIRT design preparation.</textarea>
+  </div>
+</div>
+
+<!-- Meeting 4: W3 PSIRT Design Workshop -->
+<div class="agenda-card">
+  <div class="agenda-header" style="background:#d97706" onclick="toggleAgenda(this)">
+    <span>4. W3 PSIRT Design Workshop <span class="meta-tag">3 hr | Onsite</span></span>
+    <span class="toggle">+</span>
+  </div>
+  <div class="agenda-body">
+    <h4>Objectives</h4>
+    <ul>
+      <li>Design PSIRT organizational structure and reporting lines</li>
+      <li>Assign PSIRT roles (coordinator, triage analyst, communicator)</li>
+      <li>Design on-call rotation schedule</li>
+      <li>Select vulnerability tracking and notification tools</li>
+      <li>Draft CVD policy and security@ mailbox setup plan</li>
+    </ul>
+    <h4>Attendees</h4>
+    <div class="dept-checks">
+      <label><input type="checkbox" checked> SEC / IT</label>
+      <label><input type="checkbox" checked> RD-FW (BIOS/Firmware)</label>
+      <label><input type="checkbox" checked> QA / QMS</label>
+      <label><input type="checkbox"> Executive Management</label>
+      <label><input type="checkbox"> RA (Regulatory)</label>
+    </div>
+    <h4>Preparation</h4>
+    <table>
+    <tr><th style="width:50%">Consultant Brings</th><th style="width:50%">Client Prepares</th></tr>
+    <tr>
+      <td><textarea>PSIRT charter template (P2-D1), vuln triage SOP template (P2-D2), CVD policy template (P2-D3), example PSIRT org charts from industry, tool comparison matrix</textarea></td>
+      <td><textarea>SEC/IT team available for full 3 hours, current incident response documentation, IT infrastructure overview</textarea></td>
+    </tr>
+    </table>
+    <h4>Agenda</h4>
+    <table>
+    <tr><th style="width:14%">Time</th><th style="width:32%">Topic</th><th style="width:18%">Presenter</th><th style="width:36%">Materials</th></tr>
+    <tr><td><input type="text" value="09:00-09:30"></td><td><input type="text" value="PSIRT fundamentals & CRA Art. 14 requirements"></td><td><input type="text" value="Consultant"></td><td><input type="text" value="PSIRT overview slides"></td></tr>
+    <tr><td><input type="text" value="09:30-10:15"></td><td><input type="text" value="Org structure design & role assignments"></td><td><input type="text" value="Consultant + SEC/IT"></td><td><input type="text" value="P2-D1 template, org chart"></td></tr>
+    <tr><td><input type="text" value="10:15-10:30"></td><td><input type="text" value="Break"></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+    <tr><td><input type="text" value="10:30-11:15"></td><td><input type="text" value="On-call design & tool selection"></td><td><input type="text" value="Consultant + IT"></td><td><input type="text" value="Tool comparison matrix"></td></tr>
+    <tr><td><input type="text" value="11:15-11:50"></td><td><input type="text" value="CVD policy draft & security@ setup plan"></td><td><input type="text" value="Consultant"></td><td><input type="text" value="P2-D3 CVD template"></td></tr>
+    <tr><td><input type="text" value="11:50-12:00"></td><td><input type="text" value="Action items & homework"></td><td><input type="text" value="All"></td><td><input type="text" value="Action tracker"></td></tr>
+    </table>
+    <h4>Expected Outputs</h4>
+    <ul>
+      <li>PSIRT org chart with named role holders</li>
+      <li>Draft on-call rotation schedule</li>
+      <li>Tool selection decision (or shortlist)</li>
+      <li>CVD policy first draft</li>
+      <li>security@ mailbox setup action item assigned</li>
+    </ul>
+    <h4>Follow-up Actions</h4>
+    <textarea style="min-height:40pt">Client: Create security@ mailbox, confirm PSIRT members with HR. Consultant: Finalize P2-D1, P2-D2 drafts, prepare CVD policy for remote review in W5.</textarea>
+  </div>
+</div>
+
+<!-- Meeting 5: W6 PSIRT Readiness Review -->
+<div class="agenda-card">
+  <div class="agenda-header" style="background:#d97706" onclick="toggleAgenda(this)">
+    <span>5. W6 PSIRT Readiness Review <span class="meta-tag">2 hr | Onsite</span></span>
+    <span class="toggle">+</span>
+  </div>
+  <div class="agenda-body">
+    <h4>Objectives</h4>
+    <ul>
+      <li>Verify Art. 14 notification capability (24-hour ENISA reporting)</li>
+      <li>Test notification workflow end-to-end</li>
+      <li>Review and finalize CVD policy (P2-D3)</li>
+      <li>Confirm CSIRT registration with NCSC-NL (via European Portwell Technology B.V.)</li>
+      <li>Sign off on all P2 deliverables</li>
+    </ul>
+    <h4>Attendees</h4>
+    <div class="dept-checks">
+      <label><input type="checkbox" checked> SEC / IT</label>
+      <label><input type="checkbox" checked> PSIRT members (all named)</label>
+      <label><input type="checkbox" checked> RA (Regulatory)</label>
+      <label><input type="checkbox"> Executive Management</label>
+    </div>
+    <h4>Preparation</h4>
+    <table>
+    <tr><th style="width:50%">Consultant Brings</th><th style="width:50%">Client Prepares</th></tr>
+    <tr>
+      <td><textarea>Final P2-D3 CVD Policy, P2-D4 Art. 14 Notification procedure, ENISA reporting form template, test scenario for notification drill, NCSC-NL registration checklist</textarea></td>
+      <td><textarea>security@ mailbox operational and monitored, PSIRT members available, Art. 14 notification contacts identified, European Portwell Technology B.V. contact confirmed</textarea></td>
+    </tr>
+    </table>
+    <h4>Agenda</h4>
+    <table>
+    <tr><th style="width:14%">Time</th><th style="width:32%">Topic</th><th style="width:18%">Presenter</th><th style="width:36%">Materials</th></tr>
+    <tr><td><input type="text" value="14:00-14:30"></td><td><input type="text" value="PSIRT setup status review"></td><td><input type="text" value="SEC/IT Lead"></td><td><input type="text" value="PSIRT status checklist"></td></tr>
+    <tr><td><input type="text" value="14:30-15:00"></td><td><input type="text" value="Art. 14 notification workflow walkthrough"></td><td><input type="text" value="Consultant"></td><td><input type="text" value="P2-D4 Notification procedure"></td></tr>
+    <tr><td><input type="text" value="15:00-15:30"></td><td><input type="text" value="Test notification drill (simulated AEV)"></td><td><input type="text" value="Consultant + PSIRT"></td><td><input type="text" value="Test scenario, ENISA form"></td></tr>
+    <tr><td><input type="text" value="15:30-15:50"></td><td><input type="text" value="CVD policy final review & NCSC-NL registration"></td><td><input type="text" value="Consultant + RA"></td><td><input type="text" value="P2-D3 CVD Policy"></td></tr>
+    <tr><td><input type="text" value="15:50-16:00"></td><td><input type="text" value="P2 deliverable sign-off & next steps"></td><td><input type="text" value="All"></td><td><input type="text" value="Deliverable checklist"></td></tr>
+    </table>
+    <h4>Expected Outputs</h4>
+    <ul>
+      <li>Verified Art. 14 notification capability</li>
+      <li>Signed-off CVD policy</li>
+      <li>CSIRT registration initiated or confirmed</li>
+      <li>All P2 deliverables finalized</li>
+    </ul>
+    <h4>Follow-up Actions</h4>
+    <textarea style="min-height:40pt">Complete NCSC-NL CSIRT registration if pending. Archive all P2 deliverables. Begin P3 preparation: gather ISO 13485 procedures for SDLC workshop.</textarea>
+  </div>
+</div>
+
+<!-- Meeting 6: W7 SDLC Integration Workshop -->
+<div class="agenda-card">
+  <div class="agenda-header" style="background:#059669" onclick="toggleAgenda(this)">
+    <span>6. W7 SDLC Integration Workshop <span class="meta-tag">4 hr | Onsite</span></span>
+    <span class="toggle">+</span>
+  </div>
+  <div class="agenda-body">
+    <h4>Objectives</h4>
+    <ul>
+      <li>Map CRA security gates to existing ISO 13485 Design Control process</li>
+      <li>Demonstrate threat modeling methodology (STRIDE)</li>
+      <li>Establish secure coding standards for firmware development</li>
+      <li>Select and plan SAST tool deployment</li>
+    </ul>
+    <h4>Attendees</h4>
+    <div class="dept-checks">
+      <label><input type="checkbox" checked> RD-FW (BIOS/Firmware)</label>
+      <label><input type="checkbox" checked> RD-HW (Hardware)</label>
+      <label><input type="checkbox" checked> QA / QMS</label>
+      <label><input type="checkbox"> SEC / IT</label>
+      <label><input type="checkbox"> PM (Product Mgmt)</label>
+    </div>
+    <h4>Preparation</h4>
+    <table>
+    <tr><th style="width:50%">Consultant Brings</th><th style="width:50%">Client Prepares</th></tr>
+    <tr>
+      <td><textarea>Secure SDLC framework template (P3-D1), threat modeling guide (reference risk-assessment-sop.html), secure coding standard draft, SAST tool comparison matrix, ISO 13485 to CRA mapping worksheet</textarea></td>
+      <td><textarea>ISO 13485 Design Control procedures (Section 7.3), current SDLC documentation, CI/CD pipeline description, sample source code repository access (for SAST demo)</textarea></td>
+    </tr>
+    </table>
+    <h4>Agenda</h4>
+    <table>
+    <tr><th style="width:14%">Time</th><th style="width:32%">Topic</th><th style="width:18%">Presenter</th><th style="width:36%">Materials</th></tr>
+    <tr><td><input type="text" value="09:00-09:30"></td><td><input type="text" value="CRA secure development requirements overview"></td><td><input type="text" value="Consultant"></td><td><input type="text" value="CRA Annex I Part I slides"></td></tr>
+    <tr><td><input type="text" value="09:30-10:15"></td><td><input type="text" value="ISO 13485 Design Control to CRA mapping"></td><td><input type="text" value="Consultant + QA"></td><td><input type="text" value="Mapping worksheet"></td></tr>
+    <tr><td><input type="text" value="10:15-10:30"></td><td><input type="text" value="Break"></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+    <tr><td><input type="text" value="10:30-11:15"></td><td><input type="text" value="Threat modeling demo (STRIDE on WLP-7H20)"></td><td><input type="text" value="Consultant"></td><td><input type="text" value="Threat model template, DFD"></td></tr>
+    <tr><td><input type="text" value="11:15-12:00"></td><td><input type="text" value="Secure coding standards & SAST tool selection"></td><td><input type="text" value="Consultant + RD-FW"></td><td><input type="text" value="Coding standards draft, SAST comparison"></td></tr>
+    <tr><td><input type="text" value="12:00-12:30"></td><td><input type="text" value="Integration plan & SAST pilot schedule"></td><td><input type="text" value="All"></td><td><input type="text" value="P3-D1 draft"></td></tr>
+    <tr><td><input type="text" value="12:30-13:00"></td><td><input type="text" value="Hands-on: add security gate to one Design Control phase"></td><td><input type="text" value="All"></td><td><input type="text" value="ISO 13485 procedure (working copy)"></td></tr>
+    </table>
+    <h4>Expected Outputs</h4>
+    <ul>
+      <li>CRA-to-ISO 13485 mapping completed</li>
+      <li>Threat modeling methodology selected and demonstrated</li>
+      <li>Secure coding standards draft reviewed by RD</li>
+      <li>SAST tool selected (or pilot plan agreed)</li>
+      <li>P3-D1 Secure SDLC first draft</li>
+    </ul>
+    <h4>Follow-up Actions</h4>
+    <textarea style="min-height:40pt">RD-FW: Review secure coding standards, provide feedback by W8. IT: Set up SAST tool pilot environment. QA: Update Design Control procedure to include security gates. Consultant: Finalize P3-D1 draft.</textarea>
+  </div>
+</div>
+
+<!-- Meeting 7: W10 Risk Assessment Workshop -->
+<div class="agenda-card">
+  <div class="agenda-header" style="background:#059669" onclick="toggleAgenda(this)">
+    <span>7. W10 Risk Assessment Workshop <span class="meta-tag">4 hr | Onsite</span></span>
+    <span class="toggle">+</span>
+  </div>
+  <div class="agenda-body">
+    <h4>Objectives</h4>
+    <ul>
+      <li>Hands-on threat modeling for WLP-7H20 (reference product)</li>
+      <li>Practice STRIDE threat identification exercise</li>
+      <li>Apply risk scoring methodology (per <a href="risk-assessment-sop.html">risk-assessment-sop.html</a>)</li>
+      <li>Populate initial risk register entries</li>
+    </ul>
+    <h4>Attendees</h4>
+    <div class="dept-checks">
+      <label><input type="checkbox" checked> RD-FW (BIOS/Firmware)</label>
+      <label><input type="checkbox" checked> RD-HW (Hardware)</label>
+      <label><input type="checkbox" checked> SEC / IT</label>
+      <label><input type="checkbox" checked> QA / QMS</label>
+      <label><input type="checkbox"> PM (Product Mgmt)</label>
+    </div>
+    <h4>Preparation</h4>
+    <table>
+    <tr><th style="width:50%">Consultant Brings</th><th style="width:50%">Client Prepares</th></tr>
+    <tr>
+      <td><textarea>Risk assessment SOP (risk-assessment-sop.html printed), P3-D2 template, P3-D3 risk register template, STRIDE reference cards, WLP-7H20 data flow diagram (prepared from W7 data), CVSS v4 calculator</textarea></td>
+      <td><textarea>Product BOM and SW inventory for WLP-7H20, demo/test unit available, network topology for typical deployment, prior vulnerability history (if any)</textarea></td>
+    </tr>
+    </table>
+    <h4>Agenda</h4>
+    <table>
+    <tr><th style="width:14%">Time</th><th style="width:32%">Topic</th><th style="width:18%">Presenter</th><th style="width:36%">Materials</th></tr>
+    <tr><td><input type="text" value="09:00-09:30"></td><td><input type="text" value="Risk assessment methodology review"></td><td><input type="text" value="Consultant"></td><td><input type="text" value="Risk assessment SOP"></td></tr>
+    <tr><td><input type="text" value="09:30-10:00"></td><td><input type="text" value="WLP-7H20 architecture & data flow review"></td><td><input type="text" value="RD-FW + RD-HW"></td><td><input type="text" value="Architecture diagram, DFD"></td></tr>
+    <tr><td><input type="text" value="10:00-10:45"></td><td><input type="text" value="STRIDE exercise: identify threats"></td><td><input type="text" value="All (facilitated)"></td><td><input type="text" value="STRIDE reference cards, whiteboard"></td></tr>
+    <tr><td><input type="text" value="10:45-11:00"></td><td><input type="text" value="Break"></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+    <tr><td><input type="text" value="11:00-11:45"></td><td><input type="text" value="Risk scoring practice (likelihood x impact)"></td><td><input type="text" value="Consultant + All"></td><td><input type="text" value="P3-D2 scoring matrix, CVSS calc"></td></tr>
+    <tr><td><input type="text" value="11:45-12:30"></td><td><input type="text" value="Populate risk register (top 10 risks)"></td><td><input type="text" value="All"></td><td><input type="text" value="P3-D3 Risk Register template"></td></tr>
+    <tr><td><input type="text" value="12:30-13:00"></td><td><input type="text" value="Mitigation planning & SBOM/HBOM preview"></td><td><input type="text" value="Consultant"></td><td><input type="text" value="P3-D4 SBOM template"></td></tr>
+    </table>
+    <h4>Expected Outputs</h4>
+    <ul>
+      <li>Completed threat model for WLP-7H20</li>
+      <li>Risk register with scored top 10 risks</li>
+      <li>Team capable of replicating process for other products</li>
+      <li>SBOM/HBOM data collection plan</li>
+    </ul>
+    <h4>Follow-up Actions</h4>
+    <textarea style="min-height:40pt">RD: Provide complete component inventory for SBOM generation. Consultant: Finalize P3-D2 and P3-D3 from workshop outputs. Begin SBOM/HBOM compilation (P3-D4).</textarea>
+  </div>
+</div>
+
+<!-- Meeting 8: W12 Pre-Training Prep -->
+<div class="agenda-card">
+  <div class="agenda-header" style="background:#059669" onclick="toggleAgenda(this)">
+    <span>8. W12 Pre-Training Prep Meeting <span class="meta-tag">1 hr | Remote</span></span>
+    <span class="toggle">+</span>
+  </div>
+  <div class="agenda-body">
+    <h4>Objectives</h4>
+    <ul>
+      <li>Confirm W13 training attendee list (all departments)</li>
+      <li>Review training materials and agenda</li>
+      <li>Finalize logistics (room, equipment, catering)</li>
+      <li>Confirm drill scenarios and role assignments</li>
+    </ul>
+    <h4>Attendees</h4>
+    <div class="dept-checks">
+      <label><input type="checkbox" checked> Client PM</label>
+      <label><input type="checkbox" checked> HR / Admin (logistics)</label>
+      <label><input type="checkbox"> Executive Management</label>
+    </div>
+    <h4>Preparation</h4>
+    <table>
+    <tr><th style="width:50%">Consultant Brings</th><th style="width:50%">Client Prepares</th></tr>
+    <tr>
+      <td><textarea>Draft training agenda (P4-D1), attendee template (P4-D2), drill scenarios (P4-D3), logistics checklist</textarea></td>
+      <td><textarea>Confirmed attendee list by department, training room booking confirmation, projector and whiteboard availability, catering arrangements</textarea></td>
+    </tr>
+    </table>
+    <h4>Agenda</h4>
+    <table>
+    <tr><th style="width:14%">Time</th><th style="width:32%">Topic</th><th style="width:18%">Presenter</th><th style="width:36%">Materials</th></tr>
+    <tr><td><input type="text" value="15:00-15:15"></td><td><input type="text" value="Attendee list review & confirmation"></td><td><input type="text" value="Client PM"></td><td><input type="text" value="Attendee list"></td></tr>
+    <tr><td><input type="text" value="15:15-15:35"></td><td><input type="text" value="Training agenda & materials walkthrough"></td><td><input type="text" value="Consultant"></td><td><input type="text" value="P4-D1 Training Materials draft"></td></tr>
+    <tr><td><input type="text" value="15:35-15:50"></td><td><input type="text" value="Drill scenarios & logistics"></td><td><input type="text" value="Consultant + PM"></td><td><input type="text" value="Drill scenario outlines"></td></tr>
+    <tr><td><input type="text" value="15:50-16:00"></td><td><input type="text" value="Final confirmations & action items"></td><td><input type="text" value="All"></td><td><input type="text" value="Logistics checklist"></td></tr>
+    </table>
+    <h4>Expected Outputs</h4>
+    <ul>
+      <li>Finalized attendee list</li>
+      <li>Confirmed training logistics</li>
+      <li>Drill scenario assignments</li>
+    </ul>
+    <h4>Follow-up Actions</h4>
+    <textarea style="min-height:40pt">Client PM: Send calendar invites to all attendees, confirm room and equipment. Consultant: Finalize and print training materials, prepare drill exercise packets.</textarea>
+  </div>
+</div>
+
+<!-- Meeting 9: W13 Training Day -->
+<div class="agenda-card">
+  <div class="agenda-header" style="background:#dc2626" onclick="toggleAgenda(this)">
+    <span>9. W13 Training Day <span class="meta-tag">7 hr | Onsite</span></span>
+    <span class="toggle">+</span>
+  </div>
+  <div class="agenda-body">
+    <h4>Objectives</h4>
+    <ul>
+      <li>Deliver 5 CRA awareness training modules (per P4-D1)</li>
+      <li>Conduct hands-on incident response and vulnerability handling drills</li>
+      <li>Assess participant understanding through exercises</li>
+      <li>Record attendance (P4-D2) and drill results (P4-D3)</li>
+    </ul>
+    <h4>Attendees</h4>
+    <div class="dept-checks">
+      <label><input type="checkbox" checked> Executive Management</label>
+      <label><input type="checkbox" checked> RD-FW (BIOS/Firmware)</label>
+      <label><input type="checkbox" checked> RD-HW (Hardware)</label>
+      <label><input type="checkbox" checked> QA / QMS</label>
+      <label><input type="checkbox" checked> RA (Regulatory)</label>
+      <label><input type="checkbox" checked> SEC / IT</label>
+      <label><input type="checkbox" checked> SCM (Supply Chain)</label>
+      <label><input type="checkbox" checked> PM (Product Mgmt)</label>
+      <label><input type="checkbox" checked> Sales / Marketing</label>
+    </div>
+    <h4>Preparation</h4>
+    <table>
+    <tr><th style="width:50%">Consultant Brings</th><th style="width:50%">Client Prepares</th></tr>
+    <tr>
+      <td><textarea>P4-D1 Training Materials (printed + digital), attendance sheet (P4-D2), drill exercise packets (P4-D3), evaluation forms, certificates of completion</textarea></td>
+      <td><textarea>All departments available for full day, large conference room with projector, whiteboard, WiFi, printed name tags, catering for lunch and breaks</textarea></td>
+    </tr>
+    </table>
+    <h4>Agenda</h4>
+    <table>
+    <tr><th style="width:14%">Time</th><th style="width:32%">Topic</th><th style="width:18%">Presenter</th><th style="width:36%">Materials</th></tr>
+    <tr><td><input type="text" value="09:00-09:15"></td><td><input type="text" value="Welcome, attendance & housekeeping"></td><td><input type="text" value="Client PM + Consultant"></td><td><input type="text" value="Attendance sheet (P4-D2)"></td></tr>
+    <tr><td><input type="text" value="09:15-10:15"></td><td><input type="text" value="Module 1: CRA Overview & Obligations"></td><td><input type="text" value="Consultant"></td><td><input type="text" value="P4-D1 Module 1"></td></tr>
+    <tr><td><input type="text" value="10:15-10:30"></td><td><input type="text" value="Break"></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+    <tr><td><input type="text" value="10:30-11:30"></td><td><input type="text" value="Module 2: PSIRT & Vulnerability Handling"></td><td><input type="text" value="Consultant"></td><td><input type="text" value="P4-D1 Module 2"></td></tr>
+    <tr><td><input type="text" value="11:30-12:30"></td><td><input type="text" value="Module 3: Secure SDLC & Risk Assessment"></td><td><input type="text" value="Consultant"></td><td><input type="text" value="P4-D1 Module 3"></td></tr>
+    <tr><td><input type="text" value="12:30-13:30"></td><td><input type="text" value="Lunch break"></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+    <tr><td><input type="text" value="13:30-14:15"></td><td><input type="text" value="Module 4: Art. 14 Notification & CVD"></td><td><input type="text" value="Consultant"></td><td><input type="text" value="P4-D1 Module 4"></td></tr>
+    <tr><td><input type="text" value="14:15-15:00"></td><td><input type="text" value="Module 5: Compliance Documentation & CE Marking"></td><td><input type="text" value="Consultant"></td><td><input type="text" value="P4-D1 Module 5"></td></tr>
+    <tr><td><input type="text" value="15:00-15:15"></td><td><input type="text" value="Break"></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+    <tr><td><input type="text" value="15:15-16:30"></td><td><input type="text" value="Hands-on drill: Simulated AEV incident response"></td><td><input type="text" value="Consultant (facilitator)"></td><td><input type="text" value="Drill exercise packet (P4-D3)"></td></tr>
+    <tr><td><input type="text" value="16:30-16:45"></td><td><input type="text" value="Drill debrief & lessons learned"></td><td><input type="text" value="All"></td><td><input type="text" value="Evaluation forms"></td></tr>
+    <tr><td><input type="text" value="16:45-17:00"></td><td><input type="text" value="Wrap-up, evaluation & certificates"></td><td><input type="text" value="Consultant + Client PM"></td><td><input type="text" value="Certificates, evaluation forms"></td></tr>
+    </table>
+    <h4>Expected Outputs</h4>
+    <ul>
+      <li>All staff trained on CRA fundamentals and their department-specific responsibilities</li>
+      <li>Completed attendance records (P4-D2)</li>
+      <li>Drill verification results (P4-D3)</li>
+      <li>Training evaluation feedback collected</li>
+    </ul>
+    <h4>Follow-up Actions</h4>
+    <textarea style="min-height:40pt">Finalize P4-D2 attendance records and P4-D3 drill verification. Compile evaluation results. Prepare for afternoon closeout meeting.</textarea>
+  </div>
+</div>
+
+<!-- Meeting 10: W13 Project Closeout -->
+<div class="agenda-card">
+  <div class="agenda-header" style="background:#dc2626" onclick="toggleAgenda(this)">
+    <span>10. W13 Project Closeout <span class="meta-tag">2 hr | Onsite</span></span>
+    <span class="toggle">+</span>
+  </div>
+  <div class="agenda-body">
+    <h4>Objectives</h4>
+    <ul>
+      <li>Final status review of all deliverables (P4-D4 Compliance Confirmation)</li>
+      <li>Formal deliverable handover to client</li>
+      <li>Define ongoing responsibilities and maintenance plan</li>
+      <li>Discuss next steps (certification path, continuous improvement)</li>
+      <li>Obtain management sign-off</li>
+    </ul>
+    <h4>Attendees</h4>
+    <div class="dept-checks">
+      <label><input type="checkbox" checked> Executive Management</label>
+      <label><input type="checkbox" checked> Client PM</label>
+      <label><input type="checkbox" checked> QA Manager</label>
+      <label><input type="checkbox" checked> SEC / IT Lead</label>
+      <label><input type="checkbox"> RA Manager</label>
+      <label><input type="checkbox"> RD Manager</label>
+    </div>
+    <h4>Preparation</h4>
+    <table>
+    <tr><th style="width:50%">Consultant Brings</th><th style="width:50%">Client Prepares</th></tr>
+    <tr>
+      <td><textarea>P4-D4 Compliance Confirmation (draft for sign-off), complete deliverable package (USB + cloud), project status summary, ongoing maintenance recommendations, certificate of completion</textarea></td>
+      <td><textarea>Management available for sign-off, review of all deliverables completed prior to meeting, questions/concerns list prepared</textarea></td>
+    </tr>
+    </table>
+    <h4>Agenda</h4>
+    <table>
+    <tr><th style="width:14%">Time</th><th style="width:32%">Topic</th><th style="width:18%">Presenter</th><th style="width:36%">Materials</th></tr>
+    <tr><td><input type="text" value="15:00-15:20"></td><td><input type="text" value="Project summary & achievements"></td><td><input type="text" value="Consultant"></td><td><input type="text" value="Project status summary"></td></tr>
+    <tr><td><input type="text" value="15:20-15:50"></td><td><input type="text" value="Deliverable review (P0-P4 complete list)"></td><td><input type="text" value="Consultant"></td><td><input type="text" value="P4-D4 Compliance Confirmation"></td></tr>
+    <tr><td><input type="text" value="15:50-16:10"></td><td><input type="text" value="Deliverable handover & file transfer"></td><td><input type="text" value="Consultant + Client PM"></td><td><input type="text" value="USB drive + cloud folder access"></td></tr>
+    <tr><td><input type="text" value="16:10-16:30"></td><td><input type="text" value="Ongoing responsibilities & maintenance plan"></td><td><input type="text" value="Consultant"></td><td><input type="text" value="Maintenance recommendations doc"></td></tr>
+    <tr><td><input type="text" value="16:30-16:45"></td><td><input type="text" value="Next steps: certification, audits, continuous improvement"></td><td><input type="text" value="Consultant"></td><td><input type="text" value="Roadmap slide"></td></tr>
+    <tr><td><input type="text" value="16:45-17:00"></td><td><input type="text" value="Management sign-off & closing remarks"></td><td><input type="text" value="Executive Management"></td><td><input type="text" value="P4-D4 sign-off page"></td></tr>
+    </table>
+    <h4>Expected Outputs</h4>
+    <ul>
+      <li>Signed P4-D4 Compliance Confirmation</li>
+      <li>All deliverables formally handed over</li>
+      <li>Ongoing maintenance responsibilities assigned</li>
+      <li>Next steps roadmap agreed</li>
+    </ul>
+    <h4>Follow-up Actions</h4>
+    <textarea style="min-height:40pt">Consultant: Send final project report within 5 business days. Archive all project files. Schedule optional 3-month follow-up check-in. Client: Begin implementing ongoing maintenance procedures per recommendations.</textarea>
+  </div>
+</div>
+
+<!-- ===================== SECTION 3: CONSULTANT CHECKLIST ===================== -->
+<h2>3. Consultant Preparation Checklist</h2>
+
+<p>Complete this checklist before each onsite visit. Check off items as prepared.</p>
+
+<h3>3.1 General (Every Onsite Visit)</h3>
+<div class="checklist">
+  <label><input type="checkbox"> Laptop charged, power adapter packed</label>
+  <label><input type="checkbox"> VPN configured and tested (if client network access needed)</label>
+  <label><input type="checkbox"> Client building access badge / visitor registration confirmed</label>
+  <label><input type="checkbox"> Parking / transport arranged</label>
+  <label><input type="checkbox"> Client PM contact info saved (phone + email)</label>
+  <label><input type="checkbox"> Meeting room confirmed with client</label>
+  <label><input type="checkbox"> Printed agenda and attendee list</label>
+  <label><input type="checkbox"> Business cards</label>
+  <label><input type="checkbox"> Previous meeting action items reviewed</label>
+</div>
+
+<h3>3.2 W1 Kickoff (Phase 0)</h3>
+<div class="checklist">
+  <label><input type="checkbox"> CRA overview presentation (30+ slides) loaded and tested</label>
+  <label><input type="checkbox"> P0-D1 Project Charter draft printed (2 copies)</label>
+  <label><input type="checkbox"> P0-D2 RACI Matrix template printed</label>
+  <label><input type="checkbox"> P0-D3 Product Applicability matrix prepared</label>
+  <label><input type="checkbox"> P0-D4 Timeline poster / large printout</label>
+  <label><input type="checkbox"> Client Preparation Guide sent 2 weeks prior</label>
+  <label><input type="checkbox"> HDMI/USB-C adapter for projector</label>
+</div>
+
+<h3>3.3 W2 Interviews (Phase 1)</h3>
+<div class="checklist">
+  <label><input type="checkbox"> Interview question templates for each of 6 departments</label>
+  <label><input type="checkbox"> CRA Annex I requirements checklist (printed)</label>
+  <label><input type="checkbox"> Gap analysis scoring rubric</label>
+  <label><input type="checkbox"> Audio recorder (with permission forms)</label>
+  <label><input type="checkbox"> Readout presentation template prepared</label>
+  <label><input type="checkbox"> Maturity scorecard template (P1-D3)</label>
+</div>
+
+<h3>3.4 W3 PSIRT Workshop (Phase 2)</h3>
+<div class="checklist">
+  <label><input type="checkbox"> P2-D1 PSIRT Charter template</label>
+  <label><input type="checkbox"> P2-D2 Vulnerability Triage SOP template</label>
+  <label><input type="checkbox"> P2-D3 CVD Policy template</label>
+  <label><input type="checkbox"> Example PSIRT org charts (2-3 industry examples)</label>
+  <label><input type="checkbox"> Tool comparison matrix (Jira, GitHub Issues, dedicated vuln mgmt)</label>
+  <label><input type="checkbox"> ENISA reporting form template</label>
+</div>
+
+<h3>3.5 W6 PSIRT Readiness Review (Phase 2)</h3>
+<div class="checklist">
+  <label><input type="checkbox"> Finalized P2-D3, P2-D4, P2-D5</label>
+  <label><input type="checkbox"> Test notification scenario prepared</label>
+  <label><input type="checkbox"> NCSC-NL CSIRT registration checklist</label>
+  <label><input type="checkbox"> ENISA single reporting platform access info</label>
+</div>
+
+<h3>3.6 W7 SDLC Workshop (Phase 3)</h3>
+<div class="checklist">
+  <label><input type="checkbox"> P3-D1 Secure SDLC template</label>
+  <label><input type="checkbox"> ISO 13485-to-CRA mapping worksheet</label>
+  <label><input type="checkbox"> Threat modeling guide (STRIDE reference cards printed)</label>
+  <label><input type="checkbox"> Secure coding standards draft</label>
+  <label><input type="checkbox"> SAST tool comparison (at least 3 tools evaluated)</label>
+  <label><input type="checkbox"> Sample data flow diagram for WLP-7H20</label>
+</div>
+
+<h3>3.7 W9-W10 Risk Workshop (Phase 3)</h3>
+<div class="checklist">
+  <label><input type="checkbox"> Risk Assessment SOP (risk-assessment-sop.html) printed</label>
+  <label><input type="checkbox"> P3-D2 Risk Assessment template</label>
+  <label><input type="checkbox"> P3-D3 Risk Register template</label>
+  <label><input type="checkbox"> P3-D4 SBOM/HBOM template</label>
+  <label><input type="checkbox"> STRIDE reference cards (laminated, 1 per participant)</label>
+  <label><input type="checkbox"> CVSS v4 calculator bookmarked / offline tool</label>
+  <label><input type="checkbox"> WLP-7H20 data flow diagram (from W7 data)</label>
+</div>
+
+<h3>3.8 W13 Training & Closeout (Phase 4)</h3>
+<div class="checklist">
+  <label><input type="checkbox"> P4-D1 Training Materials (printed for all attendees)</label>
+  <label><input type="checkbox"> P4-D2 Attendance sheet template</label>
+  <label><input type="checkbox"> P4-D3 Drill exercise packets (printed)</label>
+  <label><input type="checkbox"> P4-D4 Compliance Confirmation (for sign-off)</label>
+  <label><input type="checkbox"> Evaluation / feedback forms</label>
+  <label><input type="checkbox"> Certificates of completion (pre-printed with names)</label>
+  <label><input type="checkbox"> Complete deliverable package on USB drive</label>
+  <label><input type="checkbox"> Cloud folder access set up and shared</label>
+  <label><input type="checkbox"> Project status summary presentation</label>
+  <label><input type="checkbox"> Ongoing maintenance recommendations document</label>
+</div>
+
+<!-- Footer -->
+<div style="text-align:center;font-size:7.5pt;color:#999;margin-top:20pt;border-top:1pt solid #ddd;padding-top:4pt">
+  CRA Consulting Engagement Planner &mdash; TheONE Testing Technology &times; Wincomm Corporation &mdash; Confidential
+</div>
+
+</div><!-- /container -->
+
+<script>
+function toggleAgenda(el){
+  const body=el.nextElementSibling;
+  const t=el.querySelector('.toggle');
+  if(body.classList.contains('open')){
+    body.classList.remove('open');
+    t.textContent='+';
+  }else{
+    body.classList.add('open');
+    t.textContent='\u2212';
+  }
+}
+function expandAllAgendas(){
+  document.querySelectorAll('.agenda-body').forEach(b=>{b.classList.add('open');b.previousElementSibling.querySelector('.toggle').textContent='\u2212';});
+}
+function collapseAllAgendas(){
+  document.querySelectorAll('.agenda-body').forEach(b=>{b.classList.remove('open');b.previousElementSibling.querySelector('.toggle').textContent='+';});
+}
+</script>
+
+  <script src="home-fab.js"></script>
+  <script src="state-sync.js"></script>
+</body>
+</html>
