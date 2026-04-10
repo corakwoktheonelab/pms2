@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>P4-D4 內部合規確認紀錄</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Calibri","Microsoft JhengHei","Noto Sans TC",sans-serif;color:#1a1a1a;line-height:1.6;font-size:10pt;padding:18mm 15mm;max-width:210mm;margin:0 auto;background:#fff}
+h1{font-size:16pt;color:#0f2b5b;text-align:center;margin-bottom:2pt}
+h2{font-size:12pt;color:#0f2b5b;margin:16pt 0 5pt;padding-bottom:3pt;border-bottom:2pt solid #1e40af;page-break-after:avoid}
+h3{font-size:10.5pt;color:#1e40af;margin:10pt 0 4pt}
+h4{font-size:9.5pt;color:#333;margin:7pt 0 3pt}
+p{margin:2pt 0 5pt}
+table{border-collapse:collapse;width:100%;margin:5pt 0 8pt;font-size:9pt}
+th{background:#0f2b5b;color:#fff;padding:4pt 5pt;text-align:left;font-weight:600;border:1pt solid #0f2b5b}
+td{padding:4pt 5pt;border:1pt solid #bbb;vertical-align:top}
+tr:nth-child(even){background:#f5f7fa}
+.header{text-align:center;border-bottom:3pt solid #0f2b5b;padding-bottom:10pt;margin-bottom:12pt}
+.header .logos{font-size:8.5pt;color:#666;margin-bottom:5pt}
+.header .doc-id{font-size:7.5pt;color:#888;margin-top:5pt}
+.meta td{padding:3pt 5pt;border:1pt solid #ccc}
+.meta td:first-child{background:#f0f4f8;font-weight:bold;width:25%}
+input[type=text],input[type=email]{width:100%;padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+input:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+textarea{width:100%;min-height:35pt;padding:4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:8.5pt;font-family:inherit;background:#fffff0;resize:vertical}
+textarea:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+select{padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+.note{background:#fffbeb;border-left:3pt solid #f59e0b;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.warn{background:#fef2f2;border-left:3pt solid #ef4444;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.ref{background:#f0fdf4;border-left:3pt solid #22c55e;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt}
+.info{background:#eff6ff;border-left:3pt solid #3b82f6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.cra-ref{background:#faf5ff;border-left:3pt solid #8b5cf6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.toc div{margin:2pt 0;padding-left:8pt;font-size:9pt}
+.footer{text-align:center;font-size:7pt;color:#999;margin-top:16pt;border-top:1pt solid #ddd;padding-top:4pt}
+.print-btn{position:fixed;bottom:20px;right:20px;background:#0f2b5b;color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:100}
+@media print{
+.print-btn{display:none!important}
+input,textarea,select{border:none!important;background:transparent!important}
+}
+</style>
+</head>
+<body>
+
+<button class="print-btn" onclick="window.print()">&#128424; Print</button>
+
+<!-- COVER -->
+<div class="header">
+<div class="logos"><input type="text" value="歐恩壹檢測技術股份有限公司 TheONE" style="text-align:center;border:none;background:transparent;color:#666;font-size:8.5pt;width:48%"> &times; <input type="text" value="Wincomm Corporation 中美萬泰科技股份有限公司" style="text-align:center;border:none;background:transparent;color:#666;font-size:8.5pt;width:48%"></div>
+<h1>內部合規確認紀錄<br/>Internal Compliance Confirmation Record</h1>
+<p style="font-size:10pt;color:#444">EU Cyber Resilience Act — Phase 4 結案文件</p>
+<div class="doc-id">文件編號：P4-D4 ｜ 版本：1.0 ｜ 機密等級：限閱</div>
+</div>
+
+<table class="meta">
+<tr><td>文件編號</td><td><input type="text" value="THEONE-WINCOMM-CRA-P4-D4-v1.0"></td></tr>
+<tr><td>生效日期</td><td><input type="text" placeholder="2026 年　月　日"></td></tr>
+<tr><td>擁有者</td><td><input type="text" placeholder="Wincomm PM / TheONE 顧問（共同擁有）"></td></tr>
+<tr><td>核准者</td><td><input type="text" placeholder="Wincomm 管理層"></td></tr>
+<tr><td>適用範圍</td><td><input type="text" value="CRA 合規專案全期（Phase 0 – Phase 4）結案確認"></td></tr>
+</table>
+
+<h3>版本歷程</h3>
+<table>
+<tr><th style="width:10%">版本</th><th style="width:14%">日期</th><th style="width:18%">修改者</th><th style="width:18%">審查者</th><th>修改說明</th></tr>
+<tr><td>1.0</td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" value="初版發行（TheONE 顧問協助建立）"></td></tr>
+<tr><td><input type="text" style="width:30pt"></td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text"></td></tr>
+</table>
+
+<!-- TOC -->
+<h2>目錄</h2>
+<div class="toc">
+<div>1. 專案摘要（Project Summary）</div>
+<div>2. 交付物完成狀態（Deliverable Completion Status）</div>
+<div>3. 訓練完成狀態（Training Completion Status）</div>
+<div>4. 演練結果摘要（Drill Results Summary）</div>
+<div>5. 待辦事項（Remaining Actions）</div>
+<div>6. 風險與合規成熟度比較（Risk &amp; Compliance Maturity Comparison）</div>
+<div>7. 持續合規建議（Recommendations for Ongoing Compliance）</div>
+<div>8. 最終簽核（Final Sign-off）</div>
+</div>
+
+<!-- §1 -->
+<h2>1. 專案摘要（Project Summary）</h2>
+
+<table class="meta">
+<tr><td>專案名稱</td><td><input type="text" value="Wincomm EU Cyber Resilience Act (CRA) 合規導入專案"></td></tr>
+<tr><td>顧問公司</td><td><input type="text" value="歐恩壹檢測技術股份有限公司 TheONE Testing Technology Co., Ltd."></td></tr>
+<tr><td>專案開始日</td><td><input type="text" placeholder="2026 年　月　日"></td></tr>
+<tr><td>專案結束日</td><td><input type="text" placeholder="2026 年　月　日"></td></tr>
+<tr><td>專案期間</td><td><input type="text" value="13 週（Phase 0 ~ Phase 4）"></td></tr>
+<tr><td>適用產品線</td><td><input type="text" value="WMP（醫療級平板）、WPC（平板電腦）、WLP（精簡型平板）、WTP（觸控顯示器）、WTPE（觸控嵌入式）、WRDM（遠端設備管理）"></td></tr>
+</table>
+
+<h3>1.1 各階段完成概覽</h3>
+<table>
+<tr><th style="width:12%">階段</th><th style="width:30%">名稱</th><th style="width:12%">週數</th><th style="width:15%">交付物數量</th><th style="width:15%">完成日期</th><th style="width:16%">狀態</th></tr>
+<tr><td><b>Phase 0</b></td><td>專案啟動與範圍界定</td><td><input type="text" value="Week 1-2"></td><td>4 份（P0-D1~D4）</td><td><input type="text"></td><td><select><option></option><option>Completed 已完成</option><option>In Progress 進行中</option><option>Delayed 延遲</option></select></td></tr>
+<tr><td><b>Phase 1</b></td><td>現況評估與差距分析</td><td><input type="text" value="Week 3-5"></td><td>3 份（P1-D1~D3）</td><td><input type="text"></td><td><select><option></option><option>Completed 已完成</option><option>In Progress 進行中</option><option>Delayed 延遲</option></select></td></tr>
+<tr><td><b>Phase 2</b></td><td>PSIRT 與漏洞處理建置</td><td><input type="text" value="Week 4-9"></td><td>5 份（P2-D1~D5）</td><td><input type="text"></td><td><select><option></option><option>Completed 已完成</option><option>In Progress 進行中</option><option>Delayed 延遲</option></select></td></tr>
+<tr><td><b>Phase 3</b></td><td>安全開發與技術文件</td><td><input type="text" value="Week 5-11"></td><td>6 份（P3-D1~D6）</td><td><input type="text"></td><td><select><option></option><option>Completed 已完成</option><option>In Progress 進行中</option><option>Delayed 延遲</option></select></td></tr>
+<tr><td><b>Phase 4</b></td><td>訓練、演練與結案</td><td><input type="text" value="Week 11-13"></td><td>4 份（P4-D1~D4）</td><td><input type="text"></td><td><select><option></option><option>Completed 已完成</option><option>In Progress 進行中</option><option>Delayed 延遲</option></select></td></tr>
+</table>
+
+<!-- §2 -->
+<h2>2. 交付物完成狀態（Deliverable Completion Status）</h2>
+
+<div class="info">
+<b>說明：</b>以下列出全部 22 項交付物（P0-D1 至 P4-D4）之完成狀態。所有文件編號均遵循 THEONE-WINCOMM-CRA 格式。
+</div>
+
+<table>
+<tr><th style="width:8%">ID</th><th style="width:28%">交付物名稱</th><th style="width:10%">版本</th><th style="width:14%">完成日期</th><th style="width:14%">狀態</th><th style="width:26%">備註</th></tr>
+<tr><td><b>P0-D1</b></td><td>Project Charter 專案章程</td><td><input type="text" value="1.0" style="width:35pt"></td><td><input type="text" style="width:80pt"></td><td><select><option>Completed</option><option>In Progress</option><option>Draft</option><option>Pending Review</option><option>Deferred</option></select></td><td><input type="text"></td></tr>
+<tr><td><b>P0-D2</b></td><td>RACI Matrix 責任分配矩陣</td><td><input type="text" value="1.0" style="width:35pt"></td><td><input type="text" style="width:80pt"></td><td><select><option>Completed</option><option>In Progress</option><option>Draft</option><option>Pending Review</option><option>Deferred</option></select></td><td><input type="text"></td></tr>
+<tr><td><b>P0-D3</b></td><td>Product Applicability 產品適用性分析</td><td><input type="text" value="1.0" style="width:35pt"></td><td><input type="text" style="width:80pt"></td><td><select><option>Completed</option><option>In Progress</option><option>Draft</option><option>Pending Review</option><option>Deferred</option></select></td><td><input type="text"></td></tr>
+<tr><td><b>P0-D4</b></td><td>Project Timeline 專案時程</td><td><input type="text" value="1.0" style="width:35pt"></td><td><input type="text" style="width:80pt"></td><td><select><option>Completed</option><option>In Progress</option><option>Draft</option><option>Pending Review</option><option>Deferred</option></select></td><td><input type="text"></td></tr>
+<tr><td><b>P1-D1</b></td><td>Gap Analysis 差距分析</td><td><input type="text" value="1.0" style="width:35pt"></td><td><input type="text" style="width:80pt"></td><td><select><option>Completed</option><option>In Progress</option><option>Draft</option><option>Pending Review</option><option>Deferred</option></select></td><td><input type="text"></td></tr>
+<tr><td><b>P1-D2</b></td><td>Recommendations 改善建議</td><td><input type="text" value="1.0" style="width:35pt"></td><td><input type="text" style="width:80pt"></td><td><select><option>Completed</option><option>In Progress</option><option>Draft</option><option>Pending Review</option><option>Deferred</option></select></td><td><input type="text"></td></tr>
+<tr><td><b>P1-D3</b></td><td>Maturity Assessment 成熟度評估</td><td><input type="text" value="1.0" style="width:35pt"></td><td><input type="text" style="width:80pt"></td><td><select><option>Completed</option><option>In Progress</option><option>Draft</option><option>Pending Review</option><option>Deferred</option></select></td><td><input type="text"></td></tr>
+<tr><td><b>P2-D1</b></td><td>PSIRT Charter PSIRT 章程</td><td><input type="text" value="1.0" style="width:35pt"></td><td><input type="text" style="width:80pt"></td><td><select><option>Completed</option><option>In Progress</option><option>Draft</option><option>Pending Review</option><option>Deferred</option></select></td><td><input type="text"></td></tr>
+<tr><td><b>P2-D2</b></td><td>Vulnerability Triage SOP 漏洞分類流程</td><td><input type="text" value="1.0" style="width:35pt"></td><td><input type="text" style="width:80pt"></td><td><select><option>Completed</option><option>In Progress</option><option>Draft</option><option>Pending Review</option><option>Deferred</option></select></td><td><input type="text"></td></tr>
+<tr><td><b>P2-D3</b></td><td>CVD Policy 漏洞協調揭露政策</td><td><input type="text" value="1.0" style="width:35pt"></td><td><input type="text" style="width:80pt"></td><td><select><option>Completed</option><option>In Progress</option><option>Draft</option><option>Pending Review</option><option>Deferred</option></select></td><td><input type="text"></td></tr>
+<tr><td><b>P2-D4</b></td><td>Art. 14 Notification Art. 14 通報模板</td><td><input type="text" value="1.0" style="width:35pt"></td><td><input type="text" style="width:80pt"></td><td><select><option>Completed</option><option>In Progress</option><option>Draft</option><option>Pending Review</option><option>Deferred</option></select></td><td><input type="text"></td></tr>
+<tr><td><b>P2-D5</b></td><td>Supplier Assessment 供應商評估</td><td><input type="text" value="1.0" style="width:35pt"></td><td><input type="text" style="width:80pt"></td><td><select><option>Completed</option><option>In Progress</option><option>Draft</option><option>Pending Review</option><option>Deferred</option></select></td><td><input type="text"></td></tr>
+<tr><td><b>P3-D1</b></td><td>Secure SDLC 安全開發生命週期</td><td><input type="text" value="1.0" style="width:35pt"></td><td><input type="text" style="width:80pt"></td><td><select><option>Completed</option><option>In Progress</option><option>Draft</option><option>Pending Review</option><option>Deferred</option></select></td><td><input type="text"></td></tr>
+<tr><td><b>P3-D2</b></td><td>Risk Assessment 風險評估方法</td><td><input type="text" value="1.0" style="width:35pt"></td><td><input type="text" style="width:80pt"></td><td><select><option>Completed</option><option>In Progress</option><option>Draft</option><option>Pending Review</option><option>Deferred</option></select></td><td><input type="text"></td></tr>
+<tr><td><b>P3-D3</b></td><td>Risk Register 風險登錄表</td><td><input type="text" value="1.0" style="width:35pt"></td><td><input type="text" style="width:80pt"></td><td><select><option>Completed</option><option>In Progress</option><option>Draft</option><option>Pending Review</option><option>Deferred</option></select></td><td><input type="text"></td></tr>
+<tr><td><b>P3-D4</b></td><td>SBOM Policy &amp; Template SBOM 政策與模板</td><td><input type="text" value="1.0" style="width:35pt"></td><td><input type="text" style="width:80pt"></td><td><select><option>Completed</option><option>In Progress</option><option>Draft</option><option>Pending Review</option><option>Deferred</option></select></td><td><input type="text"></td></tr>
+<tr><td><b>P3-D5</b></td><td>Annex II User Info 使用者資訊</td><td><input type="text" value="1.0" style="width:35pt"></td><td><input type="text" style="width:80pt"></td><td><select><option>Completed</option><option>In Progress</option><option>Draft</option><option>Pending Review</option><option>Deferred</option></select></td><td><input type="text"></td></tr>
+<tr><td><b>P3-D6</b></td><td>DoC Template 符合性聲明模板</td><td><input type="text" value="1.0" style="width:35pt"></td><td><input type="text" style="width:80pt"></td><td><select><option>Completed</option><option>In Progress</option><option>Draft</option><option>Pending Review</option><option>Deferred</option></select></td><td><input type="text"></td></tr>
+<tr><td><b>P4-D1</b></td><td>Training Materials 教育訓練大綱</td><td><input type="text" value="1.0" style="width:35pt"></td><td><input type="text" style="width:80pt"></td><td><select><option>Completed</option><option>In Progress</option><option>Draft</option><option>Pending Review</option><option>Deferred</option></select></td><td><input type="text"></td></tr>
+<tr><td><b>P4-D2</b></td><td>Attendance Records 出席紀錄</td><td><input type="text" value="1.0" style="width:35pt"></td><td><input type="text" style="width:80pt"></td><td><select><option>Completed</option><option>In Progress</option><option>Draft</option><option>Pending Review</option><option>Deferred</option></select></td><td><input type="text"></td></tr>
+<tr><td><b>P4-D3</b></td><td>Drill Verification 演練驗證檢核表</td><td><input type="text" value="1.0" style="width:35pt"></td><td><input type="text" style="width:80pt"></td><td><select><option>Completed</option><option>In Progress</option><option>Draft</option><option>Pending Review</option><option>Deferred</option></select></td><td><input type="text"></td></tr>
+<tr><td><b>P4-D4</b></td><td>Compliance Confirmation 內部合規確認紀錄</td><td><input type="text" value="1.0" style="width:35pt"></td><td><input type="text" style="width:80pt"></td><td><select><option>Completed</option><option>In Progress</option><option>Draft</option><option>Pending Review</option><option>Deferred</option></select></td><td><input type="text"></td></tr>
+</table>
+
+<!-- §3 -->
+<h2>3. 訓練完成狀態（Training Completion Status）</h2>
+
+<h3>3.1 各部門訓練完成率</h3>
+<table>
+<tr><th style="width:20%">部門</th><th style="width:12%">應訓人數</th><th style="width:12%">實訓人數</th><th style="width:12%">完成率</th><th style="width:12%">測驗通過率</th><th style="width:12%">達標</th><th style="width:20%">備註</th></tr>
+<tr><td>RD 研發</td><td><input type="text" style="width:40pt"></td><td><input type="text" style="width:40pt"></td><td><input type="text" style="width:40pt"></td><td><input type="text" style="width:40pt"></td><td><select><option></option><option>達標</option><option>未達標</option></select></td><td><input type="text"></td></tr>
+<tr><td>QA 品保</td><td><input type="text" style="width:40pt"></td><td><input type="text" style="width:40pt"></td><td><input type="text" style="width:40pt"></td><td><input type="text" style="width:40pt"></td><td><select><option></option><option>達標</option><option>未達標</option></select></td><td><input type="text"></td></tr>
+<tr><td>PM 專案管理</td><td><input type="text" style="width:40pt"></td><td><input type="text" style="width:40pt"></td><td><input type="text" style="width:40pt"></td><td><input type="text" style="width:40pt"></td><td><select><option></option><option>達標</option><option>未達標</option></select></td><td><input type="text"></td></tr>
+<tr><td>Sales 業務</td><td><input type="text" style="width:40pt"></td><td><input type="text" style="width:40pt"></td><td><input type="text" style="width:40pt"></td><td><input type="text" style="width:40pt"></td><td><select><option></option><option>達標</option><option>未達標</option></select></td><td><input type="text"></td></tr>
+<tr><td>SCM 供應鏈</td><td><input type="text" style="width:40pt"></td><td><input type="text" style="width:40pt"></td><td><input type="text" style="width:40pt"></td><td><input type="text" style="width:40pt"></td><td><select><option></option><option>達標</option><option>未達標</option></select></td><td><input type="text"></td></tr>
+<tr><td>HR 人資</td><td><input type="text" style="width:40pt"></td><td><input type="text" style="width:40pt"></td><td><input type="text" style="width:40pt"></td><td><input type="text" style="width:40pt"></td><td><select><option></option><option>達標</option><option>未達標</option></select></td><td><input type="text"></td></tr>
+<tr><td>Management 管理層</td><td><input type="text" style="width:40pt"></td><td><input type="text" style="width:40pt"></td><td><input type="text" style="width:40pt"></td><td><input type="text" style="width:40pt"></td><td><select><option></option><option>達標</option><option>未達標</option></select></td><td><input type="text"></td></tr>
+<tr><td>PSIRT</td><td><input type="text" style="width:40pt"></td><td><input type="text" style="width:40pt"></td><td><input type="text" style="width:40pt"></td><td><input type="text" style="width:40pt"></td><td><select><option></option><option>達標</option><option>未達標</option></select></td><td><input type="text"></td></tr>
+<tr style="background:#e0e7ff"><td><b>合計</b></td><td><input type="text" style="width:40pt"></td><td><input type="text" style="width:40pt"></td><td><input type="text" style="width:40pt"></td><td><input type="text" style="width:40pt"></td><td><select><option></option><option>達標 ≥80%</option><option>未達標</option></select></td><td><input type="text"></td></tr>
+</table>
+
+<h3>3.2 訓練評量結果</h3>
+<table class="meta">
+<tr><td>整體平均測驗分數</td><td><input type="text" placeholder="___ 分（滿分 100）"></td></tr>
+<tr><td>整體通過率</td><td><input type="text" placeholder="___% （通過標準 ≥70 分）"></td></tr>
+<tr><td>訓練滿意度</td><td><input type="text" placeholder="___ / 5.0"></td></tr>
+</table>
+
+<!-- §4 -->
+<h2>4. 演練結果摘要（Drill Results Summary）</h2>
+
+<table>
+<tr><th style="width:25%">演練類型</th><th style="width:15%">執行日期</th><th style="width:12%">參加人數</th><th style="width:12%">結果</th><th style="width:18%">準備度評級</th><th style="width:18%">備註</th></tr>
+<tr><td>AEV Scenario Simulation</td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:40pt"></td><td><select><option></option><option>Pass</option><option>Conditional Pass</option><option>Fail</option><option>Not Conducted</option></select></td><td><select><option></option><option>Ready</option><option>Mostly Ready</option><option>Partially Ready</option><option>Not Ready</option></select></td><td><input type="text"></td></tr>
+<tr><td>CVE Triage Exercise</td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:40pt"></td><td><select><option></option><option>Pass</option><option>Conditional Pass</option><option>Fail</option><option>Not Conducted</option></select></td><td><select><option></option><option>Ready</option><option>Mostly Ready</option><option>Partially Ready</option><option>Not Ready</option></select></td><td><input type="text"></td></tr>
+<tr><td>Art. 14 Notification Drill</td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:40pt"></td><td><select><option></option><option>Pass</option><option>Conditional Pass</option><option>Fail</option><option>Not Conducted</option></select></td><td><select><option></option><option>Ready</option><option>Mostly Ready</option><option>Partially Ready</option><option>Not Ready</option></select></td><td><input type="text"></td></tr>
+<tr><td>SBOM Review Exercise</td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:40pt"></td><td><select><option></option><option>Pass</option><option>Conditional Pass</option><option>Fail</option><option>Not Conducted</option></select></td><td><select><option></option><option>Ready</option><option>Mostly Ready</option><option>Partially Ready</option><option>Not Ready</option></select></td><td><input type="text"></td></tr>
+</table>
+
+<table class="meta">
+<tr><td>整體演練準備度</td><td><select><option></option><option>Ready 已就緒</option><option>Mostly Ready 大致就緒</option><option>Partially Ready 部分就緒</option><option>Not Ready 未就緒</option></select></td></tr>
+<tr><td>關鍵發現摘要</td><td><textarea rows="3" placeholder="列出演練中之重要發現..."></textarea></td></tr>
+</table>
+
+<!-- §5 -->
+<h2>5. 待辦事項（Remaining Actions）</h2>
+
+<div class="warn">
+<b>注意：</b>13 週專案期間內未完成之事項應列入此處，並指定負責人與預計完成日。特別是 Phase 3 交付物若超出專案範圍，需明確移交計畫。
+</div>
+
+<table>
+<tr><th style="width:5%">#</th><th style="width:25%">待辦事項</th><th style="width:12%">對應交付物</th><th style="width:10%">優先級</th><th style="width:13%">負責人</th><th style="width:12%">預計完成日</th><th style="width:13%">狀態</th><th style="width:10%">移交對象</th></tr>
+<tr><td>1</td><td><input type="text" placeholder=""></td><td><input type="text" style="width:60pt"></td><td><select><option></option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></td><td><input type="text"></td><td><input type="text"></td><td><select><option></option><option>Open</option><option>In Progress</option><option>Completed</option></select></td><td><input type="text"></td></tr>
+<tr><td>2</td><td><input type="text" placeholder=""></td><td><input type="text" style="width:60pt"></td><td><select><option></option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></td><td><input type="text"></td><td><input type="text"></td><td><select><option></option><option>Open</option><option>In Progress</option><option>Completed</option></select></td><td><input type="text"></td></tr>
+<tr><td>3</td><td><input type="text" placeholder=""></td><td><input type="text" style="width:60pt"></td><td><select><option></option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></td><td><input type="text"></td><td><input type="text"></td><td><select><option></option><option>Open</option><option>In Progress</option><option>Completed</option></select></td><td><input type="text"></td></tr>
+<tr><td>4</td><td><input type="text" placeholder=""></td><td><input type="text" style="width:60pt"></td><td><select><option></option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></td><td><input type="text"></td><td><input type="text"></td><td><select><option></option><option>Open</option><option>In Progress</option><option>Completed</option></select></td><td><input type="text"></td></tr>
+<tr><td>5</td><td><input type="text" placeholder=""></td><td><input type="text" style="width:60pt"></td><td><select><option></option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></td><td><input type="text"></td><td><input type="text"></td><td><select><option></option><option>Open</option><option>In Progress</option><option>Completed</option></select></td><td><input type="text"></td></tr>
+</table>
+
+<h3>5.1 移交計畫</h3>
+<textarea rows="3" placeholder="描述專案結束後之知識移交計畫，包含：文件管理、流程持續執行、定期審查、專案後續支援安排..."></textarea>
+
+<!-- §6 -->
+<h2>6. 風險與合規成熟度比較（Risk &amp; Compliance Maturity Comparison）</h2>
+
+<div class="cra-ref">
+<b>說明：</b>比較 Phase 1 (P1-D3) 基線評估與專案結束時之成熟度差異，衡量改善幅度。
+</div>
+
+<table>
+<tr><th style="width:25%">評估領域</th><th style="width:15%">基線分數<br/>(P1-D3)</th><th style="width:15%">現況分數</th><th style="width:12%">改善幅度</th><th style="width:33%">說明</th></tr>
+<tr><td>產品安全需求（Annex I Part I）</td><td><select><option></option><option>1 — Initial</option><option>2 — Managed</option><option>3 — Defined</option><option>4 — Quantitatively Managed</option><option>5 — Optimizing</option></select></td><td><select><option></option><option>1 — Initial</option><option>2 — Managed</option><option>3 — Defined</option><option>4 — Quantitatively Managed</option><option>5 — Optimizing</option></select></td><td><input type="text" style="width:40pt"></td><td><input type="text"></td></tr>
+<tr><td>漏洞處理（Annex I Part II）</td><td><select><option></option><option>1 — Initial</option><option>2 — Managed</option><option>3 — Defined</option><option>4 — Quantitatively Managed</option><option>5 — Optimizing</option></select></td><td><select><option></option><option>1 — Initial</option><option>2 — Managed</option><option>3 — Defined</option><option>4 — Quantitatively Managed</option><option>5 — Optimizing</option></select></td><td><input type="text" style="width:40pt"></td><td><input type="text"></td></tr>
+<tr><td>PSIRT 組織成熟度</td><td><select><option></option><option>1 — Initial</option><option>2 — Managed</option><option>3 — Defined</option><option>4 — Quantitatively Managed</option><option>5 — Optimizing</option></select></td><td><select><option></option><option>1 — Initial</option><option>2 — Managed</option><option>3 — Defined</option><option>4 — Quantitatively Managed</option><option>5 — Optimizing</option></select></td><td><input type="text" style="width:40pt"></td><td><input type="text"></td></tr>
+<tr><td>安全開發流程（Secure SDLC）</td><td><select><option></option><option>1 — Initial</option><option>2 — Managed</option><option>3 — Defined</option><option>4 — Quantitatively Managed</option><option>5 — Optimizing</option></select></td><td><select><option></option><option>1 — Initial</option><option>2 — Managed</option><option>3 — Defined</option><option>4 — Quantitatively Managed</option><option>5 — Optimizing</option></select></td><td><input type="text" style="width:40pt"></td><td><input type="text"></td></tr>
+<tr><td>技術文件（Annex VII）</td><td><select><option></option><option>1 — Initial</option><option>2 — Managed</option><option>3 — Defined</option><option>4 — Quantitatively Managed</option><option>5 — Optimizing</option></select></td><td><select><option></option><option>1 — Initial</option><option>2 — Managed</option><option>3 — Defined</option><option>4 — Quantitatively Managed</option><option>5 — Optimizing</option></select></td><td><input type="text" style="width:40pt"></td><td><input type="text"></td></tr>
+<tr><td>供應鏈安全管理</td><td><select><option></option><option>1 — Initial</option><option>2 — Managed</option><option>3 — Defined</option><option>4 — Quantitatively Managed</option><option>5 — Optimizing</option></select></td><td><select><option></option><option>1 — Initial</option><option>2 — Managed</option><option>3 — Defined</option><option>4 — Quantitatively Managed</option><option>5 — Optimizing</option></select></td><td><input type="text" style="width:40pt"></td><td><input type="text"></td></tr>
+<tr><td>人員合規意識</td><td><select><option></option><option>1 — Initial</option><option>2 — Managed</option><option>3 — Defined</option><option>4 — Quantitatively Managed</option><option>5 — Optimizing</option></select></td><td><select><option></option><option>1 — Initial</option><option>2 — Managed</option><option>3 — Defined</option><option>4 — Quantitatively Managed</option><option>5 — Optimizing</option></select></td><td><input type="text" style="width:40pt"></td><td><input type="text"></td></tr>
+</table>
+
+<h3>6.1 成熟度摘要</h3>
+<table class="meta">
+<tr><td>基線平均成熟度</td><td><input type="text" placeholder="___ / 5.0"></td></tr>
+<tr><td>現況平均成熟度</td><td><input type="text" placeholder="___ / 5.0"></td></tr>
+<tr><td>平均改善幅度</td><td><input type="text" placeholder="+___"></td></tr>
+<tr><td>達到 Level 3 (Defined) 之領域數</td><td><input type="text" placeholder="__ / 7"></td></tr>
+</table>
+
+<!-- §7 -->
+<h2>7. 持續合規建議（Recommendations for Ongoing Compliance）</h2>
+
+<h3>7.1 定期審查機制</h3>
+<table>
+<tr><th style="width:25%">審查項目</th><th style="width:15%">建議頻率</th><th style="width:20%">負責人</th><th style="width:40%">說明</th></tr>
+<tr><td>PSIRT 流程審查</td><td><select><option>每季</option><option>每半年</option><option>每年</option></select></td><td><input type="text" placeholder="PSIRT 主管"></td><td><input type="text" value="審查 P2-D1~D5 流程之有效性，更新漏洞處理 SOP"></td></tr>
+<tr><td>Secure SDLC 審查</td><td><select><option>每季</option><option>每半年</option><option>每年</option></select></td><td><input type="text" placeholder="RD 主管"></td><td><input type="text" value="審查 P3-D1 安全開發流程之落實程度，更新工具鏈"></td></tr>
+<tr><td>風險評估更新</td><td><select><option>每季</option><option>每半年</option><option>每年</option></select></td><td><input type="text" placeholder="PSIRT / RD"></td><td><input type="text" value="更新 P3-D2/D3 風險評估，納入新威脅與新產品線"></td></tr>
+<tr><td>SBOM 更新</td><td><select><option>每次發版</option><option>每季</option><option>每半年</option></select></td><td><input type="text" placeholder="RD"></td><td><input type="text" value="每次軟體發版時更新 SBOM，掃描新增 CVE"></td></tr>
+<tr><td>供應商重新評估</td><td><select><option>每季</option><option>每半年</option><option>每年</option></select></td><td><input type="text" placeholder="SCM"></td><td><input type="text" value="依 P2-D5 重新評估關鍵供應商之網路安全能力"></td></tr>
+<tr><td>教育訓練</td><td><select><option>每季</option><option>每半年</option><option>每年</option></select></td><td><input type="text" placeholder="HR / PSIRT"></td><td><input type="text" value="年度 CRA 合規訓練 + 新進人員訓練"></td></tr>
+<tr><td>演練</td><td><select><option>每季</option><option>每半年</option><option>每年</option></select></td><td><input type="text" placeholder="PSIRT"></td><td><input type="text" value="至少每年一次 AEV/CVE 模擬演練"></td></tr>
+</table>
+
+<h3>7.2 年度重新評估</h3>
+<div class="info">
+<b>建議：</b>每年進行一次完整的 CRA 合規重新評估（對應 P1-D1 Gap Analysis + P1-D3 Maturity Assessment），以追蹤改善進度並因應法規更新。<br/>
+• 2027/12/11 CRA 全面適用前應完成至少一次完整重新評估<br/>
+• 關注 hEN（調和標準）發布進度，如 prEN 40000 系列標準正式發布後需更新內部流程<br/>
+• 監控 ENISA 單一通報平台之上線時程與技術規範
+</div>
+
+<h3>7.3 法規監控</h3>
+<table>
+<tr><th style="width:30%">監控項目</th><th style="width:20%">負責人</th><th style="width:50%">說明</th></tr>
+<tr><td>CRA 實施細則 (Implementing Acts)</td><td><input type="text" placeholder=""></td><td><input type="text" value="監控歐盟執委會發布之實施細則，特別是 Art. 14 通報格式與 SBOM 要求"></td></tr>
+<tr><td>調和標準 (hEN) 發布</td><td><input type="text" placeholder=""></td><td><input type="text" value="追蹤 prEN 40000 系列、EN IEC 62443-4-1/prAA:2026 正式發布及 OJ 公告"></td></tr>
+<tr><td>ENISA 指引</td><td><input type="text" placeholder=""></td><td><input type="text" value="ENISA 技術指引、單一通報平台規範、CSIRT 協調機制更新"></td></tr>
+<tr><td>產品分類更新（Annex III/IV）</td><td><input type="text" placeholder=""></td><td><input type="text" value="監控 WRDM 等產品是否被歸入 Important Class I/II 或 Critical"></td></tr>
+</table>
+
+<!-- §8 -->
+<h2>8. 最終簽核（Final Sign-off）</h2>
+
+<div class="note">
+<b>聲明：</b>以下簽署人確認本 CRA 合規導入專案（Phase 0 ~ Phase 4）之全部交付物已依約定範圍完成或妥善移交，且 Wincomm 已具備執行 EU Cyber Resilience Act 合規所需之基礎流程、文件與人員能力。
+</div>
+
+<h3>8.1 TheONE 顧問</h3>
+<table class="meta">
+<tr><td>姓名</td><td><input type="text" placeholder=""></td></tr>
+<tr><td>職稱</td><td><input type="text" placeholder=""></td></tr>
+<tr><td>日期</td><td><input type="text" placeholder=""></td></tr>
+<tr><td>簽章</td><td><input type="text" placeholder="" style="min-height:30pt"></td></tr>
+</table>
+
+<h3>8.2 Wincomm 專案經理（PM）</h3>
+<table class="meta">
+<tr><td>姓名</td><td><input type="text" placeholder=""></td></tr>
+<tr><td>職稱</td><td><input type="text" placeholder=""></td></tr>
+<tr><td>日期</td><td><input type="text" placeholder=""></td></tr>
+<tr><td>簽章</td><td><input type="text" placeholder="" style="min-height:30pt"></td></tr>
+</table>
+
+<h3>8.3 Wincomm 管理層（MGT）</h3>
+<table class="meta">
+<tr><td>姓名</td><td><input type="text" placeholder=""></td></tr>
+<tr><td>職稱</td><td><input type="text" placeholder=""></td></tr>
+<tr><td>日期</td><td><input type="text" placeholder=""></td></tr>
+<tr><td>簽章</td><td><input type="text" placeholder="" style="min-height:30pt"></td></tr>
+</table>
+
+<!-- FOOTER -->
+<div class="footer">
+<input type="text" value="歐恩壹檢測技術股份有限公司" style="text-align:center;border:none;background:transparent;color:#999;font-size:7pt;width:45%"> — EU CRA Compliance Consulting Service<br/>
+P4-D4 內部合規確認紀錄 v1.0 ｜ 機密等級：限閱（Confidential）｜ 未經授權不得複製或散佈
+</div>
+
+  <script src="home-fab.js"></script>
+  <script src="state-sync.js"></script>
+</body>
+</html>

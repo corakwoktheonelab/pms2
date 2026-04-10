@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>P2-D4 Article 14 ENISA/CSIRT 通報範本</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Calibri","Microsoft JhengHei","Noto Sans TC",sans-serif;color:#1a1a1a;line-height:1.6;font-size:10pt;padding:18mm 15mm;max-width:210mm;margin:0 auto;background:#fff}
+h1{font-size:16pt;color:#0f2b5b;text-align:center;margin-bottom:2pt}
+h2{font-size:12pt;color:#0f2b5b;margin:16pt 0 5pt;padding-bottom:3pt;border-bottom:2pt solid #1e40af;page-break-after:avoid}
+h3{font-size:10.5pt;color:#1e40af;margin:10pt 0 4pt}
+h4{font-size:9.5pt;color:#333;margin:7pt 0 3pt}
+p{margin:2pt 0 5pt}
+table{border-collapse:collapse;width:100%;margin:5pt 0 8pt;font-size:9pt}
+th{background:#0f2b5b;color:#fff;padding:4pt 5pt;text-align:left;font-weight:600;border:1pt solid #0f2b5b}
+td{padding:4pt 5pt;border:1pt solid #bbb;vertical-align:top}
+tr:nth-child(even){background:#f5f7fa}
+.header{text-align:center;border-bottom:3pt solid #0f2b5b;padding-bottom:10pt;margin-bottom:12pt}
+.header .logos{font-size:8.5pt;color:#666;margin-bottom:5pt}
+.header .doc-id{font-size:7.5pt;color:#888;margin-top:5pt}
+.meta td{padding:3pt 5pt;border:1pt solid #ccc}
+.meta td:first-child{background:#f0f4f8;font-weight:bold;width:25%}
+input[type=text],input[type=email],input[type=url]{width:100%;padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+input:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+textarea{width:100%;min-height:35pt;padding:4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:8.5pt;font-family:inherit;background:#fffff0;resize:vertical}
+textarea:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+select{padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+.note{background:#fffbeb;border-left:3pt solid #f59e0b;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.warn{background:#fef2f2;border-left:3pt solid #ef4444;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.ref{background:#f0fdf4;border-left:3pt solid #22c55e;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt}
+.info{background:#eff6ff;border-left:3pt solid #3b82f6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.cra-ref{background:#faf5ff;border-left:3pt solid #8b5cf6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.toc div{margin:2pt 0;padding-left:8pt;font-size:9pt}
+.footer{text-align:center;font-size:7pt;color:#999;margin-top:16pt;border-top:1pt solid #ddd;padding-top:4pt}
+.print-btn{position:fixed;bottom:20px;right:20px;background:#0f2b5b;color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:100}
+.flow-box{background:#f8fafc;border:1pt solid #e2e8f0;border-radius:6pt;padding:10pt;margin:6pt 0;font-family:monospace;font-size:8.5pt;line-height:1.7;white-space:pre-wrap}
+.countdown{background:#dc2626;color:#fff;border-radius:6pt;padding:8pt 12pt;margin:8pt 0;text-align:center}
+.countdown .big{font-size:18pt;font-weight:700}
+.countdown .label{font-size:8.5pt;opacity:.9}
+.form-section{border:2pt solid #dc2626;border-radius:8pt;margin:10pt 0;overflow:hidden;page-break-inside:avoid}
+.form-section .form-head{background:#dc2626;color:#fff;padding:6pt 10pt;font-weight:700;font-size:11pt;display:flex;justify-content:space-between;align-items:center}
+.form-section.s72 .form-head{background:#f59e0b}
+.form-section.s72{border-color:#f59e0b}
+.form-section.s14{border-color:#3b82f6}
+.form-section.s14 .form-head{background:#3b82f6}
+.form-section.incident{border-color:#7c3aed}
+.form-section.incident .form-head{background:#7c3aed}
+.form-section.user{border-color:#16a34a}
+.form-section.user .form-head{background:#16a34a}
+.form-body{padding:10pt}
+.sev-crit{background:#fecaca;color:#991b1b;font-weight:700;text-align:center}
+.sev-high{background:#fed7aa;color:#9a3412;font-weight:700;text-align:center}
+@media print{
+.print-btn{display:none!important}
+input,textarea,select{border:none!important;background:transparent!important}
+.form-section{page-break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<button class="print-btn" onclick="window.print()">&#128424; Print</button>
+
+<!-- COVER -->
+<div class="header">
+<div class="logos"><input type="text" value="歐恩壹檢測技術股份有限公司 TheONE" style="text-align:center;border:none;background:transparent;color:#666;font-size:8.5pt;width:48%"> &times; <input type="text" value="Wincomm Corporation 中美萬泰科技股份有限公司" style="text-align:center;border:none;background:transparent;color:#666;font-size:8.5pt;width:48%"></div>
+<h1>CRA Article 14 通報範本<br/>ENISA / CSIRT Notification Templates</h1>
+<p style="font-size:10pt;color:#444">EU Cyber Resilience Act — Art. 14, Art. 16</p>
+<div class="doc-id">文件編號：P2-D4 ｜ 版本：1.0 ｜ 機密等級：限閱</div>
+</div>
+
+<table class="meta">
+<tr><td>文件編號</td><td><input type="text" value="THEONE-WINCOMM-CRA-P2-D4-v1.0"></td></tr>
+<tr><td>生效日期</td><td><input type="text" placeholder="2026 年　月　日"></td></tr>
+<tr><td>擁有者</td><td><input type="text" placeholder="PSIRT 主管姓名 / 職稱"></td></tr>
+<tr><td>核准者</td><td><input type="text" placeholder="管理層核准者姓名 / 職稱"></td></tr>
+<tr><td>適用範圍</td><td><input type="text" value="全部 CRA 適用產品（依 P0-D3 判定結果）"></td></tr>
+<tr><td>上位文件</td><td><input type="text" value="P2-D1 PSIRT 作業程序文件 §7; P2-D3 CVD 政策 §8"></td></tr>
+<tr><td>法規依據</td><td><input type="text" value="CRA (EU) 2024/2847 Art. 14, Art. 15, Art. 16; Art. 69(3); BSI TR-03183-3:2025"></td></tr>
+<tr><td>通報平台</td><td><input type="text" value="ENISA Single Reporting Platform（Art. 16 — 平台 URL 待 ENISA 公佈）"></td></tr>
+<tr><td>通報對象 CSIRT</td><td><input type="text" placeholder="填入主要建立地所在成員國之 CSIRT designated as coordinator（例：若主要建立地在荷蘭 → NCSC-NL）"></td></tr>
+</table>
+
+<h3>版本歷程</h3>
+<table>
+<tr><th style="width:10%">版本</th><th style="width:14%">日期</th><th style="width:18%">修改者</th><th style="width:18%">審查者</th><th>修改說明</th></tr>
+<tr><td>1.0</td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" value="初版發行（TheONE 顧問協助建立）"></td></tr>
+<tr><td><input type="text" style="width:30pt"></td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text"></td></tr>
+</table>
+
+<!-- TOC -->
+<h2>目錄</h2>
+<div class="toc">
+<div><b>1.</b> 法規要求與通報義務總覽</div>
+<div><b>2.</b> 通報決策流程與時限</div>
+<div><b>3.</b> 通報平台與 CSIRT 判定</div>
+<div><b>4.</b> 通報範本 A：AEV 早期預警（24hr）</div>
+<div><b>5.</b> 通報範本 B：AEV 漏洞通知（72hr）</div>
+<div><b>6.</b> 通報範本 C：AEV 最終報告（14 日）</div>
+<div><b>7.</b> 通報範本 D：重大事件早期預警（24hr）</div>
+<div><b>8.</b> 通報範本 E：使用者通知</div>
+<div><b>9.</b> 產品特定通報情境</div>
+<div><b>10.</b> MDR 雙重通報義務（醫療產品）</div>
+<div><b>11.</b> 通報紀錄與稽核追蹤</div>
+<div><b>附件 A.</b> AEV 快速判定檢查表</div>
+<div><b>附件 B.</b> 通報授權委任書</div>
+</div>
+
+<!-- 1 -->
+<h2>1. 法規要求與通報義務總覽</h2>
+
+<div class="cra-ref">
+<b>CRA Art. 14(1)：</b>製造商一旦<b>知悉</b>（becomes aware）其產品含有<b>被主動利用之漏洞（AEV）</b>，須<b>同時</b>向 CSIRT designated as coordinator 及 ENISA 通報。通報須透過 Art. 16 建立之<b>單一通報平台</b>。<br/><br/>
+<b>Art. 14(3)：</b>製造商一旦知悉其產品發生<b>重大安全事件</b>（severe incident），亦須以相同方式通報。<br/><br/>
+<b>Art. 69(3)：</b>Art. 14 的通報義務<b>適用於 2027/12/11 前已上市的所有產品</b>（不限於新產品），自 2026/9/11 起生效。<br/><br/>
+<b>Art. 64(2) 罰則：</b>未遵守 Art. 14 通報義務，最高罰款 <b>EUR 15,000,000</b> 或全球年營業額 <b>2.5%</b>。
+</div>
+
+<h3>1.1 通報類型與時限</h3>
+<table>
+<tr><th style="width:18%">通報類型</th><th style="width:12%">Art. 條文</th><th style="width:15%">觸發條件</th><th style="width:15%">時限</th><th style="width:40%">必填內容</th></tr>
+<tr>
+<td style="background:#fecaca;color:#991b1b;font-weight:700">AEV 早期預警</td>
+<td>14(2)(a)</td>
+<td>知悉 AEV</td>
+<td style="font-weight:700;color:#dc2626">24 小時內</td>
+<td><input type="text" value="AEV 存在之事實；產品已上市的成員國（若適用）"></td>
+</tr>
+<tr>
+<td style="background:#fed7aa;color:#9a3412;font-weight:700">AEV 漏洞通知</td>
+<td>14(2)(b)</td>
+<td>早期預警後</td>
+<td style="font-weight:700;color:#d97706">72 小時內</td>
+<td><input type="text" value="產品資訊、漏洞性質、利用方式、矯正/緩解措施、敏感度標示"></td>
+</tr>
+<tr>
+<td style="background:#dbeafe;color:#1e40af;font-weight:700">AEV 最終報告</td>
+<td>14(2)(c)</td>
+<td>修補/緩解完成後</td>
+<td style="font-weight:700;color:#2563eb">14 日內</td>
+<td><input type="text" value="漏洞描述與嚴重度、惡意行為者資訊（若有）、安全更新/矯正措施詳情"></td>
+</tr>
+<tr>
+<td style="background:#e9d5ff;color:#6b21a8;font-weight:700">重大事件早期預警</td>
+<td>14(4)(a)</td>
+<td>知悉重大事件</td>
+<td style="font-weight:700;color:#7c3aed">24 小時內</td>
+<td><input type="text" value="事件存在之事實、是否疑為非法/惡意行為、產品已上市的成員國"></td>
+</tr>
+<tr>
+<td style="background:#e9d5ff;color:#6b21a8;font-weight:700">重大事件通知</td>
+<td>14(4)(b)</td>
+<td>事件預警後</td>
+<td style="font-weight:700;color:#7c3aed">72 小時內</td>
+<td><input type="text" value="事件性質、初步評估、矯正/緩解措施、敏感度標示"></td>
+</tr>
+<tr>
+<td style="background:#e9d5ff;color:#6b21a8;font-weight:700">重大事件最終報告</td>
+<td>14(4)(c)</td>
+<td>事件通知後</td>
+<td style="font-weight:700;color:#7c3aed">1 個月內</td>
+<td><input type="text" value="事件詳細描述、嚴重度與影響、威脅類型/根因、持續緩解措施"></td>
+</tr>
+</table>
+
+<h3>1.2 「知悉」(becomes aware) 的定義</h3>
+<div class="note">
+<b>「知悉」起算點非常重要</b>，因為所有通報時限均自此起算。以下為典型觸發情境：
+</div>
+<table>
+<tr><th style="width:35%">情境</th><th style="width:30%">「知悉」時點</th><th style="width:35%">說明</th></tr>
+<tr><td>Intel PSIRT 發布安全通告標記為 AEV</td><td><input type="text" value="收到通告之時刻（Email/RSS）"></td><td><input type="text" value="即使尚未確認產品是否受影響，已知悉 AEV 存在"></td></tr>
+<tr><td>CVE/NVD 標記 CISA KEV (Known Exploited)</td><td><input type="text" value="PSIRT 分析師在每日監控中發現之時刻"></td><td><input type="text" value="CISA KEV = 可靠的 AEV 證據"></td></tr>
+<tr><td>外部安全研究員通報含 AEV 證據</td><td><input type="text" value="PSIRT 受理通報之時刻"></td><td><input type="text" value="依 P2-D2 SOP 受理時即啟動 AEV 判定"></td></tr>
+<tr><td>客戶回報產品被攻擊</td><td><input type="text" value="客服轉入 PSIRT 之時刻"></td><td><input type="text" value="客戶回報攻擊事件 = 疑似 AEV + 可能的重大事件"></td></tr>
+<tr><td>媒體報導漏洞被利用（涉及產品元件）</td><td><input type="text" value="PSIRT 分析師確認報導內容涉及產品元件之時刻"></td><td><input type="text" value="需快速比對 SBOM 確認是否受影響"></td></tr>
+<tr><td>內部安全測試發現 0-day 漏洞且有 exploit</td><td><input type="text" value="安全測試報告提交 PSIRT 之時刻"></td><td><input type="text" value="若有主動利用證據則為 AEV；否則非 AEV（僅自願通報）"></td></tr>
+</table>
+
+<!-- 2 -->
+<h2>2. 通報決策流程與時限</h2>
+
+<div class="countdown">
+<div class="label">AEV 通報倒數 — PSIRT 主管有權在此時限內逕行決策</div>
+<div class="big">24 小時</div>
+<div class="label">自「知悉」起算 → 早期預警必須送達 ENISA + CSIRT</div>
+</div>
+
+<h3>2.1 通報決策流程圖</h3>
+<div class="flow-box">
+  ┌──────────────────┐
+  │ 漏洞/事件進入     │
+  │ PSIRT 視野        │
+  └──────┬───────────┘
+         │
+  ┌──────┴───────────┐
+  │ AEV 判定          │  ← 使用附件 A 檢查表
+  │ (P2-D1 §7)       │
+  └──────┬───────────┘
+         │
+    ┌────┴────────────┐
+    │                  │
+ ┌──┴──┐          ┌───┴───┐
+ │ AEV │          │非 AEV  │
+ │確認  │          │        │
+ └──┬──┘          └───┬───┘
+    │                  │
+    │              ┌───┴───────┐
+    │              │ 重大事件？  │ ← Art. 14(5) 判定
+    │              └───┬───────┘
+    │             ┌────┴────┐
+    │          ┌──┴──┐  ┌──┴──────┐
+    │          │ 是  │  │ 否      │
+    │          └──┬──┘  └──┬──────┘
+    │             │         │
+    │             │    ┌────┴──────┐
+    │             │    │ Art. 15   │
+    │             │    │ 自願通報  │
+    │             │    │ (可選)    │
+    │             │    └──────────┘
+    │             │
+    ▼             ▼
+ ┌────────────────────────────┐
+ │ 24hr: 早期預警 (§4 / §7)   │ → ENISA + CSIRT (Art. 16 平台)
+ └──────────┬─────────────────┘
+            │
+ ┌──────────┴─────────────────┐
+ │ 同時: 通知受影響使用者 (§8) │ → Art. 14(8)
+ └──────────┬─────────────────┘
+            │
+ ┌──────────┴─────────────────┐
+ │ 72hr: 漏洞/事件通知 (§5/§7)│ → 詳細資訊
+ └──────────┬─────────────────┘
+            │
+ ┌──────────┴─────────────────┐
+ │ 14日/1月: 最終報告 (§6/§7) │ → 修補完成後
+ └────────────────────────────┘
+
+  ⚕️ 若涉及醫療產品 → 同步評估 MDR Art. 87/89 通報 (§10)
+</div>
+
+<h3>2.2 通報授權</h3>
+<table>
+<tr><td style="width:22%;font-weight:bold;background:#f8fafc">通報授權人</td><td><input type="text" value="PSIRT 主管（或其指定代理人）有權逕行決策 24hr 早期預警通報，無需等待管理層核准"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">管理層通知</td><td><input type="text" value="通報送出後，PSIRT 主管須在 2 小時內通知管理層（MGT）"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">歐盟端協調</td><td><input type="text" placeholder="European Portwell Technology B.V.（荷蘭）— 歐盟端窗口，協助確認 CSIRT 通報端點及使用者通知"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">委任書</td><td><input type="text" value="見附件 B — PSIRT 主管通報授權委任書（管理層簽署）"></td></tr>
+</table>
+
+<!-- 3 -->
+<h2>3. 通報平台與 CSIRT 判定</h2>
+
+<div class="cra-ref">
+<b>Art. 14(7)：</b>通報須透過 Art. 16 建立之<b>單一通報平台（Single Reporting Platform）</b>提交，使用製造商<b>主要建立地</b>所在成員國之 CSIRT designated as coordinator 的電子通報端點。通報將<b>同時</b>傳送至 ENISA。<br/><br/>
+<b>主要建立地判定（Art. 14(7) 第 2–4 段）：</b><br/>
+• 優先：網路安全決策主要在哪個成員國做出<br/>
+• 若無法判定：員工人數最多的成員國<br/>
+• 若無歐盟建立地：依序為 (a)授權代表所在國 (b)進口商所在國 (c)經銷商所在國 (d)使用者最多的成員國
+</div>
+
+<h3>3.1 CSIRT 判定</h3>
+<table>
+<tr><td style="width:25%;font-weight:bold;background:#f8fafc">製造商名稱</td><td><input type="text" value="Wincomm Corporation（中美萬泰科技股份有限公司）"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">歐盟建立地</td><td>
+<select>
+<option>無歐盟建立地（適用 Art. 14(7) 第 4 段）</option>
+<option>有歐盟建立地（填入以下）</option>
+</select>
+</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">歐盟授權代表 / 進口商</td><td><input type="text" value="European Portwell Technology B.V.（荷蘭）"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">判定依據</td><td><input type="text" value="Art. 14(7) 第 4 段 (a)：授權代表 European Portwell Technology B.V. 設立於荷蘭"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">CSIRT designated as coordinator</td><td><input type="text" placeholder="NCSC-NL（荷蘭）/ 或依最終判定之成員國填入對應 CSIRT"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">CSIRT 聯繫方式</td><td><input type="text" placeholder="待 Art. 16 平台上線後填入電子通報端點 URL"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">通報平台 URL</td><td><input type="text" placeholder="ENISA Single Reporting Platform — URL 待公佈（Art. 16）"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">產品已上市之成員國</td><td><textarea placeholder="列出產品已上市/使用之 EU/EEA 成員國（用於早期預警中標示）。例如：&#10;Netherlands, Germany, France, Italy, Sweden, Poland, Czech Republic, ..."></textarea></td></tr>
+</table>
+
+<div class="note">
+<b>📌 附註：</b>通報應透過 ENISA Single Reporting Platform 提交。安全公告建議以 CSAF v2.0 格式發布。漏洞狀態聲明使用 VEX 格式（不含於 SBOM 中，依 BSI TR-03183-2 &sect;3.1）。
+</div>
+
+<!-- 4 -->
+<h2>4. 通報範本 A：AEV 早期預警（24 小時內）</h2>
+
+<div class="form-section">
+<div class="form-head">AEV EARLY WARNING — Art. 14(2)(a) — 知悉後 24 小時內送出</div>
+<div class="form-body">
+
+<table>
+<tr><th colspan="2" style="background:#dc2626">Section 1: 通報基本資訊</th></tr>
+<tr><td style="width:25%;font-weight:bold;background:#fef2f2">通報類型</td><td>AEV 早期預警 Early Warning — Art. 14(2)(a)</td></tr>
+<tr><td style="font-weight:bold;background:#fef2f2">通報日期時間</td><td><input type="text" placeholder="YYYY-MM-DD HH:MM UTC+8"></td></tr>
+<tr><td style="font-weight:bold;background:#fef2f2">知悉 AEV 日期時間</td><td><input type="text" placeholder="YYYY-MM-DD HH:MM UTC+8（24hr 倒數起算點）"></td></tr>
+<tr><td style="font-weight:bold;background:#fef2f2">知悉來源</td><td>
+<select>
+<option>— 選擇 —</option>
+<option>供應商安全通告（Intel PSIRT / 其他）</option>
+<option>CVE/NVD — CISA KEV 標記</option>
+<option>外部安全研究員通報</option>
+<option>客戶回報攻擊事件</option>
+<option>媒體報導/公開揭露</option>
+<option>CERT/CC 通知</option>
+<option>內部安全測試發現</option>
+<option>SBOM 掃描比對</option>
+</select>
+<input type="text" placeholder="補充說明：">
+</td></tr>
+<tr><td style="font-weight:bold;background:#fef2f2">PSIRT 追蹤 ID</td><td><input type="text" placeholder="PSIRT-YYYY-NNNN"></td></tr>
+<tr><td style="font-weight:bold;background:#fef2f2">通報人</td><td><input type="text" placeholder="PSIRT 主管 / 姓名 / 職稱"></td></tr>
+<tr><td style="font-weight:bold;background:#fef2f2">聯繫 Email</td><td><input type="email" placeholder="security@公司域名"></td></tr>
+<tr><td style="font-weight:bold;background:#fef2f2">聯繫電話</td><td><input type="text" placeholder="+886-X-XXXX-XXXX"></td></tr>
+</table>
+
+<table>
+<tr><th colspan="2" style="background:#dc2626">Section 2: AEV 資訊</th></tr>
+<tr><td style="width:25%;font-weight:bold;background:#fef2f2">漏洞 CVE ID</td><td><input type="text" placeholder="CVE-YYYY-NNNN（若有）"></td></tr>
+<tr><td style="font-weight:bold;background:#fef2f2">漏洞簡述</td><td><textarea placeholder="簡要描述被主動利用之漏洞（1-2 句）。例如：&#10;Intel 第 N 代處理器存在 side-channel 漏洞，已有公開 exploit 被惡意利用於遠端程式碼執行。"></textarea></td></tr>
+<tr><td style="font-weight:bold;background:#fef2f2">AEV 判定依據</td><td>
+<select>
+<option>— 選擇主動利用之證據類型 —</option>
+<option>供應商（Intel/其他）確認 AEV</option>
+<option>CISA KEV 清單收錄</option>
+<option>公開 Exploit（PoC/Metasploit/EDB）</option>
+<option>客戶回報實際遭受攻擊</option>
+<option>安全研究員提供利用證據</option>
+<option>威脅情報顯示主動利用</option>
+</select>
+<input type="text" placeholder="補充佐證來源 URL：">
+</td></tr>
+</table>
+
+<table>
+<tr><th colspan="2" style="background:#dc2626">Section 3: 受影響產品</th></tr>
+<tr><td style="width:25%;font-weight:bold;background:#fef2f2">製造商</td><td><input type="text" value="Wincomm Corporation（中美萬泰科技股份有限公司）"></td></tr>
+<tr><td style="font-weight:bold;background:#fef2f2">受影響產品系列</td><td><textarea placeholder="列出受影響的產品系列，例如：&#10;☐ Medical Panel PC (WMP series)&#10;☐ Medical Box PC (WPC series)&#10;☐ Industrial Panel PC (WLP series)&#10;☐ Stainless Steel Panel PC (WTP series)&#10;☐ ATEX Explosion Proof (WTPE series)&#10;☐ Outdoor/Wide-Temp PC&#10;☐ WRDM 軟體&#10;☐ 評估中（尚在 SBOM 比對確認）"></textarea></td></tr>
+<tr><td style="font-weight:bold;background:#fef2f2">受影響元件</td><td><input type="text" placeholder="例如：Intel Core i5-1235U Microcode / Linux Kernel 5.15.x / OpenSSL 3.0.x"></td></tr>
+<tr><td style="font-weight:bold;background:#fef2f2">產品上市之成員國</td><td><textarea placeholder="列出已知產品上市/使用之 EU/EEA 成員國：&#10;（Art. 14(2)(a)：「若適用，標示製造商已知產品上市的成員國」）"></textarea></td></tr>
+</table>
+
+<table>
+<tr><th colspan="2" style="background:#dc2626">Section 4: 敏感度評估</th></tr>
+<tr><td style="width:25%;font-weight:bold;background:#fef2f2">資訊敏感度</td><td>
+<select>
+<option>TLP:RED — 僅限收件者</option>
+<option>TLP:AMBER+STRICT — 限收件組織</option>
+<option>TLP:AMBER — 收件組織+需知者</option>
+<option>TLP:GREEN — 社群內可分享</option>
+<option>TLP:CLEAR — 無限制</option>
+</select>
+</td></tr>
+<tr><td style="font-weight:bold;background:#fef2f2">延遲散佈請求</td><td>
+<select>
+<option>否 — 無特殊請求</option>
+<option>是 — 請求 CSIRT 延遲散佈（Art. 16(2)）</option>
+</select>
+<br/><textarea placeholder="若請求延遲散佈，說明理由（Art. 16(2)：CSIRT 得基於正當網路安全理由延遲散佈通報）："></textarea>
+</td></tr>
+</table>
+
+</div>
+</div>
+
+<!-- 5 -->
+<h2>5. 通報範本 B：AEV 漏洞通知（72 小時內）</h2>
+
+<div class="form-section s72">
+<div class="form-head">AEV VULNERABILITY NOTIFICATION — Art. 14(2)(b) — 知悉後 72 小時內送出</div>
+<div class="form-body">
+
+<div class="note">
+本通知為早期預警的<b>補充</b>，提供更詳細的技術資訊。若早期預警中已包含全部資訊，則本通知可標示「無新增資訊」。
+</div>
+
+<table>
+<tr><th colspan="2" style="background:#f59e0b;color:#000">Section 1: 通報基本資訊（引用早期預警）</th></tr>
+<tr><td style="width:25%;font-weight:bold;background:#fffbeb">通報類型</td><td>AEV 漏洞通知 Vulnerability Notification — Art. 14(2)(b)</td></tr>
+<tr><td style="font-weight:bold;background:#fffbeb">通報日期時間</td><td><input type="text" placeholder="YYYY-MM-DD HH:MM UTC+8"></td></tr>
+<tr><td style="font-weight:bold;background:#fffbeb">對應早期預警日期</td><td><input type="text" placeholder="YYYY-MM-DD HH:MM（引用 §4 早期預警之日期）"></td></tr>
+<tr><td style="font-weight:bold;background:#fffbeb">PSIRT 追蹤 ID</td><td><input type="text" placeholder="PSIRT-YYYY-NNNN（同早期預警）"></td></tr>
+</table>
+
+<table>
+<tr><th colspan="2" style="background:#f59e0b;color:#000">Section 2: 產品詳細資訊</th></tr>
+<tr><td style="width:25%;font-weight:bold;background:#fffbeb">受影響產品清單</td><td><textarea placeholder="【逐一列出受影響產品】&#10;型號 | 韌體版本 | 受影響元件 | 產品分類（CRA Default / Important Class I/II）&#10;例如：&#10;WMP-24P | BIOS v1.2.3, FW v2.0.1 | Intel i5-1235U Microcode | CRA Default&#10;WLP-7H20-22 | BIOS v1.1.0, FW v1.8.5 | Intel i5-1235U Microcode | CRA Default&#10;WTP-9H66-22 | BIOS v1.0.8, FW v1.5.2 | Intel i5-1235U Microcode | CRA Default" style="min-height:70pt"></textarea></td></tr>
+<tr><td style="font-weight:bold;background:#fffbeb">不受影響產品</td><td><textarea placeholder="列出已確認不受影響的產品（有助於 CSIRT 縮小影響範圍）：&#10;例如：WLP-7B20 系列（使用 Celeron J1900，不含受影響元件）"></textarea></td></tr>
+<tr><td style="font-weight:bold;background:#fffbeb">尚待確認產品</td><td><textarea placeholder="列出尚在評估中的產品："></textarea></td></tr>
+</table>
+
+<table>
+<tr><th colspan="2" style="background:#f59e0b;color:#000">Section 3: 漏洞技術詳情</th></tr>
+<tr><td style="width:25%;font-weight:bold;background:#fffbeb">CVE ID</td><td><input type="text" placeholder="CVE-YYYY-NNNN"></td></tr>
+<tr><td style="font-weight:bold;background:#fffbeb">CVSS 評分</td><td><input type="text" placeholder="例如：CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H = 9.8 (Critical)"></td></tr>
+<tr><td style="font-weight:bold;background:#fffbeb">漏洞性質</td><td><textarea placeholder="描述漏洞的技術性質：&#10;• 漏洞類型（RCE / 權限提升 / 資訊洩露 / ...）&#10;• 攻擊向量（遠端/本地/物理）&#10;• 受影響元件與功能&#10;• 利用條件與前提" style="min-height:50pt"></textarea></td></tr>
+<tr><td style="font-weight:bold;background:#fffbeb">exploit 的一般性質</td><td><textarea placeholder="描述已知 exploit 的一般性質（Art. 14(2)(b)：「the general nature of the exploit」）：&#10;• exploit 類型（PoC / 惡意程式 / 勒索軟體 / ...）&#10;• 已知利用的規模（針對性 / 廣泛 / 大規模）&#10;⚠️ 不揭露可能協助攻擊者的具體技術細節"></textarea></td></tr>
+</table>
+
+<table>
+<tr><th colspan="2" style="background:#f59e0b;color:#000">Section 4: 矯正與緩解措施</th></tr>
+<tr><td style="width:25%;font-weight:bold;background:#fffbeb">已採取之矯正措施</td><td><textarea placeholder="描述製造商已採取的措施：&#10;• 修補開發狀態（開發中 / 測試中 / 已發布）&#10;• 緩解方案（Workaround / 設定變更）&#10;• 供應商修補狀態（Intel microcode 更新等）"></textarea></td></tr>
+<tr><td style="font-weight:bold;background:#fffbeb">使用者可採取之緩解措施</td><td><textarea placeholder="使用者可立即採取的風險緩解措施（Art. 14(2)(b)：「corrective or mitigating measures that users can take」）：&#10;例如：&#10;• 關閉受影響之網路介面&#10;• 變更預設密碼&#10;• 限制 USB 存取&#10;• 套用 Intel microcode 更新&#10;• 隔離受影響設備於獨立 VLAN"></textarea></td></tr>
+<tr><td style="font-weight:bold;background:#fffbeb">預估修補時程</td><td><input type="text" placeholder="例如：BIOS 更新預計 2026-XX-XX 發布；韌體更新預計 2026-XX-XX 發布"></td></tr>
+</table>
+
+<table>
+<tr><th colspan="2" style="background:#f59e0b;color:#000">Section 5: 敏感度與散佈控制</th></tr>
+<tr><td style="width:25%;font-weight:bold;background:#fffbeb">資訊敏感度</td><td>
+<select>
+<option>TLP:AMBER+STRICT</option>
+<option>TLP:RED</option>
+<option>TLP:AMBER</option>
+<option>TLP:GREEN</option>
+<option>TLP:CLEAR</option>
+</select>
+</td></tr>
+<tr><td style="font-weight:bold;background:#fffbeb">敏感度理由</td><td><textarea placeholder="Art. 14(2)(b)：「標示製造商認為通報資訊的敏感程度」&#10;說明為何選擇此 TLP 等級："></textarea></td></tr>
+<tr><td style="font-weight:bold;background:#fffbeb">CVD 進行中？</td><td>
+<select>
+<option>否</option>
+<option>是 — 正在與通報者進行 CVD 協調（Art. 16(2)適用）</option>
+</select>
+</td></tr>
+</table>
+
+</div>
+</div>
+
+<!-- 6 -->
+<h2>6. 通報範本 C：AEV 最終報告（修補/緩解後 14 日內）</h2>
+
+<div class="form-section s14">
+<div class="form-head">AEV FINAL REPORT — Art. 14(2)(c) — 修補/緩解措施完成後 14 日內</div>
+<div class="form-body">
+
+<table>
+<tr><th colspan="2" style="background:#3b82f6">Section 1: 基本資訊</th></tr>
+<tr><td style="width:25%;font-weight:bold;background:#eff6ff">通報類型</td><td>AEV 最終報告 Final Report — Art. 14(2)(c)</td></tr>
+<tr><td style="font-weight:bold;background:#eff6ff">通報日期時間</td><td><input type="text" placeholder="YYYY-MM-DD HH:MM UTC+8"></td></tr>
+<tr><td style="font-weight:bold;background:#eff6ff">PSIRT 追蹤 ID</td><td><input type="text" placeholder="PSIRT-YYYY-NNNN"></td></tr>
+<tr><td style="font-weight:bold;background:#eff6ff">對應早期預警日期</td><td><input type="text" placeholder="YYYY-MM-DD"></td></tr>
+<tr><td style="font-weight:bold;background:#eff6ff">修補/緩解完成日期</td><td><input type="text" placeholder="YYYY-MM-DD（14 日倒數起算點）"></td></tr>
+</table>
+
+<table>
+<tr><th colspan="2" style="background:#3b82f6">Section 2: 漏洞完整描述 — Art. 14(2)(c)(i)</th></tr>
+<tr><td style="width:25%;font-weight:bold;background:#eff6ff">CVE ID</td><td><input type="text" placeholder="CVE-YYYY-NNNN"></td></tr>
+<tr><td style="font-weight:bold;background:#eff6ff">漏洞描述</td><td><textarea placeholder="完整描述漏洞：類型、根因、攻擊向量、利用條件、影響範圍" style="min-height:50pt"></textarea></td></tr>
+<tr><td style="font-weight:bold;background:#eff6ff">嚴重度</td><td>CVSS: <input type="text" placeholder="向量字串" style="width:60%"> = <input type="text" placeholder="分數" style="width:15%"> (<select><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select>)</td></tr>
+<tr><td style="font-weight:bold;background:#eff6ff">影響描述</td><td><textarea placeholder="對受影響產品之影響：&#10;• 機密性影響：&#10;• 完整性影響：&#10;• 可用性影響：&#10;• 對終端使用者/病患安全的影響（若醫療產品）："></textarea></td></tr>
+</table>
+
+<table>
+<tr><th colspan="2" style="background:#3b82f6">Section 3: 惡意行為者資訊 — Art. 14(2)(c)(ii)</th></tr>
+<tr><td style="width:25%;font-weight:bold;background:#eff6ff">惡意行為者資訊</td><td><textarea placeholder="Art. 14(2)(c)(ii)：「若有，已利用或正在利用漏洞之惡意行為者的相關資訊」&#10;&#10;例如：&#10;• 已知 APT 組織名稱&#10;• 攻擊手法（TTP）&#10;• IoC（Indicators of Compromise）&#10;• 或「無已知歸因資訊」"></textarea></td></tr>
+</table>
+
+<table>
+<tr><th colspan="2" style="background:#3b82f6">Section 4: 安全更新與矯正措施 — Art. 14(2)(c)(iii)</th></tr>
+<tr><td style="width:25%;font-weight:bold;background:#eff6ff">安全更新詳情</td><td><textarea placeholder="逐一列出已發布的安全更新：&#10;&#10;產品 | 更新版本 | 發布日期 | 下載位置&#10;例如：&#10;WMP-24P | BIOS v1.2.4 | 2026-XX-XX | https://...&#10;WLP-7H20 | FW v2.0.2 | 2026-XX-XX | https://..." style="min-height:50pt"></textarea></td></tr>
+<tr><td style="font-weight:bold;background:#eff6ff">矯正措施說明</td><td><textarea placeholder="說明安全更新如何修正漏洞、使用者安裝方式、是否需重新開機等"></textarea></td></tr>
+<tr><td style="font-weight:bold;background:#eff6ff">殘餘風險</td><td><textarea placeholder="修補後是否仍有殘餘風險？是否有產品因 EOL 而無法修補？&#10;對無法修補之產品的建議："></textarea></td></tr>
+<tr><td style="font-weight:bold;background:#eff6ff">安全公告 URL</td><td><input type="text" placeholder="https://www.wincommusa.com/security/advisories/SA-2026-NNNN"></td></tr>
+</table>
+
+</div>
+</div>
+
+<!-- 7 -->
+<h2>7. 通報範本 D：重大事件早期預警（24 小時內）</h2>
+
+<div class="form-section incident">
+<div class="form-head">SEVERE INCIDENT EARLY WARNING — Art. 14(3)(4)(a) — 知悉後 24 小時內</div>
+<div class="form-body">
+
+<div class="cra-ref">
+<b>Art. 14(5) 重大事件定義：</b>影響產品安全之事件，符合以下任一者即為重大事件：<br/>
+(a) 負面影響或可能負面影響產品保護資料/功能之可用性、真實性、完整性或機密性的能力<br/>
+(b) 已導致或可能導致產品或使用者系統中被引入或執行惡意程式碼
+</div>
+
+<table>
+<tr><th colspan="2" style="background:#7c3aed">Section 1: 事件基本資訊</th></tr>
+<tr><td style="width:25%;font-weight:bold;background:#f5f3ff">通報類型</td><td>重大事件早期預警 — Art. 14(4)(a)</td></tr>
+<tr><td style="font-weight:bold;background:#f5f3ff">通報日期時間</td><td><input type="text" placeholder="YYYY-MM-DD HH:MM UTC+8"></td></tr>
+<tr><td style="font-weight:bold;background:#f5f3ff">知悉事件日期時間</td><td><input type="text" placeholder="YYYY-MM-DD HH:MM UTC+8"></td></tr>
+<tr><td style="font-weight:bold;background:#f5f3ff">PSIRT 追蹤 ID</td><td><input type="text" placeholder="PSIRT-YYYY-NNNN"></td></tr>
+</table>
+
+<table>
+<tr><th colspan="2" style="background:#7c3aed">Section 2: 事件描述</th></tr>
+<tr><td style="width:25%;font-weight:bold;background:#f5f3ff">事件簡述</td><td><textarea placeholder="簡述發生了什麼事件（1-3 句）"></textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f5f3ff">是否疑為非法/惡意行為？</td><td>
+<select>
+<option>是 — 疑為惡意攻擊</option>
+<option>否 — 疑為技術故障/意外</option>
+<option>待確認</option>
+</select>
+<br/><input type="text" placeholder="補充說明：">
+</td></tr>
+<tr><td style="font-weight:bold;background:#f5f3ff">受影響產品</td><td><textarea placeholder="列出受影響的產品系列/型號"></textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f5f3ff">產品上市之成員國</td><td><textarea placeholder="列出已知產品上市/使用之成員國"></textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f5f3ff">重大事件判定依據</td><td>
+<select>
+<option>Art. 14(5)(a) — 影響產品安全功能（可用性/真實性/完整性/機密性）</option>
+<option>Art. 14(5)(b) — 已導致/可能導致惡意程式碼被引入或執行</option>
+<option>兩者皆是</option>
+</select>
+</td></tr>
+</table>
+
+</div>
+</div>
+
+<!-- 8 -->
+<h2>8. 通報範本 E：使用者通知</h2>
+
+<div class="form-section user">
+<div class="form-head">USER NOTIFICATION — Art. 14(8) — 知悉 AEV/重大事件後無遲延通知使用者</div>
+<div class="form-body">
+
+<div class="cra-ref">
+<b>Art. 14(8)：</b>知悉 AEV 或重大事件後，製造商應通知受影響之使用者（必要時通知所有使用者），告知漏洞/事件情況，以及使用者可部署的<b>風險緩解和矯正措施</b>。應以結構化、機器可讀格式提供（where appropriate）。<br/>
+若製造商未及時通知，受通知的 CSIRT 得代為提供相關資訊。
+</div>
+
+<h4>E.1 使用者通知信範本（中文）</h4>
+<div style="background:#f0fdf4;border:1pt solid #bbf7d0;border-radius:6pt;padding:10pt;margin:6pt 0;font-size:9pt;line-height:1.8">
+<p>主旨：<input type="text" value="[安全通知] {公司名稱}產品安全漏洞通知 — {漏洞標題}" style="width:90%"></p>
+<hr style="border:none;border-top:1pt solid #bbf7d0;margin:4pt 0">
+<textarea style="min-height:200pt">尊敬的客戶：
+
+{公司名稱} 產品安全事件應變團隊（PSIRT）在此通知您，我們已知悉一項影響以下產品的安全漏洞：
+
+【受影響產品】
+• {產品型號 1}（韌體版本 {版本} 及以下）
+• {產品型號 2}（韌體版本 {版本} 及以下）
+
+【漏洞概述】
+• CVE ID：{CVE-YYYY-NNNN}
+• 嚴重度：{Critical / High / Medium / Low}（CVSS {分數}）
+• 影響：{簡述對機密性/完整性/可用性的影響}
+
+【您應立即採取的措施】
+1. {緩解措施 1 — 例如：將設備韌體更新至 v{版本}以上}
+2. {緩解措施 2 — 例如：限制設備的網路存取，將其隔離於獨立 VLAN}
+3. {緩解措施 3 — 例如：變更預設管理密碼}
+
+【安全更新】
+• 安全更新已於 {日期} 發布 / 預計於 {日期} 發布
+• 下載位置：{URL}
+• 安裝說明：{URL 或簡述}
+
+【更多資訊】
+• 完整安全公告：{URL}
+• PSIRT 聯繫信箱：security@{公司域名}
+• 追蹤編號：{PSIRT-YYYY-NNNN}
+
+我們強烈建議您盡快安裝安全更新以保護您的系統安全。如有任何疑問，請聯繫我們的 PSIRT 團隊。
+
+{公司名稱} PSIRT
+{日期}</textarea>
+</div>
+
+<h4>E.2 使用者通知信範本（English）</h4>
+<div style="background:#eff6ff;border:1pt solid #bfdbfe;border-radius:6pt;padding:10pt;margin:6pt 0;font-size:9pt;line-height:1.8">
+<p>Subject: <input type="text" value="[Security Notice] {Company} Product Security Vulnerability — {Title}" style="width:90%"></p>
+<hr style="border:none;border-top:1pt solid #bfdbfe;margin:4pt 0">
+<textarea style="min-height:200pt">Dear Customer,
+
+The {Company Name} Product Security Incident Response Team (PSIRT) is notifying you of a security vulnerability affecting the following products:
+
+【Affected Products】
+• {Model 1} (firmware version {version} and below)
+• {Model 2} (firmware version {version} and below)
+
+【Vulnerability Summary】
+• CVE ID: {CVE-YYYY-NNNN}
+• Severity: {Critical / High / Medium / Low} (CVSS {score})
+• Impact: {Brief description of impact on confidentiality/integrity/availability}
+
+【Recommended Immediate Actions】
+1. {Mitigation 1 — e.g., Update device firmware to v{version} or later}
+2. {Mitigation 2 — e.g., Restrict network access to affected devices, isolate on a dedicated VLAN}
+3. {Mitigation 3 — e.g., Change default administrator credentials}
+
+【Security Update】
+• Security update released on {date} / expected on {date}
+• Download: {URL}
+• Installation instructions: {URL or brief description}
+
+【More Information】
+• Full security advisory: {URL}
+• PSIRT contact: security@{domain}
+• Tracking ID: {PSIRT-YYYY-NNNN}
+
+We strongly recommend installing the security update as soon as possible. Please contact our PSIRT team if you have any questions.
+
+{Company Name} PSIRT
+{Date}</textarea>
+</div>
+
+<h4>E.3 OEM/ODM 品牌商通知</h4>
+<div class="note">
+<b>OEM/ODM 客戶通知：</b>部分產品以客戶品牌銷售。須額外通知 OEM 品牌商，使其能向自己的終端客戶發布安全通知。
+</div>
+<table>
+<tr><td style="width:22%;font-weight:bold;background:#f8fafc">通知對象</td><td><input type="text" value="所有使用受影響產品的 OEM/ODM 品牌商客戶"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">通知時限</td><td><input type="text" value="ENISA 通報送出後 4 小時內（或安全更新發布後 24 小時內）"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">通知方式</td><td><input type="text" value="專屬業務窗口 Email + 電話確認"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">通知內容</td><td><input type="text" value="與使用者通知相同，另附：OEM 品牌商可使用的安全公告草稿、Logo/品牌名替換指引"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">負責部門</td><td><input type="text" placeholder="MKT / 對外溝通窗口"></td></tr>
+</table>
+
+</div>
+</div>
+
+<!-- 9 -->
+<h2>9. 產品特定通報情境</h2>
+
+<div class="info">
+<b>以下為最可能觸發 Art. 14 通報的情境</b>，依據產品特性與供應鏈結構設計。PSIRT 人員應熟悉這些情境以加速通報決策。
+</div>
+
+<table>
+<tr><th style="width:5%">#</th><th style="width:22%">情境</th><th style="width:18%">受影響產品</th><th style="width:15%">觸發來源</th><th style="width:15%">AEV 可能性</th><th style="width:25%">特殊考量</th></tr>
+<tr>
+<td>1</td>
+<td><b>Intel CPU 漏洞</b>（side-channel / microcode）</td>
+<td><input type="text" value="幾乎所有產品線（WMP/WLP/WTP/WTPE — 均使用 Intel 處理器）" style="font-size:8pt"></td>
+<td><input type="text" value="Intel PSIRT 安全通告"></td>
+<td class="sev-high">高</td>
+<td><input type="text" value="影響面最廣；需 BIOS/microcode 更新；Intel 修補時程受限" style="font-size:8pt"></td>
+</tr>
+<tr>
+<td>2</td>
+<td><b>嵌入式 OS 漏洞</b>（Linux kernel / Windows IoT）</td>
+<td><input type="text" value="依 OS 配置而異 — 使用 Linux 或 Windows 的產品線"></td>
+<td><input type="text" value="CVE/NVD 監控；OS 供應商通告"></td>
+<td class="sev-high">高</td>
+<td><input type="text" value="Linux kernel 漏洞頻率高；需快速比對 SBOM 確認受影響版本" style="font-size:8pt"></td>
+</tr>
+<tr>
+<td>3</td>
+<td><b>網路介面漏洞</b>（Ethernet/WiFi/BT 驅動程式）</td>
+<td><input type="text" value="具網路連線之所有產品（CRA 適用前提即為有資料連接）"></td>
+<td><input type="text" value="驅動程式供應商通告；CVE 監控"></td>
+<td class="sev-crit">極高</td>
+<td><input type="text" value="遠端可利用風險高；面板電腦常部署於 OT 網路 — 影響可能擴及整條生產線" style="font-size:8pt"></td>
+</tr>
+<tr>
+<td>4</td>
+<td><b>BIOS/UEFI 漏洞</b></td>
+<td><input type="text" value="使用相同 BIOS 供應商之產品線"></td>
+<td><input type="text" value="BIOS 供應商通告（AMI/Phoenix/Insyde）"></td>
+<td class="sev-high">高</td>
+<td><input type="text" value="BIOS 更新需謹慎（刷失敗 = 變磚）；需完善的更新指引" style="font-size:8pt"></td>
+</tr>
+<tr>
+<td>5</td>
+<td><b>WRDM 遠端管理軟體漏洞</b></td>
+<td><input type="text" value="安裝 WRDM 的所有客戶端 + WRDM Server"></td>
+<td><input type="text" value="內部安全測試；外部通報"></td>
+<td class="sev-crit">極高</td>
+<td><input type="text" value="遠端管理軟體 = 高價值攻擊目標；可能影響所有受管理設備" style="font-size:8pt"></td>
+</tr>
+<tr>
+<td>6</td>
+<td><b>供應鏈攻擊</b>（觸控模組 / Wi-Fi 模組韌體）</td>
+<td><input type="text" value="使用受影響供應商元件之產品線"></td>
+<td><input type="text" value="供應商通知；媒體報導"></td>
+<td class="sev-high">高</td>
+<td><input type="text" value="依 P2-D5 供應商評估流程處理；可能涉及多層供應鏈" style="font-size:8pt"></td>
+</tr>
+<tr>
+<td>7</td>
+<td><b>醫療產品安全事件</b></td>
+<td><input type="text" value="WMP（Medical Panel PC）、WPC（Medical Box PC）系列"></td>
+<td><input type="text" value="任何來源"></td>
+<td class="sev-crit">極高</td>
+<td><input type="text" value="⚕️ 雙重通報：CRA Art. 14 + MDR Art. 87/89（見 §10）；涉及病患安全" style="font-size:8pt"></td>
+</tr>
+</table>
+
+<!-- 10 -->
+<h2>10. MDR 雙重通報義務（醫療產品）</h2>
+
+<div class="warn">
+<b>⚕️ 醫療面板電腦（WMP / WPC 系列）若受 MDR (EU) 2017/745 管轄：</b><br/>
+漏洞/安全事件可能同時觸發 <b>CRA Art. 14</b> 和 <b>MDR Art. 87/89</b> 的通報義務。兩套通報<b>須同步進行</b>，由不同部門負責但 PSIRT 須統一協調。
+</div>
+
+<table>
+<tr><th style="width:18%">項目</th><th style="width:41%">CRA Art. 14</th><th style="width:41%">MDR Art. 87/89</th></tr>
+<tr>
+<td style="font-weight:bold">通報對象</td>
+<td><input type="text" value="CSIRT + ENISA（Art. 16 平台）"></td>
+<td><input type="text" value="國家主管機關（Competent Authority）via EUDAMED / MedDev 通報系統"></td>
+</tr>
+<tr>
+<td style="font-weight:bold">觸發條件</td>
+<td><input type="text" value="AEV 或重大安全事件"></td>
+<td><input type="text" value="Serious Incident（導致或可能導致病患/使用者死亡、健康惡化、公衛威脅）"></td>
+</tr>
+<tr>
+<td style="font-weight:bold">時限</td>
+<td><input type="text" value="24hr / 72hr / 14 日"></td>
+<td><input type="text" value="嚴重公衛威脅：2 日；死亡/嚴重惡化：10 日；其他：15 日"></td>
+</tr>
+<tr>
+<td style="font-weight:bold">負責部門</td>
+<td><input type="text" value="PSIRT（SEC 部門）"></td>
+<td><input type="text" value="RA（法規事務）部門"></td>
+</tr>
+<tr>
+<td style="font-weight:bold">FSCA 要求</td>
+<td><input type="text" value="不適用（CRA 無 FSCA 概念）"></td>
+<td><input type="text" value="需評估是否發布 FSCA（Field Safety Corrective Action）"></td>
+</tr>
+<tr>
+<td style="font-weight:bold">協調機制</td>
+<td colspan="2"><input type="text" value="PSIRT 主管統一協調：同時啟動 CRA 通報（PSIRT）+ MDR 通報評估（RA）；共享技術分析結果" style="width:100%"></td>
+</tr>
+</table>
+
+<div class="ref">
+<b>醫療產品判定：</b>依 P0-D3 判定結果。若產品受 MDR 管轄且不在 CRA 排除範圍內（CRA Art. 2(2)），則須同時遵守兩套法規。若產品完全受 MDR 管轄（Art. 2(2) 排除），則僅適用 MDR 通報。
+</div>
+
+<!-- 11 -->
+<h2>11. 通報紀錄與稽核追蹤</h2>
+
+<table>
+<tr><th style="width:5%">#</th><th style="width:25%">紀錄項目</th><th style="width:30%">內容</th><th style="width:15%">保存期限</th><th style="width:25%">負責人</th></tr>
+<tr><td>1</td><td>AEV 判定紀錄</td><td><input type="text" value="附件 A 檢查表填寫結果 + 判定依據"></td><td><input type="text" value="10 年"></td><td><input type="text" value="PSIRT 分析師"></td></tr>
+<tr><td>2</td><td>通報送出紀錄</td><td><input type="text" value="通報平台送出確認（截圖/回執）、送出時間戳"></td><td><input type="text" value="10 年"></td><td><input type="text" value="PSIRT 主管"></td></tr>
+<tr><td>3</td><td>通報內容存檔</td><td><input type="text" value="每次通報（24hr/72hr/14day）的完整內容副本"></td><td><input type="text" value="10 年"></td><td><input type="text" value="PSIRT 分析師"></td></tr>
+<tr><td>4</td><td>使用者通知紀錄</td><td><input type="text" value="通知信內容、發送對象清單、發送時間"></td><td><input type="text" value="10 年"></td><td><input type="text" value="MKT/對外窗口"></td></tr>
+<tr><td>5</td><td>OEM 品牌商通知紀錄</td><td><input type="text" value="通知內容、品牌商清單、確認回覆"></td><td><input type="text" value="10 年"></td><td><input type="text" value="MKT"></td></tr>
+<tr><td>6</td><td>CSIRT 互動紀錄</td><td><input type="text" value="CSIRT 要求的中間報告（Art. 14(6)）、回覆內容"></td><td><input type="text" value="10 年"></td><td><input type="text" value="PSIRT 主管"></td></tr>
+<tr><td>7</td><td>MDR 通報紀錄（若適用）</td><td><input type="text" value="EUDAMED/MedDev 通報副本、RA 評估紀錄"></td><td><input type="text" value="15 年（MDR 要求）"></td><td><input type="text" value="RA 部門"></td></tr>
+</table>
+
+<div class="note">
+<b>保存期限依據：</b>CRA Art. 13(13) 要求技術文件和 DoC 保存至少 10 年；MDR 要求醫療器材相關紀錄保存 15 年。通報紀錄為技術文件的一部分。
+</div>
+
+<!-- 附件 A -->
+<h2>附件 A. AEV 快速判定檢查表</h2>
+
+<div class="info">
+<b>使用時機：</b>接獲可能涉及主動利用的漏洞通報時，PSIRT 分析師應在 <b>2 小時內</b>完成此檢查表，並提交 PSIRT 主管進行通報決策。
+</div>
+
+<table>
+<tr><th style="width:5%">#</th><th style="width:50%">判定問題</th><th style="width:15%">回答</th><th style="width:30%">佐證來源</th></tr>
+<tr><td>1</td><td>該漏洞是否已被 CISA KEV（Known Exploited Vulnerabilities）收錄？</td><td><select><option>—</option><option>是 → AEV</option><option>否</option></select></td><td><input type="text" placeholder="URL"></td></tr>
+<tr><td>2</td><td>供應商（Intel/OS 廠商/其他）是否在安全通告中標記為 "exploited in the wild" / "active exploitation"？</td><td><select><option>—</option><option>是 → AEV</option><option>否</option></select></td><td><input type="text" placeholder="通告編號/URL"></td></tr>
+<tr><td>3</td><td>是否有公開的 Exploit 程式碼（PoC/EDB/Metasploit module）且有實際利用報告？</td><td><select><option>—</option><option>是（有利用報告）→ AEV</option><option>有 PoC 但無利用報告</option><option>否</option></select></td><td><input type="text" placeholder="URL"></td></tr>
+<tr><td>4</td><td>是否有客戶回報其設備遭受利用此漏洞的攻擊？</td><td><select><option>—</option><option>是 → AEV</option><option>否</option></select></td><td><input type="text" placeholder="工單編號"></td></tr>
+<tr><td>5</td><td>威脅情報來源（FIRST/CERT/商業 TI）是否報告主動利用？</td><td><select><option>—</option><option>是 → AEV</option><option>否</option></select></td><td><input type="text" placeholder="來源"></td></tr>
+<tr><td>6</td><td>媒體是否報導此漏洞被主動利用於真實攻擊？</td><td><select><option>—</option><option>是 → AEV</option><option>否</option></select></td><td><input type="text" placeholder="URL"></td></tr>
+<tr><td>7</td><td>該漏洞是否影響產品使用的元件（SBOM 比對）？</td><td><select><option>—</option><option>是 — 已確認受影響</option><option>可能 — 評估中</option><option>否 — 不受影響</option></select></td><td><input type="text" placeholder="元件名稱/版本"></td></tr>
+</table>
+
+<table>
+<tr><td style="width:22%;font-weight:bold;background:#fef2f2">AEV 判定結果</td><td>
+<select>
+<option>確認為 AEV — 立即啟動 Art. 14 通報（24hr 倒數）</option>
+<option>疑似 AEV — 立即通知 PSIRT 主管，持續確認（不超過 4hr）</option>
+<option>非 AEV — 進入常態漏洞處理流程（P2-D2 SOP）</option>
+<option>不受影響 — 記錄後結案（發布 VEX: not_affected）</option>
+</select>
+</td></tr>
+<tr><td style="font-weight:bold;background:#fef2f2">判定人員</td><td><input type="text" placeholder="PSIRT 分析師姓名"></td></tr>
+<tr><td style="font-weight:bold;background:#fef2f2">判定日期時間</td><td><input type="text" placeholder="YYYY-MM-DD HH:MM"></td></tr>
+<tr><td style="font-weight:bold;background:#fef2f2">PSIRT 主管核准</td><td><input type="text" placeholder="PSIRT 主管姓名 — 核准啟動通報"></td></tr>
+</table>
+
+<!-- 附件 B -->
+<h2>附件 B. 通報授權委任書</h2>
+
+<div style="background:#f8fafc;border:2pt solid #e2e8f0;border-radius:6pt;padding:12pt;margin:8pt 0;font-size:9.5pt;line-height:1.8">
+
+<p style="text-align:center;font-weight:700;font-size:11pt;color:#0f2b5b">CRA Article 14 通報授權委任書<br/>Authorization for CRA Art. 14 ENISA/CSIRT Notification</p>
+
+<hr style="border:none;border-top:1pt solid #e2e8f0;margin:6pt 0">
+
+<p>本人，<input type="text" placeholder="管理層姓名" style="width:120pt">，擔任 <input type="text" placeholder="公司名稱" style="width:180pt"> 之 <input type="text" placeholder="職稱（如：總經理 / CEO / CTO）" style="width:140pt">，茲授權以下人員代表本公司依據歐盟《網路韌性法案》（Regulation (EU) 2024/2847）Article 14 之規定，向 ENISA 及 CSIRT designated as coordinator 提交漏洞及安全事件通報：</p>
+
+<table>
+<tr><th style="width:15%">優先順序</th><th style="width:25%">姓名</th><th style="width:20%">職稱</th><th style="width:20%">Email</th><th style="width:20%">電話</th></tr>
+<tr><td style="text-align:center;font-weight:700">主要授權人</td><td><input type="text" placeholder="PSIRT 主管"></td><td><input type="text" placeholder="職稱"></td><td><input type="email" placeholder="email"></td><td><input type="text" placeholder="手機"></td></tr>
+<tr><td style="text-align:center;font-weight:700">第一代理人</td><td><input type="text" placeholder="PSIRT 分析師"></td><td><input type="text" placeholder="職稱"></td><td><input type="email" placeholder="email"></td><td><input type="text" placeholder="手機"></td></tr>
+<tr><td style="text-align:center;font-weight:700">第二代理人</td><td><input type="text" placeholder="指定代理人"></td><td><input type="text" placeholder="職稱"></td><td><input type="email" placeholder="email"></td><td><input type="text" placeholder="手機"></td></tr>
+</table>
+
+<p>上述被授權人有權在確認產品存在被主動利用之漏洞（AEV）或重大安全事件後，<b>無需額外管理層核准</b>，即可於法定時限（24 小時）內代表本公司向 ENISA 及 CSIRT 提交通報。被授權人應於通報送出後 <input type="text" value="2" style="width:20pt;text-align:center"> 小時內通知管理層。</p>
+
+<p>本委任書自簽署之日起生效，有效期至 <input type="text" placeholder="YYYY-MM-DD" style="width:80pt"> 或被書面撤回為止。</p>
+
+<table style="margin-top:10pt">
+<tr><th style="width:50%">授權人（管理層）</th><th style="width:50%">被授權人（PSIRT 主管）</th></tr>
+<tr>
+<td>
+姓名：<input type="text" placeholder="" style="width:80%"><br/>
+職稱：<input type="text" placeholder="" style="width:80%"><br/>
+簽名：________________________<br/>
+日期：<input type="text" placeholder="YYYY-MM-DD" style="width:80pt">
+</td>
+<td>
+姓名：<input type="text" placeholder="" style="width:80%"><br/>
+職稱：<input type="text" placeholder="" style="width:80%"><br/>
+簽名：________________________<br/>
+日期：<input type="text" placeholder="YYYY-MM-DD" style="width:80pt">
+</td>
+</tr>
+</table>
+
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+<input type="text" value="歐恩壹檢測技術股份有限公司" style="text-align:center;border:none;background:transparent;color:#999;font-size:7pt;width:45%"> — EU CRA Compliance Consulting Service<br/>
+P2-D4 Article 14 通報範本 v1.0 ｜ 機密等級：限閱（Confidential）｜ 未經授權不得複製或散佈
+</div>
+
+  <script src="home-fab.js"></script>
+  <script src="state-sync.js"></script>
+</body>
+</html>

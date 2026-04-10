@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>P0-D3 CRA 適用產品確認文件 — Wincomm 中美萬泰</title>
+<style>
+@page{size:A4;margin:18mm 15mm}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Calibri","Microsoft JhengHei","Noto Sans TC",sans-serif;color:#1a1a1a;line-height:1.6;font-size:10pt;padding:18mm 15mm;max-width:210mm;margin:0 auto;background:#fff}
+h1{font-size:16pt;color:#0f2b5b;text-align:center;margin-bottom:2pt}
+h2{font-size:12pt;color:#0f2b5b;margin:16pt 0 5pt;padding-bottom:3pt;border-bottom:2pt solid #1e40af;page-break-after:avoid}
+h3{font-size:10.5pt;color:#1e40af;margin:10pt 0 4pt;page-break-after:avoid}
+h4{font-size:9.5pt;color:#333;margin:7pt 0 3pt}
+p{margin:2pt 0 5pt}
+table{border-collapse:collapse;width:100%;margin:5pt 0 8pt;font-size:9pt}
+th{background:#0f2b5b;color:#fff;padding:4pt 5pt;text-align:left;font-weight:600;border:1pt solid #0f2b5b}
+td{padding:4pt 5pt;border:1pt solid #bbb;vertical-align:top}
+tr:nth-child(even){background:#f5f7fa}
+.header{text-align:center;border-bottom:3pt solid #0f2b5b;padding-bottom:10pt;margin-bottom:12pt}
+.header .logos{font-size:8.5pt;color:#666;margin-bottom:5pt}
+.header .doc-id{font-size:7.5pt;color:#888;margin-top:5pt}
+.meta td{padding:3pt 5pt;border:1pt solid #ccc}
+.meta td:first-child{background:#f0f4f8;font-weight:bold;width:25%}
+input[type=text],input[type=email]{width:100%;padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+input:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+textarea{width:100%;min-height:35pt;padding:4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:8.5pt;font-family:inherit;background:#fffff0;resize:vertical}
+textarea:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+select{padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+.note{background:#fffbeb;border-left:3pt solid #f59e0b;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.55}
+.warn{background:#fef2f2;border-left:3pt solid #ef4444;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.55}
+.ref{background:#f0fdf4;border-left:3pt solid #22c55e;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt}
+.info{background:#eff6ff;border-left:3pt solid #3b82f6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.55}
+.critical{background:#faf5ff;border-left:3pt solid #8b5cf6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.55}
+.tag{display:inline-block;padding:1pt 6pt;border-radius:8pt;font-size:7.5pt;font-weight:700}
+.tag-cra{background:#dcfce7;color:#166534}
+.tag-mdr{background:#e0e7ff;color:#3730a3}
+.tag-tbd{background:#e5e7eb;color:#555}
+.tag-default{background:#dcfce7;color:#166534}
+.tag-c1{background:#fef9c3;color:#854d0e}
+.tag-sw{background:#fce7f3;color:#9d174d}
+.tag-exclude{background:#f1f5f9;color:#475569}
+.flow{font-family:monospace;font-size:8.5pt;line-height:1.7;background:#f8fafc;padding:8pt;border:1pt solid #e2e8f0;border-radius:4pt;margin:5pt 0;white-space:pre-wrap}
+.pcard{border:1.5pt solid #e2e8f0;border-radius:6pt;margin:8pt 0;page-break-inside:avoid;overflow:hidden}
+.pcard .ph{padding:5pt 10pt;font-weight:700;color:#fff;font-size:9.5pt;display:flex;justify-content:space-between;align-items:center}
+.pcard .pb{padding:8pt 10pt}
+.ph.mdr{background:linear-gradient(135deg,#6366f1,#818cf8)}
+.ph.cra{background:linear-gradient(135deg,#16a34a,#4ade80)}
+.ph.tbd{background:linear-gradient(135deg,#6b7280,#9ca3af)}
+.ph.sw{background:linear-gradient(135deg,#db2777,#f472b6)}
+.decision{background:#f8fafc;border:1pt solid #e2e8f0;border-radius:4pt;padding:6pt 8pt;margin:4pt 0;font-size:8.5pt}
+.footer{text-align:center;font-size:7pt;color:#999;margin-top:16pt;border-top:1pt solid #ddd;padding-top:4pt}
+.print-btn{position:fixed;bottom:20px;right:20px;background:#0f2b5b;color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:100}
+.dual{display:flex;gap:6pt;margin:5pt 0}
+.dual .box{flex:1;border:1pt solid #e2e8f0;border-radius:4pt;padding:5pt 7pt;font-size:8.5pt}
+.confirm{background:#fffff0;border:2pt dashed #d4a;padding:8pt;margin:6pt 0;font-size:9pt;line-height:1.7}
+td input[type=text]{font-size:8.5pt}
+td textarea{font-size:8pt;min-height:28pt}
+td select{font-size:8pt}
+.header input[type=text]{text-align:center;font-size:inherit;background:#fffff0;border:1pt solid #cbd5e1;border-radius:3pt}
+.confirm input[type=text]{width:auto;display:inline;min-width:80pt;font-size:8.5pt}
+.confirm textarea{min-height:24pt;font-size:8.5pt}
+@media print{.print-btn{display:none!important}.confirm{background:transparent;border-style:solid;border-width:1pt;border-color:#ccc}input,textarea,select{border:none!important;background:transparent!important}}
+</style>
+</head>
+<body>
+
+<button class="print-btn" onclick="window.print()">🖨️ 列印 / 另存 PDF</button>
+
+<div class="header">
+<div class="logos"><input type="text" value="歐恩壹檢測技術股份有限公司" style="width:45%;display:inline;text-align:center"> × <input type="text" value="Wincomm Corporation 中美萬泰科技股份有限公司" style="width:50%;display:inline;text-align:center"></div>
+<h1>CRA 適用產品確認文件<br/>Product Applicability & Classification Report</h1>
+<p style="font-size:10pt;color:#444">EU Cyber Resilience Act — Regulation (EU) 2024/2847</p>
+<div class="doc-id">文件編號：<input type="text" value="P0-D3" style="width:50pt;display:inline;text-align:center;font-size:7.5pt"> ｜ 版本：<input type="text" value="1.0" style="width:30pt;display:inline;text-align:center;font-size:7.5pt"> ｜ 機密等級：<input type="text" value="限閱" style="width:40pt;display:inline;text-align:center;font-size:7.5pt"></div>
+</div>
+
+<table class="meta">
+<tr><td>文件編號</td><td><input type="text" value="THEONE-WINCOMM-CRA-P0-D3-v1.0" style="width:100%"></td></tr>
+<tr><td>制定日期</td><td><input type="text" value="2026 年　　月　　日" style="width:100%"></td></tr>
+<tr><td>客戶</td><td><input type="text" value="Wincomm Corporation 中美萬泰科技股份有限公司" style="width:100%"></td></tr>
+<tr><td>總部地址</td><td><input type="text" value="3F, No. 14, Prosperity Road II, Science-Based Industrial Park (SBIP), Hsinchu 30078, Taiwan" style="width:100%"></td></tr>
+<tr><td>評估依據</td><td><input type="text" value="CRA Art. 2, 3, 6, 7; Annex III/IV; MDR (EU) 2017/745 Art. 2; MDCG 2019-16 rev.1" style="width:100%"></td></tr>
+<tr><td>評估人員</td><td><input type="text" value="" placeholder="填入評估人員" style="width:100%"></td></tr>
+</table>
+
+<h2>目錄</h2>
+<div style="font-size:9pt;margin:4pt 0">
+<div><b>1.</b> 適用性判定方法論</div>
+<div><b>2.</b> CRA vs. MDR 管轄判定邏輯（<input type="text" value="Wincomm" style="width:80pt;display:inline;font-size:9pt"> 核心議題）</div>
+<div><b>3.</b> CRA 產品分類架構與符合性評估路徑</div>
+<div><b>4.</b> <input type="text" value="Wincomm" style="width:80pt;display:inline;font-size:9pt"> 產品組合分類結果總覽</div>
+<div><b>5.</b> 逐產品線詳細分析</div>
+<div><b>6.</b> <input type="text" value="WRDM" style="width:60pt;display:inline;font-size:9pt"> 軟體 CRA 分析</div>
+<div><b>7.</b> 邊界案例與特殊判定</div>
+<div><b>8.</b> 分類結果統計與影響分析</div>
+<div><b>9.</b> 行動建議</div>
+<div><b>附件 A.</b> <input type="text" value="Wincomm" style="width:80pt;display:inline;font-size:9pt"> 完整產品型號清單（待填寫）</div>
+</div>
+
+<!-- 1 -->
+<h2>1. CRA 適用性判定方法論</h2>
+<h3>1.1 CRA 適用範圍</h3>
+<p>CRA Art. 3(1) 定義「含數位元素之產品」為：任何軟體或硬體產品，其預期用途包含與裝置或網路的直接或間接資料連接。</p>
+
+<h3>1.2 判定流程</h3>
+<div class="flow">Step 1: 產品是否為軟體或硬體？
+  └─ 是 → Step 2
+Step 2: 是否具備直接/間接資料連接能力（Ethernet/Wi-Fi/BT/USB/Serial）？
+  └─ 是 → Step 3
+Step 3: 是否屬 CRA Art. 2(2) 排除範圍？
+  ├─ 已受 MDR (EU) 2017/745 管轄的醫療器材 → ⚕️ 排除於 CRA，但受 MDR 網路安全要求
+  ├─ 已受車輛法規管轄 → 排除
+  └─ 不屬排除範圍 → 適用 CRA → Step 4
+Step 4: CRA 分類判定（Default / Class I / Class II / Critical）
+  └─ 對照 Annex III / Annex IV</div>
+
+<h3>1.3 CRA Art. 2(2) 排除範圍 — <input type="text" value="Wincomm" style="width:80pt;display:inline;font-size:10.5pt"> 相關性</h3>
+<table>
+<tr><th style="width:25%">排除類別</th><th style="width:40%">法規說明</th><th style="width:35%">客戶相關性</th></tr>
+<tr><td><b>⚕️ MDR 醫療器材</b><br/>Regulation (EU) 2017/745</td><td>已受 MDR 管轄的醫療器材排除於 CRA。MDR 本身在 Annex I §17 有獨立的網路安全要求。</td><td style="color:#dc2626"><b>高度相關。</b><input type="text" value="Wincomm" style="width:70pt;display:inline;font-size:9pt"> 的 <input type="text" value="Medical Panel PC" style="width:100pt;display:inline;font-size:9pt"> 與 <input type="text" value="Medical Box PC" style="width:100pt;display:inline;font-size:9pt"> 若以 MDR 醫療器材身份 CE 標示，可排除於 CRA。此為本文件最關鍵的判定。</td></tr>
+<tr><td>IVD 體外診斷器材<br/>Regulation (EU) 2017/746</td><td>體外診斷器材排除</td><td>低。除非有 IVD 專用產品。</td></tr>
+<tr><td>車輛法規<br/>Regulation (EU) 2019/2144</td><td>已受車輛型式核准的內建系統排除</td><td>低。目前不以車載電腦為主力。</td></tr>
+<tr><td>航空 / 海事 / 鐵路</td><td>已受特定交通法規管轄的系統排除</td><td>低至中。若 <input type="text" value="Outdoor PPC" style="width:80pt;display:inline;font-size:9pt"> 用於鐵道（EN 50155），需確認。</td></tr>
+</table>
+
+<!-- 2 -->
+<h2>2. CRA vs. MDR 管轄判定邏輯（<input type="text" value="Wincomm" style="width:80pt;display:inline;font-size:12pt"> 核心議題）</h2>
+
+<div class="critical">
+<b>⚕️ 這是本文件最重要的章節。</b><input type="text" value="Wincomm" style="width:70pt;display:inline;font-size:8.5pt"> 的醫療產品線是否排除於 CRA，取決於以下分析。判定結果將直接影響合規策略與資源分配。
+</div>
+
+<h3>2.1 MDR「醫療器材」定義</h3>
+<p>MDR Art. 2(1) 定義醫療器材為：製造商預期用於人體的，且具有以下一項或多項特定醫療目的的器具、裝置、設備、軟體、植入物、試劑、材料或其他物品——用於疾病的<b>診斷、預防、監控、預測、預後、治療或緩解</b>。</p>
+
+<h3>2.2 醫療產品的三種可能定位</h3>
+
+<table>
+<tr><th style="width:12%">定位情境</th><th style="width:25%">說明</th><th style="width:18%">MDR 管轄?</th><th style="width:18%">CRA 管轄?</th><th style="width:27%">需確認的證據</th></tr>
+<tr style="background:#e8edf5">
+<td><b>情境 A</b><br/>MDR 醫療器材</td>
+<td><input type="text" value="Wincomm" style="width:70pt;display:inline;font-size:9pt"> 的 <input type="text" value="Medical Panel PC / Box PC" style="width:130pt;display:inline;font-size:9pt"> 本身被註冊為 MDR 醫療器材（例如：用於醫學影像顯示的 Class IIa 器材），具有獨立的 MDR CE 標示。</td>
+<td><span class="tag tag-mdr">✅ 受 MDR 管轄</span></td>
+<td><span class="tag tag-exclude">❌ 排除於 CRA</span><br/>(Art. 2(2))</td>
+<td>• MDR CE 證書<br/>• EU DoC 引用 MDR 2017/745<br/>• EUDAMED 登錄紀錄<br/>• Notified Body 證書（Class IIa+）</td>
+</tr>
+<tr style="background:#f0fdf4">
+<td><b>情境 B</b><br/>醫療環境用通用設備</td>
+<td>醫療產品是「在醫療環境中使用的通用計算設備」，通過 IEC 60601 電氣安全標準以確保在醫療環境中安全使用，但<b>本身不具備醫療目的</b>（不用於診斷、治療等）。</td>
+<td><span class="tag tag-exclude">❌ 不受 MDR 管轄</span><br/>(不符合醫療器材定義)</td>
+<td><span class="tag tag-cra">✅ 受 CRA 管轄</span></td>
+<td>• CE 標示依據為 LVD/EMC/RED（非 MDR）<br/>• IEC 60601 僅作為自願性安全標準<br/>• 產品說明書未宣稱醫療目的</td>
+</tr>
+<tr style="background:#fffbeb">
+<td><b>情境 C</b><br/>醫療系統元件</td>
+<td>產品作為<b>元件</b>出售給系統整合商（SI），SI 將其整合進完整的醫療器材系統後，以 SI 品牌作為 MDR 醫療器材上市。產品本身不是獨立的醫療器材。</td>
+<td><span class="tag tag-exclude">❌ 元件本身不直接受 MDR</span><br/>(SI 的整合系統受 MDR)</td>
+<td><span class="tag tag-cra">✅ 元件受 CRA 管轄</span></td>
+<td>• 產品作為元件銷售（非最終醫療器材）<br/>• 下游 SI 的 MDR 認證文件（SI 負責）<br/>• 與 SI 的合約角色定義</td>
+</tr>
+</table>
+
+<div class="warn">
+<b>⚠️ 常見誤解釐清：</b><br/>
+<b>誤解 1：</b>「通過 IEC 60601 = MDR 醫療器材」→ <b>錯誤。</b>IEC 60601 是電氣安全標準，不是法規分類依據。很多非醫療器材也採用 IEC 60601。<br/>
+<b>誤解 2：</b>「有 ISO 13485 = 所有產品都是醫療器材」→ <b>錯誤。</b>ISO 13485 是品質管理系統認證，證明組織有能力製造醫療器材，但不代表每一項產品都被歸類為醫療器材。<br/>
+<b>誤解 3：</b>「作為醫療系統的元件就排除於 CRA」→ <b>錯誤。</b>CRA 的排除僅適用於「已受 MDR 管轄的產品」。若元件本身不是 MDR 醫療器材，即使它被用在醫療系統中，元件本身仍受 CRA 管轄。
+</div>
+
+<h3>2.3 判定決策樹</h3>
+<div class="flow">醫療產品（<input type="text" value="Medical Panel PC / Medical Box PC" style="width:220pt;display:inline;font-size:8.5pt;font-family:monospace">）
+│
+├─ Q1: 此產品是否以製造商名義依 MDR 取得 CE 標示？
+│   ├─ 是 → 情境 A → ⚕️ 排除於 CRA（受 MDR 管轄）
+│   │   └─ 但 MDR Annex I §17 仍有網路安全要求
+│   │
+│   └─ 否 → Q2
+│
+├─ Q2: 此產品的 EU DoC 引用的是哪項法規？
+│   ├─ MDR 2017/745 → 回到情境 A
+│   ├─ LVD 2014/35/EU + EMC 2014/30/EU → Q3
+│   └─ 無 EU DoC / 不確定 → 待確認
+│
+├─ Q3: 此產品是否具有獨立的醫療目的（診斷/治療/監控等）？
+│   ├─ 是 → 可能需重新評估是否應以 MDR 上市
+│   └─ 否 → 情境 B 或 C → ✅ 受 CRA 管轄
+│
+└─ Q4: 此產品是否作為元件出售給 SI？
+    ├─ 是 → 情境 C → ✅ 元件受 CRA；SI 的整合系統受 MDR
+    └─ 否（以自有品牌獨立銷售）→ 情境 B → ✅ 受 CRA</div>
+
+<div class="confirm">
+<b>⚕️ 需在此處確認（Phase 0 必須完成）：</b><br/><br/>
+<b><input type="text" value="Medical Panel PC" style="width:140pt;display:inline"> 系列：</b><br/>
+Q1: 是否以 MDR 取得 CE？<select><option value="">-- 選擇 --</option><option>是</option><option>否</option><option>部分型號</option></select><br/>
+Q2: EU DoC 引用法規：<select><option value="">-- 選擇 --</option><option>MDR 2017/745</option><option>LVD+EMC</option><option>其他</option></select> <input type="text" value="" placeholder="若選其他請說明" style="width:120pt;display:inline"><br/>
+Q3: 是否宣稱醫療目的？<select><option value="">-- 選擇 --</option><option>是</option><option>否</option></select> <input type="text" value="" placeholder="若是，填入目的" style="width:140pt;display:inline"><br/>
+Q4: 銷售方式：<select><option value="">-- 選擇 --</option><option>自有品牌獨立銷售</option><option>作為元件出售給 SI</option><option>兩者皆有</option></select><br/>
+<b>管轄判定結果：</b><select><option value="">-- 選擇 --</option><option>情境 A（MDR）</option><option>情境 B（CRA）</option><option>情境 C（CRA）</option><option>混合</option></select><br/><br/>
+
+<b><input type="text" value="Medical Box PC Core™" style="width:160pt;display:inline"> 系列：</b><br/>
+Q1: 是否以 MDR 取得 CE？<select><option value="">-- 選擇 --</option><option>是</option><option>否</option><option>部分型號</option></select><br/>
+Q2: EU DoC 引用法規：<select><option value="">-- 選擇 --</option><option>MDR 2017/745</option><option>LVD+EMC</option><option>其他</option></select> <input type="text" value="" placeholder="若選其他請說明" style="width:120pt;display:inline"><br/>
+Q3: 是否宣稱醫療目的？<select><option value="">-- 選擇 --</option><option>是</option><option>否</option></select> <input type="text" value="" placeholder="若是，填入目的" style="width:140pt;display:inline"><br/>
+Q4: 銷售方式：<select><option value="">-- 選擇 --</option><option>自有品牌獨立銷售</option><option>作為元件出售給 SI</option><option>兩者皆有</option></select><br/>
+<b>管轄判定結果：</b><select><option value="">-- 選擇 --</option><option>情境 A（MDR）</option><option>情境 B（CRA）</option><option>情境 C（CRA）</option><option>混合</option></select><br/><br/>
+
+<b>判定日期：</b><input type="text" value="" placeholder="YYYY-MM-DD" style="width:90pt;display:inline">　<b>判定者：</b><input type="text" value="" placeholder="RA 法規事務" style="width:100pt;display:inline">　<b>確認者：</b><input type="text" value="" placeholder="姓名" style="width:100pt;display:inline">
+</div>
+
+<!-- 3 -->
+<h2>3. CRA 產品分類架構與符合性評估路徑</h2>
+
+<table>
+<tr><th style="width:12%">分類</th><th style="width:30%">定義</th><th style="width:22%">符合性評估路徑</th><th style="width:12%">Notified Body</th><th style="width:24%">可能產品</th></tr>
+<tr><td><span class="tag tag-default">Default</span></td><td>未列於 Annex III/IV 的含數位元素產品（多數產品的預設分類）</td><td><b>Module A</b>（自我評估）</td><td>❌ 不需</td><td><input type="text" value="Industrial Panel PC、Stainless Steel PPC、Outdoor PPC、醫療產品（若情境 B/C）" style="width:100%"></td></tr>
+<tr><td><span class="tag tag-c1">Class I</span></td><td>Annex III「重要產品」第 I 類</td><td>Module A*（需完全適用調和標準）<br/>或 Module B+C / H</td><td>視情況</td><td><input type="text" value="WRDM 軟體（可能）、特殊 IACS 應用（可能）" style="width:100%"></td></tr>
+<tr><td><span class="tag tag-sw">軟體</span></td><td>獨立上市的軟體產品</td><td>依分類判定</td><td>視分類</td><td><input type="text" value="WRDM 遠端設備管理軟體" style="width:100%"></td></tr>
+</table>
+
+<h3>3.1 Annex III — 可能相關的條目</h3>
+<table>
+<tr><th style="width:8%">分類</th><th style="width:5%">條目</th><th style="width:40%">Annex III 內容</th><th style="width:47%">分析</th></tr>
+<tr><td><span class="tag tag-c1">C1</span></td><td>12</td><td>"industrial automation and control systems (IACS) not covered by Class II"</td><td>⚠️ <input type="text" value="Industrial Panel PC" style="width:120pt;display:inline;font-size:9pt"> 若預裝 SCADA/HMI 控制軟體且用於 IACS 環境，可能觸及。若僅作為顯示/輸入終端（無控制邏輯），通常不在此範圍。</td></tr>
+<tr><td><span class="tag tag-c1">C1</span></td><td>19</td><td>"remote access/sharing software"</td><td>⚠️ <b><input type="text" value="WRDM 軟體" style="width:90pt;display:inline;font-size:9pt"></b>具備遠端設備管理/監控功能。若功能包含遠端存取、遠端配置變更、遠端韌體更新，可能觸及此條目。</td></tr>
+<tr><td><span class="tag tag-c1">C1</span></td><td>18</td><td>"physical network interfaces"</td><td>低風險。嵌入式網路介面為產品內建元件，非獨立銷售。</td></tr>
+</table>
+
+<h3>3.2 Annex IV — Class II 關鍵產品排除聲明</h3>
+<div class="info">
+<b>CRA Annex IV 列出之關鍵產品類別（Class II）</b>包括：Hardware Devices with Security Boxes、Smart meter gateways、Smartcards 及類似安全元件等。<br/><br/>
+<b>經分析，本公司目前無產品屬於 CRA Annex IV 所列之關鍵產品類別。</b><br/><br/>
+Wincomm 產品為工業/醫療用面板電腦、嵌入式電腦及遠端管理軟體，不涉及硬體安全模組（HSM）、智慧電表閘道器或智慧卡等 Annex IV 所列項目。因此，無需依 Class II 路徑進行符合性評估（即無需強制使用 Module B+C 或 Module H，且無強制 Notified Body 要求源自 Annex IV）。
+</div>
+
+<!-- 4 -->
+<h2>4. <input type="text" value="Wincomm" style="width:80pt;display:inline;font-size:12pt"> 產品組合分類結果總覽</h2>
+
+<div class="dual">
+<div class="box" style="background:#faf5ff;border-color:#8b5cf6"><h4 style="color:#6d28d9;margin:0 0 3pt">⚕️ 醫療產品線（待確認管轄）</h4><span style="font-size:8.5pt">• <input type="text" value="Medical Panel PC" style="width:120pt;display:inline;font-size:8.5pt"><br/>• <input type="text" value="Medical Box PC Core™" style="width:140pt;display:inline;font-size:8.5pt"><br/><b>→ 依 §2 判定結果決定受 CRA 或 MDR 管轄</b></span></div>
+<div class="box" style="background:#f0fdf4;border-color:#22c55e"><h4 style="color:#166534;margin:0 0 3pt">✅ 確定適用 CRA（工業產品線）</h4><span style="font-size:8.5pt">• <input type="text" value="Industrial Panel PC" style="width:120pt;display:inline;font-size:8.5pt"> → Default<br/>• <input type="text" value="Stainless Steel Panel PC" style="width:140pt;display:inline;font-size:8.5pt"> → Default<br/>• <input type="text" value="ATEX Explosion Proof PPC (WTPE)" style="width:175pt;display:inline;font-size:8.5pt"> → Default<br/>• <input type="text" value="Outdoor Wide-Temp Industrial PPC" style="width:175pt;display:inline;font-size:8.5pt"> → Default</span></div>
+<div class="box" style="background:#fce7f3;border-color:#db2777"><h4 style="color:#9d174d;margin:0 0 3pt">🖥️ 軟體產品</h4><span style="font-size:8.5pt">• <input type="text" value="WRDM 遠端設備管理" style="width:140pt;display:inline;font-size:8.5pt"> → Default 或 Class I<br/><b>→ 須獨立進行 CRA 分類</b></span></div>
+</div>
+
+<table>
+<tr>
+<th style="width:4%">#</th><th style="width:16%">產品線</th>
+<th style="width:10%">CRA 適用?</th><th style="width:12%">CRA 分類</th>
+<th style="width:12%">MDR 管轄?</th><th style="width:12%">評估路徑</th>
+<th style="width:34%">判定依據摘要</th>
+</tr>
+<tr>
+<td>1</td><td><b><input type="text" value="Medical Panel PC" style="width:100%"></b></td>
+<td><span class="tag tag-tbd">待確認</span></td><td><span class="tag tag-tbd">TBD</span></td>
+<td><span class="tag tag-tbd">待確認</span></td><td>—</td>
+<td><textarea rows="2">依 §2 判定：情境 A→MDR、情境 B/C→CRA Default。需 RA 部門提供 MDR 認證狀態。</textarea></td>
+</tr>
+<tr>
+<td>2</td><td><b><input type="text" value="Medical Box PC Core™" style="width:100%"></b></td>
+<td><span class="tag tag-tbd">待確認</span></td><td><span class="tag tag-tbd">TBD</span></td>
+<td><span class="tag tag-tbd">待確認</span></td><td>—</td>
+<td><textarea rows="2">同上。Box PC 更常作為元件出售（情境 C 機率較高）。</textarea></td>
+</tr>
+<tr style="background:#f0fdf4">
+<td>3</td><td><b><input type="text" value="Industrial Panel PC" style="width:100%"></b></td>
+<td style="color:#166534"><b>✅ 是</b></td><td><span class="tag tag-default">Default</span></td>
+<td>❌ 否</td><td>Module A</td>
+<td><textarea rows="2">含網路連線與預裝嵌入式 OS 的工業面板電腦。未列於 Annex III/IV。</textarea></td>
+</tr>
+<tr style="background:#f0fdf4">
+<td>4</td><td><b><input type="text" value="Stainless Steel Panel PC" style="width:100%"></b></td>
+<td style="color:#166534"><b>✅ 是</b></td><td><span class="tag tag-default">Default</span></td>
+<td>❌ 否</td><td>Module A</td>
+<td><textarea rows="2">食品/製藥級 IP69K 不鏽鋼面板電腦。含網路與 OS。未列於 Annex III/IV。</textarea></td>
+</tr>
+<tr style="background:#f0fdf4">
+<td>4a</td><td><b><input type="text" value="ATEX Explosion Proof PPC (WTPE)" style="width:100%"></b></td>
+<td style="color:#166534"><b>✅ 是</b></td><td><span class="tag tag-default">Default</span></td>
+<td>❌ 否</td><td>Module A</td>
+<td><textarea rows="2">ATEX/IECEx 防爆面板電腦（WTPE-9H66, WTPE-9E66）。ATEX 2014/34/EU 管轄防爆安全，不含網路安全要求，不構成 CRA 排除。</textarea></td>
+</tr>
+<tr style="background:#f0fdf4">
+<td>5</td><td><b><input type="text" value="Outdoor Wide-Temp Industrial PPC" style="width:100%"></b></td>
+<td style="color:#166534"><b>✅ 是</b></td><td><span class="tag tag-default">Default</span></td>
+<td>❌ 否</td><td>Module A</td>
+<td><textarea rows="2">戶外寬溫工業面板電腦。含網路與 OS。未列於 Annex III/IV。</textarea></td>
+</tr>
+<tr style="background:#fce7f3">
+<td>6</td><td><b><input type="text" value="WRDM 軟體" style="width:100%"></b></td>
+<td style="color:#166534"><b>✅ 是</b></td><td><span class="tag tag-default">Default</span> 或 <span class="tag tag-c1">C1</span></td>
+<td>❌ 否</td><td>Module A 或 B+C</td>
+<td><textarea rows="2">獨立 IoT 遠端管理軟體。若含遠端存取功能可能觸及 Annex III C1 Item 19。見 §6。</textarea></td>
+</tr>
+</table>
+
+<!-- 5 -->
+<h2>5. 逐產品線詳細分析</h2>
+
+<!-- 5.1 Medical Panel PC -->
+<div class="pcard">
+<div class="ph tbd"><span>產品線 #1：<input type="text" value="Medical Panel PC（醫療級面板電腦）" style="width:260pt;display:inline;font-size:9.5pt;color:#333;background:#fffff0;border:1pt solid #cbd5e1;border-radius:3pt;padding:1pt 4pt"></span><span class="tag" style="background:rgba(255,255,255,.3);color:#fff">待確認 CRA/MDR</span></div>
+<div class="pb">
+<table>
+<tr><td style="width:20%;font-weight:bold;background:#f8fafc">代表產品</td><td><input type="text" value="10"–24" 醫療級觸控面板電腦，抗菌機殼，無風扇設計" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">典型型號</td><td><input type="text" value="WMP-24S, WMP-22S, WMP-19S, WMP-24P, WMP-22P, WMP-19P, WMP-15P, WMP-109" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">處理器</td><td><input type="text" value="Intel Core™ i5/i7 / Celeron（X86 平台）" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">網路介面</td><td><input type="text" value="Dual GbE LAN；部分型號含 Wi-Fi/BT 模組" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">預裝 OS</td><td><textarea rows="2">☐ Windows 10 IoT Enterprise　☐ Windows 11 IoT　☐ Linux　☐ 無（裸機）　☐ 依客戶要求</textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">防護等級</td><td><input type="text" value="前面板 IP65；抗菌機殼；IEC 60601 電氣安全" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">醫療認證</td><td><input type="text" value="IEC 60601-1（電氣安全）、IEC 60601-1-2（EMC）" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">整合周邊</td><td><input type="text" value="RFID 讀取器、條碼掃描器、智慧卡讀取器（選配）" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">WRDM</td><td><select><option value="">-- 選擇 --</option><option>預裝 WRDM</option><option>可選安裝</option><option>不提供</option></select></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">典型應用</td><td><textarea rows="2">護理站資訊系統（NIS）、電子病歷（EMR）顯示、手術室監控、病房床邊終端、醫學影像檢視</textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">銷售模式</td><td><select><option value="">-- 選擇 --</option><option>自有品牌</option><option>DMS/ODM</option><option>兩者</option></select> <input type="text" value="" placeholder="品牌商名稱（若 DMS/ODM）" style="width:55%;display:inline"></td></tr>
+</table>
+
+<h4>管轄判定分析：</h4>
+<div class="decision">
+<b>判定問題：</b><input type="text" value="Medical Panel PC" style="width:120pt;display:inline;font-size:8.5pt"> 是否為 MDR 定義的「醫療器材」？<br/><br/>
+<b>分析：</b>醫療面板電腦的典型應用（護理站 NIS、EMR 顯示、床邊終端）主要是<b>顯示與輸入</b>功能——顯示病患資訊、輸入醫囑。這些功能本身通常<b>不構成</b>MDR 定義的醫療目的（診斷/治療/監控等）。<br/><br/>
+然而，若產品被用於<b>醫學影像顯示</b>且產品宣稱符合 DICOM 標準用於診斷判讀，則可能構成「診斷」目的，從而可能被歸類為 MDR 醫療器材。<br/><br/>
+<b>IEC 60601 認證</b>確保的是電氣安全（不對病患造成電擊風險），<b>不代表產品是醫療器材</b>。許多在醫療環境中使用的通用 IT 設備（如印表機、工作站）也採用 IEC 60601。<br/><br/>
+<b>初步判定（待 RA 確認）：</b><br/>
+• 若產品以「通用醫療環境計算平台」定位 → <b>情境 B：CRA Default</b><br/>
+• 若產品以「DICOM 診斷顯示器」定位 → <b>可能為情境 A：MDR Class IIa</b><br/>
+• 若作為元件出售給 SI → <b>情境 C：CRA Default</b>
+</div>
+</div></div>
+
+<!-- 5.2 Medical Box PC -->
+<div class="pcard">
+<div class="ph tbd"><span>產品線 #2：<input type="text" value="Medical Box PC Core™（醫療級嵌入式電腦）" style="width:280pt;display:inline;font-size:9.5pt;color:#333;background:#fffff0;border:1pt solid #cbd5e1;border-radius:3pt;padding:1pt 4pt"></span><span class="tag" style="background:rgba(255,255,255,.3);color:#fff">待確認 CRA/MDR</span></div>
+<div class="pb">
+<table>
+<tr><td style="width:20%;font-weight:bold;background:#f8fafc">代表產品</td><td><input type="text" value="Intel Core™ 平台無風扇醫療級嵌入式電腦，小型化設計" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">典型型號</td><td><input type="text" value="WPC-76BF, WPC-76B, WPC-789-PSI, WPC-767" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">處理器</td><td><input type="text" value="Intel Core™ i5/i7（第 12 代/第 13 代）" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">網路介面</td><td><input type="text" value="Dual GbE LAN；部分含 Wi-Fi/BT" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">I/O 擴充</td><td><input type="text" value="多 USB 3.0/2.0、COM ports、DisplayPort/HDMI、M.2 擴充槽" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">醫療認證</td><td><input type="text" value="IEC 60601-1、IEC 60601-1-2" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">典型應用</td><td><textarea rows="2">醫療設備運算核心、超音波系統整合、檢驗分析儀控制、醫療推車運算平台</textarea></td></tr>
+</table>
+
+<h4>管轄判定分析：</h4>
+<div class="decision">
+<b>初步判定：情境 C 的可能性最高。</b><br/><br/>
+<input type="text" value="Medical Box PC" style="width:110pt;display:inline;font-size:8.5pt"> 的典型銷售模式是作為<b>元件</b>提供給醫療設備系統整合商。SI 將 Box PC 整合進其超音波機、檢驗分析儀或醫療資訊車等完整系統中，以 SI 品牌作為 MDR 醫療器材上市。<br/><br/>
+在此情境下：<br/>
+• <b>SI 的整合系統</b> → 受 MDR 管轄（SI 是醫療器材製造商）<br/>
+• <b>Box PC 元件</b> → 受 CRA 管轄（元件本身不是醫療器材）<br/><br/>
+需依 CRA 要求為 Box PC 準備 SBOM、安全開發證據等，提供給下游 SI 作為其 MDR 技術文件的一部分。
+</div>
+</div></div>
+
+<!-- 5.3–5.5 Industrial -->
+<div class="pcard">
+<div class="ph cra"><span>產品線 #3：<input type="text" value="Industrial Panel PC（工業級面板電腦）" style="width:260pt;display:inline;font-size:9.5pt;color:#333;background:rgba(255,255,255,.85);border:1pt solid #cbd5e1;border-radius:3pt;padding:1pt 4pt"></span><span class="tag tag-default" style="border:1pt solid #fff">Default</span></div>
+<div class="pb">
+<table>
+<tr><td style="width:20%;font-weight:bold;background:#f8fafc">代表產品</td><td><input type="text" value="10"–24" 工業級觸控面板電腦，IP65 全機防護，無風扇，寬溫 -20°C~60°C" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">典型型號</td><td><input type="text" value="WLP-7H20, WLP-7J20, WLP-7G20, WLP-7B20" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">處理器</td><td><input type="text" value="Intel Core™ / Celeron / Atom（X86 平台）" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">網路介面</td><td><input type="text" value="Dual GbE LAN；部分含 Wi-Fi、PoE" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">預裝 OS</td><td><textarea rows="2">☐ Windows 10 IoT　☐ Linux　☐ 無　☐ 依客戶</textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">I/O</td><td><input type="text" value="USB、COM (RS-232/422/485)、DI/DO（部分型號）、CAN bus（部分型號）" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">典型應用</td><td><textarea rows="2">工廠 HMI、MES 工作站、SCADA 操作終端、智慧倉儲、品管站</textarea></td></tr>
+</table>
+
+<h4>CRA 分類判定：</h4>
+<table>
+<tr><th style="width:25%">判定項目</th><th style="width:40%">分析</th><th style="width:15%">結果</th><th style="width:20%">引用</th></tr>
+<tr><td>是否含數位元素？</td><td>含 Ethernet 網路介面 + 預裝嵌入式 OS → 是</td><td><b>適用 CRA</b></td><td>Art. 3(1)</td></tr>
+<tr><td>是否列於 Annex III/IV？</td><td>面板電腦/HMI 終端未被 Annex III 或 Annex IV 列出</td><td><span class="tag tag-default">Default</span></td><td>—</td></tr>
+<tr><td>IACS 觸及風險？</td><td>若僅作為顯示/輸入終端（無控制邏輯）→ 不觸及 Annex III C1-12。<br/>若預裝 SCADA/PLC 軟體且具控制功能 → 可能觸及 Class I。</td><td><b>通常 Default</b></td><td>Annex III C1-12</td></tr>
+</table>
+<div class="ref">✅ <b>好消息：</b>Default 分類可採用 Module A（自我評估），不需 Notified Body，合規成本最低。</div>
+</div></div>
+
+<div class="pcard">
+<div class="ph cra"><span>產品線 #4：<input type="text" value="Stainless Steel Panel PC（食品級不鏽鋼面板電腦）" style="width:300pt;display:inline;font-size:9.5pt;color:#333;background:rgba(255,255,255,.85);border:1pt solid #cbd5e1;border-radius:3pt;padding:1pt 4pt"></span><span class="tag tag-default" style="border:1pt solid #fff">Default</span></div>
+<div class="pb">
+<table>
+<tr><td style="width:20%;font-weight:bold;background:#f8fafc">代表產品</td><td><input type="text" value="SUS 316 全不鏽鋼機殼，IP69K 防護，可承受高壓高溫沖洗，15"–24"" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">典型型號</td><td><input type="text" value="WTP-9H66, WTP-8J66, WTP-8B66" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">特殊規格</td><td><input type="text" value="無縫隙設計、耐化學品、可選 ATEX/IECEx 防爆認證" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">典型應用</td><td><textarea rows="2">食品加工產線、乳品廠、釀酒廠、製藥潔淨室、化學工廠</textarea></td></tr>
+</table>
+<p><b>CRA 判定：</b>含網路連線與預裝 OS → 適用 CRA。未列於 Annex III/IV → <span class="tag tag-default">Default</span>。</p>
+<div class="note">⚠️ 若部分型號搭載 ATEX 防爆認證且用於 ATEX Directive 2014/34/EU 管轄的設備，需確認是否有排除。初步分析：ATEX 指令管轄的是防爆安全，而非網路安全，因此產品的網路安全面向仍受 CRA 管轄。</div>
+</div></div>
+
+<div class="pcard">
+<div class="ph cra"><span>產品線 #4a：<input type="text" value="ATEX Explosion Proof Panel PC — WTPE 系列（防爆面板電腦）" style="width:360pt;display:inline;font-size:9.5pt;color:#333;background:rgba(255,255,255,.85);border:1pt solid #cbd5e1;border-radius:3pt;padding:1pt 4pt"></span><span class="tag tag-default" style="border:1pt solid #fff">Default</span></div>
+<div class="pb">
+<table>
+<tr><td style="width:20%;font-weight:bold;background:#f8fafc">代表產品</td><td><input type="text" value="ATEX/IECEx 認證防爆不鏽鋼面板電腦，適用於 Zone 2/22 危險區域" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">典型型號</td><td><input type="text" value="WTPE-9H66, WTPE-9E66" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">防爆認證</td><td><input type="text" value="ATEX Directive 2014/34/EU; IECEx" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">典型應用</td><td><textarea rows="2">石油化工、天然氣處理、化學工廠、粉塵爆炸危險環境</textarea></td></tr>
+</table>
+
+<h4>CRA 分類判定：</h4>
+<div class="decision">
+<b>判定：</b>含網路連線與預裝 OS → 適用 CRA。未列於 Annex III/IV → <span class="tag tag-default">Default</span>。<br/><br/>
+<b>ATEX 與 CRA 的關係：</b>ATEX Directive 2014/34/EU 管轄的是<b>防爆安全</b>（防止設備在爆炸性環境中引發爆炸），與網路安全無關。CRA Art. 2(2) 的排除僅適用於已有「同等或更高<b>網路安全</b>要求」的法規，ATEX 不符合此條件。<br/><br/>
+<b>結論：</b>ATEX 認證不構成 CRA 排除依據。WTPE 系列產品仍受 CRA 管轄，且其防爆認證產生額外的法規合規複雜度——產品變更（含安全更新）可能需要重新取得 ATEX 認證，須納入 CRA 漏洞管理流程考量。
+</div>
+<div class="warn">
+<b>⚠️ 法規交叉注意：</b>ATEX 產品的韌體/軟體安全更新流程需特別注意——任何影響防爆安全的變更可能需要重新進行 ATEX 符合性評估。CRA 要求的安全更新義務與 ATEX 變更管理要求需協調。
+</div>
+</div></div>
+
+<div class="pcard">
+<div class="ph cra"><span>產品線 #5：<input type="text" value="Outdoor Wide-Temp Industrial PPC（戶外寬溫工業面板電腦）" style="width:330pt;display:inline;font-size:9.5pt;color:#333;background:rgba(255,255,255,.85);border:1pt solid #cbd5e1;border-radius:3pt;padding:1pt 4pt"></span><span class="tag tag-default" style="border:1pt solid #fff">Default</span></div>
+<div class="pb">
+<table>
+<tr><td style="width:20%;font-weight:bold;background:#f8fafc">代表產品</td><td><input type="text" value="1000+ nits 高亮面板，寬溫 -30°C~70°C，IP65 全機，抗震（MIL-STD）" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">典型型號</td><td><input type="text" value="WLP-7J20-15H, WLP-7H20-22H, WLP-7B20-10H" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">通訊介面</td><td><input type="text" value="Ethernet, Wi-Fi, optional 4G/LTE, GPS" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">典型應用</td><td><textarea rows="2">交通監控、智慧停車、港口/碼頭管理、露天礦場、農業自動化</textarea></td></tr>
+</table>
+<p><b>CRA 判定：</b>含網路連線與預裝 OS → 適用 CRA → <span class="tag tag-default">Default</span>。</p>
+<div class="note">⚠️ 若用於鐵路環境（EN 50155 認證）：CRA Art. 2(2) 排除已受歐盟型式核准的鐵路系統。但 EN 50155 是鐵路環境電子設備標準，不是網路安全法規，因此不構成 CRA 排除依據。鐵路用 PPC 仍受 CRA 管轄。</div>
+</div></div>
+
+<!-- 6 WRDM -->
+<h2>6. <input type="text" value="WRDM" style="width:60pt;display:inline;font-size:12pt"> 軟體 CRA 分析</h2>
+
+<div class="pcard">
+<div class="ph sw"><span><input type="text" value="WRDM — Wincomm Remote Device Management（IoT 遠端設備管理軟體）" style="width:400pt;display:inline;font-size:9.5pt;color:#333;background:rgba(255,255,255,.85);border:1pt solid #cbd5e1;border-radius:3pt;padding:1pt 4pt"></span><span class="tag" style="background:rgba(255,255,255,.3);color:#fff">CRA 適用 — 分類待定</span></div>
+<div class="pb">
+<table>
+<tr><td style="width:20%;font-weight:bold;background:#f8fafc">產品描述</td><td><textarea rows="3">自主研發的 IoT 遠端連接控制軟體管理平台。允許用戶通過物聯網監控遠端伺服器上的所有終端載具或讀取器等產品。</textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">部署方式</td><td><select><option value="">-- 選擇 --</option><option>雲端 SaaS</option><option>本地伺服器安裝</option><option>兩者皆有</option></select></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">主要功能</td><td><textarea rows="8">（請確認以下功能是否包含）
+☐ 遠端設備狀態監控（CPU/記憶體/溫度/儲存空間）
+☐ 遠端設備配置變更
+☐ 遠端韌體/軟體更新推送
+☐ 遠端開關機/重啟
+☐ 設備群組管理
+☐ 告警通知
+☐ 遠端桌面/遠端存取
+☐ 資產管理/盤點
+☐ 其他：</textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">通訊協定</td><td><textarea rows="2">☐ HTTPS/REST API　☐ MQTT　☐ WebSocket　☐ 其他：</textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">認證機制</td><td><textarea rows="2">☐ 帳號密碼　☐ 憑證　☐ MFA　☐ API Key　☐ 其他：</textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">開發語言</td><td><input type="text" value="" placeholder="請填入：例如 Java / Python / Node.js / C# 等" style="width:100%"></td></tr>
+</table>
+
+<h4>CRA 適用性判定：</h4>
+<table>
+<tr><th style="width:25%">判定項目</th><th style="width:40%">分析</th><th style="width:15%">結果</th><th style="width:20%">引用</th></tr>
+<tr><td>是否為含數位元素的產品？</td><td>為獨立上市的軟體產品，具備網路連接能力 → 是</td><td><b>適用 CRA</b></td><td>Art. 3(1)</td></tr>
+<tr><td>是否為純 SaaS？</td><td>若僅以純雲端 SaaS 提供，<b>不含任何下載安裝的用戶端軟體</b>，可能不適用 CRA（CRA 排除純遠端資料處理服務）。但若有任何可下載的 agent/client → 適用。</td><td><select><option value="">待確認</option><option>適用 CRA</option><option>不適用（純 SaaS）</option></select></td><td>Art. 2(2), Recital 12</td></tr>
+<tr><td>Annex III 觸及？</td><td>若具備「遠端存取」或「遠端共享」功能 → 可能觸及 Annex III Class I Item 19 "remote access/sharing software"</td><td><span class="tag tag-c1">可能 C1</span></td><td>Annex III C1-19</td></tr>
+</table>
+
+<div class="warn">
+<b>⚠️ 軟體的 CRA 影響不可忽視：</b><br/>
+此軟體管理著所有部署在客戶端的終端設備。若被入侵：<br/>
+• 攻擊者可能控制所有受管設備（遠端開關機、韌體替換）<br/>
+• 醫療環境的 Medical Panel PC 若透過此軟體管理，安全事件可能影響病患安全<br/>
+• 工業環境的設備若透過此軟體管理，可能影響生產安全<br/><br/>
+<b>建議：</b>即使被判定為 Default 分類，其安全設計和測試應以高於 Default 的標準進行。
+</div>
+
+<div class="confirm">
+<b>需確認：</b><br/>
+部署方式：<select><option value="">-- 選擇 --</option><option>含可下載 agent/client（→ 適用 CRA）</option><option>純 SaaS 無下載（→ 可能排除）</option></select><br/>
+是否具遠端存取功能：<select><option value="">-- 選擇 --</option><option>是（→ 可能 Class I）</option><option>否（→ Default）</option></select><br/>
+是否管理醫療環境設備：<select><option value="">-- 選擇 --</option><option>是</option><option>否</option></select><br/>
+<b>CRA 分類判定：</b><select><option value="">-- 選擇 --</option><option>Default</option><option>Class I</option><option>不適用（純 SaaS）</option></select><br/>
+<b>判定日期：</b><input type="text" value="" placeholder="YYYY-MM-DD" style="width:90pt;display:inline">　<b>判定者：</b><input type="text" value="" placeholder="姓名" style="width:100pt;display:inline">
+</div>
+</div></div>
+
+<!-- 7 -->
+<h2>7. 邊界案例與特殊判定</h2>
+
+<h3>7.1 同一型號跨醫療與工業版本</h3>
+<div class="decision">
+<b>情境：</b>有些面板電腦同一硬體平台推出醫療版（加 IEC 60601）和工業版（無 IEC 60601）。<br/>
+<b>判定：</b>CRA/MDR 管轄依每個 SKU/型號的「預期用途」獨立判定。醫療版若為 MDR 醫療器材 → MDR；工業版 → CRA Default。即使硬體平台相同，法規管轄可以不同。<br/>
+<b>實務建議：</b>為不同用途的版本分配不同的型號編號，避免管轄混淆。
+</div>
+
+<h3>7.2 裸機出貨（不含 OS）的面板電腦</h3>
+<div class="decision">
+<b>情境：</b>部分產品以裸機出貨，客戶自行安裝 OS。<br/>
+<b>判定：</b>裸機硬體的 BIOS/UEFI 韌體本身已含數位元素。若產品具備網路介面（Ethernet），即使未預裝 OS，BIOS 層級可能有 PXE 網路開機功能。<br/>
+<b>保守建議：</b>若產品的「預期用途」明確需要網路連接，即使裸機出貨仍建議視為 CRA 適用。
+</div>
+
+<h3>7.3 含 ATEX 防爆認證的 <input type="text" value="Stainless Steel PPC" style="width:130pt;display:inline;font-size:10.5pt"></h3>
+<div class="decision">
+<b>情境：</b>部分不鏽鋼面板電腦具備 ATEX/IECEx 防爆認證。<br/>
+<b>判定：</b>ATEX Directive 2014/34/EU 管轄的是<b>防爆安全</b>，與網路安全無關。CRA 的排除條款（Art. 2(2)）針對的是已有「同等或更高<b>網路安全</b>要求」的法規。ATEX 不包含網路安全要求。<br/>
+<b>結論：</b>ATEX 認證不構成 CRA 排除依據。含 ATEX 的產品仍受 CRA 管轄。
+</div>
+
+<h3>7.4 透過 <input type="text" value="European Portwell Technology" style="width:170pt;display:inline;font-size:10.5pt"> 銷售的產品</h3>
+<div class="decision">
+<b>情境：</b>產品透過母公司關係企業進入歐盟市場。<br/>
+<b>母公司：Portwell Inc.（瑞傳科技）→ 歐盟關係企業：European Portwell Technology B.V.（荷蘭）</b><br/>
+<b>判定：</b><br/>
+• 若以<b>自己的名義</b>上市（貼自有品牌）→ 該公司是「製造商」<br/>
+• 若以<b>客戶品牌</b>進口 → 該公司是「進口商」（CRA Art. 16）<br/>
+• 若客戶指定其為「授權代表」（CRA Art. 15）→ 代客戶履行部分義務<br/>
+<b>建議：</b>Phase 0 中須與歐洲銷售方確認角色定位。
+</div>
+
+<!-- 8 -->
+<h2>8. 分類結果統計與影響分析</h2>
+
+<h3>8.1 分類統計</h3>
+<table>
+<tr><th style="width:20%">管轄/分類</th><th style="width:15%">產品線數</th><th style="width:20%">評估路徑</th><th style="width:15%">Notified Body</th><th style="width:30%">備註</th></tr>
+<tr><td><span class="tag tag-default">CRA Default</span></td><td style="text-align:center"><b>4</b>（確定）</td><td>Module A</td><td>❌ 不需</td><td><input type="text" value="Industrial / Stainless Steel / ATEX WTPE / Outdoor PPC" style="width:100%"></td></tr>
+<tr><td><span class="tag tag-sw">CRA Default 或 C1</span></td><td style="text-align:center"><b>1</b></td><td>Module A 或 B+C</td><td>視分類</td><td><input type="text" value="WRDM 軟體" style="width:100%"></td></tr>
+<tr><td><span class="tag tag-tbd">待確認 CRA/MDR</span></td><td style="text-align:center"><b>2</b></td><td>—</td><td>—</td><td><input type="text" value="Medical Panel PC / Medical Box PC" style="width:100%"></td></tr>
+<tr style="background:#e8edf5"><td><b>合計</b></td><td style="text-align:center;font-weight:700">7 條產品線</td><td colspan="3"></td></tr>
+</table>
+
+<h3>8.2 支援期限初步建議</h3>
+<div class="info">
+<b>CRA Art. 13(8) 規定支援期間至少 5 年（若產品預期使用壽命少於 5 年，則對應預期使用壽命）。</b>製造商須於支援期間內持續提供安全更新，確保產品維持符合 CRA 之基本網路安全要求。
+</div>
+<table>
+<tr><th style="width:25%">產品線</th><th style="width:15%">建議期限</th><th style="width:60%">依據</th></tr>
+<tr><td><input type="text" value="Medical Panel PC / Box PC" style="width:100%"></td><td><b><input type="text" value="7–10 年" style="width:50pt"></b></td><td><textarea rows="2">醫療設備使用壽命長（7–15 年）。強調「全部關鍵零件皆可長期供貨」，支援較長支援期限。需確認 Intel CPU 平台的長期支援狀態。</textarea></td></tr>
+<tr><td><input type="text" value="Industrial Panel PC" style="width:100%"></td><td><b><input type="text" value="7 年" style="width:50pt"></b></td><td><textarea rows="2">工業設備使用壽命 7–10 年。長期供貨承諾支持此期限。</textarea></td></tr>
+<tr><td><input type="text" value="Stainless Steel Panel PC" style="width:100%"></td><td><b><input type="text" value="7 年" style="width:50pt"></b></td><td><textarea rows="2">食品/製藥環境的設備更換週期通常較長。</textarea></td></tr>
+<tr><td><input type="text" value="ATEX WTPE 系列" style="width:100%"></td><td><b><input type="text" value="7 年" style="width:50pt"></b></td><td><textarea rows="2">防爆環境設備更換週期長。注意：安全更新需協調 ATEX 變更管理要求。</textarea></td></tr>
+<tr><td><input type="text" value="Outdoor Wide-Temp PPC" style="width:100%"></td><td><b><input type="text" value="5–7 年" style="width:50pt"></b></td><td><textarea rows="2">戶外設備受環境影響可能壽命較短，但交通/基礎設施用途通常要求較長。</textarea></td></tr>
+<tr><td><input type="text" value="WRDM 軟體" style="width:100%"></td><td><b><input type="text" value="5 年" style="width:50pt"></b></td><td><textarea rows="2">軟體的支援期限通常以主版本計算。每推出新主版本，前一版本提供 5 年安全更新。</textarea></td></tr>
+</table>
+
+<div class="note">
+<b>⚠️ 支援期限關鍵依賴：Intel CPU 平台支援週期。</b><br/>
+全系列使用 Intel X86 平台。Intel 的 Embedded/IoT 處理器通常提供 7–10 年的長期供貨，但安全更新（Intel PSIRT 修補）的支援期限可能短於硬體供貨期限。設定的支援期限不能超過 Intel 停止提供安全修補的日期。<br/>
+<b>行動項目：</b>SCM（採購）需向 Intel 確認各平台的安全更新支援截止日期。
+</div>
+
+<!-- 9 -->
+<h2>9. 行動建議</h2>
+<div class="ref">
+<b>📌 核心法規依據：CRA Art. 13 — Obligations of manufacturers</b><br/>
+本文件（P0-D3）的產品分類判定結果，將決定各產品線依 Art. 13 所需履行之製造商義務範圍。Art. 13 涵蓋安全設計（secure by design）、符合性評估、技術文件、EU DoC、CE 標示、漏洞處理、支援期間安全更新等核心義務。以下行動項目均以落實 Art. 13 義務為最終目標。
+</div>
+<table>
+<tr><th style="width:4%">#</th><th style="width:8%">優先</th><th style="width:38%">行動項目</th><th style="width:15%">負責</th><th style="width:15%">時程</th><th style="width:20%">前置條件</th></tr>
+<tr><td>1</td><td style="color:#dc2626"><b>P1</b></td><td><b>RA 部門提供醫療產品的 MDR 認證狀態</b>（EU DoC 引用法規、EUDAMED 登錄、Notified Body 證書）</td><td><input type="text" value="RA" style="width:100%"></td><td><input type="text" value="Phase 0 W1" style="width:100%"></td><td>—</td></tr>
+<tr><td>2</td><td style="color:#dc2626"><b>P1</b></td><td>根據 RA 提供的資料，<b>完成醫療產品 CRA/MDR 管轄判定</b></td><td><input type="text" value="TheONE + RA" style="width:100%"></td><td><input type="text" value="Phase 0 W1" style="width:100%"></td><td>行動 #1 完成</td></tr>
+<tr><td>3</td><td style="color:#dc2626"><b>P1</b></td><td>提供完整產品型號清單（附件 A），確認每型號的預裝 OS 與銷售模式</td><td><input type="text" value="PDM" style="width:100%"></td><td><input type="text" value="Phase 0 W1" style="width:100%"></td><td>—</td></tr>
+<tr><td>4</td><td style="color:#dc2626"><b>P1</b></td><td><b>確認軟體的部署方式與功能範圍</b>（影響 Default vs. Class I 分類）</td><td><input type="text" value="RD-SW" style="width:100%"></td><td><input type="text" value="Phase 0 W1" style="width:100%"></td><td>—</td></tr>
+<tr><td>5</td><td style="color:#f59e0b"><b>P2</b></td><td>與歐洲銷售方確認其在 CRA 下的角色</td><td><input type="text" value="MGT + MKT" style="width:100%"></td><td><input type="text" value="Phase 0–1" style="width:100%"></td><td>—</td></tr>
+<tr><td>6</td><td style="color:#f59e0b"><b>P2</b></td><td>向 Intel 確認各 CPU 平台的安全更新支援截止日期</td><td><input type="text" value="SCM + RD-FW" style="width:100%"></td><td><input type="text" value="Phase 2" style="width:100%"></td><td>—</td></tr>
+<tr><td>7</td><td style="color:#f59e0b"><b>P2</b></td><td>若醫療產品判定為情境 B/C（CRA 管轄），規劃統一的 CRA+MDR §17 安全開發框架</td><td><input type="text" value="TheONE + QA" style="width:100%"></td><td><input type="text" value="Phase 3" style="width:100%"></td><td>行動 #2 完成</td></tr>
+<tr><td>8</td><td><b>P3</b></td><td>調查 CRA 調和標準公告時程</td><td><input type="text" value="TheONE" style="width:100%"></td><td><input type="text" value="持續" style="width:100%"></td><td>—</td></tr>
+<tr><td>9</td><td><b>P3</b></td><td>通知 DMS/ODM 客戶（SI/VAR）CRA 合規計畫</td><td><input type="text" value="MKT" style="width:100%"></td><td><input type="text" value="Phase 2 後" style="width:100%"></td><td>PSIRT 建立完成</td></tr>
+</table>
+
+<!-- 附件 A -->
+<h2>附件 A：完整產品型號清單</h2>
+<div class="note"><b>說明：</b>本表由 PDM（產品管理）部門填寫。分類判定的準確性取決於此表的完整性。</div>
+
+<table>
+<tr>
+<th style="width:3%">#</th><th style="width:9%">產品線</th><th style="width:9%">型號</th><th style="width:6%">面板<br/>尺寸</th><th style="width:6%">CPU</th>
+<th style="width:7%">網路<br/>介面</th><th style="width:6%">含OS?</th><th style="width:6%">IEC<br/>60601?</th>
+<th style="width:7%">MDR<br/>CE?</th><th style="width:6%">WRDM?</th><th style="width:7%">銷售<br/>模式</th>
+<th style="width:6%">歐盟?</th><th style="width:8%">管轄</th><th style="width:7%">CRA<br/>分類</th><th style="width:7%">備註</th>
+</tr>
+<tr><td>1</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><input type="text" value=""></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>2</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><input type="text" value=""></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>3</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><input type="text" value=""></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>4</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><input type="text" value=""></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>5</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><input type="text" value=""></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>6</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><input type="text" value=""></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>7</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><input type="text" value=""></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>8</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><input type="text" value=""></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>9</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><input type="text" value=""></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>10</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><input type="text" value=""></td><td><select><option value="">--</option><option>是</option><option>否</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+</table>
+
+<!-- Sign -->
+<h2>簽核</h2>
+<table style="border:none;margin-top:10pt">
+<tr>
+<td style="border:none;width:47%;padding-right:10pt;vertical-align:top">
+<p><b>評估方（<input type="text" value="TheONE" style="width:60pt;display:inline">）</b></p>
+<div style="border-top:1pt solid #333;margin-top:45pt;padding-top:4pt;font-size:9pt">
+姓名：<input type="text" value="" placeholder="簽名" style="width:120pt"><br/>職稱：<input type="text" value="" placeholder="職稱" style="width:120pt"><br/>日期：<input type="text" value="" placeholder="YYYY-MM-DD" style="width:120pt">
+</div>
+</td>
+<td style="border:none;width:6%"></td>
+<td style="border:none;width:47%;padding-left:10pt;vertical-align:top">
+<p><b>確認方（<input type="text" value="Wincomm" style="width:80pt;display:inline">）</b></p>
+<div style="border-top:1pt solid #333;margin-top:45pt;padding-top:4pt;font-size:9pt">
+姓名：<input type="text" value="" placeholder="簽名" style="width:120pt"><br/>職稱：<input type="text" value="" placeholder="職稱" style="width:120pt"><br/>日期：<input type="text" value="" placeholder="YYYY-MM-DD" style="width:120pt">
+</div>
+</td>
+</tr>
+</table>
+
+<div class="footer">
+文件編號：<input type="text" value="THEONE-WINCOMM-CRA-P0-D3-v1.0" style="width:180pt;display:inline;font-size:7pt;text-align:center;border:none;background:transparent;color:#999"> ｜ 機密等級：限閱<br/>
+© <input type="text" value="歐恩壹檢測技術股份有限公司" style="width:160pt;display:inline;font-size:7pt;text-align:center;border:none;background:transparent;color:#999"> — 未經授權不得複製或散佈
+</div>
+
+  <script src="home-fab.js"></script>
+  <script src="state-sync.js"></script>
+</body>
+</html>

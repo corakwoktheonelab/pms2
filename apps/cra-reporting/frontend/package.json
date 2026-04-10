@@ -1,0 +1,24 @@
+{
+  "name": "cra-reporting-frontend",
+  "version": "0.86.0",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "4.22.1",
+    "http-proxy-middleware": "3.0.5"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^5.4.21"
+  },
+  "overrides": {
+    "body-parser": "1.20.4",
+    "path-to-regexp": "0.1.13",
+    "picomatch": "2.3.2",
+    "qs": "6.15.0"
+  }
+}

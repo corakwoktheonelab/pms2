@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CRA Service Q&A Guide — TheONE × Wincomm</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--pri:#0f2b5b;--pri2:#1e40af;--bg:#f1f5f9;--card:#fff;--ok:#16a34a;--warn:#d97706;--fail:#dc2626}
+body{font-family:"Segoe UI","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;background:var(--bg);color:#1a1a1a;line-height:1.6;font-size:10pt}
+.topbar{background:var(--pri);color:#fff;padding:10px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.topbar h1{font-size:14pt;font-weight:700}
+.topbar a{color:#fff;font-size:9pt;opacity:.8;text-decoration:none;background:rgba(255,255,255,.15);padding:4px 14px;border-radius:20px}
+.topbar a:hover{opacity:1}
+.container{max-width:1100px;margin:0 auto;padding:20px 24px}
+h2{font-size:13pt;color:var(--pri);margin:24px 0 10px;padding-bottom:4px;border-bottom:2px solid var(--pri2)}
+h3{font-size:11pt;color:var(--pri2);margin:16px 0 6px}
+
+/* Phase nav */
+.phase-nav{display:flex;gap:6px;margin-bottom:20px;flex-wrap:wrap;position:sticky;top:48px;background:var(--bg);padding:10px 0;z-index:50}
+.phase-nav a{padding:6px 16px;border-radius:20px;font-size:9pt;font-weight:600;color:#fff;text-decoration:none;transition:transform .15s}
+.phase-nav a:hover{transform:scale(1.05)}
+
+/* Deliverable section */
+.del-section{background:var(--card);border-radius:10px;margin-bottom:16px;box-shadow:0 1px 4px rgba(0,0,0,.08);overflow:hidden}
+.del-header{padding:10px 16px;font-weight:700;font-size:10.5pt;color:#fff;display:flex;justify-content:space-between;align-items:center;cursor:pointer;user-select:none}
+.del-header:hover{filter:brightness(1.1)}
+.del-header .tag{background:rgba(255,255,255,.25);padding:2px 10px;border-radius:10px;font-size:8pt;font-weight:400}
+.del-body{padding:0 16px 16px}
+
+/* Q&A items */
+.qa{border-bottom:1px solid #e5e7eb;padding:10px 0}
+.qa:last-child{border-bottom:none}
+.qa-q{font-weight:700;color:var(--pri);cursor:pointer;display:flex;align-items:flex-start;gap:8px;padding:4px 0}
+.qa-q::before{content:"Q";display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;background:var(--pri2);color:#fff;border-radius:50%;font-size:8pt;font-weight:700;flex-shrink:0;margin-top:1px}
+.qa-q .toggle{margin-left:auto;font-size:12pt;color:#999;flex-shrink:0;transition:transform .2s}
+.qa-a{padding:6px 0 4px 30px;font-size:9.5pt;color:#333;display:none}
+.qa-a.open{display:block}
+.qa-a::before{content:"A";display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;background:var(--ok);color:#fff;border-radius:50%;font-size:8pt;font-weight:700;margin-right:8px;vertical-align:top;flex-shrink:0;float:left;margin-top:2px}
+
+/* Category badges */
+.cat{display:inline-block;padding:1px 8px;border-radius:10px;font-size:7.5pt;font-weight:600;margin-left:6px}
+.cat-client{background:#dbeafe;color:#1e40af}
+.cat-consult{background:#fef9c3;color:#854d0e}
+.cat-coop{background:#dcfce7;color:#166534}
+
+/* Legend */
+.legend{display:flex;gap:14px;margin-bottom:16px;font-size:9pt;flex-wrap:wrap}
+.legend span{display:flex;align-items:center;gap:4px}
+
+/* Search */
+.search-bar{margin-bottom:16px}
+.search-bar input{width:100%;max-width:500px;padding:8px 14px;border:1px solid #cbd5e1;border-radius:8px;font-size:10pt}
+
+/* Add Q&A form */
+.add-panel{background:var(--card);border:2px dashed #cbd5e1;border-radius:10px;padding:16px;margin-bottom:16px;display:none}
+.add-panel.show{display:block}
+.add-panel h3{margin-top:0}
+.add-panel label{display:block;font-size:9pt;font-weight:600;color:#555;margin:8px 0 3px}
+.add-panel input,.add-panel textarea,.add-panel select{width:100%;padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:9.5pt;font-family:inherit}
+.add-panel textarea{min-height:80px;resize:vertical}
+.add-panel .btn-row{display:flex;gap:8px;margin-top:12px}
+.add-btn{background:var(--pri2);color:#fff;border:none;padding:8px 20px;border-radius:6px;font-size:9.5pt;font-weight:600;cursor:pointer}
+.add-btn:hover{background:var(--pri)}
+.add-btn.secondary{background:#94a3b8}
+.add-btn.secondary:hover{background:#64748b}
+.add-btn.danger{background:var(--fail)}
+.add-btn.danger:hover{background:#b91c1c}
+.toolbar{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.toolbar .btn-sm{padding:6px 14px;border-radius:6px;font-size:9pt;font-weight:600;cursor:pointer;border:none;color:#fff}
+
+/* Editable Q&A actions */
+.qa-actions{display:none;gap:4px;margin-left:8px;flex-shrink:0}
+.qa:hover .qa-actions{display:flex}
+.qa-actions button{background:none;border:1px solid #cbd5e1;border-radius:4px;padding:2px 8px;font-size:8pt;cursor:pointer;color:#666}
+.qa-actions button:hover{background:#f1f5f9}
+.qa-actions button.del:hover{background:#fef2f2;color:var(--fail);border-color:#fecaca}
+
+/* Stats */
+.stats{display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.stats .stat{background:var(--card);padding:8px 16px;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.06);font-size:9pt}
+.stats .stat b{font-size:14pt;color:var(--pri2);margin-right:4px}
+
+/* Export */
+.export-area{display:none;margin:16px 0}
+.export-area textarea{width:100%;height:200px;font-family:monospace;font-size:8.5pt;padding:10px;border:1px solid #cbd5e1;border-radius:8px}
+
+/* Print */
+@media print{.topbar,.phase-nav,.search-bar,.toolbar,.add-panel,.qa-actions,.stats,.export-area{display:none!important}.qa-a{display:block!important}.del-section{page-break-inside:avoid}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+<h1>CRA Service Q&A Guide — 客戶常見問答與協作指引</h1>
+<a href="index.html">&#8592; Back to Dashboard</a>
+</div>
+
+<div class="container">
+
+<div class="legend">
+<span><span class="cat cat-client">Client Q</span> 客戶常問的問題</span>
+<span><span class="cat cat-consult">Consultant</span> 顧問需向客戶說明的重點</span>
+<span><span class="cat cat-coop">Cooperation</span> 需要客戶配合提供的資訊/行動</span>
+</div>
+
+<div class="search-bar">
+<input type="text" id="searchInput" placeholder="Search Q&A / 搜尋問答..." oninput="filterQA()">
+</div>
+
+<!-- Stats -->
+<div class="stats" id="stats"></div>
+
+<!-- Toolbar -->
+<div class="toolbar">
+<button class="btn-sm" style="background:var(--pri2)" onclick="showAddPanel()">+ Add New Q&A</button>
+<button class="btn-sm" style="background:var(--ok)" onclick="expandAll()">Expand All</button>
+<button class="btn-sm" style="background:var(--na)" onclick="collapseAll()">Collapse All</button>
+<button class="btn-sm" style="background:#7c3aed" onclick="toggleExport()">Export / Import JSON</button>
+<button class="btn-sm" style="background:var(--warn);color:#000" onclick="resetToDefault()">Reset to Default</button>
+</div>
+
+<!-- Add/Edit Panel -->
+<div class="add-panel" id="addPanel">
+<h3 id="addPanelTitle">Add New Q&A</h3>
+<input type="hidden" id="editId" value="">
+<label>Phase / Section 所屬階段</label>
+<select id="addPhase">
+<option value="general">General CRA — 整體法規</option>
+<option value="P0">Phase 0 — 專案啟動</option>
+<option value="P1">Phase 1 — 差距分析</option>
+<option value="P2">Phase 2 — PSIRT 與治理</option>
+<option value="P3">Phase 3 — 安全開發</option>
+<option value="P4">Phase 4 — 教育訓練</option>
+</select>
+<label>Related Deliverable 相關交付文件</label>
+<input type="text" id="addDeliverable" placeholder="e.g., P2-D1, P3-D4, or General">
+<label>Category 類別</label>
+<select id="addCategory">
+<option value="client">Client Q — 客戶常問</option>
+<option value="consult">Consultant — 顧問說明重點</option>
+<option value="coop">Cooperation — 需客戶配合</option>
+</select>
+<label>Question 問題 (Chinese preferred, English optional)</label>
+<textarea id="addQuestion" placeholder="輸入問題..."></textarea>
+<label>Answer 回答 (supports HTML: use &lt;br/&gt; for line breaks, &lt;b&gt; for bold)</label>
+<textarea id="addAnswer" placeholder="輸入回答..." style="min-height:120px"></textarea>
+<label>Search Keywords 搜尋關鍵字 (space-separated, for search filter)</label>
+<input type="text" id="addKeywords" placeholder="e.g., sbom format tool generate">
+<div class="btn-row">
+<button class="add-btn" onclick="saveQA()">Save Q&A</button>
+<button class="add-btn secondary" onclick="hideAddPanel()">Cancel</button>
+</div>
+</div>
+
+<!-- Export/Import Panel -->
+<div class="export-area" id="exportArea">
+<p style="font-size:9pt;color:#666;margin-bottom:6px"><b>Export:</b> Copy the JSON below to back up all Q&As. <b>Import:</b> Paste JSON and click Import to restore.</p>
+<textarea id="exportData"></textarea>
+<div class="btn-row" style="margin-top:8px;display:flex;gap:8px">
+<button class="add-btn" onclick="copyExport()">Copy to Clipboard</button>
+<button class="add-btn secondary" onclick="importData()">Import from JSON</button>
+</div>
+</div>
+
+<div class="phase-nav">
+<a href="#phase-general" style="background:#475569">General CRA</a>
+<a href="#phase-P0" style="background:#7c3aed">Phase 0</a>
+<a href="#phase-P1" style="background:#3b82f6">Phase 1</a>
+<a href="#phase-P2" style="background:#f59e0b;color:#000">Phase 2</a>
+<a href="#phase-P3" style="background:#16a34a">Phase 3</a>
+<a href="#phase-P4" style="background:#dc2626">Phase 4</a>
+</div>
+
+<!-- Dynamic Q&A content rendered by JavaScript -->
+<div id="phaseContainer"></div>
+
+</div><!-- /container -->
+
+<!--
+============================================================
+REMOVED: All hardcoded Q&A HTML sections.
+Content is now data-driven via JavaScript (qaData array).
+Engineers can add/edit/delete Q&As through the UI.
+All changes persist in localStorage.
+Export/Import via JSON for cross-project reuse.
+============================================================
+-->
+
+<!-- All Q&A content is rendered dynamically by JavaScript below -->
+<!-- Old hardcoded Q&A removed. All content now rendered by JavaScript from qaData array. -->
+
+
+<script>
+// ============================================================
+// DATA-DRIVEN Q&A SYSTEM WITH LOCALSTORAGE PERSISTENCE
+// Engineers can add/edit/delete Q&As; all changes persist.
+// Export/Import via JSON for backup and cross-project reuse.
+// ============================================================
+
+const STORAGE_KEY='cra_qa_data';
+const PHASE_META={
+general:{name:'General CRA — 整體法規常見問答',color:'#475569'},
+P0:{name:'Phase 0 — 專案啟動 Project Kickoff',color:'#7c3aed'},
+P1:{name:'Phase 1 — 差距分析 Gap Analysis',color:'#3b82f6'},
+P2:{name:'Phase 2 — PSIRT 與治理架構',color:'#f59e0b',textColor:'#000'},
+P3:{name:'Phase 3 — 安全開發與文件',color:'#16a34a'},
+P4:{name:'Phase 4 — 教育訓練與驗證',color:'#dc2626'}
+};
+const CAT_LABELS={client:'Client Q',consult:'Consultant',coop:'Cooperation'};
+const CAT_CLASSES={client:'cat-client',consult:'cat-consult',coop:'cat-coop'};
+
+// Default Q&A data (shipped with template)
+function getDefaultData(){return[
+// General
+{id:1,phase:'general',deliverable:'General',cat:'client',q:'CRA 是什麼？跟我們公司有什麼關係？',a:'CRA（Cyber Resilience Act, 網路韌性法案）是歐盟 Regulation (EU) 2024/2847，要求所有在歐盟市場銷售的「含數位元素之產品」必須符合基本網路安全要求。貴公司的面板電腦（WMP/WPC/WLP/WTP/WTPE 系列）和 WRDM 軟體均屬 CRA 適用範圍。不合規將無法在歐盟市場銷售，且面臨最高 EUR 15,000,000 或全球營收 2.5% 的罰款。',kw:'cra what scope apply'},
+{id:2,phase:'general',deliverable:'General',cat:'client',q:'CRA 什麼時候生效？我們有多少時間準備？',a:'<b>兩個關鍵日期：</b><br/>1. <b>2026/9/11</b> — Art. 14 通報義務生效。PSIRT 必須在此日期前就緒。<br/>2. <b>2027/12/11</b> — CRA 全面施行。所有 Annex I 要求必須滿足。<br/><b>重要：</b>Art. 69(3) 規定 Art. 14 通報義務適用於所有已上市的產品，包括在 2027/12/11 前已銷售的現有產品。',kw:'deadline timeline when date'},
+{id:3,phase:'general',deliverable:'General',cat:'client',q:'不合規的罰則是什麼？',a:'CRA Art. 64 規定三個層級：<br/>• <b>Art. 64(2)：</b>未遵守 Art. 13 + Art. 14 + Annex I → 最高 <b>EUR 15,000,000 或 2.5%</b><br/>• <b>Art. 64(3)：</b>其他義務 → 最高 EUR 10,000,000 或 2%<br/>• <b>Art. 64(4)：</b>不正確資訊 → 最高 EUR 5,000,000 或 1%<br/>市場監管機關亦可禁止上市、要求召回。',kw:'penalty fine punishment cost'},
+{id:4,phase:'general',deliverable:'General',cat:'client',q:'CRA 合規需要多少投資？需要增加多少人力？',a:'取決於現有安全成熟度。核心需求：<br/>• <b>PSIRT 團隊</b>：3-5 名核心成員（可兼任）<br/>• <b>安全工具</b>：SBOM 生成、CVE 掃描、SAST/DAST<br/>• <b>安全測試</b>：每年至少一次滲透測試<br/>• <b>持續監控</b>：每日 CVE/NVD/EUVD 監控<br/>具體數字需依 Phase 1 差距分析結果評估。',kw:'cost investment budget resource money'},
+{id:5,phase:'general',deliverable:'General',cat:'client',q:'我們的醫療產品（WMP/WPC）同時受 MDR 和 CRA 管轄嗎？',a:'取決於 P0-D3 判定結果。CRA Art. 2(2) 排除已受 MDR 管轄的醫療器材。但 Art. 14 通報義務可能仍適用（Art. 69(3)）。建議在 P0-D3 中逐產品線做明確判定。',kw:'medical mdr device'},
+{id:6,phase:'general',deliverable:'General',cat:'client',q:'「支援期間至少 5 年」是什麼意思？',a:'CRA Art. 13(8) 要求製造商決定「支援期間」（Support Period），期間內需持續處理漏洞並提供安全更新。最低 5 年或產品預期使用壽命。支援期間結束日須清楚標示於產品上（Art. 13(19)）。安全更新發布後需持續可取得至少 10 年（Art. 13(9)）。對工業面板電腦建議 7-10 年。',kw:'support period lifetime eol 5 year'},
+// Phase 0
+{id:7,phase:'P0',deliverable:'P0-D1',cat:'coop',q:'哪些產品需要納入 CRA 合規範圍？',a:'需要貴公司提供<b>完整產品組合清單</b>：所有歐盟市場在售型號、計畫上市新產品、已停產但仍在使用的產品。每個產品需標示：網路連接功能、作業系統、是否有 WRDM。P0-D3 將依此判定適用性。',kw:'scope which product list'},
+{id:8,phase:'P0',deliverable:'P0-D1',cat:'client',q:'European Portwell Technology B.V. 在 CRA 中扮演什麼角色？',a:'因 Wincomm 是非歐盟製造商，European Portwell Technology B.V.（荷蘭）可能擔任進口商（Art. 19）或授權代表（Art. 18）。其角色影響 CSIRT 判定（荷蘭 → NCSC-NL）。需確認 EPT 的確切法律角色。',kw:'european portwell eu representative importer'},
+{id:9,phase:'P0',deliverable:'P0-D1',cat:'client',q:'13 週的專案時程是否足夠？',a:'13 週足以建立<b>制度框架</b>（政策、流程、範本），但不包括逐產品的技術實作、SBOM 工具完整部署、所有產品滲透測試。核心目標：2026/9/11 前 PSIRT 就緒 + 全面合規路線圖。',kw:'13 week timeline feasible enough'},
+{id:10,phase:'P0',deliverable:'P0-D1',cat:'coop',q:'哪些部門需要參與這個專案？',a:'需要 9 個部門代表：RD-FW（韌體）、RD-HW（硬體）、QA（品保）、SEC/IT（資安）、SCM（採購）、RA（法規）、PDM（產品管理）、MKT/SUP（業務/客服）、MGT（管理層）。每部門指定一名對口窗口。',kw:'department who involve stakeholder team'},
+{id:11,phase:'P0',deliverable:'P0-D3',cat:'client',q:'我們的產品屬於 CRA 的哪個分類？需要第三方認證嗎？',a:'分四級：Default（自我評估 Module A）、Important Class I（自我評估+調和標準）、Important Class II（第三方）、Critical（歐盟認證）。大部分 Wincomm 面板電腦屬 Default；WRDM 可能屬 Class I。P0-D3 逐產品線分析。',kw:'classification default important critical class'},
+{id:12,phase:'P0',deliverable:'P0-D3',cat:'coop',q:'我們需要提供哪些產品資訊？',a:'請準備：所有型號清單（WMP/WLP/WTP 等）、連接介面（Ethernet/WiFi/BT/USB）、處理器型號、作業系統、是否預裝 WRDM、主要客戶/應用場景、歐盟銷售通路。',kw:'product list model number provide information'},
+{id:13,phase:'P0',deliverable:'P0-D3',cat:'client',q:'OEM/ODM 客戶用自己品牌銷售的產品，CRA 責任歸誰？',a:'CRA Art. 21：若進口商/經銷商以自己品牌上市或做實質性修改 → 視為製造商。若 OEM 只是貼標 → Wincomm 仍是製造商。建議在 OEM 合約中明確 CRA 責任歸屬。',kw:'oem odm brand customer responsibility'},
+// Phase 1
+{id:14,phase:'P1',deliverable:'P1-D1',cat:'coop',q:'差距分析訪談需要我們準備什麼？',a:'訪談 6 部門各 1-2 小時，請準備：開發流程文件、ISO 13485/9001 手冊、安全測試報告（若有）、供應商管理文件、漏洞處理流程、BIOS/韌體版本管理說明、SBOM 或元件清單（若有）。',kw:'interview department what prepare document'},
+{id:15,phase:'P1',deliverable:'P1-D1',cat:'client',q:'如果差距很大怎麼辦？大部分都不合規是正常的嗎？',a:'完全正常。CRA 是 2024 年新法規，64% 的 IoT 公司甚至還沒有漏洞揭露政策。差距分析的目的就是識別現況與目標的落差，Phase 2-3 逐步填補。',kw:'gap many fail non-compliant expect normal'},
+{id:16,phase:'P1',deliverable:'P1-D1',cat:'client',q:'我們現有的 ISO 13485 / ISO 9001 能用於 CRA 合規嗎？',a:'可以。ISO 13485 Design Control(§7.3) 與 CRA Secure SDLC 有很好的對接點：設計輸入→加安全需求、設計審查→加安全審查、設計驗證→加安全測試。P3-D1 定義這些整合點，<b>不需另建平行流程</b>。',kw:'existing iso 13485 9001 leverage integration'},
+// Phase 2
+{id:17,phase:'P2',deliverable:'P2-D1',cat:'client',q:'PSIRT 團隊需要幾個人？需要全職嗎？',a:'建議虛擬團隊（兼任），核心 3-5 人：PSIRT 主管（SEC/IT 主管）、分析師（1-2人）、RD-FW 聯絡人、對外溝通窗口。關鍵：PSIRT 主管需有 24 小時通報的逕行決策權。',kw:'psirt team who member how many people'},
+{id:18,phase:'P2',deliverable:'P2-D1',cat:'client',q:'需要 24/7 值班嗎？週末和夜間怎麼辦？',a:'需要 On-call 輪值機制。平日辦公時間正常監控；非辦公時間 PSIRT 主管+分析師手機待命。設定自動告警（CISA KEV、Intel PSIRT 等）。深夜緊急事件相對少見。',kw:'on-call 24 hour night weekend duty'},
+{id:19,phase:'P2',deliverable:'P2-D1',cat:'coop',q:'我們需要設立 security@ 信箱嗎？',a:'<b>CRA 強制要求</b>（Art. 13(17)）。需要：security@ 功能信箱 + PGP 加密公鑰 + 官網安全頁面 + security.txt (RFC 9116) + 線上通報表單。IT 部門需協助建立。',kw:'security email mailbox setup infrastructure'},
+{id:20,phase:'P2',deliverable:'P2-D4',cat:'client',q:'要向誰通報？通報平台在哪裡？',a:'透過 ENISA 單一通報平台（Art. 16）提交，同時傳送至 CSIRT。因 EPT 在荷蘭，CSIRT 為 NCSC-NL。平台 URL 預計 2026 年上線。P2-D4 提供完整三階段通報範本。',kw:'enisa csirt report where how platform notify'},
+{id:21,phase:'P2',deliverable:'P2-D3',cat:'client',q:'CVD 政策需要公開嗎？會不會吸引駭客？',a:'CRA 強制要求公開。這不會增加風險 — 公開管道讓善意研究員負責任通報。Google/Microsoft/Intel 都有公開 CVD 政策。包含 Safe Harbor 條款鼓勵通報而非利用漏洞。',kw:'cvd policy publish website public hacker'},
+{id:22,phase:'P2',deliverable:'P2-D5',cat:'client',q:'我們需要要求 Intel 等供應商做什麼？',a:'CRA Art. 13(5) 要求盡職調查。對 Intel 等關鍵供應商需要：訂閱安全通告、確認支援期間覆蓋、要求 SBOM/CPE、採購合約加入安全條款（P2-D5 §7）、每年安全評估（40 題問卷）。',kw:'supplier intel notify contract requirement'},
+{id:23,phase:'P2',deliverable:'P3-D4',cat:'client',q:'SBOM 是什麼？我們要怎麼產生？',a:'SBOM = 軟體物料清單。CRA 強制要求。格式：CycloneDX ≥1.6 / SPDX ≥3.0.1（JSON/XML）。內容：每個元件的名稱/版本/供應商/SHA-512/依賴/授權。工具：Syft/Trivy/FOSSA。不含漏洞資訊（另用 VEX）。',kw:'sbom what tool how generate create'},
+// Phase 3
+{id:24,phase:'P3',deliverable:'P3-D1',cat:'client',q:'什麼是威脅建模？我們的工程師需要學習嗎？',a:'威脅建模（Threat Modeling）使用 STRIDE 方法在設計階段識別安全威脅：Spoofing/Tampering/Repudiation/Information Disclosure/DoS/Elevation of Privilege。Phase 4 訓練會教授基礎技能，顧問協助執行第一次。',kw:'threat model stride how do perform'},
+{id:25,phase:'P3',deliverable:'P3-D5',cat:'client',q:'安全測試需要哪些？需要外包滲透測試嗎？',a:'需要：SAST（內部自動化）、DAST（內部）、SBOM CVE 掃描（內部自動化）、Fuzzing（內部或外包）、滲透測試（建議每年外包）、Robustness 測試（內部）。初期先建立 SAST + SBOM CVE 掃描的自動化。',kw:'security test penetration cost budget testing'},
+{id:26,phase:'P3',deliverable:'P3-D1',cat:'client',q:'Secure Boot 和韌體簽章是必須的嗎？',a:'CRA Annex I(2)(f) 要求完整性保護 — Secure Boot 和韌體簽章是關鍵實現手段。Intel 平台大多已有硬體支援，主要工作是正確啟用和配置。IEC 62443-4-1 prAA SD-7 要求文件化每個加密使用場景。',kw:'secure boot firmware sign code signing integrity'},
+{id:27,phase:'P3',deliverable:'P3-D3',cat:'client',q:'每個產品都需要做一次風險評估嗎？',a:'CRA Art. 13(2)(3) 要求每個產品有風險評估，但可按產品族群進行（相同架構共用）。醫療(WMP)與工業(WLP)需分開。WRDM 需獨立評估。至少每年更新一次（IEC 62443-4-1 prAA SM-16）。',kw:'risk assessment product each every family'},
+{id:28,phase:'P3',deliverable:'P3-D4',cat:'client',q:'除了 SBOM，還需要 HBOM 嗎？',a:'是的。prEN 40000-1-3 PRE-8 和 IEC 62443-4-1 prAA SM-12 要求識別記錄所有硬體元件（含韌體版本）。關鍵：CPU、BIOS 晶片、Ethernet 控制器、WiFi/BT 模組、觸控控制器。P3-D4 §6 提供 HBOM 範本。',kw:'hbom hardware bill material component'},
+{id:29,phase:'P3',deliverable:'P3-D5',cat:'consult',q:'什麼情況下產品不能發布/出貨？',a:'P3-D5 定義阻擋條件：SBOM 有 Critical/High 未修補漏洞、安全測試有未解決 Critical findings、風險評估未完成、Secure Boot 未啟用、預設密碼未移除、SBOM 未產生。全是 Must Pass。',kw:'release gate block ship cannot'},
+{id:30,phase:'P3',deliverable:'P3-D6',cat:'client',q:'CRA 的 CE 標示和 DoC 跟現有的有什麼不同？',a:'CRA 是額外的調和法規，需獨立或更新的 CE/DoC。Art. 28/Annex V 定義 DoC 格式，可與其他法規合併。若同時受 MDR 管轄需確認是否分開。RA 部門主導。',kw:'ce marking declaration conformity doc'},
+// Phase 4
+{id:31,phase:'P4',deliverable:'P4-D1',cat:'client',q:'訓練需要所有人參加嗎？',a:'一天訓練（6-7 小時），必須參加：PSIRT 核心成員、各部門對口窗口、RD 主管及資深工程師、QA 主管、RA、管理層至少 1 人。目標出席率 ≥ 80%。含實作演練。',kw:'training who attend all department everyone'},
+{id:32,phase:'P4',deliverable:'P4-D3',cat:'client',q:'AEV 模擬演練是什麼？怎麼做？',a:'設計模擬情境（如 Intel CPU 漏洞被主動利用），讓 PSIRT 實際走完流程：AEV 判定→SBOM 比對→通知主管→填寫 24hr 通報範本→草擬使用者通知→確認 CSIRT(NCSC-NL)。記錄耗時，比對 SLA 判定 Pass/Fail。',kw:'drill simulation exercise aev scenario practice'},
+{id:33,phase:'P4',deliverable:'P4-D4',cat:'consult',q:'專案結束後，我們需要自己做什麼？',a:'<b>每日：</b>CVE/EUVD 監控、security@ 檢查<br/><b>每週：</b>PSIRT 週會<br/><b>每月：</b>工單統計<br/><b>每季：</b>供應商清冊審查、成熟度追蹤<br/><b>每年：</b>供應商評估、風險評估更新、產品安全審查(SM-16)、CVD 政策審查、滲透測試<br/><b>每次新產品：</b>風險評估+SBOM+安全簽核<br/><b>每次漏洞事件：</b>依 P2-D1/D2 SOP 處理',kw:'after project ongoing maintain continue operate'}
+];}
+
+// Load data
+function loadData(){
+try{
+const saved=localStorage.getItem(STORAGE_KEY);
+if(saved)return JSON.parse(saved);
+}catch(e){}
+return getDefaultData();
+}
+function saveData(data){
+try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}catch(e){}
+}
+
+let qaData=loadData();
+let nextId=Math.max(...qaData.map(q=>q.id),0)+1;
+
+// Render
+function render(){
+const container=document.getElementById('phaseContainer');
+if(!container)return;
+container.innerHTML='';
+const phaseOrder=['general','P0','P1','P2','P3','P4'];
+phaseOrder.forEach(ph=>{
+const items=qaData.filter(q=>q.phase===ph);
+if(items.length===0)return;
+const meta=PHASE_META[ph];
+const textColor=meta.textColor||'#fff';
+// Group by deliverable
+const groups={};
+items.forEach(item=>{
+const key=item.deliverable||'General';
+if(!groups[key])groups[key]=[];
+groups[key].push(item);
+});
+let html=`<div id="phase-${ph}"><h2>${meta.name}</h2>`;
+Object.keys(groups).forEach(grp=>{
+const gitems=groups[grp];
+html+=`<div class="del-section"><div class="del-header" style="background:${meta.color};color:${textColor}" onclick="toggleAll(this)"><span>${grp} <span class="tag">${gitems.length} Q&A</span></span></div><div class="del-body">`;
+gitems.forEach(item=>{
+const catCls=CAT_CLASSES[item.cat]||'cat-client';
+const catLabel=CAT_LABELS[item.cat]||item.cat;
+html+=`<div class="qa" data-search="${item.kw||''} ${item.q} ${item.a}" data-id="${item.id}">
+<div class="qa-q" onclick="toggleQA(this)">
+<span>${item.q}<span class="cat ${catCls}">${catLabel}</span></span>
+<span class="qa-actions"><button onclick="event.stopPropagation();editQA(${item.id})">Edit</button><button class="del" onclick="event.stopPropagation();deleteQA(${item.id})">Delete</button></span>
+<span class="toggle">+</span></div>
+<div class="qa-a">${item.a}</div></div>`;
+});
+html+=`</div></div>`;
+});
+html+=`</div>`;
+container.innerHTML+=html;
+});
+updateStats();
+}
+
+function updateStats(){
+const total=qaData.length;
+const byCat={client:0,consult:0,coop:0};
+qaData.forEach(q=>{if(byCat[q.cat]!==undefined)byCat[q.cat]++;});
+const el=document.getElementById('stats');
+if(el)el.innerHTML=`
+<div class="stat"><b>${total}</b> Total Q&As</div>
+<div class="stat"><b>${byCat.client}</b> Client Questions</div>
+<div class="stat"><b>${byCat.consult}</b> Consultant Notes</div>
+<div class="stat"><b>${byCat.coop}</b> Cooperation Items</div>
+`;
+}
+
+// Toggle
+function toggleQA(el){
+const a=el.parentElement.querySelector('.qa-a');
+const t=el.querySelector('.toggle');
+a.classList.toggle('open');
+t.textContent=a.classList.contains('open')?'−':'+';
+}
+function toggleAll(el){
+const body=el.nextElementSibling;
+body.style.display=body.style.display==='none'?'':'none';
+}
+
+// Filter
+function filterQA(){
+const q=document.getElementById('searchInput').value.toLowerCase();
+document.querySelectorAll('.qa').forEach(qa=>{
+const text=(qa.dataset.search||'').toLowerCase();
+qa.style.display=q===''||text.includes(q)?'':'none';
+});
+}
+
+// Expand/Collapse all
+function expandAll(){document.querySelectorAll('.qa-a').forEach(a=>{a.classList.add('open');a.previousElementSibling.querySelector('.toggle').textContent='−';});}
+function collapseAll(){document.querySelectorAll('.qa-a').forEach(a=>{a.classList.remove('open');a.previousElementSibling.querySelector('.toggle').textContent='+';});}
+
+// Add/Edit Panel
+function showAddPanel(){
+document.getElementById('addPanel').classList.add('show');
+document.getElementById('addPanelTitle').textContent='Add New Q&A';
+document.getElementById('editId').value='';
+document.getElementById('addPhase').value='general';
+document.getElementById('addDeliverable').value='';
+document.getElementById('addCategory').value='client';
+document.getElementById('addQuestion').value='';
+document.getElementById('addAnswer').value='';
+document.getElementById('addKeywords').value='';
+document.getElementById('addPanel').scrollIntoView({behavior:'smooth'});
+}
+function hideAddPanel(){document.getElementById('addPanel').classList.remove('show');}
+
+function editQA(id){
+const item=qaData.find(q=>q.id===id);
+if(!item)return;
+document.getElementById('addPanel').classList.add('show');
+document.getElementById('addPanelTitle').textContent='Edit Q&A #'+id;
+document.getElementById('editId').value=id;
+document.getElementById('addPhase').value=item.phase;
+document.getElementById('addDeliverable').value=item.deliverable||'';
+document.getElementById('addCategory').value=item.cat;
+document.getElementById('addQuestion').value=item.q;
+document.getElementById('addAnswer').value=item.a;
+document.getElementById('addKeywords').value=item.kw||'';
+document.getElementById('addPanel').scrollIntoView({behavior:'smooth'});
+}
+
+function saveQA(){
+const editId=document.getElementById('editId').value;
+const phase=document.getElementById('addPhase').value;
+const deliverable=document.getElementById('addDeliverable').value.trim()||'General';
+const cat=document.getElementById('addCategory').value;
+const q=document.getElementById('addQuestion').value.trim();
+const a=document.getElementById('addAnswer').value.trim();
+const kw=document.getElementById('addKeywords').value.trim();
+if(!q||!a){alert('Please enter both question and answer.');return;}
+if(editId){
+const item=qaData.find(x=>x.id===parseInt(editId));
+if(item){item.phase=phase;item.deliverable=deliverable;item.cat=cat;item.q=q;item.a=a;item.kw=kw;}
+}else{
+qaData.push({id:nextId++,phase,deliverable,cat,q,a,kw});
+}
+saveData(qaData);
+hideAddPanel();
+render();
+}
+
+function deleteQA(id){
+if(!confirm('Delete this Q&A? This cannot be undone.'))return;
+qaData=qaData.filter(q=>q.id!==id);
+saveData(qaData);
+render();
+}
+
+// Export/Import
+function toggleExport(){
+const el=document.getElementById('exportArea');
+el.style.display=el.style.display==='none'||!el.style.display?'block':'none';
+document.getElementById('exportData').value=JSON.stringify(qaData,null,2);
+}
+function copyExport(){
+const el=document.getElementById('exportData');
+el.select();document.execCommand('copy');
+alert('Copied to clipboard! You can paste this JSON into another project\'s Q&A Guide to import.');
+}
+function importData(){
+try{
+const data=JSON.parse(document.getElementById('exportData').value);
+if(!Array.isArray(data)){alert('Invalid format. Must be a JSON array.');return;}
+if(!confirm(`Import ${data.length} Q&As? This will REPLACE all current data.`))return;
+qaData=data;
+nextId=Math.max(...qaData.map(q=>q.id),0)+1;
+saveData(qaData);
+render();
+document.getElementById('exportArea').style.display='none';
+alert('Import successful!');
+}catch(e){alert('Invalid JSON: '+e.message);}
+}
+
+// Reset
+function resetToDefault(){
+if(!confirm('Reset all Q&As to the default set? All custom additions will be lost.'))return;
+qaData=getDefaultData();
+nextId=Math.max(...qaData.map(q=>q.id),0)+1;
+saveData(qaData);
+render();
+}
+
+// Init
+render();
+</script>
+
+  <script src="home-fab.js"></script>
+  <script src="state-sync.js"></script>
+</body>
+</html>

@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>P2-D5 供應商安全評估範本</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Calibri","Microsoft JhengHei","Noto Sans TC",sans-serif;color:#1a1a1a;line-height:1.6;font-size:10pt;padding:18mm 15mm;max-width:210mm;margin:0 auto;background:#fff}
+h1{font-size:16pt;color:#0f2b5b;text-align:center;margin-bottom:2pt}
+h2{font-size:12pt;color:#0f2b5b;margin:16pt 0 5pt;padding-bottom:3pt;border-bottom:2pt solid #1e40af;page-break-after:avoid}
+h3{font-size:10.5pt;color:#1e40af;margin:10pt 0 4pt}
+h4{font-size:9.5pt;color:#333;margin:7pt 0 3pt}
+p{margin:2pt 0 5pt}
+table{border-collapse:collapse;width:100%;margin:5pt 0 8pt;font-size:9pt}
+th{background:#0f2b5b;color:#fff;padding:4pt 5pt;text-align:left;font-weight:600;border:1pt solid #0f2b5b}
+td{padding:4pt 5pt;border:1pt solid #bbb;vertical-align:top}
+tr:nth-child(even){background:#f5f7fa}
+.header{text-align:center;border-bottom:3pt solid #0f2b5b;padding-bottom:10pt;margin-bottom:12pt}
+.header .logos{font-size:8.5pt;color:#666;margin-bottom:5pt}
+.header .doc-id{font-size:7.5pt;color:#888;margin-top:5pt}
+.meta td{padding:3pt 5pt;border:1pt solid #ccc}
+.meta td:first-child{background:#f0f4f8;font-weight:bold;width:25%}
+input[type=text],input[type=email],input[type=url]{width:100%;padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+input:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+textarea{width:100%;min-height:35pt;padding:4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:8.5pt;font-family:inherit;background:#fffff0;resize:vertical}
+textarea:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+select{padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+.note{background:#fffbeb;border-left:3pt solid #f59e0b;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.warn{background:#fef2f2;border-left:3pt solid #ef4444;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.ref{background:#f0fdf4;border-left:3pt solid #22c55e;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt}
+.info{background:#eff6ff;border-left:3pt solid #3b82f6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.cra-ref{background:#faf5ff;border-left:3pt solid #8b5cf6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.toc div{margin:2pt 0;padding-left:8pt;font-size:9pt}
+.footer{text-align:center;font-size:7pt;color:#999;margin-top:16pt;border-top:1pt solid #ddd;padding-top:4pt}
+.print-btn{position:fixed;bottom:20px;right:20px;background:#0f2b5b;color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:100}
+.tier-crit{background:#fecaca;color:#991b1b;font-weight:700;text-align:center}
+.tier-high{background:#fed7aa;color:#9a3412;font-weight:700;text-align:center}
+.tier-med{background:#fef9c3;color:#854d0e;text-align:center}
+.tier-low{background:#dcfce7;color:#166534;text-align:center}
+.score-card{border:2pt solid #e2e8f0;border-radius:8pt;margin:8pt 0;overflow:hidden;page-break-inside:avoid}
+.score-card .sc-head{padding:6pt 10pt;font-weight:700;font-size:10pt;color:#fff;display:flex;justify-content:space-between;align-items:center}
+.score-card .sc-body{padding:10pt}
+.sc-head.cat1{background:#0f2b5b}
+.sc-head.cat2{background:#1e40af}
+.sc-head.cat3{background:#7c3aed}
+.sc-head.cat4{background:#059669}
+.sc-head.cat5{background:#d97706}
+.sc-head.cat6{background:#dc2626}
+@media print{
+.print-btn{display:none!important}
+input,textarea,select{border:none!important;background:transparent!important}
+.score-card{page-break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<button class="print-btn" onclick="window.print()">&#128424; Print</button>
+
+<!-- COVER -->
+<div class="header">
+<div class="logos"><input type="text" value="歐恩壹檢測技術股份有限公司 TheONE" style="text-align:center;border:none;background:transparent;color:#666;font-size:8.5pt;width:48%"> &times; <input type="text" value="Wincomm Corporation 中美萬泰科技股份有限公司" style="text-align:center;border:none;background:transparent;color:#666;font-size:8.5pt;width:48%"></div>
+<h1>供應商安全評估範本<br/>Supplier Security Assessment Template</h1>
+<p style="font-size:10pt;color:#444">EU Cyber Resilience Act — Art. 13(5), Annex I Part II (1)(6)</p>
+<div class="doc-id">文件編號：P2-D5 ｜ 版本：1.0 ｜ 機密等級：限閱</div>
+</div>
+
+<table class="meta">
+<tr><td>文件編號</td><td><input type="text" value="THEONE-WINCOMM-CRA-P2-D5-v1.0"></td></tr>
+<tr><td>生效日期</td><td><input type="text" placeholder="2026 年　月　日"></td></tr>
+<tr><td>擁有者</td><td><input type="text" placeholder="PSIRT 主管 / SCM 主管（共同擁有）"></td></tr>
+<tr><td>核准者</td><td><input type="text" placeholder="管理層核准者姓名 / 職稱"></td></tr>
+<tr><td>審查週期</td><td><input type="text" value="每年一次，或供應商發生重大安全事件時即時審查"></td></tr>
+<tr><td>適用範圍</td><td><input type="text" value="提供 CRA 適用產品中整合之元件（硬體/軟體/韌體）的所有供應商"></td></tr>
+<tr><td>法規依據</td><td><input type="text" value="CRA Art. 13(5)(6), Annex I Part II (1)(6), Art. 13(8) support period for integrated components; BSI TR-03183-2:2025"></td></tr>
+</table>
+
+<h3>版本歷程</h3>
+<table>
+<tr><th style="width:10%">版本</th><th style="width:14%">日期</th><th style="width:18%">修改者</th><th style="width:18%">審查者</th><th>修改說明</th></tr>
+<tr><td>1.0</td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" value="初版發行（TheONE 顧問協助建立）"></td></tr>
+<tr><td><input type="text" style="width:30pt"></td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text"></td></tr>
+</table>
+
+<!-- TOC -->
+<h2>目錄</h2>
+<div class="toc">
+<div><b>1.</b> 目的與法規依據</div>
+<div><b>2.</b> 供應商分級與評估頻率</div>
+<div><b>3.</b> 關鍵供應商清冊</div>
+<div><b>4.</b> 供應商安全評估問卷（6 大構面 40 題）</div>
+<div><b>5.</b> 評分方法與合格標準</div>
+<div><b>6.</b> 供應商漏洞通知協調流程</div>
+<div><b>7.</b> 合約安全條款建議</div>
+<div><b>8.</b> 供應商不合格處理程序</div>
+<div><b>9.</b> 定期審查與持續監控</div>
+<div><b>附件 A.</b> 個別供應商評估記錄表</div>
+</div>
+
+<!-- 1 -->
+<h2>1. 目的與法規依據</h2>
+
+<h3>1.1 目的</h3>
+<p>本文件建立供應商安全評估的標準化程序與範本，確保整合至產品中的第三方元件不危害產品的網路安全，滿足 CRA 對製造商的盡職調查（due diligence）要求。</p>
+
+<h3>1.2 CRA 法規依據</h3>
+<div class="cra-ref">
+<b>Art. 13(5)：</b>製造商在整合來自第三方的元件時，應<b>盡職調查</b>（exercise due diligence），確保這些元件不危害產品的網路安全。此義務包括整合<b>非商業活動的自由與開源軟體元件</b>。<br/><br/>
+<b>Art. 13(6)：</b>製造商在產品中發現元件漏洞（含開源元件）時，應向維護該元件之人/實體<b>通報漏洞</b>，並在開發出修補時<b>分享相關程式碼或文件</b>。<br/><br/>
+<b>Art. 13(8)：</b>決定支援期間時，製造商亦應考慮<b>整合元件的支援期間</b>（第三方提供核心功能的操作環境、元件）。<br/><br/>
+<b>Annex I Part II (1)：</b>識別並記錄產品中的漏洞與元件，包括<b>以常用機器可讀格式製作 SBOM</b>。<br/><br/>
+<b>Annex I Part II (6)：</b>促進漏洞資訊分享，包括<b>第三方元件</b>中的潛在漏洞。
+</div>
+
+<!-- 2 -->
+<h2>2. 供應商分級與評估頻率</h2>
+
+<h3>2.1 供應商安全影響分級</h3>
+<table>
+<tr><th style="width:12%">等級</th><th style="width:28%">定義</th><th style="width:30%">典型供應商類型</th><th style="width:15%">評估頻率</th><th style="width:15%">評估深度</th></tr>
+<tr>
+<td class="tier-crit">Tier 1<br/>Critical</td>
+<td><input type="text" value="提供產品核心功能的處理器、作業系統、安全相關元件。漏洞直接影響產品安全。"></td>
+<td><textarea placeholder="例如：&#10;• Intel（CPU / Microcode）&#10;• OS 供應商（Windows IoT / Linux）&#10;• BIOS 供應商（AMI / Insyde / Phoenix）&#10;• 安全晶片供應商（TPM）" style="min-height:50pt"></textarea></td>
+<td><input type="text" value="每年"></td>
+<td><input type="text" value="完整評估（全 40 題）"></td>
+</tr>
+<tr>
+<td class="tier-high">Tier 2<br/>High</td>
+<td><input type="text" value="提供具網路/通訊功能之元件，或可更新韌體之模組。漏洞可能遠端利用。"></td>
+<td><textarea placeholder="例如：&#10;• WiFi/BT 模組供應商&#10;• Ethernet 控制器供應商&#10;• 觸控面板控制器（含韌體）&#10;• WRDM 相關第三方函式庫" style="min-height:50pt"></textarea></td>
+<td><input type="text" value="每年"></td>
+<td><input type="text" value="完整評估（全 40 題）"></td>
+</tr>
+<tr>
+<td class="tier-med">Tier 3<br/>Medium</td>
+<td><input type="text" value="提供具韌體但非直接網路功能之元件。漏洞利用需物理存取或特定條件。"></td>
+<td><textarea placeholder="例如：&#10;• 電源管理 IC（含韌體）&#10;• 儲存控制器&#10;• 顯示控制器&#10;• 散熱控制 MCU" style="min-height:40pt"></textarea></td>
+<td><input type="text" value="每兩年"></td>
+<td><input type="text" value="簡化評估（核心題目）"></td>
+</tr>
+<tr>
+<td class="tier-low">Tier 4<br/>Low</td>
+<td><input type="text" value="提供純硬體元件（無韌體/軟體），不含可更新之數位元素。"></td>
+<td><textarea placeholder="例如：&#10;• 機構件 / 散熱模組&#10;• 被動元件&#10;• 電源供應器（無智慧功能）&#10;• 線材 / 連接器" style="min-height:40pt"></textarea></td>
+<td><input type="text" value="依需要"></td>
+<td><input type="text" value="免評估（非 CRA 範疇）"></td>
+</tr>
+</table>
+
+<!-- 3 -->
+<h2>3. 關鍵供應商清冊</h2>
+
+<div class="info">
+<b>以下清冊應持續維護</b>，記錄所有 Tier 1–3 供應商。Tier 4（純硬體、無韌體）免列入。
+</div>
+
+<table>
+<tr><th style="width:4%">#</th><th style="width:14%">供應商名稱</th><th style="width:9%">Tier</th><th style="width:16%">提供元件</th><th style="width:12%">使用產品線</th><th style="width:12%">安全通告<br/>訂閱狀態</th><th style="width:10%">PSIRT<br/>聯繫</th><th style="width:10%">上次評估</th><th style="width:13%">評估結果</th></tr>
+<tr>
+<td>1</td>
+<td><input type="text" value="Intel Corporation" style="font-size:8pt"></td>
+<td class="tier-crit">T1</td>
+<td><input type="text" value="CPU, Microcode, ME, Chipset" style="font-size:8pt"></td>
+<td><input type="text" value="全產品線" style="font-size:8pt"></td>
+<td><select style="font-size:8pt"><option>已訂閱</option><option>待訂閱</option></select></td>
+<td><select style="font-size:8pt"><option>有</option><option>無</option></select></td>
+<td><input type="text" placeholder="日期" style="width:60pt;font-size:8pt"></td>
+<td><select style="font-size:8pt"><option>合格</option><option>條件合格</option><option>不合格</option><option>待評估</option></select></td>
+</tr>
+<tr>
+<td>2</td>
+<td><input type="text" placeholder="BIOS 供應商" style="font-size:8pt"></td>
+<td class="tier-crit">T1</td>
+<td><input type="text" placeholder="BIOS/UEFI" style="font-size:8pt"></td>
+<td><input type="text" placeholder="使用產品線" style="font-size:8pt"></td>
+<td><select style="font-size:8pt"><option>已訂閱</option><option>待訂閱</option></select></td>
+<td><select style="font-size:8pt"><option>有</option><option>無</option></select></td>
+<td><input type="text" placeholder="日期" style="width:60pt;font-size:8pt"></td>
+<td><select style="font-size:8pt"><option>合格</option><option>條件合格</option><option>不合格</option><option>待評估</option></select></td>
+</tr>
+<tr>
+<td>3</td>
+<td><input type="text" placeholder="OS 供應商" style="font-size:8pt"></td>
+<td class="tier-crit">T1</td>
+<td><input type="text" placeholder="Windows IoT / Linux" style="font-size:8pt"></td>
+<td><input type="text" placeholder="" style="font-size:8pt"></td>
+<td><select style="font-size:8pt"><option>已訂閱</option><option>待訂閱</option></select></td>
+<td><select style="font-size:8pt"><option>有</option><option>無</option></select></td>
+<td><input type="text" placeholder="日期" style="width:60pt;font-size:8pt"></td>
+<td><select style="font-size:8pt"><option>合格</option><option>條件合格</option><option>不合格</option><option>待評估</option></select></td>
+</tr>
+<tr>
+<td>4</td>
+<td><input type="text" placeholder="WiFi/BT 模組供應商" style="font-size:8pt"></td>
+<td class="tier-high">T2</td>
+<td><input type="text" placeholder="WiFi/BT 模組+驅動" style="font-size:8pt"></td>
+<td><input type="text" placeholder="" style="font-size:8pt"></td>
+<td><select style="font-size:8pt"><option>已訂閱</option><option>待訂閱</option></select></td>
+<td><select style="font-size:8pt"><option>有</option><option>無</option></select></td>
+<td><input type="text" placeholder="日期" style="width:60pt;font-size:8pt"></td>
+<td><select style="font-size:8pt"><option>合格</option><option>條件合格</option><option>不合格</option><option>待評估</option></select></td>
+</tr>
+<tr>
+<td>5</td>
+<td><input type="text" placeholder="觸控面板供應商" style="font-size:8pt"></td>
+<td class="tier-high">T2</td>
+<td><input type="text" placeholder="觸控控制器+韌體" style="font-size:8pt"></td>
+<td><input type="text" placeholder="" style="font-size:8pt"></td>
+<td><select style="font-size:8pt"><option>已訂閱</option><option>待訂閱</option></select></td>
+<td><select style="font-size:8pt"><option>有</option><option>無</option></select></td>
+<td><input type="text" placeholder="日期" style="width:60pt;font-size:8pt"></td>
+<td><select style="font-size:8pt"><option>合格</option><option>條件合格</option><option>不合格</option><option>待評估</option></select></td>
+</tr>
+<tr>
+<td>6</td>
+<td><input type="text" placeholder="Ethernet 控制器供應商" style="font-size:8pt"></td>
+<td class="tier-high">T2</td>
+<td><input type="text" placeholder="LAN 控制器+驅動" style="font-size:8pt"></td>
+<td><input type="text" placeholder="" style="font-size:8pt"></td>
+<td><select style="font-size:8pt"><option>已訂閱</option><option>待訂閱</option></select></td>
+<td><select style="font-size:8pt"><option>有</option><option>無</option></select></td>
+<td><input type="text" placeholder="日期" style="width:60pt;font-size:8pt"></td>
+<td><select style="font-size:8pt"><option>合格</option><option>條件合格</option><option>不合格</option><option>待評估</option></select></td>
+</tr>
+<tr><td>7</td><td><input type="text" placeholder="" style="font-size:8pt"></td><td><select style="font-size:8pt"><option>T1</option><option>T2</option><option>T3</option></select></td><td><input type="text" placeholder="" style="font-size:8pt"></td><td><input type="text" placeholder="" style="font-size:8pt"></td><td><select style="font-size:8pt"><option>已訂閱</option><option>待訂閱</option></select></td><td><select style="font-size:8pt"><option>有</option><option>無</option></select></td><td><input type="text" placeholder="" style="width:60pt;font-size:8pt"></td><td><select style="font-size:8pt"><option>合格</option><option>條件合格</option><option>不合格</option><option>待評估</option></select></td></tr>
+<tr><td>8</td><td><input type="text" placeholder="" style="font-size:8pt"></td><td><select style="font-size:8pt"><option>T1</option><option>T2</option><option>T3</option></select></td><td><input type="text" placeholder="" style="font-size:8pt"></td><td><input type="text" placeholder="" style="font-size:8pt"></td><td><select style="font-size:8pt"><option>已訂閱</option><option>待訂閱</option></select></td><td><select style="font-size:8pt"><option>有</option><option>無</option></select></td><td><input type="text" placeholder="" style="width:60pt;font-size:8pt"></td><td><select style="font-size:8pt"><option>合格</option><option>條件合格</option><option>不合格</option><option>待評估</option></select></td></tr>
+<tr><td>9</td><td><input type="text" placeholder="" style="font-size:8pt"></td><td><select style="font-size:8pt"><option>T1</option><option>T2</option><option>T3</option></select></td><td><input type="text" placeholder="" style="font-size:8pt"></td><td><input type="text" placeholder="" style="font-size:8pt"></td><td><select style="font-size:8pt"><option>已訂閱</option><option>待訂閱</option></select></td><td><select style="font-size:8pt"><option>有</option><option>無</option></select></td><td><input type="text" placeholder="" style="width:60pt;font-size:8pt"></td><td><select style="font-size:8pt"><option>合格</option><option>條件合格</option><option>不合格</option><option>待評估</option></select></td></tr>
+<tr><td>10</td><td><input type="text" placeholder="" style="font-size:8pt"></td><td><select style="font-size:8pt"><option>T1</option><option>T2</option><option>T3</option></select></td><td><input type="text" placeholder="" style="font-size:8pt"></td><td><input type="text" placeholder="" style="font-size:8pt"></td><td><select style="font-size:8pt"><option>已訂閱</option><option>待訂閱</option></select></td><td><select style="font-size:8pt"><option>有</option><option>無</option></select></td><td><input type="text" placeholder="" style="width:60pt;font-size:8pt"></td><td><select style="font-size:8pt"><option>合格</option><option>條件合格</option><option>不合格</option><option>待評估</option></select></td></tr>
+</table>
+
+<!-- 4 -->
+<h2>4. 供應商安全評估問卷（6 大構面）</h2>
+
+<div class="note">
+<b>評分方式：</b>每題 0–3 分（0=不符合、1=部分符合、2=大致符合、3=完全符合）。「N/A」不計入。<br/>
+<b>Tier 1–2 供應商</b>須完成全部 6 構面；<b>Tier 3</b> 僅需完成構面 1、3、4。
+</div>
+
+<!-- Cat 1 -->
+<div class="score-card">
+<div class="sc-head cat1">構面 1：漏洞管理與 PSIRT 能力（10 題）— CRA Art. 13(5)(6), Annex I Part II (2)(5)(6)</div>
+<div class="sc-body">
+<table>
+<tr><th style="width:5%">#</th><th style="width:55%">評估問題</th><th style="width:10%">評分</th><th style="width:30%">佐證/備註</th></tr>
+<tr><td>1.1</td><td>供應商是否有專責的 PSIRT 或安全應變團隊？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="佐證"></td></tr>
+<tr><td>1.2</td><td>供應商是否有公開的 CVD（協調式漏洞揭露）政策？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="URL"></td></tr>
+<tr><td>1.3</td><td>供應商是否在發現影響我方產品的漏洞時，主動且及時通知我方？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="通知 SLA"></td></tr>
+<tr><td>1.4</td><td>供應商安全通告（Security Advisory）的平均發布時間是否合理（Critical: ≤7天）？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="實際 SLA"></td></tr>
+<tr><td>1.5</td><td>供應商是否提供機器可讀格式的漏洞資訊（CSAF / VEX / CVE JSON）？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="格式"></td></tr>
+<tr><td>1.6</td><td>供應商是否為 CVE Numbering Authority (CNA)？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="CNA 名稱"></td></tr>
+<tr><td>1.7</td><td>供應商的安全修補是否與功能更新分開提供（CRA Annex I Part II(2)）？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="佐證"></td></tr>
+<tr><td>1.8</td><td>供應商是否提供漏洞嚴重度評分（CVSS）？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="佐證"></td></tr>
+<tr><td>1.9</td><td>過去 12 個月內，供應商處理影響我方產品的漏洞之回應品質是否滿意？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="案例"></td></tr>
+<tr><td>1.10</td><td>供應商是否有漏洞通報的專屬聯繫管道（security@ 信箱等）？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="聯繫方式"></td></tr>
+</table>
+<p style="font-size:8.5pt"><b>構面 1 小計：</b><input type="text" placeholder="得分" style="width:30pt"> / <input type="text" placeholder="滿分" style="width:30pt"> = <input type="text" placeholder="%" style="width:35pt"></p>
+</div>
+</div>
+
+<!-- Cat 2 -->
+<div class="score-card">
+<div class="sc-head cat2">構面 2：SBOM 與元件透明度（7 題）— CRA Annex I Part II (1), Art. 13(5)</div>
+<div class="sc-body">
+<table>
+<tr><th style="width:5%">#</th><th style="width:55%">評估問題</th><th style="width:10%">評分</th><th style="width:30%">佐證/備註</th></tr>
+<tr><td>2.1</td><td>供應商是否提供其元件的 SBOM（Software Bill of Materials）？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="格式：SPDX/CycloneDX"></td></tr>
+<tr><td>2.2</td><td>SBOM 格式是否為常用機器可讀格式（SPDX / CycloneDX）？<br/><span style="font-size:8pt;color:#7c3aed"><b>BSI TR-03183-2 要求：</b>CycloneDX &ge; 1.6 或 SPDX &ge; 3.0.1，格式為 JSON 或 XML。</span></td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="格式"></td></tr>
+<tr><td>2.3</td><td>SBOM 是否涵蓋至少最上層依賴（top-level dependencies）？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="深度"></td></tr>
+<tr><td>2.4</td><td>SBOM 是否在每次版本更新時同步更新？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="頻率"></td></tr>
+<tr><td>2.5</td><td>供應商是否揭露其使用的開源元件清單？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="佐證"></td></tr>
+<tr><td>2.6</td><td>供應商是否揭露元件中已知但未修補之漏洞（Known Vulnerabilities Disclosure）？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="佐證"></td></tr>
+<tr><td>2.7</td><td>供應商的 SBOM 是否包含每個元件的 SHA-512 雜湊值（BSI TR-03183-2 &sect;5.2.2 必要欄位）？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="佐證"></td></tr>
+</table>
+<p style="font-size:8.5pt"><b>構面 2 小計：</b><input type="text" placeholder="得分" style="width:30pt"> / <input type="text" placeholder="滿分" style="width:30pt"> = <input type="text" placeholder="%" style="width:35pt"></p>
+
+<div class="ref">
+<b>BSI TR-03183-2 v2.1.0 必填欄位：</b>Creator (email/URL)、Timestamp、元件 Creator/Name/Version/Filename/Dependencies（含完整性指示）/Distribution Licences/SHA-512 Hash/Executable property/Archive property/Structured property。
+</div>
+
+<div class="ref">
+<b>BSI TR-03183-2 &sect;5.1 最低深度要求：</b>Delivery item SBOM — 交付範圍內所有元件完整描述，加上每條路徑遞迴解析至交付範圍外的第一個元件（該元件至少需為 identified level）。
+</div>
+
+<div class="ref">
+<b>BSI TR-03183-2 &sect;3.1 VEX 與 SBOM 分離原則：</b>SBOM 不得包含漏洞資訊（SBOM 資料為靜態；漏洞資訊為動態）。漏洞狀態聲明應使用 VEX（Vulnerability Exploitability eXchange）或 CSAF 格式另行發布。
+</div>
+
+<div class="ref">
+<b>BSI TR-03183-2 &sect;6.1 授權條款標示要求：</b>所有授權條款須使用 SPDX Licence Identifier 或 SPDX Expression 標示。
+</div>
+
+</div>
+</div>
+
+<!-- Cat 3 -->
+<div class="score-card">
+<div class="sc-head cat3">構面 3：安全更新與支援期間（8 題）— CRA Annex I Part II (2)(7)(8), Art. 13(8)(9)</div>
+<div class="sc-body">
+<table>
+<tr><th style="width:5%">#</th><th style="width:55%">評估問題</th><th style="width:10%">評分</th><th style="width:30%">佐證/備註</th></tr>
+<tr><td>3.1</td><td>供應商是否承諾明確的安全更新支援期間？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="期間：年"></td></tr>
+<tr><td>3.2</td><td>支援期間是否 ≥ 我方產品的預計支援期間（CRA 至少 5 年）？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="比較"></td></tr>
+<tr><td>3.3</td><td>供應商是否提供安全修補的 SLA（修補時程承諾）？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="SLA 內容"></td></tr>
+<tr><td>3.4</td><td>安全更新是否免費提供（CRA Annex I Part II(8) 要求）？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="佐證"></td></tr>
+<tr><td>3.5</td><td>供應商是否提供安全更新的向後相容性保證？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="佐證"></td></tr>
+<tr><td>3.6</td><td>供應商是否有 EOL（End of Life）政策，且提前通知 EOL 時程？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="提前通知期：月"></td></tr>
+<tr><td>3.7</td><td>安全更新已發布後，是否持續可取得至少 10 年（CRA Art. 13(9)）？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="佐證"></td></tr>
+<tr><td>3.8</td><td>供應商是否有機制確保安全更新的完整性（簽章驗證等）？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="機制"></td></tr>
+</table>
+<p style="font-size:8.5pt"><b>構面 3 小計：</b><input type="text" placeholder="得分" style="width:30pt"> / <input type="text" placeholder="滿分" style="width:30pt"> = <input type="text" placeholder="%" style="width:35pt"></p>
+</div>
+</div>
+
+<!-- Cat 4 -->
+<div class="score-card">
+<div class="sc-head cat4">構面 4：安全開發實務（6 題）— CRA Annex I Part I (1)(2)(j)(k)</div>
+<div class="sc-body">
+<table>
+<tr><th style="width:5%">#</th><th style="width:55%">評估問題</th><th style="width:10%">評分</th><th style="width:30%">佐證/備註</th></tr>
+<tr><td>4.1</td><td>供應商是否採用安全開發生命週期（Secure SDLC / SDL）？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="框架名稱"></td></tr>
+<tr><td>4.2</td><td>供應商是否持有安全相關認證（ISO 27001 / IEC 62443-4-1 / SOC 2 等）？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="認證名稱"></td></tr>
+<tr><td>4.3</td><td>供應商是否執行安全測試（SAST / DAST / 滲透測試 / Fuzzing）？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="測試類型"></td></tr>
+<tr><td>4.4</td><td>供應商是否執行程式碼簽章（Code Signing）以確保韌體/軟體完整性？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="簽章機制"></td></tr>
+<tr><td>4.5</td><td>供應商是否有安全程式設計準則（Secure Coding Guidelines）？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="佐證"></td></tr>
+<tr><td>4.6</td><td>供應商產品的預設配置是否安全（Secure by Default）？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="佐證"></td></tr>
+</table>
+<p style="font-size:8.5pt"><b>構面 4 小計：</b><input type="text" placeholder="得分" style="width:30pt"> / <input type="text" placeholder="滿分" style="width:30pt"> = <input type="text" placeholder="%" style="width:35pt"></p>
+</div>
+</div>
+
+<!-- Cat 5 -->
+<div class="score-card">
+<div class="sc-head cat5">構面 5：合約與合規承諾（5 題）— CRA Art. 13(5), due diligence</div>
+<div class="sc-body">
+<table>
+<tr><th style="width:5%">#</th><th style="width:55%">評估問題</th><th style="width:10%">評分</th><th style="width:30%">佐證/備註</th></tr>
+<tr><td>5.1</td><td>供應商是否願意在合約中加入安全條款（見 §7）？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="合約編號"></td></tr>
+<tr><td>5.2</td><td>供應商是否同意在發現影響我方產品的漏洞時，於約定時限內通知？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="約定時限"></td></tr>
+<tr><td>5.3</td><td>供應商是否知悉 CRA 對製造商的元件盡職調查義務（Art. 13(5)）？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="佐證"></td></tr>
+<tr><td>5.4</td><td>供應商自身是否為 CRA 範疇內的製造商（其元件是否有 CE 標示）？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="CE 標示狀態"></td></tr>
+<tr><td>5.5</td><td>供應商是否有業務持續計畫（若供應商停業，元件安全更新如何處理）？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="佐證"></td></tr>
+</table>
+<p style="font-size:8.5pt"><b>構面 5 小計：</b><input type="text" placeholder="得分" style="width:30pt"> / <input type="text" placeholder="滿分" style="width:30pt"> = <input type="text" placeholder="%" style="width:35pt"></p>
+</div>
+</div>
+
+<!-- Cat 6 -->
+<div class="score-card">
+<div class="sc-head cat6">構面 6：開源元件特殊評估（5 題）— CRA Art. 13(5), Art. 25</div>
+<div class="sc-body">
+<div class="info">
+<b>適用於供應商提供之元件中包含開源軟體，或供應商本身為開源專案的情況。</b>CRA Art. 13(5) 明確要求製造商對開源元件亦須盡職調查。
+</div>
+<table>
+<tr><th style="width:5%">#</th><th style="width:55%">評估問題</th><th style="width:10%">評分</th><th style="width:30%">佐證/備註</th></tr>
+<tr><td>6.1</td><td>開源元件是否有活躍的維護社群（最近 6 個月有更新）？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="最後更新日期"></td></tr>
+<tr><td>6.2</td><td>開源元件是否有已知的未修補 CVE（特別是 Critical/High）？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="CVE 數量"></td></tr>
+<tr><td>6.3</td><td>開源元件是否有安全通告/通報管道？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="通報管道"></td></tr>
+<tr><td>6.4</td><td>開源元件的授權條款是否與 CRA 合規需求相容？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="授權類型"></td></tr>
+<tr><td>6.5</td><td>是否有備選方案可在該開源元件停止維護時替換？</td><td><select><option>—</option><option>3</option><option>2</option><option>1</option><option>0</option><option>N/A</option></select></td><td><input type="text" placeholder="備選方案"></td></tr>
+</table>
+<p style="font-size:8.5pt"><b>構面 6 小計：</b><input type="text" placeholder="得分" style="width:30pt"> / <input type="text" placeholder="滿分" style="width:30pt"> = <input type="text" placeholder="%" style="width:35pt"></p>
+</div>
+</div>
+
+<!-- 5 -->
+<h2>5. 評分方法與合格標準</h2>
+
+<h3>5.1 總分計算</h3>
+<table>
+<tr><td style="width:22%;font-weight:bold;background:#f8fafc">總分</td><td><input type="text" placeholder="各構面得分加總" style="width:50pt"> / <input type="text" placeholder="各構面滿分加總" style="width:50pt"> = <input type="text" placeholder="%" style="width:40pt"></td></tr>
+</table>
+
+<h3>5.2 合格標準</h3>
+<table>
+<tr><th style="width:15%">評等</th><th style="width:15%">總分</th><th style="width:35%">定義</th><th style="width:35%">後續動作</th></tr>
+<tr><td style="background:#dcfce7;color:#166534;font-weight:700;text-align:center">合格</td><td><input type="text" value="≥ 75%"></td><td><input type="text" value="供應商安全實務達到 CRA 盡職調查要求"></td><td><input type="text" value="正常合作；下次排定審查時複評"></td></tr>
+<tr><td style="background:#fef9c3;color:#854d0e;font-weight:700;text-align:center">條件合格</td><td><input type="text" value="50%–74%"></td><td><input type="text" value="部分達標，但有改善空間"></td><td><input type="text" value="出具改善要求（CAR）；6 個月內複評；監控關鍵缺口"></td></tr>
+<tr><td style="background:#fecaca;color:#991b1b;font-weight:700;text-align:center">不合格</td><td><input type="text" value="< 50%"></td><td><input type="text" value="供應商安全實務不足以支撐 CRA 合規"></td><td><input type="text" value="見 §8 不合格處理程序"></td></tr>
+</table>
+
+<h3>5.3 關鍵否決項（Veto Items）</h3>
+<div class="warn">
+<b>以下任一題評分為 0，無論總分多高均判定為「不合格」：</b>
+</div>
+<table>
+<tr><th style="width:10%">題號</th><th style="width:60%">否決項目</th><th style="width:30%">理由</th></tr>
+<tr><td style="text-align:center;font-weight:700">1.3</td><td>供應商不主動通知影響我方產品的漏洞</td><td><input type="text" value="無法滿足 Art. 14 的 24hr 通報時限"></td></tr>
+<tr><td style="text-align:center;font-weight:700">3.1</td><td>供應商無明確的安全更新支援期間</td><td><input type="text" value="Art. 13(8) 要求考慮元件支援期間"></td></tr>
+<tr><td style="text-align:center;font-weight:700">3.4</td><td>安全更新非免費提供</td><td><input type="text" value="CRA Annex I Part II(8) 要求免費"></td></tr>
+</table>
+
+<!-- 6 -->
+<h2>6. 供應商漏洞通知協調流程</h2>
+
+<table>
+<tr><th style="width:5%">#</th><th style="width:20%">步驟</th><th style="width:15%">時限</th><th style="width:25%">負責人</th><th style="width:35%">說明</th></tr>
+<tr><td>1</td><td>接獲供應商安全通告</td><td><input type="text" value="—"></td><td><input type="text" value="PSIRT 分析師（監控）/ SCM（轉入）"></td><td><input type="text" value="供應商主動通知或 PSIRT 監控發現"></td></tr>
+<tr><td>2</td><td>登錄漏洞工單</td><td><input type="text" value="4 hr"></td><td><input type="text" value="PSIRT 分析師"></td><td><input type="text" value="依 P2-D2 SOP 建立工單；標記來源為供應商通告"></td></tr>
+<tr><td>3</td><td>SBOM 交叉比對</td><td><input type="text" value="24 hr"></td><td><input type="text" value="PSIRT 分析師"></td><td><input type="text" value="確認哪些產品/版本使用受影響元件"></td></tr>
+<tr><td>4</td><td>AEV 判定</td><td><input type="text" value="同步"></td><td><input type="text" value="PSIRT 分析師 → 主管"></td><td><input type="text" value="若供應商標記為 AEV → 啟動 Art. 14 通報（P2-D4）"></td></tr>
+<tr><td>5</td><td>向供應商取得修補</td><td><input type="text" value="依供應商 SLA"></td><td><input type="text" value="SCM + PSIRT"></td><td><input type="text" value="取得 microcode/驅動/韌體修補；確認修補版本與相容性"></td></tr>
+<tr><td>6</td><td>整合測試</td><td><input type="text" value="依嚴重度 SLA"></td><td><input type="text" value="RD + QA"></td><td><input type="text" value="將供應商修補整合至產品韌體/BIOS；執行回歸測試"></td></tr>
+<tr><td>7</td><td>發布安全更新</td><td><input type="text" value="依 P2-D1 §8"></td><td><input type="text" value="QA + 對外窗口"></td><td><input type="text" value="發布含供應商修補的產品安全更新 + 安全公告"></td></tr>
+<tr><td>8</td><td>上游回饋（Art. 13(6)）</td><td><input type="text" value="修補完成後 72hr"></td><td><input type="text" value="PSIRT"></td><td><input type="text" value="若我方開發了額外修補，分享給供應商/開源社群"></td></tr>
+</table>
+
+<!-- 7 -->
+<h2>7. 合約安全條款建議</h2>
+
+<div class="info">
+<b>以下條款應納入與 Tier 1–2 供應商的採購合約或補充協議中</b>，作為 CRA Art. 13(5) 盡職調查的具體實施。
+</div>
+
+<table>
+<tr><th style="width:5%">#</th><th style="width:25%">條款主題</th><th style="width:50%">建議條款內容</th><th style="width:20%">CRA 依據</th></tr>
+<tr><td>1</td><td><b>漏洞通知義務</b></td><td><textarea placeholder="供應商應在發現影響買方產品的安全漏洞後 [24/48/72] 小時內通知買方 PSIRT 團隊（security@{域名}），通知內容應包含 CVE ID（若有）、漏洞描述、嚴重度評估、受影響元件版本、以及預估修補時程。"></textarea></td><td>Art. 13(5)(6)</td></tr>
+<tr><td>2</td><td><b>安全更新支援期間</b></td><td><textarea placeholder="供應商應承諾在元件上市後至少 [N] 年內持續提供安全更新。安全更新應免費提供。供應商如計畫終止安全支援（EOL），應提前至少 [12/18/24] 個月書面通知買方。"></textarea></td><td>Art. 13(8)(9), Annex I Part II(8)</td></tr>
+<tr><td>3</td><td><b>SBOM 提供</b></td><td><textarea placeholder="供應商應隨每次元件版本發布，同步提供機器可讀格式（SPDX 或 CycloneDX）之 SBOM，涵蓋至少最上層依賴。"></textarea></td><td>Annex I Part II(1)</td></tr>
+<tr><td>4</td><td><b>安全修補 SLA</b></td><td><textarea placeholder="供應商應依以下時限提供安全修補：&#10;• Critical (CVSS ≥ 9.0)：[7] 日內&#10;• High (CVSS 7.0–8.9)：[14] 日內&#10;• Medium (CVSS 4.0–6.9)：[30] 日內&#10;• Low (CVSS < 4.0)：[90] 日內"></textarea></td><td>Annex I Part II(2)</td></tr>
+<tr><td>5</td><td><b>安全開發保證</b></td><td><textarea placeholder="供應商應保證其元件依照業界公認之安全開發實務（如 IEC 62443-4-1 或同等標準）進行開發、測試與維護。買方得要求供應商提供安全開發流程之書面說明。"></textarea></td><td>Art. 13(5), Annex I Part I(1)</td></tr>
+<tr><td>6</td><td><b>稽核權</b></td><td><textarea placeholder="買方得在合理通知後，對供應商的安全實務進行稽核或委託第三方稽核。供應商應配合提供必要之資訊與存取。"></textarea></td><td>Art. 13(5) due diligence</td></tr>
+<tr><td>7</td><td><b>漏洞上報義務</b></td><td><textarea placeholder="若買方在供應商元件中發現漏洞並開發修補，買方將依 CRA Art. 13(6) 向供應商通報漏洞並分享修補程式碼。供應商應配合評估並納入其後續版本。"></textarea></td><td>Art. 13(6)</td></tr>
+</table>
+
+<!-- 8 -->
+<h2>8. 供應商不合格處理程序</h2>
+
+<table>
+<tr><th style="width:15%">階段</th><th style="width:25%">動作</th><th style="width:20%">時限</th><th style="width:20%">負責人</th><th style="width:20%">升級條件</th></tr>
+<tr>
+<td style="font-weight:700">Level 1<br/>改善要求</td>
+<td><input type="text" value="發出改善要求（CAR），明確列出缺口與改善目標"></td>
+<td><input type="text" value="評估完成後 2 週內"></td>
+<td><input type="text" value="SCM + PSIRT"></td>
+<td><input type="text" value="3 個月內未見改善 → Level 2"></td>
+</tr>
+<tr>
+<td style="font-weight:700">Level 2<br/>管理層介入</td>
+<td><input type="text" value="升級至管理層；與供應商高階主管會議；設定明確改善截止日"></td>
+<td><input type="text" value="Level 1 截止後"></td>
+<td><input type="text" value="MGT + SCM"></td>
+<td><input type="text" value="截止日仍未改善 → Level 3"></td>
+</tr>
+<tr>
+<td style="font-weight:700">Level 3<br/>替代方案啟動</td>
+<td><input type="text" value="啟動替代供應商評估（Second Source）；新產品設計停止使用該供應商元件"></td>
+<td><input type="text" value="Level 2 截止後"></td>
+<td><input type="text" value="RD + SCM + MGT"></td>
+<td><input type="text" value="6 個月內仍無改善 → Level 4"></td>
+</tr>
+<tr>
+<td style="font-weight:700;color:#dc2626">Level 4<br/>終止合作</td>
+<td><input type="text" value="終止採購；現有產品制定 EOL 計畫或遷移至替代元件"></td>
+<td><input type="text" value="Level 3 截止後"></td>
+<td><input type="text" value="MGT 核准"></td>
+<td>—</td>
+</tr>
+</table>
+
+<!-- 9 -->
+<h2>9. 定期審查與持續監控</h2>
+
+<table>
+<tr><th style="width:25%">活動</th><th style="width:18%">頻率</th><th style="width:22%">負責人</th><th style="width:35%">內容</th></tr>
+<tr><td>供應商安全通告監控</td><td><input type="text" value="每日"></td><td><input type="text" value="PSIRT 分析師"></td><td><input type="text" value="監控所有 Tier 1–2 供應商的安全通告（RSS/Email/API）"></td></tr>
+<tr><td>供應商 SBOM 更新確認</td><td><input type="text" value="每次元件版本更新"></td><td><input type="text" value="RD + PSIRT"></td><td><input type="text" value="確認供應商提供更新的 SBOM；比對新增 CVE"></td></tr>
+<tr><td>供應商清冊審查</td><td><input type="text" value="每季"></td><td><input type="text" value="SCM + PSIRT"></td><td><input type="text" value="檢視供應商清冊是否完整、分級是否適當、新增供應商是否已評估"></td></tr>
+<tr><td>Tier 1–2 定期重評</td><td><input type="text" value="每年"></td><td><input type="text" value="SCM + PSIRT"></td><td><input type="text" value="重新執行 §4 評估問卷；比較上次評估分數；追蹤改善狀況"></td></tr>
+<tr><td>供應商 EOL 監控</td><td><input type="text" value="每季"></td><td><input type="text" value="SCM + RD"></td><td><input type="text" value="追蹤供應商 EOL 公告；評估對產品支援期間的影響（Art. 13(8)）"></td></tr>
+<tr><td>合約安全條款審查</td><td><input type="text" value="合約續約時"></td><td><input type="text" value="SCM + 法務"></td><td><input type="text" value="確認合約中已包含 §7 建議條款"></td></tr>
+</table>
+
+<!-- 附件 A -->
+<h2>附件 A. 個別供應商評估記錄表</h2>
+
+<div class="info">
+<b>每次評估一個供應商時，複製此表填寫並存檔。</b>
+</div>
+
+<table>
+<tr><th colspan="2" style="background:#0f2b5b">供應商基本資訊</th></tr>
+<tr><td style="width:22%;font-weight:bold;background:#f0f4f8">供應商名稱</td><td><input type="text" placeholder=""></td></tr>
+<tr><td style="font-weight:bold;background:#f0f4f8">供應商國家</td><td><input type="text" placeholder=""></td></tr>
+<tr><td style="font-weight:bold;background:#f0f4f8">供應商網站</td><td><input type="text" placeholder=""></td></tr>
+<tr><td style="font-weight:bold;background:#f0f4f8">提供之元件</td><td><input type="text" placeholder=""></td></tr>
+<tr><td style="font-weight:bold;background:#f0f4f8">使用於產品線</td><td><input type="text" placeholder=""></td></tr>
+<tr><td style="font-weight:bold;background:#f0f4f8">供應商安全影響分級</td><td><select><option>Tier 1 — Critical</option><option>Tier 2 — High</option><option>Tier 3 — Medium</option></select></td></tr>
+<tr><td style="font-weight:bold;background:#f0f4f8">供應商 PSIRT 聯繫</td><td><input type="text" placeholder="Email / URL"></td></tr>
+<tr><td style="font-weight:bold;background:#f0f4f8">安全通告訂閱 URL</td><td><input type="text" placeholder="RSS / Email 訂閱 URL"></td></tr>
+<tr><td style="font-weight:bold;background:#f0f4f8">合約編號</td><td><input type="text" placeholder=""></td></tr>
+<tr><td style="font-weight:bold;background:#f0f4f8">合約安全條款</td><td><select><option>已包含 §7 建議條款</option><option>部分包含</option><option>尚未包含</option><option>待確認</option></select></td></tr>
+</table>
+
+<table>
+<tr><th colspan="2" style="background:#0f2b5b">評估結果摘要</th></tr>
+<tr><td style="width:22%;font-weight:bold;background:#f0f4f8">評估日期</td><td><input type="text" placeholder="YYYY-MM-DD"></td></tr>
+<tr><td style="font-weight:bold;background:#f0f4f8">評估人員</td><td><input type="text" placeholder=""></td></tr>
+<tr><td style="font-weight:bold;background:#f0f4f8">構面 1 得分率</td><td><input type="text" placeholder="%" style="width:50pt"> — 漏洞管理與 PSIRT</td></tr>
+<tr><td style="font-weight:bold;background:#f0f4f8">構面 2 得分率</td><td><input type="text" placeholder="%" style="width:50pt"> — SBOM 與透明度</td></tr>
+<tr><td style="font-weight:bold;background:#f0f4f8">構面 3 得分率</td><td><input type="text" placeholder="%" style="width:50pt"> — 安全更新與支援</td></tr>
+<tr><td style="font-weight:bold;background:#f0f4f8">構面 4 得分率</td><td><input type="text" placeholder="%" style="width:50pt"> — 安全開發實務</td></tr>
+<tr><td style="font-weight:bold;background:#f0f4f8">構面 5 得分率</td><td><input type="text" placeholder="%" style="width:50pt"> — 合約與合規</td></tr>
+<tr><td style="font-weight:bold;background:#f0f4f8">構面 6 得分率</td><td><input type="text" placeholder="%" style="width:50pt"> — 開源元件（若適用）</td></tr>
+<tr><td style="font-weight:bold;background:#f0f4f8">總分</td><td><input type="text" placeholder="%" style="width:50pt"></td></tr>
+<tr><td style="font-weight:bold;background:#f0f4f8">否決項觸發？</td><td><select><option>否</option><option>是 — 題號：</option></select> <input type="text" placeholder="題號" style="width:50pt"></td></tr>
+<tr><td style="font-weight:bold;background:#f0f4f8">評等</td><td><select><option>合格（≥ 75%）</option><option>條件合格（50%–74%）</option><option>不合格（< 50% 或否決項觸發）</option></select></td></tr>
+<tr><td style="font-weight:bold;background:#f0f4f8">改善要求</td><td><textarea placeholder="列出主要缺口與改善要求："></textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f0f4f8">下次複評日期</td><td><input type="text" placeholder="YYYY-MM-DD"></td></tr>
+</table>
+
+<!-- FOOTER -->
+<div class="footer">
+<input type="text" value="歐恩壹檢測技術股份有限公司" style="text-align:center;border:none;background:transparent;color:#999;font-size:7pt;width:45%"> — EU CRA Compliance Consulting Service<br/>
+P2-D5 供應商安全評估範本 v1.0 ｜ 機密等級：限閱（Confidential）｜ 未經授權不得複製或散佈
+</div>
+
+  <script src="home-fab.js"></script>
+  <script src="state-sync.js"></script>
+</body>
+</html>

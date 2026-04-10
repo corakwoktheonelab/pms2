@@ -1,0 +1,38 @@
+{
+  "name": "cra-reporting-data-service",
+  "version": "0.86.0",
+  "private": true,
+  "description": "CRA Reporting Layer 1 data service",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "npm run prisma:generate && nest build",
+    "prisma:generate": "prisma generate",
+    "start": "node dist/main",
+    "start:dev": "nest start --watch",
+    "start:prod": "node dist/main"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "3.1020.0",
+    "@aws-sdk/s3-request-presigner": "3.1020.0",
+    "@nestjs/common": "11.1.17",
+    "@nestjs/core": "11.1.17",
+    "@nestjs/platform-express": "11.1.17",
+    "@prisma/client": "^5.22.0",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.0",
+    "docx": "^9.5.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "^7.8.1"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "11.0.16",
+    "@types/express": "5.0.6",
+    "@types/node": "^20.0.0",
+    "prisma": "^5.22.0",
+    "ts-node": "^10.0.0",
+    "typescript": "5.9.3"
+  },
+  "overrides": {
+    "path-to-regexp": "8.4.1"
+  }
+}

@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CRA Project Action Item Tracker — TheONE × Wincomm</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--pri:#0f2b5b;--pri2:#1e40af;--bg:#f1f5f9;--card:#fff;--ok:#16a34a;--warn:#d97706;--fail:#dc2626;--blocked:#7c3aed;--inprog:#2563eb}
+body{font-family:"Segoe UI","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;background:var(--bg);color:#1a1a1a;line-height:1.6;font-size:10pt}
+.topbar{background:var(--pri);color:#fff;padding:10px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.topbar h1{font-size:14pt;font-weight:700}
+.topbar a{color:#fff;font-size:9pt;opacity:.8;text-decoration:none;background:rgba(255,255,255,.15);padding:4px 14px;border-radius:20px}
+.topbar a:hover{opacity:1}
+.container{max-width:1400px;margin:0 auto;padding:20px 24px}
+
+/* Summary cards */
+.dash{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:20px}
+.dash .card{background:var(--card);border-radius:10px;padding:14px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.08);border-top:4px solid var(--pri)}
+.dash .card .num{font-size:24pt;font-weight:800;line-height:1.1}
+.dash .card .label{font-size:8.5pt;color:#666;margin-top:2px}
+.dash .card.c-open{border-top-color:var(--pri2)}.dash .card.c-open .num{color:var(--pri2)}
+.dash .card.c-prog{border-top-color:var(--inprog)}.dash .card.c-prog .num{color:var(--inprog)}
+.dash .card.c-done{border-top-color:var(--ok)}.dash .card.c-done .num{color:var(--ok)}
+.dash .card.c-block{border-top-color:var(--blocked)}.dash .card.c-block .num{color:var(--blocked)}
+.dash .card.c-over{border-top-color:var(--fail)}.dash .card.c-over .num{color:var(--fail)}
+
+/* Toolbar & filters */
+.toolbar{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.toolbar select,.toolbar input{padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:9pt;font-family:inherit}
+.toolbar label{font-size:8.5pt;font-weight:600;color:#555;margin-right:2px}
+.btn{padding:6px 16px;border-radius:6px;font-size:9pt;font-weight:600;cursor:pointer;border:none;color:#fff;background:var(--pri2)}
+.btn:hover{background:var(--pri)}
+.btn.secondary{background:#94a3b8}.btn.secondary:hover{background:#64748b}
+.btn.danger{background:var(--fail)}.btn.danger:hover{background:#b91c1c}
+.btn.success{background:var(--ok)}.btn.success:hover{background:#15803d}
+
+/* Form panel */
+.form-panel{background:var(--card);border:2px dashed #cbd5e1;border-radius:10px;padding:16px;margin-bottom:16px;display:none}
+.form-panel.show{display:block}
+.form-panel h3{margin-bottom:10px;font-size:11pt;color:var(--pri)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.form-grid .full{grid-column:1/-1}
+.form-grid label{display:block;font-size:8.5pt;font-weight:600;color:#555;margin-bottom:2px}
+.form-grid input,.form-grid textarea,.form-grid select{width:100%;padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:9.5pt;font-family:inherit}
+.form-grid textarea{min-height:60px;resize:vertical}
+.form-btns{display:flex;gap:8px;margin-top:12px}
+
+/* Table */
+.tbl-wrap{background:var(--card);border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);overflow-x:auto;margin-bottom:20px}
+table{width:100%;border-collapse:collapse;font-size:9.5pt}
+thead th{background:var(--pri);color:#fff;padding:8px 10px;text-align:left;font-size:8.5pt;font-weight:600;cursor:pointer;user-select:none;white-space:nowrap}
+thead th:hover{background:var(--pri2)}
+thead th .sort-arrow{margin-left:4px;font-size:7pt;opacity:.6}
+tbody tr{border-bottom:1px solid #e5e7eb;transition:background .15s}
+tbody tr:hover{background:#f8fafc}
+tbody td{padding:7px 10px;vertical-align:top}
+tbody tr.overdue{background:#fef2f2}
+tbody tr.overdue:hover{background:#fee2e2}
+tbody tr.high-pri td:first-child,tbody tr.high-pri td:nth-child(2){font-weight:700}
+.status-sel{padding:3px 6px;border-radius:4px;font-size:8.5pt;border:1px solid #cbd5e1}
+.row-actions{display:none;gap:4px}
+tbody tr:hover .row-actions{display:flex}
+.row-actions button{background:none;border:1px solid #cbd5e1;border-radius:4px;padding:2px 8px;font-size:8pt;cursor:pointer;color:#666}
+.row-actions button:hover{background:#f1f5f9}
+.row-actions button.del:hover{background:#fef2f2;color:var(--fail);border-color:#fecaca}
+
+/* Priority badges */
+.pri-high{color:var(--fail);font-weight:700}
+.pri-medium{color:var(--warn);font-weight:600}
+.pri-low{color:#64748b}
+
+.empty-msg{text-align:center;padding:40px;color:#999;font-size:10pt}
+
+@media print{
+ .topbar,.toolbar,.form-panel,.row-actions,.btn,#addBtn{display:none!important}
+ .dash{display:none}
+ .tbl-wrap{box-shadow:none;border:1px solid #ccc}
+ thead th{background:#333!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ tbody tr.overdue{background:#fdd!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .status-sel{border:none;padding:0;font-size:9pt}
+ body{font-size:9pt}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+ <h1>CRA Project Action Item Tracker</h1>
+ <a href="index.html">&#9664; Back to Dashboard</a>
+</div>
+
+<div class="container">
+
+<!-- Summary Dashboard -->
+<div class="dash" id="dash">
+ <div class="card"><div class="num" id="sTotal">0</div><div class="label">Total Actions</div></div>
+ <div class="card c-open"><div class="num" id="sOpen">0</div><div class="label">Open</div></div>
+ <div class="card c-prog"><div class="num" id="sProg">0</div><div class="label">In Progress</div></div>
+ <div class="card c-done"><div class="num" id="sDone">0</div><div class="label">Done</div></div>
+ <div class="card c-block"><div class="num" id="sBlock">0</div><div class="label">Blocked</div></div>
+ <div class="card c-over"><div class="num" id="sOver">0</div><div class="label">Overdue</div></div>
+</div>
+
+<!-- Filter bar -->
+<div class="toolbar">
+ <label>Dept:</label>
+ <select id="fDept"><option value="">All</option><option>RD-FW</option><option>RD-HW</option><option>QA</option><option>RA</option><option>SEC-IT</option><option>SCM</option><option>PDM</option><option>MKT-SUP</option><option>MFG</option><option>MGT</option><option>EPT</option></select>
+ <label>Status:</label>
+ <select id="fStatus"><option value="">All</option><option>Open</option><option>In Progress</option><option>Done</option><option>Blocked</option></select>
+ <label>Priority:</label>
+ <select id="fPri"><option value="">All</option><option>High</option><option>Medium</option><option>Low</option></select>
+ <label>Week:</label>
+ <select id="fWeek"><option value="">All</option></select>
+ <div style="flex:1"></div>
+ <button class="btn" id="addBtn" onclick="toggleForm()">+ Add Action</button>
+ <button class="btn secondary" onclick="exportJSON()">Export JSON</button>
+ <button class="btn secondary" onclick="exportCSV()">Export CSV</button>
+ <button class="btn secondary" onclick="document.getElementById('importFile').click()">Import JSON</button>
+ <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)">
+</div>
+
+<!-- Add/Edit form -->
+<div class="form-panel" id="formPanel">
+ <h3 id="formTitle">Add New Action</h3>
+ <div class="form-grid">
+  <div><label>Action ID</label><input id="fId" readonly></div>
+  <div><label>Priority</label><select id="fPriority"><option>High</option><option>Medium</option><option>Low</option></select></div>
+  <div class="full"><label>Description</label><textarea id="fDesc" rows="2"></textarea></div>
+  <div><label>Department</label><select id="fDeptSel"><option>RD-FW</option><option>RD-HW</option><option>QA</option><option>RA</option><option>SEC-IT</option><option>SCM</option><option>PDM</option><option>MKT-SUP</option><option>MFG</option><option>MGT</option><option>EPT</option><option>MGT+SEC</option><option>QA+SEC</option></select></div>
+  <div><label>Person Name</label><input id="fPerson" placeholder="e.g. John Chen"></div>
+  <div><label>Due Date</label><input id="fDue" type="text" placeholder="YYYY-MM-DD"></div>
+  <div><label>Phase</label><select id="fPhase"><option>P0</option><option>P1</option><option>P2</option><option>P3</option><option>P4</option></select></div>
+  <div><label>Week</label><select id="fWeekSel"></select></div>
+  <div><label>Related Deliverable</label><input id="fDeliv" placeholder="e.g. P2-D1"></div>
+  <div class="full"><label>Notes</label><textarea id="fNotes" rows="2"></textarea></div>
+ </div>
+ <div class="form-btns">
+  <button class="btn" onclick="saveAction()">Save</button>
+  <button class="btn secondary" onclick="toggleForm()">Cancel</button>
+ </div>
+</div>
+
+<!-- Action table -->
+<div class="tbl-wrap">
+<table id="actionTable">
+<thead>
+<tr>
+ <th data-col="id">ID <span class="sort-arrow"></span></th>
+ <th data-col="desc">Description <span class="sort-arrow"></span></th>
+ <th data-col="dept">Assigned To <span class="sort-arrow"></span></th>
+ <th data-col="due">Due Date <span class="sort-arrow"></span></th>
+ <th data-col="priority">Priority <span class="sort-arrow"></span></th>
+ <th data-col="status">Status <span class="sort-arrow"></span></th>
+ <th data-col="week">Week <span class="sort-arrow"></span></th>
+ <th data-col="notes">Notes</th>
+ <th style="width:70px"></th>
+</tr>
+</thead>
+<tbody id="tbody"></tbody>
+</table>
+<div class="empty-msg" id="emptyMsg" style="display:none">No actions match the current filters.</div>
+</div>
+
+</div>
+
+<script>
+const STORAGE_KEY='cra_action_tracker';
+const DEPTS=['RD-FW','RD-HW','QA','RA','SEC-IT','SCM','PDM','MKT-SUP','MFG','MGT','EPT','MGT+SEC','QA+SEC'];
+const STATUSES=['Open','In Progress','Done','Blocked'];
+const PRIORITIES=['High','Medium','Low'];
+const WEEKS=Array.from({length:13},(_,i)=>'W'+(i+1));
+
+let actions=[];
+let editingId=null;
+let sortCol='id', sortAsc=true;
+
+/* Week select populate */
+const fWeek=document.getElementById('fWeek');
+const fWeekSel=document.getElementById('fWeekSel');
+WEEKS.forEach(w=>{
+ fWeek.innerHTML+='<option>'+w+'</option>';
+ fWeekSel.innerHTML+='<option>'+w+'</option>';
+});
+
+/* Default sample data */
+const SAMPLE=[
+ {id:'ACT-001',desc:'Designate department contacts for RACI',dept:'MGT',person:'',due:'',priority:'High',status:'Open',phase:'P0',week:'W1',deliv:'P0-D2',notes:''},
+ {id:'ACT-002',desc:'Prepare complete product model list',dept:'PDM',person:'',due:'',priority:'High',status:'Open',phase:'P0',week:'W1',deliv:'P0-D3',notes:''},
+ {id:'ACT-003',desc:'Confirm European Portwell CRA role',dept:'MGT',person:'',due:'',priority:'High',status:'Open',phase:'P0',week:'W1',deliv:'P0-D1',notes:''},
+ {id:'ACT-004',desc:'Gather ISO 13485 QMS documentation',dept:'QA',person:'',due:'',priority:'Medium',status:'Open',phase:'P1',week:'W1',deliv:'P1-D1',notes:''},
+ {id:'ACT-005',desc:'Set up security@ email alias',dept:'SEC-IT',person:'',due:'',priority:'High',status:'Open',phase:'P2',week:'W3',deliv:'P2-D3',notes:''},
+ {id:'ACT-006',desc:'Deploy security.txt on wincommusa.com',dept:'SEC-IT',person:'',due:'',priority:'High',status:'Open',phase:'P2',week:'W4',deliv:'P2-D3',notes:''},
+ {id:'ACT-007',desc:'Subscribe to Intel PSIRT advisories',dept:'SEC-IT',person:'',due:'',priority:'High',status:'Open',phase:'P2',week:'W3',deliv:'P2-D1',notes:''},
+ {id:'ACT-008',desc:'Identify PSIRT core team members',dept:'MGT+SEC',person:'',due:'',priority:'High',status:'Open',phase:'P2',week:'W3',deliv:'P2-D1',notes:''},
+ {id:'ACT-009',desc:'Prepare SBOM generation tool evaluation',dept:'RD-FW',person:'',due:'',priority:'Medium',status:'Open',phase:'P3',week:'W7',deliv:'P3-D4',notes:''},
+ {id:'ACT-010',desc:'Schedule annual penetration test vendor',dept:'QA+SEC',person:'',due:'',priority:'Medium',status:'Open',phase:'P3',week:'W8',deliv:'P3-D1',notes:''}
+];
+
+function load(){
+ const s=localStorage.getItem(STORAGE_KEY);
+ if(s){try{actions=JSON.parse(s)}catch(e){actions=[...SAMPLE]}}
+ else{actions=[...SAMPLE];save()}
+}
+function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(actions))}
+
+function nextId(){
+ let max=0;
+ actions.forEach(a=>{const n=parseInt(a.id.replace('ACT-',''));if(n>max)max=n});
+ return 'ACT-'+String(max+1).padStart(3,'0');
+}
+
+function isOverdue(a){
+ if(a.status==='Done'||!a.due)return false;
+ return new Date(a.due)<new Date(new Date().toISOString().slice(0,10));
+}
+
+function updateDash(){
+ const total=actions.length;
+ let open=0,prog=0,done=0,block=0,over=0;
+ actions.forEach(a=>{
+  if(a.status==='Open')open++;
+  else if(a.status==='In Progress')prog++;
+  else if(a.status==='Done')done++;
+  else if(a.status==='Blocked')block++;
+  if(isOverdue(a))over++;
+ });
+ document.getElementById('sTotal').textContent=total;
+ document.getElementById('sOpen').textContent=open;
+ document.getElementById('sProg').textContent=prog;
+ document.getElementById('sDone').textContent=done;
+ document.getElementById('sBlock').textContent=block;
+ document.getElementById('sOver').textContent=over;
+}
+
+function getFiltered(){
+ const fd=document.getElementById('fDept').value;
+ const fs=document.getElementById('fStatus').value;
+ const fp=document.getElementById('fPri').value;
+ const fw=document.getElementById('fWeek').value;
+ return actions.filter(a=>{
+  if(fd && !a.dept.includes(fd))return false;
+  if(fs && a.status!==fs)return false;
+  if(fp && a.priority!==fp)return false;
+  if(fw && a.week!==fw)return false;
+  return true;
+ });
+}
+
+function sortActions(list){
+ const col=sortCol;
+ return list.sort((a,b)=>{
+  let va=a[col]||'', vb=b[col]||'';
+  if(col==='priority'){const o={High:0,Medium:1,Low:2};va=o[va]??1;vb=o[vb]??1}
+  if(typeof va==='string')va=va.toLowerCase();
+  if(typeof vb==='string')vb=vb.toLowerCase();
+  if(va<vb)return sortAsc?-1:1;
+  if(va>vb)return sortAsc?1:-1;
+  return 0;
+ });
+}
+
+function render(){
+ updateDash();
+ const filtered=sortActions(getFiltered());
+ const tb=document.getElementById('tbody');
+ const em=document.getElementById('emptyMsg');
+ if(!filtered.length){tb.innerHTML='';em.style.display='block';return}
+ em.style.display='none';
+ tb.innerHTML=filtered.map(a=>{
+  const cls=[];
+  if(isOverdue(a))cls.push('overdue');
+  if(a.priority==='High')cls.push('high-pri');
+  const priCls=a.priority==='High'?'pri-high':a.priority==='Medium'?'pri-medium':'pri-low';
+  const assigned=a.person?(a.dept+' / '+a.person):a.dept;
+  const statusOpts=STATUSES.map(s=>'<option'+(s===a.status?' selected':'')+'>'+s+'</option>').join('');
+  return '<tr class="'+cls.join(' ')+'" data-id="'+a.id+'">'+
+   '<td>'+a.id+'</td>'+
+   '<td>'+esc(a.desc)+'</td>'+
+   '<td>'+esc(assigned)+'</td>'+
+   '<td>'+esc(a.due)+'</td>'+
+   '<td><span class="'+priCls+'">'+a.priority+'</span></td>'+
+   '<td><select class="status-sel" onchange="changeStatus(\''+a.id+'\',this.value)">'+statusOpts+'</select></td>'+
+   '<td>'+a.week+'</td>'+
+   '<td>'+esc(a.notes)+'</td>'+
+   '<td><div class="row-actions"><button onclick="editAction(\''+a.id+'\')">Edit</button><button class="del" onclick="deleteAction(\''+a.id+'\')">Del</button></div></td>'+
+   '</tr>';
+ }).join('');
+}
+
+function esc(s){if(!s)return'';return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+function changeStatus(id,val){
+ const a=actions.find(x=>x.id===id);
+ if(a){a.status=val;save();render()}
+}
+
+function toggleForm(clear){
+ const p=document.getElementById('formPanel');
+ if(p.classList.contains('show')&&!clear){p.classList.remove('show');editingId=null;return}
+ if(clear!==false)clearForm();
+ p.classList.add('show');
+}
+
+function clearForm(){
+ editingId=null;
+ document.getElementById('formTitle').textContent='Add New Action';
+ document.getElementById('fId').value=nextId();
+ document.getElementById('fDesc').value='';
+ document.getElementById('fDeptSel').value='RD-FW';
+ document.getElementById('fPerson').value='';
+ document.getElementById('fDue').value='';
+ document.getElementById('fPriority').value='Medium';
+ document.getElementById('fPhase').value='P0';
+ document.getElementById('fWeekSel').value='W1';
+ document.getElementById('fDeliv').value='';
+ document.getElementById('fNotes').value='';
+}
+
+function saveAction(){
+ const id=document.getElementById('fId').value;
+ const obj={
+  id:id,
+  desc:document.getElementById('fDesc').value.trim(),
+  dept:document.getElementById('fDeptSel').value,
+  person:document.getElementById('fPerson').value.trim(),
+  due:document.getElementById('fDue').value.trim(),
+  priority:document.getElementById('fPriority').value,
+  status:'Open',
+  phase:document.getElementById('fPhase').value,
+  week:document.getElementById('fWeekSel').value,
+  deliv:document.getElementById('fDeliv').value.trim(),
+  notes:document.getElementById('fNotes').value.trim()
+ };
+ if(!obj.desc){alert('Description is required.');return}
+ if(editingId){
+  const idx=actions.findIndex(a=>a.id===editingId);
+  if(idx>=0){obj.status=actions[idx].status;actions[idx]=obj}
+ }else{
+  actions.push(obj);
+ }
+ save();render();
+ document.getElementById('formPanel').classList.remove('show');
+ editingId=null;
+}
+
+function editAction(id){
+ const a=actions.find(x=>x.id===id);
+ if(!a)return;
+ editingId=id;
+ document.getElementById('formTitle').textContent='Edit Action '+id;
+ document.getElementById('fId').value=a.id;
+ document.getElementById('fDesc').value=a.desc;
+ document.getElementById('fDeptSel').value=a.dept;
+ document.getElementById('fPerson').value=a.person||'';
+ document.getElementById('fDue').value=a.due||'';
+ document.getElementById('fPriority').value=a.priority;
+ document.getElementById('fPhase').value=a.phase;
+ document.getElementById('fWeekSel').value=a.week;
+ document.getElementById('fDeliv').value=a.deliv||'';
+ document.getElementById('fNotes').value=a.notes||'';
+ toggleForm(false);
+}
+
+function deleteAction(id){
+ if(!confirm('Delete '+id+'?'))return;
+ actions=actions.filter(a=>a.id!==id);
+ save();render();
+}
+
+/* Sorting */
+document.querySelectorAll('thead th[data-col]').forEach(th=>{
+ th.addEventListener('click',function(){
+  const col=this.dataset.col;
+  if(sortCol===col)sortAsc=!sortAsc;
+  else{sortCol=col;sortAsc=true}
+  document.querySelectorAll('thead th .sort-arrow').forEach(s=>s.textContent='');
+  this.querySelector('.sort-arrow').textContent=sortAsc?' \u25B2':' \u25BC';
+  render();
+ });
+});
+
+/* Filters */
+['fDept','fStatus','fPri','fWeek'].forEach(id=>{
+ document.getElementById(id).addEventListener('change',render);
+});
+
+/* Export JSON */
+function exportJSON(){
+ const blob=new Blob([JSON.stringify(actions,null,2)],{type:'application/json'});
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);
+ a.download='cra-actions-'+new Date().toISOString().slice(0,10)+'.json';
+ a.click();URL.revokeObjectURL(a.href);
+}
+
+/* Export CSV */
+function exportCSV(){
+ const hdr=['ID','Description','Department','Person','Due Date','Priority','Status','Phase','Week','Deliverable','Notes'];
+ const rows=actions.map(a=>[a.id,a.desc,a.dept,a.person||'',a.due||'',a.priority,a.status,a.phase,a.week,a.deliv||'',a.notes||''].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(','));
+ const csv=hdr.join(',')+'\n'+rows.join('\n');
+ const blob=new Blob([csv],{type:'text/csv'});
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);
+ a.download='cra-actions-'+new Date().toISOString().slice(0,10)+'.csv';
+ a.click();URL.revokeObjectURL(a.href);
+}
+
+/* Import JSON */
+function importJSON(e){
+ const file=e.target.files[0];if(!file)return;
+ const reader=new FileReader();
+ reader.onload=function(ev){
+  try{
+   const data=JSON.parse(ev.target.result);
+   if(!Array.isArray(data)){alert('Invalid format.');return}
+   if(confirm('Import '+data.length+' actions? This will replace all current actions.')){
+    actions=data;save();render();
+   }
+  }catch(err){alert('Error parsing JSON: '+err.message)}
+ };
+ reader.readAsText(file);
+ e.target.value='';
+}
+
+/* Init */
+load();render();
+</script>
+  <script src="home-fab.js"></script>
+  <script src="state-sync.js"></script>
+</body>
+</html>

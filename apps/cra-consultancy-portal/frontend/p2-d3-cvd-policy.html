@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>P2-D3 協調式漏洞揭露政策 — Coordinated Vulnerability Disclosure Policy</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Calibri","Microsoft JhengHei","Noto Sans TC",sans-serif;color:#1a1a1a;line-height:1.6;font-size:10pt;padding:18mm 15mm;max-width:210mm;margin:0 auto;background:#fff}
+h1{font-size:16pt;color:#0f2b5b;text-align:center;margin-bottom:2pt}
+h2{font-size:12pt;color:#0f2b5b;margin:16pt 0 5pt;padding-bottom:3pt;border-bottom:2pt solid #1e40af;page-break-after:avoid}
+h3{font-size:10.5pt;color:#1e40af;margin:10pt 0 4pt}
+h4{font-size:9.5pt;color:#333;margin:7pt 0 3pt}
+p{margin:2pt 0 5pt}
+table{border-collapse:collapse;width:100%;margin:5pt 0 8pt;font-size:9pt}
+th{background:#0f2b5b;color:#fff;padding:4pt 5pt;text-align:left;font-weight:600;border:1pt solid #0f2b5b}
+td{padding:4pt 5pt;border:1pt solid #bbb;vertical-align:top}
+tr:nth-child(even){background:#f5f7fa}
+.header{text-align:center;border-bottom:3pt solid #0f2b5b;padding-bottom:10pt;margin-bottom:12pt}
+.header .logos{font-size:8.5pt;color:#666;margin-bottom:5pt}
+.header .doc-id{font-size:7.5pt;color:#888;margin-top:5pt}
+.meta td{padding:3pt 5pt;border:1pt solid #ccc}
+.meta td:first-child{background:#f0f4f8;font-weight:bold;width:25%}
+input[type=text],input[type=email],input[type=url]{width:100%;padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+input:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+textarea{width:100%;min-height:35pt;padding:4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:8.5pt;font-family:inherit;background:#fffff0;resize:vertical}
+textarea:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+select{padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+.note{background:#fffbeb;border-left:3pt solid #f59e0b;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.warn{background:#fef2f2;border-left:3pt solid #ef4444;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.ref{background:#f0fdf4;border-left:3pt solid #22c55e;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt}
+.info{background:#eff6ff;border-left:3pt solid #3b82f6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.cra-ref{background:#faf5ff;border-left:3pt solid #8b5cf6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.toc div{margin:2pt 0;padding-left:8pt;font-size:9pt}
+.footer{text-align:center;font-size:7pt;color:#999;margin-top:16pt;border-top:1pt solid #ddd;padding-top:4pt}
+.print-btn{position:fixed;bottom:20px;right:20px;background:#0f2b5b;color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:100}
+.flow-box{background:#f8fafc;border:1pt solid #e2e8f0;border-radius:6pt;padding:10pt;margin:6pt 0;font-family:monospace;font-size:8.5pt;line-height:1.7;white-space:pre-wrap}
+.dual-ver{display:grid;grid-template-columns:1fr 1fr;gap:8pt;margin:6pt 0}
+.dual-ver .ver-box{border:1pt solid #e2e8f0;border-radius:6pt;padding:8pt;font-size:8.5pt;line-height:1.6}
+.ver-box.zh{background:#fefce8}
+.ver-box.en{background:#eff6ff}
+.public-tag{display:inline-block;background:#dcfce7;color:#166534;padding:2pt 8pt;border-radius:10pt;font-size:8pt;font-weight:700}
+.internal-tag{display:inline-block;background:#fef9c3;color:#854d0e;padding:2pt 8pt;border-radius:10pt;font-size:8pt;font-weight:700}
+@media print{
+.print-btn{display:none!important}
+input,textarea,select{border:none!important;background:transparent!important}
+}
+</style>
+</head>
+<body>
+
+<button class="print-btn" onclick="window.print()">&#128424; Print</button>
+
+<!-- ============================================================ -->
+<!-- PART A: INTERNAL GOVERNANCE DOCUMENT (internal-tag)           -->
+<!-- ============================================================ -->
+
+<div class="header">
+<div class="logos"><input type="text" value="歐恩壹檢測技術股份有限公司 TheONE" style="text-align:center;border:none;background:transparent;color:#666;font-size:8.5pt;width:48%"> &times; <input type="text" value="Wincomm Corporation 中美萬泰科技股份有限公司" style="text-align:center;border:none;background:transparent;color:#666;font-size:8.5pt;width:48%"></div>
+<h1>協調式漏洞揭露政策<br/>Coordinated Vulnerability Disclosure (CVD) Policy</h1>
+<p style="font-size:10pt;color:#444">EU Cyber Resilience Act — Annex I Part II (5)(6), Art. 13(8)(17), Annex II (2)</p>
+<div class="doc-id">文件編號：P2-D3 ｜ 版本：1.0 ｜ <span class="internal-tag">內部治理文件</span> + <span class="public-tag">公開政策（§9）</span></div>
+</div>
+
+<table class="meta">
+<tr><td>文件編號</td><td><input type="text" value="THEONE-WINCOMM-CRA-P2-D3-v1.0"></td></tr>
+<tr><td>生效日期</td><td><input type="text" placeholder="2026 年　月　日"></td></tr>
+<tr><td>擁有者</td><td><input type="text" placeholder="PSIRT 主管姓名 / 職稱"></td></tr>
+<tr><td>核准者</td><td><input type="text" placeholder="管理層核准者姓名 / 職稱"></td></tr>
+<tr><td>審查週期</td><td><input type="text" value="每年一次，或重大漏洞事件後即時審查"></td></tr>
+<tr><td>下次審查日</td><td><input type="text" placeholder="2027 年　月　日"></td></tr>
+<tr><td>適用範圍</td><td><input type="text" value="全部 CRA 適用產品（依 P0-D3 判定結果），以及依公司決策延伸適用之其他產品"></td></tr>
+<tr><td>公開版本位置</td><td><input type="text" placeholder="https://www.公司域名.com/security/cvd-policy（依 CRA Annex II(2) 須公開可查）"></td></tr>
+<tr><td>法規依據</td><td><input type="text" value="CRA (EU) 2024/2847 Art. 13(8)(17), Annex I Part II (4)(5)(6), Annex II (2); ISO/IEC 29147:2018; ISO/IEC 30111:2019; BSI TR-03183-3:2025"></td></tr>
+</table>
+
+<h3>版本歷程</h3>
+<table>
+<tr><th style="width:10%">版本</th><th style="width:14%">日期</th><th style="width:18%">修改者</th><th style="width:18%">審查者</th><th>修改說明</th></tr>
+<tr><td>1.0</td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" value="初版發行（TheONE 顧問協助建立）"></td></tr>
+<tr><td><input type="text" style="width:30pt"></td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text"></td></tr>
+</table>
+
+<!-- TOC -->
+<h2>目錄</h2>
+<div class="toc">
+<div><b>Part A — 內部治理文件</b></div>
+<div><b>1.</b> 目的與法規依據</div>
+<div><b>2.</b> CRA 條文對照（合規追溯矩陣）</div>
+<div><b>3.</b> 適用範圍與定義</div>
+<div><b>4.</b> 漏洞通報接收管道（Single Point of Contact）</div>
+<div><b>5.</b> 漏洞處理流程與時程承諾</div>
+<div><b>6.</b> 揭露決策與公告規則</div>
+<div><b>7.</b> 安全研究員的權利與保護</div>
+<div><b>8.</b> 與 Art. 14 ENISA 通報的銜接</div>
+<div style="margin-top:4pt"><b>Part B — 公開政策文件</b></div>
+<div><b>9.</b> 公開版 CVD Policy（中文 + English）</div>
+<div style="margin-top:4pt"><b>附件</b></div>
+<div><b>附件 A.</b> security.txt 範本（RFC 9116）</div>
+<div><b>附件 B.</b> 漏洞通報表單範本</div>
+<div><b>附件 C.</b> CRA Annex II 使用者資訊對照檢查表</div>
+</div>
+
+<!-- ========================================= -->
+<!-- PART A: 內部治理文件                        -->
+<!-- ========================================= -->
+
+<h2 style="background:#0f2b5b;color:#fff;padding:6pt 10pt;border-radius:4pt;border:none">Part A — 內部治理文件</h2>
+
+<!-- 1 -->
+<h2>1. 目的與法規依據</h2>
+
+<h3>1.1 目的</h3>
+<p>本文件建立 <input type="text" value="Wincomm Corporation（中美萬泰科技股份有限公司）" style="width:80%"> 的協調式漏洞揭露（Coordinated Vulnerability Disclosure, CVD）政策，確保：</p>
+<table>
+<tr><td style="width:5%;text-align:center;font-weight:700">1</td><td>外部安全研究員、客戶、合作夥伴及任何人均能<b>安全、明確地通報</b>產品安全漏洞</td></tr>
+<tr><td style="text-align:center;font-weight:700">2</td><td>公司有<b>標準化的流程</b>接收、評估、修補並揭露漏洞</td></tr>
+<tr><td style="text-align:center;font-weight:700">3</td><td>滿足 CRA 對製造商的<b>強制性漏洞揭露政策要求</b></td></tr>
+<tr><td style="text-align:center;font-weight:700">4</td><td>在修補與揭露之間取得<b>平衡</b>，保護使用者同時尊重安全研究</td></tr>
+</table>
+
+<h3>1.2 法規強制性</h3>
+<div class="cra-ref">
+<b>CRA (EU) 2024/2847 明確要求製造商建立 CVD 政策：</b><br/><br/>
+<b>Annex I Part II (5)</b>：「製造商應<b>建立並執行</b>協調式漏洞揭露政策」<br/>
+<b>Annex I Part II (6)</b>：「採取措施促進漏洞資訊分享...包括<b>提供聯繫地址</b>供通報產品漏洞」<br/>
+<b>Art. 13(8)</b>：「製造商應有適當的政策與程序，包括協調式漏洞揭露政策...以處理和修補潛在漏洞」<br/>
+<b>Art. 13(17)</b>：「製造商應指定一個<b>單一聯繫窗口</b>...便於漏洞通報。該窗口應易於使用者識別...允許使用者選擇其偏好的通訊方式，不得限於自動化工具」<br/>
+<b>Annex II (2)</b>：使用者資訊應包含「漏洞通報/接收的單一聯繫窗口，以及製造商的<b>CVD 政策可在何處查閱</b>」<br/><br/>
+<b>罰則：</b>未遵守 Art. 13 及 Annex I 義務，最高罰款 EUR 15,000,000 或全球年營業額 2.5%（Art. 64(2)）
+</div>
+
+<!-- 2 -->
+<h2>2. CRA 條文對照（合規追溯矩陣）</h2>
+
+<div class="info">
+<b>本文件每項規定均可追溯至 CRA 條文。</b>以下矩陣確保所有法規要求均已涵蓋。
+</div>
+
+<table>
+<tr><th style="width:18%">CRA 條文</th><th style="width:32%">要求內容</th><th style="width:15%">本文件對應章節</th><th style="width:15%">合規狀態</th><th style="width:20%">備註</th></tr>
+<tr>
+<td><b>Annex I Part II (5)</b></td>
+<td>建立並執行協調式漏洞揭露政策</td>
+<td>全文件</td>
+<td><select><option>已建立</option><option>建立中</option><option>待建立</option></select></td>
+<td><input type="text" placeholder="備註"></td>
+</tr>
+<tr>
+<td><b>Annex I Part II (6)</b></td>
+<td>提供聯繫地址供通報漏洞；促進漏洞資訊分享（含第三方元件）</td>
+<td>§4</td>
+<td><select><option>已建立</option><option>建立中</option><option>待建立</option></select></td>
+<td><input type="text" placeholder="備註"></td>
+</tr>
+<tr>
+<td><b>Art. 13(8)</b></td>
+<td>有適當的 CVD 政策與程序以處理和修補漏洞</td>
+<td>§5, §6</td>
+<td><select><option>已建立</option><option>建立中</option><option>待建立</option></select></td>
+<td><input type="text" placeholder="備註"></td>
+</tr>
+<tr>
+<td><b>Art. 13(17)</b></td>
+<td>指定單一聯繫窗口（single point of contact），易於識別，允許多種通訊方式，不限於自動化工具</td>
+<td>§4</td>
+<td><select><option>已建立</option><option>建立中</option><option>待建立</option></select></td>
+<td><input type="text" placeholder="備註"></td>
+</tr>
+<tr>
+<td><b>Annex II (2)</b></td>
+<td>使用者資訊須包含漏洞通報窗口及 CVD 政策查閱位置</td>
+<td>§4, §9, 附件 C</td>
+<td><select><option>已建立</option><option>建立中</option><option>待建立</option></select></td>
+<td><input type="text" placeholder="備註"></td>
+</tr>
+<tr>
+<td><b>Annex I Part II (4)</b></td>
+<td>安全更新發布後，公開揭露已修復漏洞資訊（描述、嚴重度、受影響產品、修補方式）；可延遲揭露（若安全風險>利益）直到使用者已可安裝修補</td>
+<td>§6</td>
+<td><select><option>已建立</option><option>建立中</option><option>待建立</option></select></td>
+<td><input type="text" placeholder="備註"></td>
+</tr>
+<tr>
+<td><b>Art. 13(6)</b></td>
+<td>發現元件漏洞（含開源）時，向維護者通報並分享修補</td>
+<td>§5.5</td>
+<td><select><option>已建立</option><option>建立中</option><option>待建立</option></select></td>
+<td><input type="text" placeholder="備註"></td>
+</tr>
+<tr>
+<td><b>Art. 14(1)(8)</b></td>
+<td>AEV 通報 ENISA/CSIRT（24hr/72hr/14day）+ 通知受影響使用者</td>
+<td>§8</td>
+<td><select><option>已建立</option><option>建立中</option><option>待建立</option></select></td>
+<td><input type="text" placeholder="見 P2-D4"></td>
+</tr>
+<tr>
+<td><b>Annex I Part II (2)</b></td>
+<td>無遲延地修補漏洞；安全更新與功能更新分開提供</td>
+<td>§5.3</td>
+<td><select><option>已建立</option><option>建立中</option><option>待建立</option></select></td>
+<td><input type="text" placeholder="備註"></td>
+</tr>
+<tr>
+<td><b>Annex I Part II (8)</b></td>
+<td>安全更新免費提供、附帶安全公告、無遲延散佈</td>
+<td>§6.2</td>
+<td><select><option>已建立</option><option>建立中</option><option>待建立</option></select></td>
+<td><input type="text" placeholder="備註"></td>
+</tr>
+</table>
+
+<!-- 3 -->
+<h2>3. 適用範圍與定義</h2>
+
+<h3>3.1 適用範圍</h3>
+<table>
+<tr><td style="width:22%;font-weight:bold;background:#f8fafc">適用產品</td><td><input type="text" placeholder="依 P0-D3 判定之全部 CRA 適用產品，及公司決議延伸適用之產品" style="width:100%"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">適用通報者</td><td><input type="text" value="任何自然人或法人：安全研究員、客戶、合作夥伴、供應商、CERT/CC、政府機關、內部員工"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">適用漏洞類型</td><td><input type="text" value="影響產品機密性、完整性或可用性的安全弱點（CRA Art. 3(40)定義）"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">不適用範圍</td><td><input type="text" value="IT 基礎設施安全事件（由 IT-CSIRT 處理）；非安全性的軟體 Bug；社交工程測試"></td></tr>
+</table>
+
+<div class="cra-ref">
+<b>BSI TR-03183-3 §4.3 要求：</b>PSIRT（產品安全事件應變）與 CSIRT（IT 基礎設施安全事件應變）必須為分開的角色，不得由同一人擔任（微型企業除外）。應使用功能性信箱（如 psirt@, csirt@）而非個人信箱。
+</div>
+
+<h3>3.2 關鍵定義</h3>
+<table>
+<tr><th style="width:25%">用語</th><th style="width:40%">定義</th><th style="width:35%">法規來源</th></tr>
+<tr><td><b>漏洞 (Vulnerability)</b></td><td><input type="text" value="含數位元素之產品中可被網路威脅利用的弱點、易受攻擊性或缺陷"></td><td>CRA Art. 3(40)</td></tr>
+<tr><td><b>可利用漏洞 (Exploitable Vulnerability)</b></td><td><input type="text" value="在實際操作條件下有被對手有效利用之可能性的漏洞"></td><td>CRA Art. 3(41)</td></tr>
+<tr><td><b>已遭主動利用漏洞 (AEV)</b></td><td><input type="text" value="有可靠證據顯示惡意行為者已在系統中利用且未經系統擁有者許可的漏洞"></td><td>CRA Art. 3(42)</td></tr>
+<tr><td><b>協調式漏洞揭露 (CVD)</b></td><td><input type="text" value="通報者與製造商協調合作，在修補完成並提供使用者後才公開揭露漏洞技術細節的流程"></td><td>ISO/IEC 29147; CRA Annex I Part II (5)</td></tr>
+<tr><td><b>支援期間 (Support Period)</b></td><td><input type="text" value="製造商須確保產品漏洞被有效處理的期間，至少 5 年（CRA Art. 13(8)）"></td><td>CRA Art. 3(20), Art. 13(8)</td></tr>
+<tr><td><b>單一聯繫窗口 (Single Point of Contact)</b></td><td><input type="text" value="製造商指定供使用者直接且迅速聯繫（含漏洞通報）的窗口"></td><td>CRA Art. 13(17)</td></tr>
+<tr><td><b>安全公告 (Security Advisory)</b></td><td><input type="text" value="修補發布時伴隨的公告訊息，提供漏洞描述、嚴重度、影響範圍及使用者應採取之行動"></td><td>CRA Annex I Part II (4)(8)</td></tr>
+</table>
+
+<!-- 4 -->
+<h2>4. 漏洞通報接收管道（Single Point of Contact）</h2>
+
+<div class="cra-ref">
+<b>CRA Art. 13(17) 強制要求：</b>製造商應指定一個單一聯繫窗口（single point of contact），使用者得以直接且迅速地聯繫，包括用於漏洞通報。該窗口須：<br/>
+(1) <b>易於使用者識別</b> — 公佈於產品文件、官網、Annex II 使用者資訊<br/>
+(2) <b>納入 Annex II 使用者資訊</b> — 產品隨附之資訊須包含此窗口<br/>
+(3) <b>允許使用者選擇偏好通訊方式</b> — 不得限於自動化工具
+</div>
+
+<h3>4.1 主要通報管道</h3>
+<table>
+<tr><th style="width:5%">#</th><th style="width:18%">管道</th><th style="width:32%">聯繫資訊</th><th style="width:15%">語言</th><th style="width:30%">說明</th></tr>
+<tr>
+<td>1</td>
+<td><b>安全通報信箱</b><br/>(Primary)</td>
+<td>security@<input type="text" placeholder="公司域名.com" style="width:110pt"></td>
+<td><input type="text" value="中文/English"></td>
+<td><input type="text" value="主要通報管道。支援 PGP/GPG 加密通訊（公鑰公佈於官網）"></td>
+</tr>
+<tr>
+<td>2</td>
+<td><b>線上通報表單</b></td>
+<td><input type="text" placeholder="https://www.公司域名.com/security/report"></td>
+<td><input type="text" value="中文/English"></td>
+<td><input type="text" value="網頁表單（見附件 B），支援附件上傳，HTTPS 加密傳輸"></td>
+</tr>
+<tr><td colspan="5">
+<div class="cra-ref">
+<b>BSI TR-03183-3 §4.5 要求：</b>線上通報網頁必須無需 JavaScript 即可運作、無需付費/登入、不得使用第三方追蹤元件、URL 應明確指示其功能（如 /security-contact）。
+</div>
+</td></tr>
+<tr>
+<td>3</td>
+<td><b>security.txt</b><br/>(RFC 9116)</td>
+<td><input type="text" placeholder="https://www.公司域名.com/.well-known/security.txt"></td>
+<td>English</td>
+<td><input type="text" value="依 RFC 9116 標準格式，放置於 /.well-known/ 路徑（見附件 A）"></td>
+</tr>
+<tr>
+<td>4</td>
+<td><b>電話</b></td>
+<td><input type="text" placeholder="+886-X-XXXX-XXXX ext. XXX（PSIRT 專線）"></td>
+<td><input type="text" value="中文/English"></td>
+<td><input type="text" value="緊急漏洞通報（疑似 AEV/Critical）時使用。工作時間有人接聽"></td>
+</tr>
+<tr>
+<td>5</td>
+<td><b>郵寄</b></td>
+<td><input type="text" placeholder="公司地址 — PSIRT 收"></td>
+<td><input type="text" value="中文/English"></td>
+<td><input type="text" value="Art. 13(17) 要求不得限於自動化工具，故保留實體郵寄管道"></td>
+</tr>
+<tr><td colspan="5">
+<div class="cra-ref">
+<b>BSI TR-03183-3 §4.4.9 要求：</b>必須提供易於找到的匿名通報選項。線上通報表單不得要求登入或提供個人資訊即可提交。
+</div>
+</td></tr>
+</table>
+
+<h3>4.2 PGP 公鑰</h3>
+<table>
+<tr><td style="width:22%;font-weight:bold;background:#f8fafc">PGP Key ID</td><td><input type="text" placeholder="0xXXXXXXXX"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">Fingerprint</td><td><input type="text" placeholder="XXXX XXXX XXXX XXXX XXXX  XXXX XXXX XXXX XXXX XXXX"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">公鑰下載位置</td><td><input type="text" placeholder="https://www.公司域名.com/security/pgp-key.asc"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">說明</td><td><input type="text" value="建議通報者以 PGP 加密郵件傳送漏洞技術細節，保護資訊安全"></td></tr>
+</table>
+
+<h3>4.3 通報管道公告位置（Annex II(2) 合規）</h3>
+<div class="note">
+<b>CRA Annex II(2) 要求：</b>產品隨附之使用者資訊須包含漏洞通報窗口及 CVD 政策查閱位置。以下各處須標示：
+</div>
+<table>
+<tr><th style="width:5%">#</th><th style="width:30%">公告位置</th><th style="width:20%">負責部門</th><th style="width:15%">狀態</th><th style="width:30%">具體內容</th></tr>
+<tr>
+<td>1</td>
+<td>官方網站安全頁面</td>
+<td><input type="text" placeholder="MKT / IT"></td>
+<td><select><option>已完成</option><option>進行中</option><option>待建立</option></select></td>
+<td><input type="text" placeholder="URL: /security/ 或 /vulnerability-disclosure/"></td>
+</tr>
+<tr>
+<td>2</td>
+<td>產品使用手冊 / 快速安裝指南</td>
+<td><input type="text" placeholder="PDM / 技術文件"></td>
+<td><select><option>已完成</option><option>進行中</option><option>待建立</option></select></td>
+<td><input type="text" value="安全章節須包含 security@ 信箱及 CVD 政策 URL"></td>
+</tr>
+<tr>
+<td>3</td>
+<td>產品包裝 / 隨附文件</td>
+<td><input type="text" placeholder="PDM / MFG"></td>
+<td><select><option>已完成</option><option>進行中</option><option>待建立</option></select></td>
+<td><input type="text" value="依 Art. 13(16)(17)，產品或隨附文件須標示聯繫方式"></td>
+</tr>
+<tr>
+<td>4</td>
+<td>security.txt（RFC 9116）</td>
+<td><input type="text" placeholder="IT / PSIRT"></td>
+<td><select><option>已完成</option><option>進行中</option><option>待建立</option></select></td>
+<td><input type="text" value="/.well-known/security.txt 標準路徑"></td>
+</tr>
+<tr>
+<td>5</td>
+<td>EU DoC（EU 符合性聲明）</td>
+<td><input type="text" placeholder="RA / QA"></td>
+<td><select><option>已完成</option><option>進行中</option><option>待建立</option></select></td>
+<td><input type="text" value="依 Annex II(6)，可在 DoC 附近公告安全聯繫資訊"></td>
+</tr>
+</table>
+
+<!-- 5 -->
+<h2>5. 漏洞處理流程與時程承諾</h2>
+
+<h3>5.1 整體流程概覽</h3>
+<div class="flow-box">
+通報者發現漏洞
+      │
+      ▼
+┌──────────────┐
+│ 1. 通報       │  通報者透過 §4 管道提交漏洞
+│    Report     │
+└──────┬───────┘
+       │
+       ▼
+┌──────────────┐
+│ 2. 受理確認   │  PSIRT 確認收到（≤ <input type="text" value="48" style="width:25pt;text-align:center"> hr）
+│    Acknowledge│  提供追蹤 ID
+└──────┬───────┘
+       │
+       ▼
+┌──────────────┐
+│ 3. 評估分級   │  技術分析 + CVSS 評分 + AEV 判定
+│    Triage     │  依 P2-D2 SOP 執行
+└──────┬───────┘
+       │
+       ├─── 若為 AEV → §8 Art. 14 通報流程（24hr 倒數）
+       │
+       ▼
+┌──────────────┐
+│ 4. 修補開發   │  開發修補方案、QA 測試驗證
+│    Remediate  │  保持與通報者溝通
+└──────┬───────┘
+       │
+       ▼
+┌──────────────┐
+│ 5. 協調揭露   │  與通報者協調揭露時間
+│    Disclosure │  發布安全更新 + 安全公告
+└──────┬───────┘
+       │
+       ▼
+┌──────────────┐
+│ 6. 公開發布   │  安全公告、CVE 發布（若適用）
+│    Publish    │  通知受影響使用者
+└──────────────┘
+</div>
+
+<h3>5.2 時程承諾</h3>
+<table>
+<tr><th style="width:22%">階段</th><th style="width:18%">時限承諾</th><th style="width:20%">CRA 依據</th><th style="width:40%">說明</th></tr>
+<tr>
+<td style="font-weight:bold">受理確認<br/>(Acknowledgement)</td>
+<td><input type="text" value="48 小時內"></td>
+<td>ISO/IEC 29147 §6</td>
+<td><input type="text" value="收到通報後，發送確認回覆並提供追蹤 ID"></td>
+</tr>
+<tr>
+<td style="font-weight:bold">評估分級<br/>(Triage)</td>
+<td><input type="text" value="依嚴重度 4hr–2 週"></td>
+<td>P2-D2 SOP §8</td>
+<td><input type="text" value="Critical: 4hr / High: 24hr / Medium: 48hr / Low: 2 週"></td>
+</tr>
+<tr>
+<td style="font-weight:bold">修補目標<br/>(Remediation Target)</td>
+<td><input type="text" value="依嚴重度 7–90 日"></td>
+<td>Annex I Part II (2)</td>
+<td><input type="text" value="Critical: 7 日 / High: 14 日 / Medium: 30 日 / Low: 90 日。CRA 要求「無遲延」修補"></td>
+</tr>
+<tr>
+<td style="font-weight:bold">協調揭露期限<br/>(Disclosure Deadline)</td>
+<td><input type="text" value="90 日（預設）"></td>
+<td>Annex I Part II (4)(5)</td>
+<td><input type="text" value="自通報確認起算。可經雙方同意延長（最多 +30 日）。若修補完成可提前揭露"></td>
+</tr>
+<tr>
+<td style="font-weight:bold">定期狀態更新<br/>(Status Updates)</td>
+<td><input type="text" value="至少每 14 日一次"></td>
+<td>ISO/IEC 29147 §6</td>
+<td><input type="text" value="主動向通報者更新漏洞處理進度"></td>
+</tr>
+<tr>
+<td style="font-weight:bold">安全公告發布<br/>(Advisory Publication)</td>
+<td><input type="text" value="修補發布後 24–72hr"></td>
+<td>Annex I Part II (4)(8)</td>
+<td><input type="text" value="CRA 要求：安全更新應伴隨安全公告，免費提供，無遲延散佈"></td>
+</tr>
+</table>
+
+<div class="cra-ref">
+<b>BSI TR-03183-3 §4.4.8 建議基準：</b>簡單回覆 ≤ 5 個工作日、詳細回饋 ≤ 10 個工作日（本公司承諾更嚴格的 48 小時內確認收到）。
+</div>
+
+<h3>5.3 與通報者的溝通規則</h3>
+<table>
+<tr><th style="width:28%">情境</th><th style="width:35%">溝通內容</th><th style="width:15%">時限</th><th style="width:22%">CRA 依據</th></tr>
+<tr><td>收到通報</td><td><input type="text" value="確認收到、提供追蹤 ID、說明後續流程"></td><td><input type="text" value="48hr"></td><td>ISO/IEC 29147</td></tr>
+<tr><td>完成評估</td><td><input type="text" value="通知通報者 CVSS 評分結果、是否確認為漏洞、預估修補時程"></td><td><input type="text" value="評估完成後 48hr"></td><td>ISO/IEC 29147</td></tr>
+<tr><td>修補開發中（定期更新）</td><td><input type="text" value="進度更新、是否需延長時程"></td><td><input type="text" value="至少每 14 日"></td><td>ISO/IEC 29147</td></tr>
+<tr><td>修補完成</td><td><input type="text" value="通知通報者、協商揭露時間與方式、提供修補前預覽（若適用）"></td><td><input type="text" value="修補完成後 48hr"></td><td>Annex I Part II (5)</td></tr>
+<tr><td>公開揭露</td><td><input type="text" value="提供安全公告草稿供通報者審閱（若需要）、確認致謝名單"></td><td><input type="text" value="揭露前 48hr"></td><td>Annex I Part II (4)</td></tr>
+<tr><td>需延長揭露期限</td><td><input type="text" value="說明延長理由、提出新的目標日期、取得通報者同意"></td><td><input type="text" value="原期限屆滿前 14 日"></td><td>Annex I Part II (5)</td></tr>
+</table>
+
+<h3>5.4 揭露期限延長規則</h3>
+<table>
+<tr><td style="width:22%;font-weight:bold;background:#f8fafc">預設揭露期限</td><td><input type="text" value="自受理確認起 90 日（calendar days）"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">延長條件</td><td><input type="text" value="修補複雜度高、涉及多方協調、供應鏈修補延遲等合理理由"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">最大延長</td><td><input type="text" value="一次最多 +30 日，須取得通報者同意；總計不超過 120 日"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">無法達成共識</td><td><input type="text" value="若通報者與公司無法就揭露時間達成共識，雙方均有權在通報後 120 日自行公開揭露"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">提前揭露</td><td><input type="text" value="若漏洞已被第三方公開、或確認為 AEV，公司得提前發布安全公告（不待修補完成）"></td></tr>
+</table>
+
+<h3>5.5 上游元件漏洞處理（Art. 13(6) 合規）</h3>
+<div class="cra-ref">
+<b>CRA Art. 13(6)：</b>製造商在產品中發現元件漏洞（含開源元件）時，應向維護該元件之人或實體通報漏洞，並在開發出修補時分享相關程式碼或文件。
+</div>
+<table>
+<tr><td style="width:22%;font-weight:bold;background:#f8fafc">觸發條件</td><td><input type="text" value="在產品使用之第三方/開源元件中發現或接獲漏洞通報"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">通報對象</td><td><input type="text" value="元件維護者/供應商（如 Intel PSIRT、Linux kernel 社群、OpenSSL 專案等）"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">通報時限</td><td><input type="text" value="確認元件漏洞後 72 小時內向上游通報"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">修補分享</td><td><input type="text" value="若公司開發了該元件的修補，應以適當格式（patch/PR）分享給維護者"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">紀錄</td><td><input type="text" value="所有上游通報行為均須記錄於漏洞工單系統中"></td></tr>
+</table>
+
+<!-- 6 -->
+<h2>6. 揭露決策與公告規則</h2>
+
+<h3>6.1 揭露決策矩陣</h3>
+<div class="cra-ref">
+<b>CRA Annex I Part II (4)：</b>安全更新發布後，製造商應公開分享與揭露已修復漏洞資訊（描述、受影響產品、嚴重度、使用者修補指引）。在正當理由下，若出版的安全風險大於利益，製造商得延遲公開至使用者已有機會安裝修補後。
+</div>
+
+<table>
+<tr><th style="width:25%">情境</th><th style="width:20%">揭露時機</th><th style="width:25%">揭露內容</th><th style="width:30%">法規依據 / 說明</th></tr>
+<tr>
+<td style="font-weight:bold">正常修補完成</td>
+<td><input type="text" value="安全更新發布後 24–72hr"></td>
+<td><input type="text" value="完整安全公告（漏洞描述、CVSS、受影響產品、修補方式）"></td>
+<td>Annex I Part II (4)(8)</td>
+</tr>
+<tr>
+<td style="font-weight:bold">AEV 確認（修補前）</td>
+<td><input type="text" value="確認後立即（Art.14 通報 + 使用者通知）"></td>
+<td><input type="text" value="風險緩解建議（Workaround）；不揭露技術利用細節"></td>
+<td>Art. 14(1)(8) — 通報 ENISA + 通知使用者</td>
+</tr>
+<tr>
+<td style="font-weight:bold">第三方已公開揭露</td>
+<td><input type="text" value="立即發布回應公告"></td>
+<td><input type="text" value="確認/否認影響、緩解建議、修補時程"></td>
+<td>Annex I Part II (4) — 使用者需要可行動資訊</td>
+</tr>
+<tr>
+<td style="font-weight:bold">正當延遲揭露</td>
+<td><input type="text" value="使用者已有機會安裝修補後"></td>
+<td><input type="text" value="完整公告（延遲揭露須有書面理由記錄）"></td>
+<td>Annex I Part II (4) — 「在正當理由下」可延遲</td>
+</tr>
+<tr>
+<td style="font-weight:bold">漏洞不受影響 (Not Affected)</td>
+<td><input type="text" value="確認後 1 週內"></td>
+<td><input type="text" value="VEX 聲明（status: not_affected）+ 簡短說明"></td>
+<td>最佳實踐 — 減少使用者疑慮</td>
+</tr>
+</table>
+
+<h3>6.2 安全公告標準內容</h3>
+<div class="note">
+<b>CRA Annex I Part II (8) 要求：</b>安全更新應伴隨公告訊息（advisory messages），提供使用者相關資訊，包括使用者應採取之行動。更新應免費提供、無遲延散佈。
+</div>
+<table>
+<tr><th style="width:5%">#</th><th style="width:22%">公告欄位</th><th style="width:43%">內容</th><th style="width:30%">CRA 依據</th></tr>
+<tr><td>1</td><td>公告 ID</td><td><input type="text" value="格式：SA-YYYY-NNNN"></td><td>內部管理</td></tr>
+<tr><td>2</td><td>漏洞標題</td><td><input type="text" value="簡潔描述漏洞性質"></td><td>Annex I Part II (4) — 「漏洞描述」</td></tr>
+<tr><td>3</td><td>CVE ID</td><td><input type="text" value="CVE-YYYY-NNNN（若已分配）"></td><td>Annex I Part II (4)</td></tr>
+<tr><td>4</td><td>CVSS 評分與嚴重度</td><td><input type="text" value="CVSS 向量字串 + 分數 + 等級"></td><td>Annex I Part II (4) — 「嚴重度」</td></tr>
+<tr><td>5</td><td>受影響產品/版本</td><td><input type="text" value="產品型號、韌體版本、受影響範圍"></td><td>Annex I Part II (4) — 「識別受影響產品」</td></tr>
+<tr><td>6</td><td>漏洞影響</td><td><input type="text" value="對機密性/完整性/可用性的影響"></td><td>Annex I Part II (4) — 「影響」</td></tr>
+<tr><td>7</td><td>修補/緩解措施</td><td><input type="text" value="如何安裝安全更新、Workaround（若有）"></td><td>Annex I Part II (4)(8) — 「使用者應採取之行動」</td></tr>
+<tr><td>8</td><td>安全更新下載位置</td><td><input type="text" value="韌體/BIOS 下載 URL"></td><td>Annex I Part II (7)(8)</td></tr>
+<tr><td>9</td><td>致謝</td><td><input type="text" value="通報者姓名/組織（經通報者同意）"></td><td>ISO/IEC 29147 — 最佳實踐</td></tr>
+<tr><td>10</td><td>修訂歷程</td><td><input type="text" value="公告更新記錄"></td><td>內部管理</td></tr>
+</table>
+
+<div class="cra-ref">
+<b>BSI TR-03183-3 建議：</b>安全公告使用 CSAF v2.0（Common Security Advisory Framework, OASIS 標準）格式發布，以利機器可讀處理。
+</div>
+
+<h3>6.3 安全公告發布管道</h3>
+<table>
+<tr><th style="width:5%">#</th><th style="width:25%">發布管道</th><th style="width:22%">負責部門</th><th style="width:18%">時限</th><th style="width:30%">說明</th></tr>
+<tr><td>1</td><td>官網安全公告頁面</td><td><input type="text" placeholder="MKT / IT"></td><td><input type="text" value="修補發布後 24hr"></td><td><input type="text" placeholder="URL: /security/advisories/"></td></tr>
+<tr><td>2</td><td>客戶/OEM Email 通知</td><td><input type="text" placeholder="MKT / SUP"></td><td><input type="text" value="修補發布後 48hr"></td><td><input type="text" value="Critical/High 漏洞主動發送"></td></tr>
+<tr><td>3</td><td>CVE/NVD 發布</td><td><input type="text" placeholder="PSIRT"></td><td><input type="text" value="公告後 1 週內"></td><td><input type="text" value="向 CVE CNA 或 MITRE 申請 CVE ID（若適用）"></td></tr>
+<tr><td>4</td><td>歐盟端通知（EPT）</td><td><input type="text" placeholder="EPT / MKT"></td><td><input type="text" value="同步"></td><td><input type="text" value="歐盟進口商/授權代表端同步公告"></td></tr>
+</table>
+
+<!-- 7 -->
+<h2>7. 安全研究員的權利與保護</h2>
+
+<div class="info">
+<b>良好的 CVD 政策應鼓勵安全研究員負責任地通報漏洞。</b>以下條款旨在建立信任、降低通報障礙。CRA Art. 17(4) 也規定：「通報行為本身不應導致通報者承擔額外義務」。
+</div>
+
+<h3>7.1 對善意通報者的承諾</h3>
+<table>
+<tr><th style="width:5%">#</th><th style="width:30%">承諾項目</th><th style="width:65%">具體內容</th></tr>
+<tr><td>1</td><td><b>不追訴承諾（Safe Harbor）</b></td><td><textarea>凡依本政策善意通報漏洞之安全研究員，本公司承諾不對其行為提起法律訴訟，前提是：
+• 研究過程中未造成系統/資料的故意破壞
+• 未存取超出漏洞驗證所需之個人資料
+• 遵守本政策之揭露時程
+• 未將漏洞利用於惡意目的或未經授權之系統存取</textarea></td>
+</tr>
+<tr><td>2</td><td><b>保密承諾</b></td><td><input type="text" value="在揭露期限屆滿前，本公司不會公開通報者的身份或通報內容（除非取得通報者書面同意）"></td></tr>
+<tr><td>3</td><td><b>致謝</b></td><td><input type="text" value="經通報者同意，將在安全公告中致謝通報者姓名/組織。通報者可選擇匿名。"></td></tr>
+<tr><td>4</td><td><b>溝通承諾</b></td><td><input type="text" value="在漏洞處理期間保持定期溝通（至少每 14 日更新一次），不單方面中斷聯繫"></td></tr>
+<tr><td>5</td><td><b>獎勵計畫（Bug Bounty）</b></td><td>
+<select>
+<option>目前未實施 Bug Bounty 計畫</option>
+<option>已實施 Bug Bounty 計畫（詳見：）</option>
+<option>規劃中</option>
+</select>
+<br/><input type="text" placeholder="若已實施，填入 Bug Bounty 計畫 URL 或說明">
+</td></tr>
+</table>
+
+<h3>7.2 對通報者的期待</h3>
+<table>
+<tr><th style="width:5%">#</th><th style="width:30%">期待項目</th><th style="width:65%">說明</th></tr>
+<tr><td>1</td><td><b>負責任的測試</b></td><td><input type="text" value="僅在自有或授權環境中進行漏洞驗證，避免影響生產系統或其他使用者"></td></tr>
+<tr><td>2</td><td><b>遵守揭露時程</b></td><td><input type="text" value="在約定的揭露期限前，不公開揭露漏洞技術細節"></td></tr>
+<tr><td>3</td><td><b>提供足夠資訊</b></td><td><input type="text" value="通報時提供足以重現漏洞的技術資訊（PoC、步驟、環境設定等）"></td></tr>
+<tr><td>4</td><td><b>資料保護</b></td><td><input type="text" value="若在研究過程中無意存取到個人資料或機密資訊，應立即通知本公司並刪除相關資料"></td></tr>
+<tr><td>5</td><td><b>善意溝通</b></td><td><input type="text" value="與 PSIRT 團隊保持善意溝通，共同協調最佳的揭露時機"></td></tr>
+</table>
+
+<!-- 8 -->
+<h2>8. 與 Art. 14 ENISA 通報的銜接</h2>
+
+<div class="warn">
+<b>CRA Art. 14(1)：</b>製造商一旦知悉其產品含有被主動利用之漏洞（AEV），須同時向 CSIRT designated as coordinator 及 ENISA 通報。通報須透過 Art. 16 建立之單一通報平台。<br/><br/>
+<b>Art. 14(8)：</b>知悉 AEV 後，製造商應通知受影響之使用者（必要時通知所有使用者），提供風險緩解及矯正措施。若製造商未及時通知使用者，受通知的 CSIRT 得代為提供。
+</div>
+
+<table>
+<tr><th style="width:25%">觸發事件</th><th style="width:20%">時限</th><th style="width:30%">動作</th><th style="width:25%">文件依據</th></tr>
+<tr>
+<td>CVD 流程中確認為 AEV</td>
+<td style="font-weight:700;color:#dc2626">24 小時內</td>
+<td><input type="text" value="(a) 早期預警通報 ENISA/CSIRT（P2-D4 範本）"></td>
+<td>Art. 14(2)(a)</td>
+</tr>
+<tr>
+<td>AEV 早期預警已送出</td>
+<td style="font-weight:700;color:#dc2626">72 小時內</td>
+<td><input type="text" value="(b) 漏洞通知：產品資訊、漏洞性質、矯正措施、敏感度標示"></td>
+<td>Art. 14(2)(b)</td>
+</tr>
+<tr>
+<td>修補/緩解措施完成</td>
+<td style="font-weight:700;color:#dc2626">14 日內</td>
+<td><input type="text" value="(c) 最終報告：漏洞描述、嚴重度、惡意行為者資訊、修補詳情"></td>
+<td>Art. 14(2)(c)</td>
+</tr>
+<tr>
+<td>AEV 確認（任何時點）</td>
+<td style="font-weight:700;color:#dc2626">無遲延</td>
+<td><input type="text" value="通知受影響使用者：漏洞資訊 + 風險緩解措施 + 矯正措施"></td>
+<td>Art. 14(8)</td>
+</tr>
+<tr>
+<td>外部通報者發現 AEV</td>
+<td>—</td>
+<td><input type="text" value="Art. 14 通報義務與 CVD 流程並行：通報 ENISA 不影響與通報者的協調揭露"></td>
+<td>Art. 16(2) — CSIRT 可延遲散佈以保護 CVD</td>
+</tr>
+</table>
+
+<div class="ref">
+<b>CVD 與 Art. 14 通報的關係：</b><br/>
+• Art. 14 通報是向<b>監管機關</b>（ENISA/CSIRT）的<b>強制性</b>通報，與 CVD 流程<b>並行不衝突</b><br/>
+• Art. 16(2) 允許 CSIRT 在 CVD 進行中基於正當安全理由延遲散佈通報資訊<br/>
+• 通報 ENISA 不代表公開揭露 — 漏洞技術細節仍受保護直到修補完成<br/>
+• 無論 CVD 流程的揭露時程為何，一旦確認 AEV 即<b>必須</b>在 24hr 內通報 ENISA
+</div>
+
+<!-- ========================================= -->
+<!-- PART B: 公開政策文件                        -->
+<!-- ========================================= -->
+
+<h2 style="background:#16a34a;color:#fff;padding:6pt 10pt;border-radius:4pt;border:none">Part B — 公開版 CVD 政策（發布於官網）</h2>
+
+<h2>9. 公開版 CVD Policy</h2>
+
+<div class="note">
+<b>此章節為對外公開發布的 CVD 政策文件。</b>應發布於公司官網安全頁面，並在產品文件、security.txt 中引用其 URL。<br/>
+<b>CRA Annex II(2)：</b>使用者資訊須包含 CVD 政策可查閱之位置。<br/>
+<b>建議同時提供中文與英文版本</b>（CRA Art. 13(18) 要求以使用者及市場監管機關易於理解之語言提供）。
+</div>
+
+<h3>9.1 公開政策內容（雙語）</h3>
+
+<div class="dual-ver">
+<div class="ver-box zh">
+<h4 style="color:#854d0e;text-align:center">中文版</h4>
+<hr style="border:none;border-top:1pt solid #e5e7eb;margin:4pt 0">
+<p style="font-weight:700;font-size:10pt;text-align:center"><input type="text" value="Wincomm Corporation 中美萬泰科技股份有限公司" style="text-align:center;font-weight:700;font-size:10pt;width:100%"></p>
+<p style="font-weight:700;font-size:10pt;text-align:center">協調式漏洞揭露政策</p>
+<p style="font-size:8pt;color:#666;text-align:center">最後更新日期：<input type="text" placeholder="YYYY-MM-DD" style="width:80pt;font-size:8pt"></p>
+
+<p><textarea style="min-height:280pt">本公司致力於保障產品的網路安全。我們歡迎且鼓勵安全研究員、客戶及合作夥伴負責任地通報我們產品中發現的安全漏洞。
+
+【通報管道】
+• 安全通報信箱：security@{公司域名}
+• 線上表單：{URL}
+• 電話（緊急）：{電話號碼}
+• PGP 公鑰：{URL}
+我們接受以中文或英文提交的漏洞通報。
+
+【我們的承諾】
+1. 我們將在收到通報後 48 小時內確認收到，並提供追蹤編號。
+2. 我們將在評估完成後通知您漏洞嚴重度及預估修補時程。
+3. 我們將至少每 14 日主動向您更新處理進度。
+4. 我們的預設揭露期限為 90 日（自確認收到起算），可經雙方同意調整。
+5. 安全更新發布後，我們將發布安全公告，包含漏洞描述、嚴重度、受影響產品及修補方式。
+6. 經您同意，我們將在安全公告中致謝您的貢獻。
+
+【安全港條款（Safe Harbor）】
+凡依本政策善意通報漏洞且遵守以下準則的安全研究員，本公司承諾不對其行為提起法律訴訟：
+• 研究過程中未造成系統或資料的故意破壞
+• 未存取超出漏洞驗證所需之個人資料
+• 遵守本政策之揭露時程
+• 未將漏洞利用於惡意目的
+
+【對您的期待】
+• 透過上述管道通報漏洞，提供足以重現的技術資訊
+• 在協調揭露期限屆滿前，不公開揭露漏洞技術細節
+• 若無意存取到個人資料，請立即通知我們並刪除
+• 僅在自有或授權環境中進行測試
+
+【適用範圍】
+本政策適用於本公司所有含數位元素之產品，包括但不限於：{產品線清單}。
+
+本政策依據歐盟《網路韌性法案》（Regulation (EU) 2024/2847）及 ISO/IEC 29147:2018 制定。</textarea></p>
+</div>
+
+<div class="ver-box en">
+<h4 style="color:#1e40af;text-align:center">English Version</h4>
+<hr style="border:none;border-top:1pt solid #e5e7eb;margin:4pt 0">
+<p style="font-weight:700;font-size:10pt;text-align:center"><input type="text" value="Wincomm Corporation" style="text-align:center;font-weight:700;font-size:10pt;width:100%"></p>
+<p style="font-weight:700;font-size:10pt;text-align:center">Coordinated Vulnerability Disclosure Policy</p>
+<p style="font-size:8pt;color:#666;text-align:center">Last updated: <input type="text" placeholder="YYYY-MM-DD" style="width:80pt;font-size:8pt"></p>
+
+<p><textarea style="min-height:280pt">We are committed to the cybersecurity of our products. We welcome and encourage security researchers, customers, and partners to responsibly report security vulnerabilities discovered in our products.
+
+【Reporting Channels】
+• Security email: security@{domain}
+• Online form: {URL}
+• Phone (urgent): {phone number}
+• PGP key: {URL}
+We accept vulnerability reports in Chinese and English.
+
+【Our Commitments】
+1. We will acknowledge receipt of your report within 48 hours and provide a tracking ID.
+2. We will notify you of the vulnerability severity and estimated remediation timeline after triage.
+3. We will provide status updates at least every 14 days.
+4. Our default disclosure deadline is 90 days from acknowledgement, adjustable by mutual agreement.
+5. Upon releasing a security update, we will publish a security advisory including vulnerability description, severity, affected products, and remediation steps.
+6. With your consent, we will credit your contribution in our security advisory.
+
+【Safe Harbor】
+We will not pursue legal action against security researchers who report vulnerabilities in good faith under this policy, provided they:
+• Do not intentionally cause damage to systems or data
+• Do not access personal data beyond what is necessary for vulnerability verification
+• Comply with the disclosure timeline in this policy
+• Do not exploit vulnerabilities for malicious purposes
+
+【What We Ask of You】
+• Report vulnerabilities through the channels above, with sufficient technical detail to reproduce
+• Do not publicly disclose vulnerability details before the coordinated disclosure deadline
+• If you inadvertently access personal data, notify us immediately and delete it
+• Conduct testing only on systems you own or are authorized to test
+
+【Scope】
+This policy applies to all our products with digital elements, including but not limited to: {product lines}.
+
+This policy is established pursuant to the EU Cyber Resilience Act (Regulation (EU) 2024/2847) and ISO/IEC 29147:2018.</textarea></p>
+</div>
+</div>
+
+<!-- 附件 A -->
+<h2>附件 A. security.txt 範本（RFC 9116）</h2>
+
+<div class="info">
+<b>RFC 9116</b> 定義了 security.txt 標準，讓安全研究員能自動發現漏洞通報管道。檔案應放置於 <code>/.well-known/security.txt</code>。
+</div>
+
+<div style="background:#1a1a2e;color:#e2e8f0;padding:10pt;border-radius:6pt;font-family:monospace;font-size:8.5pt;line-height:1.8;white-space:pre-wrap;margin:6pt 0">
+<textarea style="background:#1a1a2e;color:#e2e8f0;font-family:monospace;font-size:8.5pt;line-height:1.8;width:100%;min-height:100pt;border:none;resize:vertical"># {Company Name} Security Contact Information
+# https://www.{domain}/.well-known/security.txt
+# Generated pursuant to EU CRA (Regulation (EU) 2024/2847) Annex I Part II (5)(6)
+
+Contact: mailto:security@{domain}
+Contact: https://www.{domain}/security/report
+Expires: {YYYY-MM-DD}T23:59:00.000Z
+Encryption: https://www.{domain}/security/pgp-key.asc
+Preferred-Languages: zh-Hant, en
+Canonical: https://www.{domain}/.well-known/security.txt
+Policy: https://www.{domain}/security/cvd-policy
+Hiring: https://www.{domain}/careers</textarea>
+</div>
+
+<div class="cra-ref">
+<b>BSI TR-03183-3 §4.2 要求：</b>security.txt 檔案必須以 OpenPGP（RFC 9580）數位簽章。簽章金鑰有效期不得超過 5 年。檔案須每季審查更新。
+</div>
+
+<!-- 附件 B -->
+<h2>附件 B. 漏洞通報表單範本</h2>
+
+<div class="info">
+<b>此表單可作為線上通報表單的基礎</b>，或作為 Email 通報時的結構化範本提供給通報者。
+</div>
+
+<table>
+<tr><th style="width:25%">欄位</th><th style="width:75%">內容</th></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">通報者姓名</td><td><input type="text" placeholder="（選填 — 可匿名通報）"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">聯繫 Email</td><td><input type="email" placeholder="（必填 — 用於後續溝通）"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">組織/公司</td><td><input type="text" placeholder="（選填）"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">受影響產品/型號</td><td><input type="text" placeholder="（請盡可能提供產品名稱、型號、韌體版本）"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">漏洞類型</td><td>
+<select>
+<option>— 請選擇 —</option>
+<option>遠端程式碼執行 (RCE)</option>
+<option>權限提升 (Privilege Escalation)</option>
+<option>認證繞過 (Authentication Bypass)</option>
+<option>資訊洩露 (Information Disclosure)</option>
+<option>阻斷服務 (DoS)</option>
+<option>跨站腳本 (XSS)</option>
+<option>注入攻擊 (Injection)</option>
+<option>加密弱點 (Cryptographic Weakness)</option>
+<option>預設認證 (Default Credentials)</option>
+<option>其他</option>
+</select>
+</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">漏洞描述</td><td><textarea placeholder="請詳細描述漏洞，包括：&#10;• 漏洞性質（做了什麼、預期行為 vs. 實際行為）&#10;• 攻擊向量（本地/遠端、是否需要認證）&#10;• 潛在影響（機密性/完整性/可用性）"></textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">重現步驟</td><td><textarea placeholder="請提供可重現漏洞的步驟：&#10;1. &#10;2. &#10;3. "></textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">PoC / 佐證</td><td><textarea placeholder="（選填）請提供概念驗證程式碼、截圖或影片。&#10;若有檔案附件，請以 PGP 加密後發送至 security@ 信箱。"></textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">已知 CVE ID</td><td><input type="text" placeholder="CVE-YYYY-NNNN（若已知）"></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">建議修補方式</td><td><textarea placeholder="（選填）若您有修補建議，歡迎提供"></textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">揭露意向</td><td>
+<select>
+<option>希望依 CVD 政策協調揭露（預設 90 日）</option>
+<option>不打算公開揭露</option>
+<option>希望在修補後立即揭露</option>
+<option>已有揭露時程（請在備註說明）</option>
+</select>
+</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">致謝偏好</td><td>
+<select>
+<option>同意以真名致謝</option>
+<option>同意以匿名致謝（如「匿名安全研究員」）</option>
+<option>不需要致謝</option>
+</select>
+</td></tr>
+</table>
+
+<!-- 附件 C -->
+<h2>附件 C. CRA Annex II 使用者資訊對照檢查表</h2>
+
+<div class="cra-ref">
+<b>CRA Annex II 要求</b>產品隨附之使用者資訊（紙本或電子）至少應包含以下內容。本檢查表確保 CVD 相關的 Annex II 項目均已實施。
+</div>
+
+<table>
+<tr><th style="width:5%">#</th><th style="width:8%">Annex II</th><th style="width:37%">要求內容</th><th style="width:25%">實施方式</th><th style="width:10%">狀態</th><th style="width:15%">負責</th></tr>
+<tr>
+<td>1</td>
+<td>(1)</td>
+<td>製造商名稱、地址、Email、網站</td>
+<td><input type="text" placeholder="產品標籤 / 使用手冊 / 包裝"></td>
+<td><select><option>OK</option><option>進行中</option><option>待辦</option></select></td>
+<td><input type="text" placeholder="部門"></td>
+</tr>
+<tr>
+<td>2</td>
+<td><b>(2)</b></td>
+<td><b>漏洞通報/接收的單一聯繫窗口</b>及<b>CVD 政策可查閱之位置</b></td>
+<td><input type="text" placeholder="security@ 信箱 + CVD 政策 URL → 使用手冊/包裝/官網"></td>
+<td><select><option>OK</option><option>進行中</option><option>待辦</option></select></td>
+<td><input type="text" placeholder="部門"></td>
+</tr>
+<tr>
+<td>3</td>
+<td>(7)</td>
+<td>安全技術支援類型、<b>支援期間結束日期</b>及使用者可預期的安全更新期間</td>
+<td><input type="text" placeholder="使用手冊 / 產品規格 / 包裝"></td>
+<td><select><option>OK</option><option>進行中</option><option>待辦</option></select></td>
+<td><input type="text" placeholder="部門"></td>
+</tr>
+<tr>
+<td>4</td>
+<td>(8c)</td>
+<td>如何安裝安全相關更新</td>
+<td><input type="text" placeholder="使用手冊 / 線上說明"></td>
+<td><select><option>OK</option><option>進行中</option><option>待辦</option></select></td>
+<td><input type="text" placeholder="部門"></td>
+</tr>
+<tr>
+<td>5</td>
+<td>(8e)</td>
+<td>如何關閉自動安全更新的預設設定</td>
+<td><input type="text" placeholder="使用手冊 / 設定介面"></td>
+<td><select><option>OK</option><option>進行中</option><option>待辦</option><option>N/A</option></select></td>
+<td><input type="text" placeholder="部門"></td>
+</tr>
+</table>
+
+<!-- FOOTER -->
+<div class="footer">
+<input type="text" value="歐恩壹檢測技術股份有限公司" style="text-align:center;border:none;background:transparent;color:#999;font-size:7pt;width:45%"> — EU CRA Compliance Consulting Service<br/>
+P2-D3 協調式漏洞揭露政策 v1.0 ｜ 機密等級：<span class="internal-tag">Part A 限閱</span> <span class="public-tag">Part B 公開</span> ｜ 未經授權不得複製或散佈
+</div>
+
+  <script src="home-fab.js"></script>
+  <script src="state-sync.js"></script>
+</body>
+</html>

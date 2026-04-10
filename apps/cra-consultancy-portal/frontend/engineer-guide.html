@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Engineer's Guide — CRA Compliance Service Package | TheONE Testing Technology</title>
+<style>
+  @page { size: A4; margin: 20mm 18mm; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", Arial, sans-serif; font-size: 11pt; line-height: 1.6; color: #1a1a1a; max-width: 210mm; margin: 0 auto; padding: 20mm 18mm; }
+  h1 { font-size: 22pt; color: #0f2b5b; margin-bottom: 0.4em; }
+  h2 { font-size: 16pt; color: #0f2b5b; margin-top: 1.2em; margin-bottom: 0.5em; border-bottom: 2px solid #0f2b5b; padding-bottom: 4px; }
+  h3 { font-size: 13pt; color: #0f2b5b; margin-top: 1em; margin-bottom: 0.4em; }
+  h4 { font-size: 11pt; color: #0f2b5b; margin-top: 0.8em; margin-bottom: 0.3em; }
+  p { margin-bottom: 0.5em; }
+  ol, ul { margin-left: 1.5em; margin-bottom: 0.6em; }
+  li { margin-bottom: 0.25em; }
+  table { width: 100%; border-collapse: collapse; margin: 0.6em 0 1em 0; font-size: 10pt; }
+  th, td { border: 1px solid #ccc; padding: 5px 8px; text-align: left; vertical-align: top; }
+  th { background: #0f2b5b; color: #fff; font-weight: 600; }
+  code, .file-ref { background: #f8fafc; padding: 1px 5px; border-radius: 3px; font-family: "Consolas", "Courier New", monospace; font-size: 10pt; }
+  .code-block { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 4px; padding: 10px 14px; margin: 0.6em 0; font-family: "Consolas", "Courier New", monospace; font-size: 9.5pt; line-height: 1.5; white-space: pre-wrap; }
+  .cover-block { background: #0f2b5b; color: #fff; padding: 40px 36px; margin-bottom: 24px; }
+  .cover-block h1 { color: #fff; border: none; font-size: 26pt; }
+  .cover-block .subtitle { font-size: 14pt; margin-top: 12px; opacity: 0.9; }
+  .cover-block .divider { border-top: 1px solid rgba(255,255,255,0.4); margin: 16px 0; }
+  .cover-meta { font-size: 11pt; margin-top: 18px; color: #444; }
+  .cover-meta p { margin-bottom: 0.3em; }
+  .week-box { border: 2px solid #0f2b5b; border-radius: 6px; padding: 12px 16px; margin: 0.8em 0; }
+  .week-box h4 { margin-top: 0; }
+  .week-box .tags span { display: inline-block; background: #e8edf5; color: #0f2b5b; font-size: 9pt; padding: 1px 8px; border-radius: 10px; margin-right: 4px; font-weight: 600; }
+  .tool-box { background: #f8fafc; border-left: 4px solid #0f2b5b; padding: 10px 14px; margin: 0.6em 0; }
+  .tool-box h4 { margin-top: 0; }
+  .toc-entry { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px dotted #ccc; }
+  .toc-entry span:first-child { font-weight: 600; }
+  .back-cover { background: #0f2b5b; color: #fff; padding: 30px 36px; margin-top: 2em; text-align: center; }
+  .back-cover p { color: #fff; }
+  .tip { background: #fffde7; border-left: 4px solid #f9a825; padding: 6px 12px; margin: 0.5em 0; font-size: 10pt; }
+  .lang-bar { position: sticky; top: 0; z-index: 100; background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 8px 18mm; display: flex; align-items: center; gap: 12px; font-size: 10pt; }
+  .lang-bar button { padding: 4px 16px; border: 1px solid #cbd5e1; border-radius: 4px; cursor: pointer; font-size: 10pt; background: #fff; }
+  .lang-bar button.active { background: #0f2b5b; color: #fff; border-color: #0f2b5b; }
+  body.lang-en .zh { display: none !important; }
+  body.lang-zh .en { display: none !important; }
+  @media print {
+    body { padding: 0; max-width: none; }
+    .chapter { page-break-before: always; }
+    .page-break { page-break-before: always; }
+    .no-break { page-break-inside: avoid; }
+    .week-box, .tool-box { page-break-inside: avoid; }
+    .lang-bar { display: none !important; }
+  }
+</style>
+</head>
+<body class="lang-en">
+
+<div class="lang-bar">
+  <span style="font-weight:600;color:#0f2b5b">Language &#35486;&#35328;&#65306;</span>
+  <button class="active" onclick="setLang('en')">English</button>
+  <button onclick="setLang('zh')">&#32321;&#39636;&#20013;&#25991;</button>
+</div>
+
+<!-- ============================================================ -->
+<!-- COVER PAGE                                                    -->
+<!-- ============================================================ -->
+<div class="cover-block">
+  <p style="font-size:14pt; margin-bottom:4px;">歐恩壹檢測技術股份有限公司</p>
+  <h1>TheONE Testing Technology</h1>
+  <div class="divider"></div>
+  <span class="en"><p style="font-size:18pt; font-weight:700; margin-top:20px;">CRA Compliance Service Package</p>
+  <p style="font-size:18pt; font-weight:700;">Engineer's Guide</p></span>
+  <span class="zh"><p style="font-size:18pt; font-weight:700; margin-top:20px;">CRA 合規服務套件</p>
+  <p style="font-size:18pt; font-weight:700;">工程師指南</p></span>
+  <div class="divider"></div>
+  <p class="subtitle"><span class="en">How to Use the Template Set &amp; Run the 13-Week Engagement</span><span class="zh">如何使用範本工具集並執行 13 週顧問服務專案</span></p>
+  <p class="subtitle" style="margin-top:16px;"><span class="en">EU Cyber Resilience Act (Regulation (EU) 2024/2847)</span><span class="zh">歐盟網路韌性法案 (Regulation (EU) 2024/2847)</span></p>
+</div>
+<div class="cover-meta">
+  <p><strong><span class="en">Version 1.0</span><span class="zh">版本 1.0</span></strong> &nbsp;|&nbsp; <span class="en">April 2026</span><span class="zh">2026 年 4 月</span></p>
+  <p><strong><span class="en">Confidential</span><span class="zh">機密</span></strong> — <span class="en">For TheONE Consulting Engineers Only</span><span class="zh">僅供 TheONE 顧問工程師使用</span></p>
+</div>
+
+<!-- ============================================================ -->
+<!-- TABLE OF CONTENTS                                             -->
+<!-- ============================================================ -->
+<div class="chapter">
+  <h2><span class="en">Table of Contents</span><span class="zh">目錄</span></h2>
+  <div class="en">
+  <div class="toc-entry"><span>1.0&emsp;Quick Start</span><span>Ch. 1</span></div>
+  <div class="toc-entry"><span>&emsp;1.1&emsp;Your First 5 Minutes</span><span></span></div>
+  <div class="toc-entry"><span>&emsp;1.2&emsp;Your First Day (Before the Project Starts)</span><span></span></div>
+  <div class="toc-entry"><span>&emsp;1.3&emsp;How Everything Connects</span><span></span></div>
+  <div class="toc-entry"><span>2.0&emsp;System Overview</span><span>Ch. 2</span></div>
+  <div class="toc-entry"><span>&emsp;2.1&emsp;What's in the Folder</span><span></span></div>
+  <div class="toc-entry"><span>&emsp;2.2&emsp;Standards Integrated</span><span></span></div>
+  <div class="toc-entry"><span>3.0&emsp;Before You Go Onsite</span><span>Ch. 3</span></div>
+  <div class="toc-entry"><span>&emsp;3.1&emsp;Two Weeks Before W1 — Preparation Checklist</span><span></span></div>
+  <div class="toc-entry"><span>&emsp;3.2&emsp;What to Bring Onsite</span><span></span></div>
+  <div class="toc-entry"><span>4.0&emsp;Week-by-Week Walkthrough</span><span>Ch. 4</span></div>
+  <div class="toc-entry"><span>5.0&emsp;How to Use Each Tool</span><span>Ch. 5</span></div>
+  <div class="toc-entry"><span>6.0&emsp;How to Use Deliverable Templates</span><span>Ch. 6</span></div>
+  <div class="toc-entry"><span>7.0&emsp;Tips &amp; Best Practices</span><span>Ch. 7</span></div>
+  <div class="toc-entry"><span>8.0&emsp;Reusing for Other Clients</span><span>Ch. 8</span></div>
+  </div>
+  <div class="zh">
+  <div class="toc-entry"><span>1.0&emsp;快速入門</span><span>第 1 章</span></div>
+  <div class="toc-entry"><span>&emsp;1.1&emsp;最初 5 分鐘</span><span></span></div>
+  <div class="toc-entry"><span>&emsp;1.2&emsp;第一天（專案開始前）</span><span></span></div>
+  <div class="toc-entry"><span>&emsp;1.3&emsp;系統關聯圖</span><span></span></div>
+  <div class="toc-entry"><span>2.0&emsp;系統總覽</span><span>第 2 章</span></div>
+  <div class="toc-entry"><span>&emsp;2.1&emsp;資料夾內容</span><span></span></div>
+  <div class="toc-entry"><span>&emsp;2.2&emsp;整合標準</span><span></span></div>
+  <div class="toc-entry"><span>3.0&emsp;出差前準備</span><span>第 3 章</span></div>
+  <div class="toc-entry"><span>&emsp;3.1&emsp;W1 前兩週 — 準備檢核表</span><span></span></div>
+  <div class="toc-entry"><span>&emsp;3.2&emsp;現場攜帶物品</span><span></span></div>
+  <div class="toc-entry"><span>4.0&emsp;逐週工作指引</span><span>第 4 章</span></div>
+  <div class="toc-entry"><span>5.0&emsp;各工具使用說明</span><span>第 5 章</span></div>
+  <div class="toc-entry"><span>6.0&emsp;交付文件範本使用說明</span><span>第 6 章</span></div>
+  <div class="toc-entry"><span>7.0&emsp;實用技巧與最佳實踐</span><span>第 7 章</span></div>
+  <div class="toc-entry"><span>8.0&emsp;為其他客戶重複使用</span><span>第 8 章</span></div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- CHAPTER 1: QUICK START                                        -->
+<!-- ============================================================ -->
+<div class="chapter">
+  <h2><span class="en">Chapter 1 &mdash; Quick Start</span><span class="zh">第 1 章 &mdash; 快速入門</span></h2>
+
+  <h3><span class="en">1.1 Your First 5 Minutes</span><span class="zh">1.1 最初 5 分鐘</span></h3>
+  <ol>
+    <li><span class="en">Open <code>index.html</code> in your browser (Chrome recommended) &mdash; this is the Dashboard.</span><span class="zh">在瀏覽器中開啟 <code>index.html</code>（建議使用 Chrome）&mdash; 這是儀表板（Dashboard）。</span></li>
+    <li><span class="en">You will see a sidebar on the left with 5 collapsible sections: <strong>Project</strong>, <strong>Consulting Tools</strong>, <strong>SOPs</strong>, <strong>Compliance Documents</strong>, <strong>Deliverables</strong>.</span><span class="zh">左側會看到 5 個可收合的側邊欄區段：<strong>Project</strong>、<strong>Consulting Tools</strong>、<strong>SOPs</strong>、<strong>Compliance Documents</strong>、<strong>Deliverables</strong>。</span></li>
+    <li><span class="en">Click through each sidebar section to see all 34 files organized by category.</span><span class="zh">逐一點選各側邊欄區段，查看依類別整理的 34 個檔案。</span></li>
+    <li><span class="en">The main content area shows deliverable progress cards organized by phase (P0 through P4) and the 13-week timeline.</span><span class="zh">主內容區域顯示依階段（P0 至 P4）排列的交付進度卡片及 13 週時程表。</span></li>
+    <li><span class="en">All data persists in your browser via localStorage &mdash; no server, no internet required.</span><span class="zh">所有資料透過瀏覽器 localStorage 保存 &mdash; 不需要伺服器或網路連線。</span></li>
+    <li><span class="en">Try changing one deliverable status to "In Progress" &mdash; the progress bar updates immediately.</span><span class="zh">試著將某個交付項目狀態改為「In Progress」&mdash; 進度條會立即更新。</span></li>
+  </ol>
+
+  <h3><span class="en">1.2 Your First Day (Before the Project Starts)</span><span class="zh">1.2 第一天（專案開始前）</span></h3>
+  <ol>
+    <li><span class="en">Read this guide completely (~20 min).</span><span class="zh">完整閱讀本指南（約 20 分鐘）。</span></li>
+    <li><span class="en">Open <code>engagement-planner.html</code> &mdash; review the 13-week schedule and all 10 meeting agendas.</span><span class="zh">開啟 <code>engagement-planner.html</code> &mdash; 檢視 13 週排程及全部 10 場會議議程。</span></li>
+    <li><span class="en">Send <code>client-prep-guide.html</code> to the client's project manager (2 weeks before W1).</span><span class="zh">將 <code>client-prep-guide.html</code> 寄送給客戶專案經理（W1 前兩週）。</span></li>
+    <li><span class="en">Open <code>interview-question-bank.html</code> &mdash; familiarize yourself with the 82 questions across 6 departments.</span><span class="zh">開啟 <code>interview-question-bank.html</code> &mdash; 熟悉涵蓋 6 個部門的 82 道訪談問題。</span></li>
+    <li><span class="en">If this is a different client (not Wincomm), edit all template fields to replace client names.</span><span class="zh">若為不同客戶（非 Wincomm），請編輯所有範本欄位以替換客戶名稱。</span></li>
+    <li><span class="en">Print the W1 Kickoff Meeting agenda from the engagement planner.</span><span class="zh">從 engagement planner 列印 W1 啟動會議（Kickoff Meeting）議程。</span></li>
+  </ol>
+
+  <h3><span class="en">1.3 Document Conventions Used in This Guide</span><span class="zh">1.3 本指南使用的文件慣例</span></h3>
+  <div class="en">
+  <table>
+    <tr><th>Convention</th><th>Meaning</th></tr>
+    <tr><td><code>filename.html</code></td><td>A file in the template set &mdash; open it in your browser</td></tr>
+    <tr><td><strong>Bold text</strong></td><td>Key action or important term</td></tr>
+    <tr><td>P0-D1, P2-D3, etc.</td><td>Deliverable ID &mdash; Phase number + Deliverable number</td></tr>
+    <tr><td>W1, W7, W13</td><td>Week number in the 13-week engagement</td></tr>
+    <tr><td>&#9744;</td><td>Checklist item (print and check off manually)</td></tr>
+    <tr><td>Art. 14, Annex I</td><td>CRA regulation article or annex reference</td></tr>
+  </table>
+  </div>
+  <div class="zh">
+  <table>
+    <tr><th>慣例</th><th>說明</th></tr>
+    <tr><td><code>filename.html</code></td><td>範本集中的檔案 &mdash; 在瀏覽器中開啟</td></tr>
+    <tr><td><strong>粗體文字</strong></td><td>關鍵操作或重要術語</td></tr>
+    <tr><td>P0-D1, P2-D3 等</td><td>交付項目編號 &mdash; 階段編號 + 交付項目編號</td></tr>
+    <tr><td>W1, W7, W13</td><td>13 週專案中的週次編號</td></tr>
+    <tr><td>&#9744;</td><td>檢核項目（列印後手動勾選）</td></tr>
+    <tr><td>Art. 14, Annex I</td><td>CRA 法規條文或附件引用</td></tr>
+  </table>
+  </div>
+
+  <h3><span class="en">1.4 How Everything Connects</span><span class="zh">1.4 系統關聯圖</span></h3>
+  <div class="code-block en">Engagement Planner (schedule)  --&gt;  guides WHEN to use what
+         |
+         v
+Interview Questions  --&gt;  feeds  --&gt;  Gap Analysis (P1-D1)
+         |
+         v
+SOPs (SDLC + Risk Assessment)  --&gt;  guides HOW to fill templates
+         |
+         v
+Deliverable Templates (P0 - P4)  --&gt;  the actual OUTPUT
+         |
+         v
+Dashboard  --&gt;  tracks PROGRESS
+         |
+         v
+Evidence Guide + Annex VII + DoC  --&gt;  final COMPLIANCE proof</div>
+  <div class="code-block zh">Engagement Planner（排程）  --&gt;  指引「何時」使用哪些工具
+         |
+         v
+Interview Questions（訪談問題）  --&gt;  匯入  --&gt;  Gap Analysis（P1-D1）
+         |
+         v
+SOPs（SDLC + Risk Assessment）  --&gt;  指引「如何」填寫範本
+         |
+         v
+Deliverable Templates（P0 - P4）  --&gt;  實際「產出」
+         |
+         v
+Dashboard（儀表板）  --&gt;  追蹤「進度」
+         |
+         v
+Evidence Guide + Annex VII + DoC  --&gt;  最終「合規」證明</div>
+</div>
+
+<!-- ============================================================ -->
+<!-- CHAPTER 2: SYSTEM OVERVIEW                                    -->
+<!-- ============================================================ -->
+<div class="chapter">
+  <h2><span class="en">Chapter 2 &mdash; System Overview</span><span class="zh">第 2 章 &mdash; 系統總覽</span></h2>
+
+  <h3><span class="en">2.1 What's in the Folder</span><span class="zh">2.1 資料夾內容</span></h3>
+  <div class="en">
+  <table>
+    <tr><th>Category</th><th>File</th><th>Purpose</th></tr>
+    <tr><td><strong>Dashboard</strong></td><td>index.html</td><td>Project progress tracking with sidebar navigation</td></tr>
+    <tr><td rowspan="6"><strong>Consulting Tools</strong></td><td>engagement-planner.html</td><td>13-week schedule + 10 meeting agendas</td></tr>
+    <tr><td>interview-question-bank.html</td><td>82 dept-specific interview questions</td></tr>
+    <tr><td>weekly-status-report.html</td><td>W1-W13 weekly reports for management</td></tr>
+    <tr><td>action-tracker.html</td><td>Action items with filter/sort/export</td></tr>
+    <tr><td>client-prep-guide.html</td><td>Pre-engagement checklist for client</td></tr>
+    <tr><td>qa-guide.html</td><td>Dynamic Q&amp;A knowledge base (add/edit/export)</td></tr>
+    <tr><td rowspan="2"><strong>SOPs</strong></td><td>sdlc-sop.html</td><td>10-tab Secure SDLC guide with worked example</td></tr>
+    <tr><td>risk-assessment-sop.html</td><td>9-tab Risk Assessment guide with worked example</td></tr>
+    <tr><td rowspan="3"><strong>Compliance</strong></td><td>annex-vii-technical-doc.html</td><td>CRA Annex VII Technical Documentation</td></tr>
+    <tr><td>doc-template.html</td><td>EU Declaration of Conformity (Art.28/Annex V)</td></tr>
+    <tr><td>evidence-collection-guide.html</td><td>Evidence matrix per CRA requirement</td></tr>
+    <tr><td rowspan="4"><strong>Phase 0</strong></td><td>p0-d1-project-charter.html</td><td>Project Charter &mdash; scope, objectives, stakeholders</td></tr>
+    <tr><td>p0-d2-raci.html</td><td>RACI Matrix &mdash; roles and responsibilities across departments</td></tr>
+    <tr><td>p0-d3-product-applicability.html</td><td>Product Applicability &mdash; CRA vs MDR classification</td></tr>
+    <tr><td>p0-d4-timeline.html</td><td>Project Timeline &mdash; phase dates and law deadlines</td></tr>
+    <tr><td rowspan="3"><strong>Phase 1</strong></td><td>p1-d1-gap-analysis.html</td><td>Gap Analysis &mdash; 24 assessment items from interviews</td></tr>
+    <tr><td>p1-d2-recommendations.html</td><td>Recommendations &mdash; prioritized remediation roadmap</td></tr>
+    <tr><td>p1-d3-maturity.html</td><td>Maturity Scorecard &mdash; 9 practice areas with radar chart</td></tr>
+    <tr><td rowspan="5"><strong>Phase 2</strong></td><td>p2-d1-psirt.html</td><td>PSIRT Procedure &mdash; team structure, escalation, SLAs</td></tr>
+    <tr><td>p2-d2-vuln-triage-sop.html</td><td>Vulnerability Triage SOP &mdash; CVSS scoring, decision tree</td></tr>
+    <tr><td>p2-d3-cvd-policy.html</td><td>CVD Policy &mdash; coordinated vulnerability disclosure</td></tr>
+    <tr><td>p2-d4-art14-notification.html</td><td>Art.14 Notification Templates &mdash; ENISA/CSIRT forms</td></tr>
+    <tr><td>p2-d5-supplier-assessment.html</td><td>Supplier Assessment &mdash; questionnaire + contract clauses</td></tr>
+    <tr><td rowspan="6"><strong>Phase 3</strong></td><td>p3-d1-secure-sdlc.html</td><td>Secure SDLC &mdash; integrated with ISO 13485 Design Control</td></tr>
+    <tr><td>p3-d2-risk-assessment.html</td><td>Risk Assessment Methodology &mdash; STRIDE + 5x5 matrix</td></tr>
+    <tr><td>p3-d3-risk-register.html</td><td>Risk Register &mdash; threat catalog with mitigations</td></tr>
+    <tr><td>p3-d4-sbom-hbom.html</td><td>SBOM/HBOM Procedure &mdash; software/hardware bill of materials</td></tr>
+    <tr><td>p3-d5-release-signoff.html</td><td>Release Signoff &mdash; security gate checklist</td></tr>
+    <tr><td>p3-d6-cra-compliance-checklist.html</td><td>CRA Compliance Checklist &mdash; master requirement tracker</td></tr>
+    <tr><td rowspan="4"><strong>Phase 4</strong></td><td>p4-d1-training-materials.html</td><td>Training Materials &mdash; 5-module curriculum outline</td></tr>
+    <tr><td>p4-d2-attendance.html</td><td>Attendance Record &mdash; training day sign-in sheet</td></tr>
+    <tr><td>p4-d3-drill-verification.html</td><td>Drill Verification &mdash; AEV simulation results</td></tr>
+    <tr><td>p4-d4-compliance-confirmation.html</td><td>Compliance Confirmation &mdash; project closeout sign-off</td></tr>
+  </table>
+  </div>
+  <div class="zh">
+  <table>
+    <tr><th>類別</th><th>檔案</th><th>用途</th></tr>
+    <tr><td><strong>Dashboard</strong></td><td>index.html</td><td>專案進度追蹤及側邊欄導覽</td></tr>
+    <tr><td rowspan="6"><strong>顧問工具</strong></td><td>engagement-planner.html</td><td>13 週排程 + 10 場會議議程</td></tr>
+    <tr><td>interview-question-bank.html</td><td>82 道部門訪談問題</td></tr>
+    <tr><td>weekly-status-report.html</td><td>W1-W13 週報（呈管理層）</td></tr>
+    <tr><td>action-tracker.html</td><td>行動項目追蹤（篩選/排序/匯出）</td></tr>
+    <tr><td>client-prep-guide.html</td><td>客戶事前準備檢核表</td></tr>
+    <tr><td>qa-guide.html</td><td>動態 Q&amp;A 知識庫（新增/編輯/匯出）</td></tr>
+    <tr><td rowspan="2"><strong>SOPs</strong></td><td>sdlc-sop.html</td><td>10 頁籤安全 SDLC 指南（含範例）</td></tr>
+    <tr><td>risk-assessment-sop.html</td><td>9 頁籤風險評估（Risk Assessment）指南（含範例）</td></tr>
+    <tr><td rowspan="3"><strong>合規文件</strong></td><td>annex-vii-technical-doc.html</td><td>CRA Annex VII 技術文件</td></tr>
+    <tr><td>doc-template.html</td><td>歐盟符合性聲明（Art.28/Annex V）</td></tr>
+    <tr><td>evidence-collection-guide.html</td><td>依 CRA 要求的證據矩陣</td></tr>
+    <tr><td rowspan="4"><strong>Phase 0</strong></td><td>p0-d1-project-charter.html</td><td>專案章程 &mdash; 範圍、目標、利害關係人</td></tr>
+    <tr><td>p0-d2-raci.html</td><td>RACI 矩陣 &mdash; 跨部門角色與責任</td></tr>
+    <tr><td>p0-d3-product-applicability.html</td><td>產品適用性 &mdash; CRA vs MDR 分類</td></tr>
+    <tr><td>p0-d4-timeline.html</td><td>專案時程 &mdash; 階段日期與法規期限</td></tr>
+    <tr><td rowspan="3"><strong>Phase 1</strong></td><td>p1-d1-gap-analysis.html</td><td>差距分析（Gap Analysis）&mdash; 24 項評估項目</td></tr>
+    <tr><td>p1-d2-recommendations.html</td><td>改善建議 &mdash; 優先排序的修補路線圖</td></tr>
+    <tr><td>p1-d3-maturity.html</td><td>成熟度計分卡 &mdash; 9 個實務領域含雷達圖</td></tr>
+    <tr><td rowspan="5"><strong>Phase 2</strong></td><td>p2-d1-psirt.html</td><td>PSIRT 程序 &mdash; 團隊架構、升級機制、SLA</td></tr>
+    <tr><td>p2-d2-vuln-triage-sop.html</td><td>弱點分級 SOP &mdash; CVSS 評分、決策樹</td></tr>
+    <tr><td>p2-d3-cvd-policy.html</td><td>CVD 政策 &mdash; 協調式弱點揭露</td></tr>
+    <tr><td>p2-d4-art14-notification.html</td><td>Art.14 通報範本 &mdash; ENISA/CSIRT 表單</td></tr>
+    <tr><td>p2-d5-supplier-assessment.html</td><td>供應商評估 &mdash; 問卷 + 合約條款</td></tr>
+    <tr><td rowspan="6"><strong>Phase 3</strong></td><td>p3-d1-secure-sdlc.html</td><td>安全 SDLC &mdash; 與 ISO 13485 設計管制整合</td></tr>
+    <tr><td>p3-d2-risk-assessment.html</td><td>風險評估（Risk Assessment）方法論 &mdash; STRIDE + 5x5 矩陣</td></tr>
+    <tr><td>p3-d3-risk-register.html</td><td>風險登錄冊（Risk Register）&mdash; 威脅目錄與緩解措施</td></tr>
+    <tr><td>p3-d4-sbom-hbom.html</td><td>SBOM/HBOM 程序 &mdash; 軟體/硬體物料清單</td></tr>
+    <tr><td>p3-d5-release-signoff.html</td><td>發行簽核 &mdash; 安全閘門檢核表</td></tr>
+    <tr><td>p3-d6-cra-compliance-checklist.html</td><td>CRA 合規檢核表 &mdash; 總體要求追蹤</td></tr>
+    <tr><td rowspan="4"><strong>Phase 4</strong></td><td>p4-d1-training-materials.html</td><td>培訓教材 &mdash; 5 模組課程大綱</td></tr>
+    <tr><td>p4-d2-attendance.html</td><td>出席紀錄 &mdash; 培訓日簽到表</td></tr>
+    <tr><td>p4-d3-drill-verification.html</td><td>演練驗證 &mdash; AEV 模擬演練結果</td></tr>
+    <tr><td>p4-d4-compliance-confirmation.html</td><td>合規確認書 &mdash; 專案結案簽核</td></tr>
+  </table>
+  </div>
+
+  <h3><span class="en">2.2 File Count Summary</span><span class="zh">2.2 檔案數量摘要</span></h3>
+  <div class="en">
+  <table>
+    <tr><th>Category</th><th>Count</th><th>Notes</th></tr>
+    <tr><td>Dashboard</td><td>1</td><td>Central hub</td></tr>
+    <tr><td>Consulting Tools</td><td>6</td><td>Engineer-facing operational tools</td></tr>
+    <tr><td>SOPs</td><td>2</td><td>Comprehensive methodology guides</td></tr>
+    <tr><td>Compliance Documents</td><td>3</td><td>Regulatory-facing documents</td></tr>
+    <tr><td>Deliverable Templates</td><td>22</td><td>P0 (4) + P1 (3) + P2 (5) + P3 (6) + P4 (4)</td></tr>
+    <tr><td><strong>Total</strong></td><td><strong>34</strong></td><td>Plus this engineer guide = 35 files</td></tr>
+  </table>
+  </div>
+  <div class="zh">
+  <table>
+    <tr><th>類別</th><th>數量</th><th>備註</th></tr>
+    <tr><td>Dashboard</td><td>1</td><td>中央樞紐</td></tr>
+    <tr><td>顧問工具</td><td>6</td><td>工程師操作工具</td></tr>
+    <tr><td>SOPs</td><td>2</td><td>完整方法論指南</td></tr>
+    <tr><td>合規文件</td><td>3</td><td>法規面文件</td></tr>
+    <tr><td>交付範本</td><td>22</td><td>P0 (4) + P1 (3) + P2 (5) + P3 (6) + P4 (4)</td></tr>
+    <tr><td><strong>合計</strong></td><td><strong>34</strong></td><td>加上本工程師指南 = 35 個檔案</td></tr>
+  </table>
+  </div>
+
+  <h3><span class="en">2.3 Standards Integrated</span><span class="zh">2.3 整合標準</span></h3>
+  <p><span class="en">The template set references the following standards throughout deliverables and SOPs:</span><span class="zh">本範本集於交付文件及 SOP 中引用以下標準：</span></p>
+  <div class="en">
+  <table>
+    <tr><th>Standard</th><th>Scope</th><th>Primary Usage</th></tr>
+    <tr><td>CRA (EU) 2024/2847</td><td>Primary regulation &mdash; all templates reference specific articles and annexes</td><td>All deliverables</td></tr>
+    <tr><td>IEC 62443-4-1 prAA</td><td>Secure product development lifecycle</td><td>SDLC SOP, P3-D1</td></tr>
+    <tr><td>IEC 62443-4-2 prAA</td><td>Technical security requirements for components</td><td>P3-D2, P3-D6</td></tr>
+    <tr><td>prEN 40000-1-2</td><td>CRA-specific harmonised standard (assessment)</td><td>P3-D6, Annex VII</td></tr>
+    <tr><td>prEN 40000-1-3</td><td>CRA-specific harmonised standard (vulnerability handling)</td><td>P2-D1, P2-D3</td></tr>
+    <tr><td>BSI TR-03183-1/2/3</td><td>German BSI technical recommendations for CRA compliance</td><td>P3-D4, Evidence Guide</td></tr>
+    <tr><td>ISO 30111</td><td>Vulnerability handling processes</td><td>P2-D1, P2-D2</td></tr>
+    <tr><td>ISO 29147</td><td>Vulnerability disclosure</td><td>P2-D3</td></tr>
+    <tr><td>ISO 13485</td><td>Medical device quality management (Wincomm context)</td><td>P0-D3, P3-D1</td></tr>
+  </table>
+  </div>
+  <div class="zh">
+  <table>
+    <tr><th>標準</th><th>範圍</th><th>主要使用處</th></tr>
+    <tr><td>CRA (EU) 2024/2847</td><td>主要法規 &mdash; 所有範本引用特定條文及附件</td><td>所有交付文件</td></tr>
+    <tr><td>IEC 62443-4-1 prAA</td><td>安全產品開發生命週期</td><td>SDLC SOP, P3-D1</td></tr>
+    <tr><td>IEC 62443-4-2 prAA</td><td>元件技術安全要求</td><td>P3-D2, P3-D6</td></tr>
+    <tr><td>prEN 40000-1-2</td><td>CRA 專用調和標準（評估）</td><td>P3-D6, Annex VII</td></tr>
+    <tr><td>prEN 40000-1-3</td><td>CRA 專用調和標準（弱點處理）</td><td>P2-D1, P2-D3</td></tr>
+    <tr><td>BSI TR-03183-1/2/3</td><td>德國 BSI CRA 合規技術建議</td><td>P3-D4, Evidence Guide</td></tr>
+    <tr><td>ISO 30111</td><td>弱點處理流程</td><td>P2-D1, P2-D2</td></tr>
+    <tr><td>ISO 29147</td><td>弱點揭露</td><td>P2-D3</td></tr>
+    <tr><td>ISO 13485</td><td>醫療器材品質管理（Wincomm 情境）</td><td>P0-D3, P3-D1</td></tr>
+  </table>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- CHAPTER 3: BEFORE YOU GO ONSITE                               -->
+<!-- ============================================================ -->
+<div class="chapter">
+  <h2><span class="en">Chapter 3 &mdash; Before You Go Onsite</span><span class="zh">第 3 章 &mdash; 出差前準備</span></h2>
+
+  <h3><span class="en">3.1 Two Weeks Before W1 &mdash; Preparation Checklist</span><span class="zh">3.1 W1 前兩週 &mdash; 準備檢核表</span></h3>
+  <ol>
+    <li><span class="en">&#9744; Send <code>client-prep-guide.html</code> to client PM via email</span><span class="zh">&#9744; 以電子郵件將 <code>client-prep-guide.html</code> 寄送給客戶專案經理</span></li>
+    <li><span class="en">&#9744; Review <code>engagement-planner.html</code> &mdash; understand full 13-week schedule</span><span class="zh">&#9744; 檢閱 <code>engagement-planner.html</code> &mdash; 了解完整 13 週排程</span></li>
+    <li><span class="en">&#9744; Prepare W1 Kickoff Meeting materials (agenda from engagement planner)</span><span class="zh">&#9744; 準備 W1 啟動會議（Kickoff Meeting）資料（議程取自 engagement planner）</span></li>
+    <li><span class="en">&#9744; Review <code>interview-question-bank.html</code> &mdash; mark any client-specific questions to add</span><span class="zh">&#9744; 檢閱 <code>interview-question-bank.html</code> &mdash; 標註需新增的客戶特定問題</span></li>
+    <li><span class="en">&#9744; Customize templates if different client (edit company names in all files &mdash; all fields are editable)</span><span class="zh">&#9744; 若為不同客戶，請自訂範本（編輯所有檔案中的公司名稱 &mdash; 所有欄位皆可編輯）</span></li>
+    <li><span class="en">&#9744; Install browser (Chrome recommended) on your laptop</span><span class="zh">&#9744; 在筆記型電腦上安裝瀏覽器（建議使用 Chrome）</span></li>
+    <li><span class="en">&#9744; Copy entire <code>wincomm_template/</code> folder to your laptop</span><span class="zh">&#9744; 將整個 <code>wincomm_template/</code> 資料夾複製到筆記型電腦</span></li>
+    <li><span class="en">&#9744; Test: open <code>index.html</code> &mdash; verify dashboard loads correctly</span><span class="zh">&#9744; 測試：開啟 <code>index.html</code> &mdash; 確認儀表板正常載入</span></li>
+    <li><span class="en">&#9744; Print this guide for offline reference</span><span class="zh">&#9744; 將本指南列印以供離線參考</span></li>
+    <li><span class="en">&#9744; Prepare business cards with TheONE + CRA consulting contact info</span><span class="zh">&#9744; 準備印有 TheONE + CRA 顧問服務聯絡資訊的名片</span></li>
+  </ol>
+
+  <h3><span class="en">3.2 What to Bring Onsite</span><span class="zh">3.2 現場攜帶物品</span></h3>
+  <ul>
+    <li><span class="en">Laptop with all templates loaded and tested (open index.html to verify)</span><span class="zh">已載入並測試所有範本的筆記型電腦（開啟 index.html 以驗證）</span></li>
+    <li><span class="en">Printed copies of: Kickoff meeting agenda (from engagement planner), Client Prep Guide (in case client PM didn't distribute it), this Engineer's Guide</span><span class="zh">列印文件：啟動會議議程（取自 engagement planner）、客戶準備指南（以防客戶專案經理未分發）、本工程師指南</span></li>
+    <li><span class="en">Portable display adapter (HDMI and USB-C) for meeting room projector</span><span class="zh">攜帶型顯示轉接器（HDMI 及 USB-C）以連接會議室投影機</span></li>
+    <li><span class="en">TheONE presentation deck (CRA overview for kickoff &mdash; slides covering regulation scope, timeline, penalties)</span><span class="zh">TheONE 簡報資料（CRA 概述用於啟動會議 &mdash; 涵蓋法規範圍、時程、罰則之投影片）</span></li>
+    <li><span class="en">Notebook and pen for quick interview notes (backup to digital)</span><span class="zh">筆記本與筆，供快速記錄訪談重點（作為數位記錄的備份）</span></li>
+    <li><span class="en">Power adapter and extension cord (meeting rooms often lack enough outlets)</span><span class="zh">電源轉接器與延長線（會議室常缺乏足夠的插座）</span></li>
+    <li><span class="en">Business cards with TheONE branding and CRA consulting contact information</span><span class="zh">印有 TheONE 品牌標誌及 CRA 顧問服務聯絡資訊的名片</span></li>
+  </ul>
+</div>
+
+<!-- ============================================================ -->
+<!-- CHAPTER 4: WEEK-BY-WEEK WALKTHROUGH                           -->
+<!-- ============================================================ -->
+<div class="chapter">
+  <h2><span class="en">Chapter 4 &mdash; Week-by-Week Walkthrough</span><span class="zh">第 4 章 &mdash; 逐週工作指引</span></h2>
+
+  <p style="margin-bottom:0.8em;"><span class="en">This chapter provides a detailed walkthrough for each week. Follow this as your primary operational guide. Items marked <strong>Run</strong> are meetings/workshops; <strong>Fill</strong> indicates deliverables to work on; <strong>Dashboard</strong> and <strong>Action Tracker</strong> are tracking updates.</span><span class="zh">本章提供每週的詳細操作指引。請將此作為主要操作參考。標記 <strong>Run</strong> 為會議/工作坊；<strong>Fill</strong> 為待處理交付文件；<strong>Dashboard</strong> 及 <strong>Action Tracker</strong> 為追蹤更新。</span></p>
+
+  <div class="week-box no-break">
+    <h4><span class="en">WEEK 1 &mdash; Project Kickoff</span><span class="zh">第 1 週 &mdash; 專案啟動</span></h4>
+    <p class="tags"><span class="en"><span>Onsite</span><span>Phase 0</span></span><span class="zh"><span>現場</span><span>Phase 0</span></span></p>
+    <ul>
+      <li><span class="en"><strong>Run:</strong> Kickoff Meeting (3hr) &mdash; use engagement-planner.html Meeting #1 agenda</span><span class="zh"><strong>Run：</strong>啟動會議（3 小時）&mdash; 使用 engagement-planner.html 會議 #1 議程</span></li>
+      <li><span class="en"><strong>Run:</strong> Product Line Review (2hr) &mdash; use engagement-planner.html Meeting #2 agenda</span><span class="zh"><strong>Run：</strong>產品線檢視（2 小時）&mdash; 使用 engagement-planner.html 會議 #2 議程</span></li>
+      <li><span class="en"><strong>Fill:</strong> P0-D1 (Project Charter), P0-D2 (RACI), P0-D3 (Product Applicability), P0-D4 (Timeline)</span><span class="zh"><strong>Fill：</strong>P0-D1（專案章程）、P0-D2（RACI）、P0-D3（產品適用性）、P0-D4（時程）</span></li>
+      <li><span class="en"><strong>Dashboard:</strong> Mark P0-D1 through D4 as "In Progress"</span><span class="zh"><strong>Dashboard：</strong>將 P0-D1 至 D4 標記為「In Progress」</span></li>
+      <li><span class="en"><strong>Action Tracker:</strong> Add ~5 initial actions (department contacts, document gathering, security@ mailbox)</span><span class="zh"><strong>Action Tracker：</strong>新增約 5 項初始行動項目（部門聯絡人、文件收集、security@ 信箱）</span></li>
+      <li><span class="en"><strong>Status Report:</strong> Fill Week 1 report &mdash; set overall status to Green</span><span class="zh"><strong>Status Report：</strong>填寫第 1 週報告 &mdash; 將整體狀態設為綠燈</span></li>
+    </ul>
+    <div class="tip"><span class="en"><strong>Tip:</strong> During the kickoff, identify the client's single point of contact (SPOC) and make sure they have access to the client prep guide.</span><span class="zh"><strong>提示：</strong>在啟動會議中，確認客戶的單一聯絡窗口（SPOC），並確認其已取得客戶準備指南。</span></div>
+  </div>
+
+  <div class="week-box no-break">
+    <h4><span class="en">WEEK 2 &mdash; Gap Analysis</span><span class="zh">第 2 週 &mdash; 差距分析（Gap Analysis）</span></h4>
+    <p class="tags"><span class="en"><span>Onsite</span><span>Phase 1</span></span><span class="zh"><span>現場</span><span>Phase 1</span></span></p>
+    <ul>
+      <li><span class="en"><strong>Run:</strong> 6 Department Interviews (use interview-question-bank.html) &mdash; RD-FW, RD-HW, QA, RA, SEC/IT, SCM</span><span class="zh"><strong>Run：</strong>6 個部門訪談（使用 interview-question-bank.html）&mdash; RD-FW、RD-HW、QA、RA、SEC/IT、SCM</span></li>
+      <li><span class="en"><strong>Run:</strong> Gap Analysis Readout to management (engagement planner Meeting #3)</span><span class="zh"><strong>Run：</strong>向管理層報告差距分析結果（engagement planner 會議 #3）</span></li>
+      <li><span class="en"><strong>Fill:</strong> P1-D1 (Gap Analysis &mdash; use interview notes), P1-D2 (Recommendations), P1-D3 (Maturity Scorecard)</span><span class="zh"><strong>Fill：</strong>P1-D1（差距分析 &mdash; 使用訪談記錄）、P1-D2（改善建議）、P1-D3（成熟度計分卡）</span></li>
+      <li><span class="en"><strong>Dashboard:</strong> Mark P0-D1 through D4 as "Completed", P1-D1 through D3 as "In Progress"</span><span class="zh"><strong>Dashboard：</strong>將 P0-D1 至 D4 標記為「Completed」，P1-D1 至 D3 標記為「In Progress」</span></li>
+    </ul>
+    <div class="tip"><span class="en"><strong>Tip:</strong> Record interview findings IMMEDIATELY after each session &mdash; don't wait.</span><span class="zh"><strong>提示：</strong>每場訪談結束後「立即」記錄發現 &mdash; 不要拖延。</span></div>
+  </div>
+
+  <div class="week-box no-break">
+    <h4><span class="en">WEEKS 3-4 &mdash; PSIRT Design</span><span class="zh">第 3-4 週 &mdash; PSIRT 設計</span></h4>
+    <p class="tags"><span class="en"><span>Onsite W3</span><span>Remote W4</span><span>Phase 2</span></span><span class="zh"><span>現場 W3</span><span>遠端 W4</span><span>Phase 2</span></span></p>
+    <ul>
+      <li><span class="en"><strong>Run:</strong> PSIRT Design Workshop (engagement planner Meeting #4)</span><span class="zh"><strong>Run：</strong>PSIRT 設計工作坊（engagement planner 會議 #4）</span></li>
+      <li><span class="en"><strong>Use:</strong> SDLC SOP Tab 8 (Maintenance) for PSIRT operational guidance</span><span class="zh"><strong>Use：</strong>SDLC SOP 第 8 頁籤（維護）作為 PSIRT 操作指引</span></li>
+      <li><span class="en"><strong>Fill:</strong> P2-D1 (PSIRT Procedure), P2-D2 (Triage SOP)</span><span class="zh"><strong>Fill：</strong>P2-D1（PSIRT 程序）、P2-D2（分級 SOP）</span></li>
+      <li><span class="en"><strong>Action Tracker:</strong> security@ mailbox setup, Intel PSIRT subscription, PSIRT team nomination</span><span class="zh"><strong>Action Tracker：</strong>security@ 信箱設定、Intel PSIRT 訂閱、PSIRT 團隊提名</span></li>
+    </ul>
+    <div class="tip"><span class="en"><strong>Key milestone:</strong> security@ email alias must be created by end of W4.</span><span class="zh"><strong>關鍵里程碑：</strong>security@ 電子郵件別名必須在 W4 結束前建立。</span></div>
+  </div>
+
+  <div class="page-break"></div>
+
+  <div class="week-box no-break">
+    <h4><span class="en">WEEKS 5-6 &mdash; CVD &amp; Supplier</span><span class="zh">第 5-6 週 &mdash; CVD 與供應商</span></h4>
+    <p class="tags"><span class="en"><span>Remote W5</span><span>Onsite W6</span><span>Phase 2</span></span><span class="zh"><span>遠端 W5</span><span>現場 W6</span><span>Phase 2</span></span></p>
+    <ul>
+      <li><span class="en"><strong>Fill:</strong> P2-D3 (CVD Policy &mdash; public-facing disclosure policy, typically published on client website)</span><span class="zh"><strong>Fill：</strong>P2-D3（CVD 政策 &mdash; 對外揭露政策，通常發布在客戶網站上）</span></li>
+      <li><span class="en"><strong>Fill:</strong> P2-D4 (Art.14 Notification Templates &mdash; early warning, vulnerability notification, and final report forms for ENISA/CSIRT)</span><span class="zh"><strong>Fill：</strong>P2-D4（Art.14 通報範本 &mdash; 早期預警、弱點通報及 ENISA/CSIRT 最終報告表單）</span></li>
+      <li><span class="en"><strong>Fill:</strong> P2-D5 (Supplier Assessment &mdash; cybersecurity questionnaire for critical component suppliers + contract clause templates)</span><span class="zh"><strong>Fill：</strong>P2-D5（供應商評估 &mdash; 關鍵元件供應商的網路安全問卷 + 合約條款範本）</span></li>
+      <li><span class="en"><strong>Run:</strong> PSIRT Readiness Review (engagement planner Meeting #5) &mdash; test the full notification chain</span><span class="zh"><strong>Run：</strong>PSIRT 準備度檢視（engagement planner 會議 #5）&mdash; 測試完整通報流程</span></li>
+      <li><span class="en"><strong>Dashboard:</strong> Mark P2-D1 through D5 as "Completed" after successful review</span><span class="zh"><strong>Dashboard：</strong>檢視通過後將 P2-D1 至 D5 標記為「Completed」</span></li>
+    </ul>
+    <div class="tip"><span class="en"><strong>Key milestone:</strong> Art. 14 notification capability must be verified end-to-end: security@ inbox active, ENISA single reporting platform access confirmed, 24hr early warning process documented and tested.</span><span class="zh"><strong>關鍵里程碑：</strong>Art. 14 通報能力須端到端驗證：security@ 收件匣啟用、ENISA 單一通報平台存取確認、24 小時早期預警流程已記錄並測試。</span></div>
+  </div>
+
+  <div class="week-box no-break">
+    <h4><span class="en">WEEKS 7-8 &mdash; SDLC Integration</span><span class="zh">第 7-8 週 &mdash; SDLC 整合</span></h4>
+    <p class="tags"><span class="en"><span>Onsite W7</span><span>Remote W8</span><span>Phase 3</span></span><span class="zh"><span>現場 W7</span><span>遠端 W8</span><span>Phase 3</span></span></p>
+    <ul>
+      <li><span class="en"><strong>Run:</strong> SDLC Integration Workshop (engagement planner Meeting #6) &mdash; full day session</span><span class="zh"><strong>Run：</strong>SDLC 整合工作坊（engagement planner 會議 #6）&mdash; 全天會議</span></li>
+      <li><span class="en"><strong>Use:</strong> SDLC SOP as the primary guide (walk client through all 10 tabs, one by one)</span><span class="zh"><strong>Use：</strong>以 SDLC SOP 為主要指引（帶領客戶逐一檢視全部 10 個頁籤）</span></li>
+      <li><span class="en"><strong>Show:</strong> WLP-7H20 worked example first, then help client map their own process</span><span class="zh"><strong>Show：</strong>先展示 WLP-7H20 範例，再協助客戶對應其自身流程</span></li>
+      <li><span class="en"><strong>Fill:</strong> P3-D1 (Secure SDLC &mdash; integrate with client's existing ISO 13485 Design Control process)</span><span class="zh"><strong>Fill：</strong>P3-D1（安全 SDLC &mdash; 與客戶現有 ISO 13485 設計管制流程整合）</span></li>
+      <li><span class="en"><strong>Action Tracker:</strong> SAST tool selection, Secure Boot verification, coding standards adoption, CI/CD pipeline security gates</span><span class="zh"><strong>Action Tracker：</strong>SAST 工具選擇、Secure Boot 驗證、編碼標準採用、CI/CD 管線安全閘門</span></li>
+    </ul>
+    <div class="tip"><span class="en"><strong>Tip:</strong> The SDLC workshop is the most technically intensive session. Ensure RD-FW lead and QA manager are both present for the full day.</span><span class="zh"><strong>提示：</strong>SDLC 工作坊是技術密度最高的場次。請確保 RD-FW 主管與 QA 經理全天出席。</span></div>
+  </div>
+
+  <div class="week-box no-break">
+    <h4><span class="en">WEEKS 9-10 &mdash; Risk Assessment &amp; SBOM</span><span class="zh">第 9-10 週 &mdash; 風險評估（Risk Assessment）與 SBOM</span></h4>
+    <p class="tags"><span class="en"><span>Remote W9</span><span>Onsite W10</span><span>Phase 3</span></span><span class="zh"><span>遠端 W9</span><span>現場 W10</span><span>Phase 3</span></span></p>
+    <ul>
+      <li><span class="en"><strong>Prepare (W9):</strong> Draft data flow diagrams for client's key product(s) using information gathered during earlier phases</span><span class="zh"><strong>Prepare（W9）：</strong>利用前期階段收集的資訊，為客戶主要產品繪製資料流程圖草稿</span></li>
+      <li><span class="en"><strong>Run:</strong> Risk Assessment Workshop (engagement planner Meeting #7) &mdash; half-day session with RD and QA</span><span class="zh"><strong>Run：</strong>風險評估工作坊（engagement planner 會議 #7）&mdash; 與 RD 及 QA 的半天會議</span></li>
+      <li><span class="en"><strong>Use:</strong> Risk Assessment SOP as the primary guide (walk through all 9 tabs with the client engineering team)</span><span class="zh"><strong>Use：</strong>以 Risk Assessment SOP 為主要指引（帶領客戶工程團隊檢視全部 9 個頁籤）</span></li>
+      <li><span class="en"><strong>Fill:</strong> P3-D2 (Risk Assessment Methodology &mdash; adapt the template to client's risk appetite and product context)</span><span class="zh"><strong>Fill：</strong>P3-D2（風險評估方法論 &mdash; 依客戶的風險偏好及產品情境調整範本）</span></li>
+      <li><span class="en"><strong>Fill:</strong> P3-D3 (Risk Register &mdash; complete one product together as a hands-on example for the client team)</span><span class="zh"><strong>Fill：</strong>P3-D3（風險登錄冊 &mdash; 與客戶團隊共同完成一項產品作為實作範例）</span></li>
+      <li><span class="en"><strong>Fill:</strong> P3-D4 (SBOM/HBOM Procedure &mdash; define the tooling, format (CycloneDX/SPDX), and update cadence)</span><span class="zh"><strong>Fill：</strong>P3-D4（SBOM/HBOM 程序 &mdash; 定義工具、格式（CycloneDX/SPDX）及更新頻率）</span></li>
+      <li><span class="en"><strong>Action Tracker:</strong> SBOM tool installation, initial SBOM generation for pilot product, HBOM component inventory</span><span class="zh"><strong>Action Tracker：</strong>SBOM 工具安裝、試行產品初次 SBOM 產出、HBOM 元件盤點</span></li>
+    </ul>
+    <div class="tip"><span class="en"><strong>Tip:</strong> Use the WLP-7H20 worked example from both SOPs as reference &mdash; show it to client first, then do their product. This "show then do" approach is the most effective teaching method.</span><span class="zh"><strong>提示：</strong>以兩份 SOP 中的 WLP-7H20 範例作為參考 &mdash; 先展示給客戶看，再處理其產品。這種「先看再做」的方式是最有效的教學方法。</span></div>
+  </div>
+
+  <div class="page-break"></div>
+
+  <div class="week-box no-break">
+    <h4><span class="en">WEEKS 11-12 &mdash; Documentation</span><span class="zh">第 11-12 週 &mdash; 文件撰寫</span></h4>
+    <p class="tags"><span class="en"><span>Remote</span><span>Phase 3</span></span><span class="zh"><span>遠端</span><span>Phase 3</span></span></p>
+    <ul>
+      <li><span class="en"><strong>Fill:</strong> P3-D5 (Release Signoff &mdash; define the security gate checklist for future releases)</span><span class="zh"><strong>Fill：</strong>P3-D5（發行簽核 &mdash; 定義未來發行的安全閘門檢核表）</span></li>
+      <li><span class="en"><strong>Fill:</strong> P3-D6 (CRA Compliance Checklist &mdash; verify all Annex I requirements are addressed)</span><span class="zh"><strong>Fill：</strong>P3-D6（CRA 合規檢核表 &mdash; 驗證所有 Annex I 要求均已處理）</span></li>
+      <li><span class="en"><strong>Fill:</strong> Annex VII Technical Documentation (complete for at least one product/product family as a reference)</span><span class="zh"><strong>Fill：</strong>Annex VII 技術文件（至少完成一項產品/產品系列作為參考）</span></li>
+      <li><span class="en"><strong>Fill:</strong> DoC Template (draft version &mdash; RA department to review and finalize after engagement)</span><span class="zh"><strong>Fill：</strong>DoC 範本（草稿版 &mdash; RA 部門於專案後檢視並定稿）</span></li>
+      <li><span class="en"><strong>Use:</strong> Evidence Collection Guide &mdash; walk through every row and verify evidence artifacts exist</span><span class="zh"><strong>Use：</strong>Evidence Collection Guide &mdash; 逐列檢視並確認證據文件存在</span></li>
+      <li><span class="en"><strong>Run:</strong> Pre-Training Prep Meeting (engagement planner Meeting #8) &mdash; align on training day agenda</span><span class="zh"><strong>Run：</strong>培訓前準備會議（engagement planner 會議 #8）&mdash; 確認培訓日議程</span></li>
+      <li><span class="en"><strong>Dashboard:</strong> Mark P3-D1 through D6 as "Completed" after internal review</span><span class="zh"><strong>Dashboard：</strong>內部檢視後將 P3-D1 至 D6 標記為「Completed」</span></li>
+    </ul>
+    <div class="tip"><span class="en"><strong>Tip:</strong> W11-12 is your documentation sprint. Block dedicated time &mdash; these weeks require focused writing with minimal meetings.</span><span class="zh"><strong>提示：</strong>W11-12 是文件撰寫衝刺期。請預留專屬時間 &mdash; 這兩週需要集中撰寫，會議盡量減少。</span></div>
+  </div>
+
+  <div class="week-box no-break">
+    <h4><span class="en">WEEK 13 &mdash; Training &amp; Closeout</span><span class="zh">第 13 週 &mdash; 培訓與結案</span></h4>
+    <p class="tags"><span class="en"><span>Onsite</span><span>Phase 4</span></span><span class="zh"><span>現場</span><span>Phase 4</span></span></p>
+    <ul>
+      <li><span class="en"><strong>Run:</strong> Training Day &mdash; full day (engagement planner Meeting #9), use P4-D1 training materials covering 5 modules</span><span class="zh"><strong>Run：</strong>培訓日 &mdash; 全天（engagement planner 會議 #9），使用 P4-D1 培訓教材涵蓋 5 個模組</span></li>
+      <li><span class="en"><strong>Record:</strong> P4-D2 (Attendance &mdash; have all participants sign in at the start of each session)</span><span class="zh"><strong>Record：</strong>P4-D2（出席紀錄 &mdash; 每場次開始時請所有學員簽到）</span></li>
+      <li><span class="en"><strong>Run:</strong> Drills during training &mdash; AEV simulation exercise, CVE triage walkthrough, Art.14 notification drill</span><span class="zh"><strong>Run：</strong>培訓中進行演練 &mdash; AEV 模擬演練、CVE 分級實作、Art.14 通報演練</span></li>
+      <li><span class="en"><strong>Record:</strong> P4-D3 (Drill Verification &mdash; document drill results, response times, lessons learned)</span><span class="zh"><strong>Record：</strong>P4-D3（演練驗證 &mdash; 記錄演練結果、回應時間、經驗教訓）</span></li>
+      <li><span class="en"><strong>Fill:</strong> P4-D4 (Compliance Confirmation &mdash; project closeout document with client sign-off)</span><span class="zh"><strong>Fill：</strong>P4-D4（合規確認書 &mdash; 含客戶簽核的專案結案文件）</span></li>
+      <li><span class="en"><strong>Run:</strong> Project Closeout meeting (engagement planner Meeting #10) &mdash; present summary, hand over all deliverables</span><span class="zh"><strong>Run：</strong>專案結案會議（engagement planner 會議 #10）&mdash; 簡報摘要、移交所有交付文件</span></li>
+      <li><span class="en"><strong>Dashboard:</strong> ALL deliverables should show "Completed" status</span><span class="zh"><strong>Dashboard：</strong>所有交付項目應顯示「Completed」狀態</span></li>
+      <li><span class="en"><strong>Final:</strong> Export all data for project archive: dashboard state, Q&amp;A JSON, action tracker CSV, interview bank responses</span><span class="zh"><strong>Final：</strong>匯出所有資料以供專案歸檔：儀表板狀態、Q&amp;A JSON、行動追蹤 CSV、訪談題庫回覆</span></li>
+    </ul>
+    <div class="tip"><span class="en"><strong>Tip:</strong> During the closeout meeting, walk the client through their ongoing obligations: daily CVE monitoring, 24hr early warning for actively exploited vulnerabilities, annual risk assessment updates, and 10-year document retention.</span><span class="zh"><strong>提示：</strong>在結案會議中，向客戶說明其持續性義務：每日 CVE 監控、遭積極利用弱點的 24 小時早期預警、年度風險評估更新，以及 10 年文件保存。</span></div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- CHAPTER 5: HOW TO USE EACH TOOL                               -->
+<!-- ============================================================ -->
+<div class="chapter">
+  <h2><span class="en">Chapter 5 &mdash; How to Use Each Tool</span><span class="zh">第 5 章 &mdash; 各工具使用說明</span></h2>
+
+  <div class="tool-box no-break">
+    <h4><span class="en">5.1 Dashboard (<code>index.html</code>)</span><span class="zh">5.1 儀表板（<code>index.html</code>）</span></h4>
+    <p><span class="en">The central hub for tracking the entire engagement. The left sidebar organizes all 34 files into 5 collapsible sections: Project, Consulting Tools, SOPs, Compliance Documents, and Deliverables (by phase). The main content area displays deliverable progress cards with color-coded status indicators and the 13-week timeline visualization.</span><span class="zh">追蹤整個專案的中央樞紐。左側邊欄將全部 34 個檔案整理為 5 個可收合區段：Project、Consulting Tools、SOPs、Compliance Documents 及 Deliverables（依階段）。主內容區域顯示附有顏色標示狀態指標的交付進度卡片及 13 週時程視覺化。</span></p>
+    <p><span class="en"><strong>Key actions:</strong> Change deliverable status via the dropdown on each row (Not Started / In Progress / Under Review / Completed). Filter deliverables by phase, status, or keyword search. All progress auto-saves to browser localStorage. To reset for a new project: open browser DevTools (F12) &rarr; Application &rarr; Clear localStorage.</span><span class="zh"><strong>主要操作：</strong>透過每列的下拉選單更改交付狀態（Not Started / In Progress / Under Review / Completed）。可依階段、狀態或關鍵字搜尋篩選交付項目。所有進度自動儲存至瀏覽器 localStorage。重新開始新專案：開啟瀏覽器 DevTools (F12) &rarr; Application &rarr; 清除 localStorage。</span></p>
+  </div>
+
+  <div class="tool-box no-break">
+    <h4><span class="en">5.2 Engagement Planner (<code>engagement-planner.html</code>)</span><span class="zh">5.2 專案排程工具（<code>engagement-planner.html</code>）</span></h4>
+    <p><span class="en">The master schedule for the entire 13-week engagement. Top section shows a W1-W13 schedule table with phases, activities, onsite/remote indicators, and key milestones. Below are 10 fully detailed meeting agendas with expandable/collapsible panels.</span><span class="zh">整個 13 週專案的總排程。上方顯示 W1-W13 排程表，含階段、活動、現場/遠端指標及關鍵里程碑。下方為 10 場完整會議議程，可展開/收合。</span></p>
+    <p><span class="en"><strong>Each agenda includes:</strong> time slot breakdown, meeting objectives, required attendees (by role), preparation tasks (for both consultant and client), and expected outputs/deliverables. Edit any field inline to customize for your client. Before each meeting, print the relevant agenda section for distribution.</span><span class="zh"><strong>每份議程包含：</strong>時段分配、會議目標、必要出席者（依角色）、準備事項（顧問與客戶雙方）及預期產出/交付文件。所有欄位皆可直接編輯以適應客戶需求。每次會議前，請列印相關議程部分以供分發。</span></p>
+  </div>
+
+  <div class="tool-box no-break">
+    <h4><span class="en">5.3 Interview Question Bank (<code>interview-question-bank.html</code>)</span><span class="zh">5.3 訪談題庫（<code>interview-question-bank.html</code>）</span></h4>
+    <p><span class="en">82 structured interview questions organized across 6 departments: RD-Firmware (18 questions), RD-Hardware (12), QA (15), Regulatory Affairs (10), Security/IT (15), Supply Chain Management (12). Each question is tagged with the specific CRA article or Annex I requirement it maps to.</span><span class="zh">82 道結構化訪談問題，涵蓋 6 個部門：RD-Firmware（18 題）、RD-Hardware（12 題）、QA（15 題）、Regulatory Affairs（10 題）、Security/IT（15 題）、Supply Chain Management（12 題）。每道問題均標註對應的 CRA 條文或 Annex I 要求。</span></p>
+    <p><span class="en"><strong>During interviews:</strong> Use the dropdown next to each question to mark findings as Compliant / Partial / Gap / N/A. Use the notes field to record specifics. Click "Save" after each interview session. The summary panel auto-calculates gap counts per department and overall compliance percentage. These findings feed directly into P1-D1 Gap Analysis.</span><span class="zh"><strong>訪談期間：</strong>使用每題旁的下拉選單標註結果為 Compliant / Partial / Gap / N/A。利用備註欄記錄具體內容。每場訪談結束後點選「Save」。摘要面板會自動計算各部門差距數量及整體合規百分比。這些發現直接匯入 P1-D1 差距分析。</span></p>
+  </div>
+
+  <div class="tool-box no-break">
+    <h4><span class="en">5.4 Weekly Status Report (<code>weekly-status-report.html</code>)</span><span class="zh">5.4 週報（<code>weekly-status-report.html</code>）</span></h4>
+    <p><span class="en">Select week (W1-W13) from dropdown. Fill: status (Green/Yellow/Red), activities, meetings, blockers, action items, next week plan. Dashboard row at top shows all 13 weeks' traffic lights. Print selected week for management.</span><span class="zh">從下拉選單選擇週次（W1-W13）。填寫：狀態（綠/黃/紅）、活動、會議、障礙、行動項目、下週計畫。頂部儀表列顯示 13 週的交通燈狀態。列印所選週次供管理層使用。</span></p>
+  </div>
+
+  <div class="tool-box no-break">
+    <h4><span class="en">5.5 Action Tracker (<code>action-tracker.html</code>)</span><span class="zh">5.5 行動追蹤器（<code>action-tracker.html</code>）</span></h4>
+    <p><span class="en">The running list of all action items generated throughout the engagement. Add actions with: description, responsible department, assigned person, due date, priority (Critical/High/Medium/Low), phase tag, and related deliverable reference.</span><span class="zh">專案全程產生的所有行動項目持續清單。新增行動項目時需填：描述、負責部門、指定人員、截止日期、優先級（Critical/High/Medium/Low）、階段標籤及相關交付文件參考。</span></p>
+    <p><span class="en"><strong>Key features:</strong> Filter by department, status, priority, or week. Sort by clicking any column header. Overdue items are automatically highlighted in red. Export to CSV for Excel reporting or JSON for full backup. Import JSON to restore a previous state. Review this tracker at the start of every weekly status call.</span><span class="zh"><strong>主要功能：</strong>依部門、狀態、優先級或週次篩選。點選欄位標題即可排序。逾期項目自動以紅色標示。匯出為 CSV 供 Excel 報表或 JSON 完整備份。匯入 JSON 可還原先前狀態。每週狀態會議開始時檢視此追蹤器。</span></p>
+  </div>
+
+  <div class="tool-box no-break">
+    <h4><span class="en">5.6 Client Prep Guide (<code>client-prep-guide.html</code>)</span><span class="zh">5.6 客戶準備指南（<code>client-prep-guide.html</code>）</span></h4>
+    <p><span class="en">Send to client 2 weeks before W1. Covers: administrative prep (contacts, meeting rooms), document preparation (12-item checklist), product information, IT preparation (security@ setup), pre-reading materials.</span><span class="zh">W1 前兩週寄送給客戶。涵蓋：行政準備（聯絡人、會議室）、文件準備（12 項檢核表）、產品資訊、IT 準備（security@ 設定）、事前閱讀資料。</span></p>
+  </div>
+
+  <div class="page-break"></div>
+
+  <div class="tool-box no-break">
+    <h4><span class="en">5.7 SDLC SOP (<code>sdlc-sop.html</code>)</span><span class="zh">5.7 SDLC SOP（<code>sdlc-sop.html</code>）</span></h4>
+    <p><span class="en">The most comprehensive guide in the template set (10 tabs). Covers the complete secure development lifecycle from requirements through maintenance. Walk client through tab by tab during the W7 SDLC Integration Workshop.</span><span class="zh">範本集中最完整的指南（10 個頁籤）。涵蓋從需求到維護的完整安全開發生命週期。在 W7 SDLC 整合工作坊中帶領客戶逐頁籤檢視。</span></p>
+    <p><span class="en"><strong>Each tab contains:</strong> SOP narrative explaining what to do and why (with CRA article references), a blank template section for client to fill, and a WLP-7H20 worked example in a green-highlighted box showing exactly how to complete it. Use Previous/Next navigation buttons to move through tabs. Tab 5 (Threat Modeling) cross-references the Risk Assessment SOP for detailed methodology.</span><span class="zh"><strong>每個頁籤包含：</strong>SOP 說明文字解釋做什麼及為什麼（含 CRA 條文引用）、空白範本區段供客戶填寫，以及綠色醒目方塊中的 WLP-7H20 範例展示如何完成。使用上一頁/下一頁按鈕切換頁籤。第 5 頁籤（威脅建模）交叉參照 Risk Assessment SOP 取得詳細方法論。</span></p>
+  </div>
+
+  <div class="tool-box no-break">
+    <h4><span class="en">5.8 Risk Assessment SOP (<code>risk-assessment-sop.html</code>)</span><span class="zh">5.8 風險評估 SOP（<code>risk-assessment-sop.html</code>）</span></h4>
+    <p><span class="en">9 tabs covering the complete cybersecurity risk assessment process aligned to CRA Annex I. Use as the primary guide during the W9-W10 Risk Assessment Workshop with the client engineering team.</span><span class="zh">9 個頁籤涵蓋與 CRA Annex I 對齊的完整網路安全風險評估流程。在 W9-W10 風險評估工作坊中作為與客戶工程團隊的主要指引。</span></p>
+    <p><span class="en"><strong>Key tabs:</strong> Tab 1 (Scope) defines assessment boundaries. Tab 4 (Threat Modeling) is the core &mdash; uses STRIDE method applied to a data flow diagram. Tab 5 (Risk Estimation) provides the 5x5 likelihood-impact matrix. Tab 7 (Residual Risk) documents accepted risks. The WLP-7H20 worked example demonstrates 12 threats fully assessed end-to-end. Tab 9 is a one-page quick reference card &mdash; print this as a handout for workshop participants.</span><span class="zh"><strong>重要頁籤：</strong>第 1 頁籤（範圍）定義評估邊界。第 4 頁籤（威脅建模）為核心 &mdash; 使用 STRIDE 方法應用於資料流程圖。第 5 頁籤（風險估算）提供 5x5 可能性-影響矩陣。第 7 頁籤（殘餘風險）記錄已接受的風險。WLP-7H20 範例完整展示 12 項威脅的端到端評估。第 9 頁籤為一頁式快速參考卡 &mdash; 列印作為工作坊學員講義。</span></p>
+  </div>
+
+  <div class="tool-box no-break">
+    <h4><span class="en">5.9 Q&amp;A Guide (<code>qa-guide.html</code>)</span><span class="zh">5.9 Q&amp;A 指南（<code>qa-guide.html</code>）</span></h4>
+    <p><span class="en">Starts with 33 pre-loaded Q&amp;As organized by engagement phase, covering the most common client questions about CRA compliance. When a client asks a question not in the database, click "+ Add New Q&amp;A" to record the question and your answer.</span><span class="zh">內建 33 組依專案階段整理的 Q&amp;A，涵蓋客戶最常見的 CRA 合規問題。當客戶提出資料庫中沒有的問題時，點選「+ Add New Q&amp;A」記錄問題與您的回答。</span></p>
+    <p><span class="en"><strong>Knowledge transfer workflow:</strong> All additions persist in browser localStorage. At project end, click "Export/Import JSON" to export the full Q&amp;A database. On your next project, import this JSON &mdash; you carry forward every lesson learned. The Q&amp;A guide grows smarter with every engagement, becoming your team's institutional knowledge base.</span><span class="zh"><strong>知識移轉工作流程：</strong>所有新增項目保存於瀏覽器 localStorage。專案結束時，點選「Export/Import JSON」匯出完整 Q&amp;A 資料庫。在下一個專案中匯入此 JSON &mdash; 帶入每次學到的經驗。Q&amp;A 指南隨每次專案越來越完善，成為團隊的制度化知識庫。</span></p>
+  </div>
+
+  <div class="tool-box no-break">
+    <h4><span class="en">5.10 Annex VII Technical Doc (<code>annex-vii-technical-doc.html</code>)</span><span class="zh">5.10 Annex VII 技術文件（<code>annex-vii-technical-doc.html</code>）</span></h4>
+    <p><span class="en">The official CRA Annex VII Technical Documentation file. Fill one per product or product family. This is the document that EU market surveillance authorities will request during compliance checks or incident investigations.</span><span class="zh">官方 CRA Annex VII 技術文件。每項產品或產品系列填寫一份。這是歐盟市場監管機構在合規檢查或事件調查時會要求的文件。</span></p>
+    <p><span class="en"><strong>Structure:</strong> 12 sections covering product description, cybersecurity risk assessment summary, design and development information, test results and reports, SBOM, vulnerability handling process, applied harmonised standards, conformity assessment procedure, user information provided with the product, and support period declaration. Legal retention requirement: must be kept and maintained for 10 years after the product is placed on the market.</span><span class="zh"><strong>結構：</strong>12 個章節涵蓋產品描述、網路安全風險評估摘要、設計與開發資訊、測試結果與報告、SBOM、弱點處理流程、適用調和標準、符合性評估程序、隨產品提供的使用者資訊及支援期間聲明。法定保存要求：產品上市後須保存維護 10 年。</span></p>
+  </div>
+
+  <div class="tool-box no-break">
+    <h4><span class="en">5.11 DoC Template (<code>doc-template.html</code>)</span><span class="zh">5.11 DoC 範本（<code>doc-template.html</code>）</span></h4>
+    <p><span class="en">EU Declaration of Conformity as required by CRA Article 28 and Annex V. Contains two parts: Part A is the full Declaration of Conformity with all 8 required elements (manufacturer identity, product identification, conformity assessment procedure used, applied standards, notified body details if applicable, declaration statement, signature, and date). Part B is the Simplified Declaration of Conformity containing the URL where the full DoC can be accessed.</span><span class="zh">依 CRA Art. 28 及 Annex V 要求的歐盟符合性聲明。包含兩部分：Part A 為完整符合性聲明含全部 8 項必要元素（製造商身分、產品識別、使用的符合性評估程序、適用標準、公告機構資訊（如適用）、聲明文字、簽名及日期）。Part B 為簡化符合性聲明，包含可取得完整 DoC 的網址。</span></p>
+    <p><span class="en"><strong>Usage:</strong> Pre-filled with Wincomm/European Portwell information &mdash; edit all fields for your client. The Regulatory Affairs department typically owns and finalizes this document. Draft it during W11-W12 for their review.</span><span class="zh"><strong>使用方式：</strong>已預填 Wincomm/European Portwell 資訊 &mdash; 為客戶編輯所有欄位。Regulatory Affairs 部門通常負責此文件的最終定稿。於 W11-W12 擬稿供其審閱。</span></p>
+  </div>
+
+  <div class="tool-box no-break">
+    <h4><span class="en">5.12 Evidence Collection Guide (<code>evidence-collection-guide.html</code>)</span><span class="zh">5.12 證據收集指南（<code>evidence-collection-guide.html</code>）</span></h4>
+    <p><span class="en">A comprehensive evidence matrix that maps every CRA Annex I requirement to: specific evidence types needed, source deliverables from this template set, responsible departments, and collection timeline. Use this as a running checklist throughout the entire 13-week engagement to ensure nothing is missed.</span><span class="zh">一份全面的證據矩陣，將每項 CRA Annex I 要求對應至：所需的具體證據類型、本範本集中的來源交付文件、負責部門及收集時程。在整個 13 週專案中作為持續檢核表使用，確保無遺漏。</span></p>
+    <p><span class="en"><strong>Key section:</strong> Section 9 contains an audit readiness checklist designed to prepare the client for market surveillance authority visits. Walk through this section during the W12 documentation review to verify all evidence is accessible and properly organized.</span><span class="zh"><strong>重要章節：</strong>第 9 節包含稽核準備檢核表，旨在協助客戶為市場監管機構訪查做好準備。在 W12 文件檢閱時逐項檢視此章節，確認所有證據可存取且妥善組織。</span></p>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- CHAPTER 6: HOW TO USE DELIVERABLE TEMPLATES                   -->
+<!-- ============================================================ -->
+<div class="chapter">
+  <h2><span class="en">Chapter 6 &mdash; How to Use Deliverable Templates</span><span class="zh">第 6 章 &mdash; 交付文件範本使用說明</span></h2>
+
+  <h3><span class="en">6.1 The Template Pattern</span><span class="zh">6.1 範本模式</span></h3>
+  <p><span class="en">All 22 deliverable templates (P0-D1 through P4-D4) follow a consistent structure. Understanding this pattern once means you can navigate any template immediately:</span><span class="zh">全部 22 份交付範本（P0-D1 至 P4-D4）遵循一致的結構。理解此模式後即可立即操作任何範本：</span></p>
+  <ul>
+    <li><span class="en"><strong>Header:</strong> Consultant + Client company names (editable)</span><span class="zh"><strong>表頭：</strong>顧問 + 客戶公司名稱（可編輯）</span></li>
+    <li><span class="en"><strong>Document Control:</strong> Doc ID, version, dates, owner, approver</span><span class="zh"><strong>文件管制：</strong>文件編號、版本、日期、負責人、核准人</span></li>
+    <li><span class="en"><strong>Version History:</strong> Track changes</span><span class="zh"><strong>版本歷程：</strong>變更追蹤</span></li>
+    <li><span class="en"><strong>Table of Contents:</strong> Navigate sections</span><span class="zh"><strong>目錄：</strong>章節導覽</span></li>
+    <li><span class="en"><strong>Body:</strong> Sections with editable fields (yellow background = editable)</span><span class="zh"><strong>本文：</strong>含可編輯欄位的章節（黃色背景 = 可編輯）</span></li>
+    <li><span class="en"><strong>Footer:</strong> Company name, confidentiality marking</span><span class="zh"><strong>頁尾：</strong>公司名稱、機密標示</span></li>
+    <li><span class="en"><strong>Print Button:</strong> Top-right corner &rarr; save or print</span><span class="zh"><strong>列印按鈕：</strong>右上角 &rarr; 存檔或列印</span></li>
+  </ul>
+
+  <h3><span class="en">6.2 Editable Fields</span><span class="zh">6.2 可編輯欄位</span></h3>
+  <p><span class="en">Three types of editable fields appear in all templates:</span><span class="zh">所有範本中出現三種可編輯欄位：</span></p>
+  <div class="en">
+  <table>
+    <tr><th>Field Type</th><th>Appearance</th><th>Usage</th></tr>
+    <tr><td><code>&lt;input type="text"&gt;</code></td><td>Single-line box</td><td>Names, dates, short answers</td></tr>
+    <tr><td><code>&lt;textarea&gt;</code></td><td>Multi-line box</td><td>Descriptions, analysis, notes</td></tr>
+    <tr><td><code>&lt;select&gt;</code></td><td>Dropdown</td><td>Status, category, yes/no choices</td></tr>
+  </table>
+  </div>
+  <div class="zh">
+  <table>
+    <tr><th>欄位類型</th><th>外觀</th><th>用途</th></tr>
+    <tr><td><code>&lt;input type="text"&gt;</code></td><td>單行輸入框</td><td>姓名、日期、簡短回答</td></tr>
+    <tr><td><code>&lt;textarea&gt;</code></td><td>多行輸入框</td><td>描述、分析、備註</td></tr>
+    <tr><td><code>&lt;select&gt;</code></td><td>下拉選單</td><td>狀態、類別、是/否選擇</td></tr>
+  </table>
+  </div>
+  <p><span class="en">All fields have light yellow (<code>#fffff0</code>) background. In print mode, backgrounds disappear for clean output.</span><span class="zh">所有欄位具有淡黃色（<code>#fffff0</code>）背景。列印模式下背景會消失以呈現乾淨輸出。</span></p>
+
+  <h3><span class="en">6.3 Customizing for Other Clients</span><span class="zh">6.3 為其他客戶自訂</span></h3>
+  <p><span class="en">Every template has client-specific fields pre-filled with "Wincomm" / "中美萬泰科技". To reuse for a different client:</span><span class="zh">每份範本的客戶專屬欄位已預填「Wincomm」/「中美萬泰科技」。若為不同客戶重新使用：</span></p>
+  <ol>
+    <li><span class="en">Open each template in your browser</span><span class="zh">在瀏覽器中開啟各範本</span></li>
+    <li><span class="en">Edit the company name fields in the header area (both consultant and client names)</span><span class="zh">編輯表頭區域的公司名稱欄位（顧問及客戶名稱皆需修改）</span></li>
+    <li><span class="en">Edit the document control section (client name, address, project reference)</span><span class="zh">編輯文件管制區段（客戶名稱、地址、專案參考編號）</span></li>
+    <li><span class="en">Edit product line codes throughout the body (WMP/WPC/WLP/WTP/WTPE &rarr; client's product codes)</span><span class="zh">編輯本文中的產品線代碼（WMP/WPC/WLP/WTP/WTPE &rarr; 客戶的產品代碼）</span></li>
+    <li><span class="en">Edit European Portwell Technology references &rarr; client's EU Authorised Representative or EU entity</span><span class="zh">編輯 European Portwell Technology 相關引用 &rarr; 客戶的歐盟授權代表或歐盟實體</span></li>
+    <li><span class="en">Review all body text for any remaining Wincomm-specific references</span><span class="zh">檢視所有本文內容，確認無殘留的 Wincomm 特定引用</span></li>
+    <li><span class="en">Save (File &rarr; Print) or use browser's "Save As" to preserve as HTML</span><span class="zh">存檔或列印（檔案 &rarr; 列印 &rarr; 存檔或列印）或使用瀏覽器的「另存新檔」保存為 HTML</span></li>
+  </ol>
+  <div class="tip"><span class="en"><strong>Tip:</strong> Use your browser's Find &amp; Replace (Ctrl+H in some editors) to catch all instances of "Wincomm" and "中美萬泰" when customizing.</span><span class="zh"><strong>提示：</strong>自訂時使用瀏覽器的尋找與取代（部分編輯器中為 Ctrl+H）來捕捉所有「Wincomm」及「中美萬泰」的出現處。</span></div>
+
+  <div class="page-break"></div>
+
+  <h3><span class="en">6.4 Phase 0 Deliverables &mdash; What to Fill When</span><span class="zh">6.4 Phase 0 交付文件 &mdash; 何時填寫</span></h3>
+  <div class="en">
+  <table>
+    <tr><th>Deliverable</th><th>When</th><th>Key Content</th></tr>
+    <tr><td>P0-D1 Project Charter</td><td>During/after kickoff</td><td>Scope, stakeholders, timeline</td></tr>
+    <tr><td>P0-D2 RACI</td><td>Collaboratively with client PM</td><td>Department contacts, role assignments</td></tr>
+    <tr><td>P0-D3 Product Applicability</td><td>After product review</td><td>Which products are CRA-scope, CRA vs MDR</td></tr>
+    <tr><td>P0-D4 Timeline</td><td>After confirming schedule</td><td>Phase dates, law deadlines</td></tr>
+  </table>
+  </div>
+  <div class="zh">
+  <table>
+    <tr><th>交付文件</th><th>時機</th><th>主要內容</th></tr>
+    <tr><td>P0-D1 專案章程</td><td>啟動會議中/後</td><td>範圍、利害關係人、時程</td></tr>
+    <tr><td>P0-D2 RACI</td><td>與客戶專案經理協作</td><td>部門聯絡人、角色分配</td></tr>
+    <tr><td>P0-D3 產品適用性</td><td>產品檢視後</td><td>哪些產品在 CRA 範圍內、CRA vs MDR</td></tr>
+    <tr><td>P0-D4 時程</td><td>確認排程後</td><td>階段日期、法規期限</td></tr>
+  </table>
+  </div>
+
+  <h3><span class="en">6.5 Phase 1 Deliverables &mdash; Interview-Driven</span><span class="zh">6.5 Phase 1 交付文件 &mdash; 訪談驅動</span></h3>
+  <div class="en">
+  <table>
+    <tr><th>Deliverable</th><th>When</th><th>Key Content</th></tr>
+    <tr><td>P1-D1 Gap Analysis</td><td>DURING interviews using question bank</td><td>24 assessment items</td></tr>
+    <tr><td>P1-D2 Recommendations</td><td>AFTER P1-D1</td><td>Prioritize gaps: P1-Critical / P2-High / P3-Medium / P4-Low</td></tr>
+    <tr><td>P1-D3 Maturity Scorecard</td><td>After gap analysis</td><td>Score 9 practice areas (1-5); radar chart auto-updates</td></tr>
+  </table>
+  </div>
+  <div class="zh">
+  <table>
+    <tr><th>交付文件</th><th>時機</th><th>主要內容</th></tr>
+    <tr><td>P1-D1 差距分析</td><td>使用題庫進行訪談「期間」</td><td>24 項評估項目</td></tr>
+    <tr><td>P1-D2 改善建議</td><td>P1-D1「之後」</td><td>差距優先排序：P1-Critical / P2-High / P3-Medium / P4-Low</td></tr>
+    <tr><td>P1-D3 成熟度計分卡</td><td>差距分析後</td><td>9 個實務領域評分（1-5）；雷達圖自動更新</td></tr>
+  </table>
+  </div>
+
+  <h3><span class="en">6.6 Phase 2 Deliverables &mdash; PSIRT Building Blocks</span><span class="zh">6.6 Phase 2 交付文件 &mdash; PSIRT 建構要素</span></h3>
+  <p><span class="en">Fill in order:</span><span class="zh">依序填寫：</span></p>
+  <ol>
+    <li><span class="en"><strong>P2-D1</strong> PSIRT Procedure &mdash; the foundation</span><span class="zh"><strong>P2-D1</strong> PSIRT 程序 &mdash; 基礎</span></li>
+    <li><span class="en"><strong>P2-D2</strong> Triage SOP &mdash; operational detail</span><span class="zh"><strong>P2-D2</strong> 分級 SOP &mdash; 操作細節</span></li>
+    <li><span class="en"><strong>P2-D3</strong> CVD Policy &mdash; public-facing</span><span class="zh"><strong>P2-D3</strong> CVD 政策 &mdash; 對外公開</span></li>
+    <li><span class="en"><strong>P2-D4</strong> Art.14 Templates &mdash; notification forms</span><span class="zh"><strong>P2-D4</strong> Art.14 範本 &mdash; 通報表單</span></li>
+    <li><span class="en"><strong>P2-D5</strong> Supplier Assessment &mdash; questionnaire + contract clauses</span><span class="zh"><strong>P2-D5</strong> 供應商評估 &mdash; 問卷 + 合約條款</span></li>
+  </ol>
+
+  <h3><span class="en">6.7 Phase 3 Deliverables &mdash; Use SOPs as Guides</span><span class="zh">6.7 Phase 3 交付文件 &mdash; 以 SOP 為指引</span></h3>
+  <div class="en">
+  <table>
+    <tr><th>Deliverable</th><th>Primary Guide</th><th>Notes</th></tr>
+    <tr><td>P3-D1 Secure SDLC</td><td>SDLC SOP</td><td>Integrate with client's ISO 13485 Design Control</td></tr>
+    <tr><td>P3-D2 Risk Assessment</td><td>Risk Assessment SOP</td><td>Methodology document</td></tr>
+    <tr><td>P3-D3 Risk Register</td><td>Risk Assessment SOP</td><td>Requires technical input from RD</td></tr>
+    <tr><td>P3-D4 SBOM/HBOM</td><td>&mdash;</td><td>Requires hands-on RD involvement</td></tr>
+    <tr><td>P3-D5 Release Signoff</td><td>&mdash;</td><td>Gate checklist</td></tr>
+    <tr><td>P3-D6 Compliance Checklist</td><td>&mdash;</td><td>Master tracker across all requirements</td></tr>
+  </table>
+  </div>
+  <div class="zh">
+  <table>
+    <tr><th>交付文件</th><th>主要指引</th><th>備註</th></tr>
+    <tr><td>P3-D1 安全 SDLC</td><td>SDLC SOP</td><td>與客戶的 ISO 13485 設計管制整合</td></tr>
+    <tr><td>P3-D2 風險評估</td><td>Risk Assessment SOP</td><td>方法論文件</td></tr>
+    <tr><td>P3-D3 風險登錄冊</td><td>Risk Assessment SOP</td><td>需要 RD 的技術投入</td></tr>
+    <tr><td>P3-D4 SBOM/HBOM</td><td>&mdash;</td><td>需要 RD 實際參與</td></tr>
+    <tr><td>P3-D5 發行簽核</td><td>&mdash;</td><td>閘門檢核表</td></tr>
+    <tr><td>P3-D6 合規檢核表</td><td>&mdash;</td><td>跨所有要求的總體追蹤</td></tr>
+  </table>
+  </div>
+
+  <h3><span class="en">6.8 Phase 4 Deliverables &mdash; Training Day</span><span class="zh">6.8 Phase 4 交付文件 &mdash; 培訓日</span></h3>
+  <div class="en">
+  <table>
+    <tr><th>Deliverable</th><th>Action</th></tr>
+    <tr><td>P4-D1 Training Materials</td><td>Customize training outline (5 modules)</td></tr>
+    <tr><td>P4-D2 Attendance</td><td>Record attendance during training</td></tr>
+    <tr><td>P4-D3 Drill Verification</td><td>Fill during AEV simulation drill</td></tr>
+    <tr><td>P4-D4 Compliance Confirmation</td><td>Final closeout with sign-off</td></tr>
+  </table>
+  </div>
+  <div class="zh">
+  <table>
+    <tr><th>交付文件</th><th>操作</th></tr>
+    <tr><td>P4-D1 培訓教材</td><td>自訂培訓大綱（5 個模組）</td></tr>
+    <tr><td>P4-D2 出席紀錄</td><td>培訓期間記錄出席</td></tr>
+    <tr><td>P4-D3 演練驗證</td><td>AEV 模擬演練期間填寫</td></tr>
+    <tr><td>P4-D4 合規確認書</td><td>含簽核的最終結案</td></tr>
+  </table>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- CHAPTER 7: TIPS & BEST PRACTICES                              -->
+<!-- ============================================================ -->
+<div class="chapter">
+  <h2><span class="en">Chapter 7 &mdash; Tips &amp; Best Practices</span><span class="zh">第 7 章 &mdash; 實用技巧與最佳實踐</span></h2>
+  <p><span class="en">These 15 tips are distilled from real CRA consulting engagements. Follow them to avoid common pitfalls and deliver a smooth, professional project.</span><span class="zh">以下 15 項技巧萃取自實際 CRA 顧問專案經驗。遵循這些建議可避免常見陷阱，交付順暢且專業的專案。</span></p>
+
+  <h3><span class="en">7.1 Project Management</span><span class="zh">7.1 專案管理</span></h3>
+  <ol>
+    <li><span class="en">Update dashboard status <strong>immediately</strong> after completing each deliverable &mdash; don't batch.</span><span class="zh">每完成一項交付文件後<strong>立即</strong>更新儀表板狀態 &mdash; 不要批次處理。</span></li>
+    <li><span class="en">Use the action tracker for <strong>all</strong> client commitments &mdash; verbal agreements get forgotten.</span><span class="zh">使用行動追蹤器記錄<strong>所有</strong>客戶承諾 &mdash; 口頭協議容易被遺忘。</span></li>
+    <li><span class="en">Save weekly status reports every Friday &mdash; they become the project history.</span><span class="zh">每週五儲存週報 &mdash; 這些將成為專案歷程記錄。</span></li>
+    <li><span class="en">After each interview, record findings in P1-D1 <strong>immediately</strong> &mdash; memory fades fast.</span><span class="zh">每場訪談結束後<strong>立即</strong>將發現記錄至 P1-D1 &mdash; 記憶消退很快。</span></li>
+    <li><span class="en">Print key meeting agendas before going into the room &mdash; not everyone has a laptop.</span><span class="zh">進入會議室前列印重要會議議程 &mdash; 並非每個人都有筆記型電腦。</span></li>
+  </ol>
+
+  <h3><span class="en">7.2 Workshops &amp; Client Interaction</span><span class="zh">7.2 工作坊與客戶互動</span></h3>
+  <ol start="6">
+    <li><span class="en">Walk clients through the WLP-7H20 worked example <strong>first</strong>, then do their product &mdash; it builds confidence and shows them the expected output format.</span><span class="zh"><strong>先</strong>帶客戶看 WLP-7H20 範例，再處理其產品 &mdash; 這能建立信心並展示預期產出格式。</span></li>
+    <li><span class="en">The Q&amp;A guide grows smarter with every project &mdash; always add new client questions as they arise.</span><span class="zh">Q&amp;A 指南隨每個專案越來越完善 &mdash; 客戶提出新問題時務必隨時新增。</span></li>
+    <li><span class="en">Export Q&amp;A JSON at project end &mdash; import into your next project to carry forward institutional knowledge.</span><span class="zh">專案結束時匯出 Q&amp;A JSON &mdash; 匯入下一個專案以延續制度化知識。</span></li>
+    <li><span class="en">Use the evidence collection guide as a running checklist <strong>throughout</strong> the project, not just at the end.</span><span class="zh">在專案<strong>全程</strong>使用證據收集指南作為持續檢核表，而非僅在結束時。</span></li>
+    <li><span class="en">For risk assessment workshops, prepare the data flow diagram <strong>before</strong> the meeting &mdash; draw it on a whiteboard first, then digitize.</span><span class="zh">風險評估工作坊前，<strong>事先</strong>準備資料流程圖 &mdash; 先在白板上繪製，再數位化。</span></li>
+  </ol>
+
+  <h3><span class="en">7.3 Regulatory &amp; Technical</span><span class="zh">7.3 法規與技術</span></h3>
+  <ol start="11">
+    <li><span class="en">The PSIRT readiness review (W6) is the most critical milestone &mdash; Art.14 has real deadlines (24hr early warning, 72hr notification) with real penalties.</span><span class="zh">PSIRT 準備度檢視（W6）是最關鍵的里程碑 &mdash; Art.14 有實際期限（24 小時早期預警、72 小時通報）及實際罰則。</span></li>
+    <li><span class="en">Always confirm early: Does the client have an EU Authorised Representative or EU entity? This affects CSIRT/ENISA notification routing.</span><span class="zh">務必提早確認：客戶是否有歐盟授權代表或歐盟實體？這會影響 CSIRT/ENISA 通報路徑。</span></li>
+    <li><span class="en">Medical products (WMP/WPC): always check CRA vs MDR applicability first &mdash; products already under MDR/IVDR may be excluded from CRA scope, which changes everything.</span><span class="zh">醫療產品（WMP/WPC）：務必先確認 CRA vs MDR 適用性 &mdash; 已在 MDR/IVDR 管轄下的產品可能排除於 CRA 範圍外，這將改變一切。</span></li>
+    <li><span class="en">SBOM generation requires hands-on RD involvement &mdash; schedule dedicated time with firmware engineers. Do not assume they can produce a complete SBOM without guidance.</span><span class="zh">SBOM 產出需要 RD 實際參與 &mdash; 與韌體工程師安排專屬時間。不要假設他們能在無指導下產出完整 SBOM。</span></li>
+    <li><span class="en">At closeout: remind the client of ongoing post-engagement responsibilities including daily CVE monitoring, annual risk assessment reviews, timely security update delivery, and 10-year document retention.</span><span class="zh">結案時：提醒客戶持續性的專案後責任，包括每日 CVE 監控、年度風險評估檢視、及時交付安全更新，以及 10 年文件保存。</span></li>
+  </ol>
+</div>
+
+<!-- ============================================================ -->
+<!-- CHAPTER 8: REUSING FOR OTHER CLIENTS                          -->
+<!-- ============================================================ -->
+<div class="chapter">
+  <h2><span class="en">Chapter 8 &mdash; Reusing for Other Clients</span><span class="zh">第 8 章 &mdash; 為其他客戶重複使用</span></h2>
+
+  <h3><span class="en">8.1 Setting Up for a New Client</span><span class="zh">8.1 為新客戶設定</span></h3>
+  <p><span class="en">Follow these steps in order when starting a new engagement with a different client:</span><span class="zh">與不同客戶開始新專案時，請依序執行以下步驟：</span></p>
+  <ol>
+    <li><span class="en">Copy the entire <code>wincomm_template/</code> folder &rarr; rename to <code>{client}_template/</code></span><span class="zh">複製整個 <code>wincomm_template/</code> 資料夾 &rarr; 重新命名為 <code>{client}_template/</code></span></li>
+    <li><span class="en">Open <code>index.html</code> in a fresh browser profile or clear localStorage from the previous project (DevTools &rarr; Application &rarr; Storage &rarr; Clear site data)</span><span class="zh">在全新瀏覽器設定檔中開啟 <code>index.html</code>，或清除前一專案的 localStorage（DevTools &rarr; Application &rarr; Storage &rarr; Clear site data）</span></li>
+    <li><span class="en">Open each deliverable template (P0-D1 through P4-D4) &rarr; edit company name, address, product lines, EU entity in all header and document control fields</span><span class="zh">開啟各交付範本（P0-D1 至 P4-D4）&rarr; 編輯所有表頭及文件管制欄位中的公司名稱、地址、產品線、歐盟實體</span></li>
+    <li><span class="en">Open <code>engagement-planner.html</code> &rarr; adjust W1 start date and all subsequent dates for the new project timeline</span><span class="zh">開啟 <code>engagement-planner.html</code> &rarr; 調整 W1 開始日期及後續所有日期以配合新專案時程</span></li>
+    <li><span class="en">Open <code>interview-question-bank.html</code> &rarr; review questions and add any industry-specific questions for the new client</span><span class="zh">開啟 <code>interview-question-bank.html</code> &rarr; 檢視問題並為新客戶新增行業特定問題</span></li>
+    <li><span class="en">Open <code>action-tracker.html</code> &rarr; export previous project actions as backup &rarr; clear and start fresh</span><span class="zh">開啟 <code>action-tracker.html</code> &rarr; 匯出前一專案行動項目作為備份 &rarr; 清除後重新開始</span></li>
+    <li><span class="en">Import Q&amp;A JSON from your most recent completed project &rarr; you carry forward all accumulated knowledge</span><span class="zh">從最近完成的專案匯入 Q&amp;A JSON &rarr; 帶入所有累積的知識</span></li>
+    <li><span class="en">Open this Engineer's Guide and re-read Chapter 3 (Before You Go Onsite) for the preparation checklist</span><span class="zh">開啟本工程師指南，重新閱讀第 3 章（出差前準備）的準備檢核表</span></li>
+  </ol>
+
+  <h3><span class="en">8.2 What Stays the Same Across Clients</span><span class="zh">8.2 跨客戶不變的部分</span></h3>
+  <div class="en">
+  <table>
+    <tr><th>Element</th><th>Why It's Reusable</th></tr>
+    <tr><td>CRA legal requirements and article citations</td><td>Regulation is the same for all manufacturers</td></tr>
+    <tr><td>Standards references (IEC 62443-4-1, prEN 40000-1-2, BSI TR-03183, etc.)</td><td>Industry standards are client-agnostic</td></tr>
+    <tr><td>Risk assessment methodology (P3-D2)</td><td>STRIDE + 5x5 matrix is universal</td></tr>
+    <tr><td>SDLC structure (P3-D1)</td><td>Secure development lifecycle phases are standard</td></tr>
+    <tr><td>Meeting agenda structures (engagement planner)</td><td>Proven format from prior engagements</td></tr>
+    <tr><td>Interview questions (interview bank)</td><td>CRA-aligned; add client-specific questions as needed</td></tr>
+  </table>
+  </div>
+  <div class="zh">
+  <table>
+    <tr><th>項目</th><th>可重複使用的原因</th></tr>
+    <tr><td>CRA 法規要求與條文引用</td><td>法規對所有製造商均相同</td></tr>
+    <tr><td>標準引用（IEC 62443-4-1、prEN 40000-1-2、BSI TR-03183 等）</td><td>行業標準與客戶無關</td></tr>
+    <tr><td>風險評估方法論（P3-D2）</td><td>STRIDE + 5x5 矩陣具通用性</td></tr>
+    <tr><td>SDLC 架構（P3-D1）</td><td>安全開發生命週期階段為業界標準</td></tr>
+    <tr><td>會議議程結構（engagement planner）</td><td>經先前專案驗證的格式</td></tr>
+    <tr><td>訪談問題（interview bank）</td><td>與 CRA 對齊；可依需求新增客戶特定問題</td></tr>
+  </table>
+  </div>
+
+  <h3><span class="en">8.3 What Changes Per Client</span><span class="zh">8.3 各客戶需變更的部分</span></h3>
+  <div class="en">
+  <table>
+    <tr><th>Element</th><th>What to Modify</th></tr>
+    <tr><td>Company name, address, EU entity</td><td>Header + document control in all templates</td></tr>
+    <tr><td>Product lines and model numbers</td><td>Product codes (WMP/WPC/WLP/WTP/WTPE &rarr; client codes)</td></tr>
+    <tr><td>Department structure and contacts</td><td>RACI matrix (P0-D2), interview assignments</td></tr>
+    <tr><td>Product classification</td><td>Default / Important / Critical category per CRA Annex III/IV</td></tr>
+    <tr><td>Medical/industrial/consumer context</td><td>CRA vs MDR applicability (P0-D3)</td></tr>
+    <tr><td>Existing certifications</td><td>ISO 13485 may not apply to non-medical clients</td></tr>
+    <tr><td>Timeline</td><td>13 weeks is standard but may adjust</td></tr>
+  </table>
+  </div>
+  <div class="zh">
+  <table>
+    <tr><th>項目</th><th>需修改內容</th></tr>
+    <tr><td>公司名稱、地址、歐盟實體</td><td>所有範本的表頭 + 文件管制</td></tr>
+    <tr><td>產品線與型號</td><td>產品代碼（WMP/WPC/WLP/WTP/WTPE &rarr; 客戶代碼）</td></tr>
+    <tr><td>部門架構與聯絡人</td><td>RACI 矩陣（P0-D2）、訪談分配</td></tr>
+    <tr><td>產品分類</td><td>依 CRA Annex III/IV 的 Default / Important / Critical 類別</td></tr>
+    <tr><td>醫療/工業/消費品情境</td><td>CRA vs MDR 適用性（P0-D3）</td></tr>
+    <tr><td>現有認證</td><td>ISO 13485 可能不適用於非醫療客戶</td></tr>
+    <tr><td>時程</td><td>13 週為標準但可能調整</td></tr>
+  </table>
+  </div>
+
+  <h3><span class="en">8.4 Post-Engagement Archival</span><span class="zh">8.4 專案後歸檔</span></h3>
+  <p><span class="en">After project closeout, create a complete archive for the engagement record:</span><span class="zh">專案結案後，建立完整的專案紀錄歸檔：</span></p>
+  <ol>
+    <li><span class="en"><strong>Export all browser data:</strong> Dashboard state, Q&amp;A JSON, Action Tracker CSV/JSON, Interview Question Bank responses, Weekly Status Reports</span><span class="zh"><strong>匯出所有瀏覽器資料：</strong>儀表板狀態、Q&amp;A JSON、行動追蹤 CSV/JSON、訪談題庫回覆、每週狀態報告</span></li>
+    <li><span class="en"><strong>Print all deliverables:</strong> Open each template &rarr; File &rarr; Print &rarr; Save. Store in a <code>{client}_archive/</code> folder</span><span class="zh"><strong>將所有交付文件列印：</strong>開啟各範本 &rarr; 檔案 &rarr; 列印 &rarr; 存檔或列印。儲存於 <code>{client}_archive/</code> 資料夾</span></li>
+    <li><span class="en"><strong>Document lessons learned:</strong> Add a summary note covering what went well, what to improve, and any client-specific insights for potential follow-up engagements</span><span class="zh"><strong>記錄經驗教訓：</strong>新增摘要筆記涵蓋哪些做得好、哪些待改善，以及任何可供後續專案參考的客戶特定洞察</span></li>
+    <li><span class="en"><strong>Clear browser localStorage:</strong> Before starting the next client project on the same machine, clear all stored data to prevent cross-contamination</span><span class="zh"><strong>清除瀏覽器 localStorage：</strong>在同一台機器上開始下一個客戶專案前，清除所有已儲存資料以防止交叉污染</span></li>
+    <li><span class="en"><strong>Backup the folder:</strong> Copy the entire template folder (with any client-specific edits) to TheONE's shared project archive</span><span class="zh"><strong>備份資料夾：</strong>將整個範本資料夾（含任何客戶特定編輯）複製至 TheONE 的共享專案歸檔</span></li>
+  </ol>
+</div>
+
+<!-- ============================================================ -->
+<!-- BACK COVER                                                    -->
+<!-- ============================================================ -->
+<div class="chapter">
+  <h2 style="border:none; text-align:center; margin-bottom:1em;"><span class="en">End of Engineer's Guide</span><span class="zh">工程師指南結束</span></h2>
+  <p style="text-align:center; color:#555;"><span class="en">This concludes the CRA Compliance Service Package Engineer's Guide.</span><span class="zh">以上為 CRA 合規服務套件工程師指南全文。</span></p>
+  <p style="text-align:center; color:#555;"><span class="en">Keep this document accessible throughout every engagement &mdash; it is your primary operational reference.</span><span class="zh">請在每次專案中隨時保持本文件可存取 &mdash; 這是您的主要操作參考。</span></p>
+  <p style="text-align:center; color:#555; margin-bottom:2em;"><span class="en">Version 1.0 &mdash; April 2026</span><span class="zh">版本 1.0 &mdash; 2026 年 4 月</span></p>
+
+  <div class="back-cover">
+    <p style="font-size:13pt; margin-bottom:4px;">歐恩壹檢測技術股份有限公司</p>
+    <p style="font-size:16pt; font-weight:700; margin-bottom:12px;">TheONE Testing Technology</p>
+    <p style="font-size:12pt; margin-bottom:16px;"><span class="en">EU CRA Compliance Consulting Services</span><span class="zh">歐盟 CRA 合規顧問服務</span></p>
+    <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.4); margin: 16px auto; width: 60%;">
+    <p style="font-size:10pt; opacity:0.85; margin-bottom:4px;"><span class="en">This guide is confidential and intended for TheONE consulting engineers only.</span><span class="zh">本指南為機密文件，僅供 TheONE 顧問工程師使用。</span></p>
+    <p style="font-size:10pt; opacity:0.85; margin-bottom:4px;"><span class="en">Do not distribute to clients or third parties.</span><span class="zh">請勿分發給客戶或第三方。</span></p>
+    <p style="font-size:10pt; opacity:0.85;"><span class="en">For questions, contact your project lead or the CRA consulting team.</span><span class="zh">如有問題，請聯繫您的專案負責人或 CRA 顧問團隊。</span></p>
+  </div>
+</div>
+
+<script>
+function setLang(lang) {
+  document.body.className = 'lang-' + lang;
+  document.querySelectorAll('.lang-bar button').forEach(function(b) { b.classList.remove('active'); });
+  document.querySelector('.lang-bar button[onclick*="' + lang + '"]').classList.add('active');
+}
+document.body.className = 'lang-en';
+</script>
+
+  <script src="home-fab.js"></script>
+  <script src="state-sync.js"></script>
+</body>
+</html>

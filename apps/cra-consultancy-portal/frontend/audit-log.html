@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Consultancy Portal Audit Logs</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;background:#f1f5f9;color:#0f172a}
+.wrap{max-width:1200px;margin:0 auto;padding:20px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 2px 10px rgba(15,23,42,.06)}
+.toolbar{padding:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.toolbar input,.toolbar select{padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff}
+.toolbar button{padding:8px 12px;border:0;border-radius:8px;background:#1d4ed8;color:#fff;font-weight:700;cursor:pointer}
+.toolbar button:disabled{opacity:.6;cursor:not-allowed}
+.meta{font-size:12px;color:#475569}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:980px}
+th,td{padding:10px 12px;border-bottom:1px solid #e2e8f0;vertical-align:top;font-size:13px}
+th{position:sticky;top:0;background:#f8fafc;text-align:left;color:#334155}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;background:#dbeafe;color:#1e3a8a;font-weight:700;font-size:12px}
+.changes{margin:0;padding-left:18px}
+.changes li{margin:4px 0;line-height:1.35}
+.pager{padding:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h2 style="margin:0">Tenant Audit Logs</h2>
+    <a href="index.html">Back to Dashboard</a>
+  </div>
+
+  <div class="card" style="margin-bottom:12px">
+    <div class="toolbar">
+      <label>Doc Code <input id="docCode" placeholder="e.g. p2-d4-art14-notification"></label>
+      <label>Actor <input id="actor" placeholder="email or user"></label>
+      <label>Action
+        <select id="action">
+          <option value="">All</option>
+          <option value="content_saved">content_saved</option>
+          <option value="published">published</option>
+        </select>
+      </label>
+      <button id="btnSearch" type="button">Search</button>
+      <button id="btnExportCsv" type="button">Export CSV</button>
+      <span class="meta" id="statusText">Checking session...</span>
+    </div>
+  </div>
+
+  <div class="card table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:170px">When</th>
+          <th style="width:190px">Who</th>
+          <th style="width:160px">Doc Code</th>
+          <th style="width:210px">Action / Version</th>
+          <th>What Changed</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div class="pager">
+      <div class="meta" id="pageInfo"></div>
+      <div>
+        <button id="prevBtn" type="button">Prev</button>
+        <button id="nextBtn" type="button">Next</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var API_BASE = 'http://' + window.location.hostname + ':31006';
+  var seenTickets = new Set();
+  var ready = false;
+  var page = 1;
+  var pageSize = 20;
+  var total = 0;
+  var currentItems = [];
+
+  function escapeHtml(v){
+    return String(v == null ? '' : v)
+      .replaceAll('&','&amp;')
+      .replaceAll('<','&lt;')
+      .replaceAll('>','&gt;')
+      .replaceAll('"','&quot;')
+      .replaceAll("'",'&#39;');
+  }
+
+  function qs(id){ return document.getElementById(id); }
+
+  function setStatus(msg){ qs('statusText').textContent = msg; }
+
+  function jsonFetch(path, options){
+    return fetch(API_BASE + path, Object.assign({
+      credentials:'include',
+      headers:{'Content-Type':'application/json'}
+    }, options || {})).then(function(res){
+      return res.json().catch(function(){ return {}; }).then(function(body){
+        if(!res.ok){
+          var err = new Error((body && body.message) || ('HTTP '+res.status));
+          err.status = res.status;
+          throw err;
+        }
+        return body;
+      });
+    });
+  }
+
+  function ensureSession(){
+    return jsonFetch('/api/session/context').then(function(r){
+      ready = Boolean(r && r.success);
+      return ready;
+    });
+  }
+
+  function exchangeTicket(ticket){
+    return jsonFetch('/api/auth/exchange', {
+      method:'POST',
+      body: JSON.stringify({ ticket: ticket })
+    });
+  }
+
+  function bootstrapByTicket(ticket){
+    if(!ticket || seenTickets.has(ticket)) return Promise.resolve();
+    seenTickets.add(ticket);
+    return exchangeTicket(ticket).catch(function(){}).then(function(){ return ensureSession(); });
+  }
+
+  function buildQuery(){
+    var p = new URLSearchParams();
+    p.set('page', String(page));
+    p.set('pageSize', String(pageSize));
+
+    var docCode = qs('docCode').value.trim();
+    var actor = qs('actor').value.trim();
+    var action = qs('action').value.trim();
+    if(docCode) p.set('docCode', docCode);
+    if(actor) p.set('actor', actor);
+    if(action) p.set('action', action);
+    return p.toString();
+  }
+
+  function csvCell(v){
+    return '"' + String(v == null ? '' : v).replaceAll('"', '""') + '"';
+  }
+
+  function getVersionNo(item){
+    var a = item && item.after_data ? item.after_data : {};
+    if(a && a.versionNo != null) return a.versionNo;
+    var b = item && item.before_data ? item.before_data : {};
+    return b && b.versionNo != null ? b.versionNo : '';
+  }
+
+  function getChangedSummary(item){
+    var a = item && item.after_data ? item.after_data : {};
+    var changes = Array.isArray(a.changedFields) ? a.changedFields : [];
+    if(!changes.length) return 'No field-level diff';
+    return changes.map(function(c){
+      return String(c.field || '') + ': ' + JSON.stringify(c.before) + ' -> ' + JSON.stringify(c.after);
+    }).join(' | ');
+  }
+
+  function exportCsv(){
+    if(!currentItems.length){
+      setStatus('No rows to export on current page');
+      return;
+    }
+
+    var headers = [
+      'when',
+      'who',
+      'doc_code',
+      'action',
+      'version_no',
+      'changed_summary'
+    ];
+
+    var rows = currentItems.map(function(it){
+      return [
+        new Date(it.created_at).toISOString(),
+        it.actor || '',
+        it.doc_code || '',
+        it.action || '',
+        getVersionNo(it),
+        getChangedSummary(it)
+      ].map(csvCell).join(',');
+    });
+
+    var csv = headers.map(csvCell).join(',') + '\n' + rows.join('\n');
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'tenant-audit-logs-page-' + page + '-' + new Date().toISOString().slice(0, 19).replaceAll(':', '-') + '.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    setStatus('CSV exported for current page');
+  }
+
+  function renderRows(items){
+    var tbody = qs('tbody');
+    if(!items || !items.length){
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b">No logs found in this tenant.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = items.map(function(it){
+      var data = it.after_data || {};
+      var changes = Array.isArray(data.changedFields) ? data.changedFields : [];
+      var versionNo = getVersionNo(it);
+      var list = changes.length
+        ? '<ul class="changes">' + changes.map(function(c){
+            return '<li><b>' + escapeHtml(c.field) + '</b>: ' +
+              '<span style="color:#334155">' + escapeHtml(JSON.stringify(c.before)) + '</span> → ' +
+              '<span style="color:#0f766e">' + escapeHtml(JSON.stringify(c.after)) + '</span></li>';
+          }).join('') + '</ul>'
+        : '<span class="meta">No field-level diff</span>';
+
+      return '<tr>' +
+        '<td>' + escapeHtml(new Date(it.created_at).toLocaleString()) + '</td>' +
+        '<td>' + escapeHtml(it.actor || '') + '</td>' +
+        '<td>' + escapeHtml(it.doc_code || '') + '</td>' +
+        '<td><span class="badge">' + escapeHtml(it.action || '') + '</span>' +
+        '<div class="meta" style="margin-top:4px">v' + escapeHtml(versionNo) + '</div></td>' +
+        '<td>' + list + '</td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  function renderPager(){
+    var totalPages = Math.max(1, Math.ceil(total / pageSize));
+    qs('pageInfo').textContent = 'Total ' + total + ' logs | Page ' + page + ' / ' + totalPages;
+    qs('prevBtn').disabled = page <= 1;
+    qs('nextBtn').disabled = page >= totalPages;
+  }
+
+  function loadLogs(){
+    if(!ready){
+      setStatus('Waiting for service session...');
+      return;
+    }
+
+    setStatus('Loading logs...');
+    return jsonFetch('/api/audit/logs?' + buildQuery())
+      .then(function(resp){
+        var data = resp && resp.data ? resp.data : { items: [], total: 0 };
+        total = Number(data.total || 0);
+        currentItems = Array.isArray(data.items) ? data.items : [];
+        renderRows(currentItems);
+        renderPager();
+        setStatus('Loaded');
+      })
+      .catch(function(err){
+        currentItems = [];
+        setStatus('Load failed: ' + (err.message || err));
+      });
+  }
+
+  window.addEventListener('message', function(event){
+    var data = event.data || {};
+    if(data.type === 'theone:service' && data.action === 'auth'){
+      var ticket = String((data.payload || {}).ticket || '').trim();
+      bootstrapByTicket(ticket).then(loadLogs);
+    }
+  });
+
+  qs('btnSearch').addEventListener('click', function(){ page = 1; loadLogs(); });
+  qs('btnExportCsv').addEventListener('click', exportCsv);
+  qs('prevBtn').addEventListener('click', function(){ if(page > 1){ page -= 1; loadLogs(); } });
+  qs('nextBtn').addEventListener('click', function(){ page += 1; loadLogs(); });
+
+  ensureSession().then(function(ok){
+    if(ok){
+      loadLogs();
+    } else {
+      setStatus('Waiting auth ticket from OS shell...');
+    }
+  }).catch(function(){
+    setStatus('Waiting auth ticket from OS shell...');
+  });
+})();
+</script>
+</body>
+</html>

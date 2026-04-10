@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Project Progress</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;background:#f1f5f9;color:#0f172a}
+.wrap{max-width:980px;margin:0 auto;padding:22px 16px 28px}
+.header{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.header h2{margin:0;font-size:26px;color:#0f2b5b}
+.header p{margin:4px 0 0 0;color:#64748b;font-size:13px}
+.panel{background:#fff;border:1px solid #e2e8f0;border-radius:16px;box-shadow:0 8px 26px rgba(2,6,23,.06)}
+
+.summary{display:grid;grid-template-columns:220px 1fr;gap:18px;padding:18px}
+.ring-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.ring{--pct:0;--deg:0deg;width:156px;height:156px;border-radius:50%;
+  background:conic-gradient(#2563eb var(--deg), #dbeafe var(--deg) 70%, #e2e8f0 70%);
+  display:grid;place-items:center;position:relative}
+.ring::before{content:'';width:116px;height:116px;border-radius:50%;background:#fff;border:1px solid #e2e8f0}
+.ring-num{position:absolute;font-size:30px;font-weight:800;color:#0f2b5b}
+.ring-label{font-size:12px;color:#64748b;font-weight:700}
+
+.summary-right{display:grid;grid-template-columns:repeat(4,minmax(120px,1fr));gap:10px;align-content:start}
+.kpi{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px}
+.kpi .n{font-size:28px;line-height:1;font-weight:800;color:#1d4ed8}
+.kpi .l{margin-top:4px;font-size:12px;color:#64748b}
+
+.task-section{margin-top:14px;padding:14px}
+.task-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.task-head h3{margin:0;color:#0f2b5b;font-size:17px}
+.meta{color:#64748b;font-size:12px}
+
+.task-list{display:grid;gap:8px}
+.task{display:grid;grid-template-columns:110px 1fr 80px 84px;align-items:center;gap:10px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:12px;background:#fff}
+.task-id{font-weight:800;color:#1d4ed8;font-size:12px}
+.task-name{font-weight:600;font-size:14px;color:#1e293b}
+.bar{position:relative;height:12px;border-radius:999px;background:#e2e8f0;overflow:hidden}
+.fill{height:100%;border-radius:999px;transition:width .35s ease}
+.pct{font-weight:800;color:#0f2b5b;text-align:right;font-size:13px}
+.state{font-size:11px;font-weight:800;border-radius:999px;padding:4px 8px;text-align:center}
+.st-not{background:#fee2e2;color:#991b1b}
+.st-prog{background:#ffedd5;color:#9a3412}
+.st-done{background:#dcfce7;color:#166534}
+
+@media(max-width:900px){
+  .summary{grid-template-columns:1fr}
+  .summary-right{grid-template-columns:repeat(2,minmax(120px,1fr))}
+  .task{grid-template-columns:92px 1fr 60px;grid-template-areas:'id name state' 'bar bar pct'}
+  .task-id{grid-area:id}
+  .task-name{grid-area:name}
+  .bar{grid-area:bar}
+  .pct{grid-area:pct}
+  .state{grid-area:state}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div>
+      <h2>Project Progress</h2>
+      <p>Read-only customer view</p>
+    </div>
+    <div class="meta" id="metaText">Loading...</div>
+  </div>
+
+  <section class="panel">
+    <div class="summary">
+      <div class="ring-wrap">
+        <div class="ring" id="overallRing" style="--deg:0deg">
+          <span class="ring-num" id="overallPct">0%</span>
+        </div>
+        <div class="ring-label">Overall Completion</div>
+      </div>
+      <div class="summary-right">
+        <div class="kpi"><div class="n" id="totalTasks">0</div><div class="l">Total Tasks</div></div>
+        <div class="kpi"><div class="n" id="doneTasks">0</div><div class="l">Completed</div></div>
+        <div class="kpi"><div class="n" id="progressTasks">0</div><div class="l">In Progress</div></div>
+        <div class="kpi"><div class="n" id="todoTasks">0</div><div class="l">Not Started</div></div>
+      </div>
+    </div>
+
+    <div class="task-section">
+      <div class="task-head">
+        <h3>Task Status</h3>
+        <div class="meta" id="taskCountText"></div>
+      </div>
+      <div class="task-list" id="taskList"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var API_BASE = 'http://' + window.location.hostname + ':31006';
+  var seenTickets = new Set();
+  var authReady = false;
+  var loadedData = null;
+
+  function qs(id){ return document.getElementById(id); }
+
+  function esc(v){
+    return String(v == null ? '' : v)
+      .replaceAll('&','&amp;')
+      .replaceAll('<','&lt;')
+      .replaceAll('>','&gt;')
+      .replaceAll('"','&quot;')
+      .replaceAll("'",'&#39;');
+  }
+
+  function jsonFetch(path, options){
+    return fetch(API_BASE + path, Object.assign({
+      credentials:'include',
+      headers:{'Content-Type':'application/json'}
+    }, options || {})).then(function(res){
+      return res.json().catch(function(){ return {}; }).then(function(body){
+        if(!res.ok){
+          var err = new Error((body && body.message) || ('HTTP '+res.status));
+          err.status = res.status;
+          throw err;
+        }
+        return body;
+      });
+    });
+  }
+
+  function ensureSession(){
+    return jsonFetch('/api/session/context').then(function(r){
+      authReady = Boolean(r && r.success);
+      return authReady;
+    });
+  }
+
+  function exchangeTicket(ticket){
+    return jsonFetch('/api/auth/exchange', {
+      method:'POST',
+      body: JSON.stringify({ ticket: ticket })
+    });
+  }
+
+  function resolveSessionAfterTicket(ticket){
+    if(!ticket || seenTickets.has(ticket)) return Promise.resolve();
+    seenTickets.add(ticket);
+    return exchangeTicket(ticket).catch(function(){}).then(function(){ return ensureSession(); });
+  }
+
+  function statusClass(status){
+    if(status === 'Completed') return 'st-done';
+    if(status === 'In Progress') return 'st-prog';
+    return 'st-not';
+  }
+
+  function taskPercent(item){
+    var status = String(item && item.status || '');
+    if(status === 'Completed') return 100;
+    if(status === 'In Progress') return 60;
+    return 0;
+  }
+
+  function progressColor(pct){
+    if(pct >= 100) return '#16a34a';
+    if(pct > 0) return '#d97706';
+    return '#94a3b8';
+  }
+
+  function renderOverall(overall, tasks){
+    var o = overall || {};
+    var pct = Number(o.completionPercent || 0);
+    qs('overallPct').textContent = esc(pct) + '%';
+    qs('overallRing').style.setProperty('--deg', String(Math.max(0, Math.min(100, pct)) * 3.6) + 'deg');
+    qs('totalTasks').textContent = esc(o.total || 0);
+    qs('doneTasks').textContent = esc(o.completed || 0);
+    qs('progressTasks').textContent = esc(o.inProgress || 0);
+    qs('todoTasks').textContent = esc(o.notStarted || 0);
+    qs('taskCountText').textContent = 'Total ' + esc(tasks.length) + ' tasks';
+  }
+
+  function renderTasks(items){
+    var list = Array.isArray(items) ? items : [];
+    qs('taskList').innerHTML = list.map(function(d){
+      var pct = taskPercent(d);
+      var color = progressColor(pct);
+      return '<article class="task">' +
+        '<div class="task-id">' + esc(d.id) + '</div>' +
+        '<div class="task-name">' + esc(d.name) + '</div>' +
+        '<div class="bar"><div class="fill" style="width:' + esc(pct) + '%;background:' + esc(color) + '"></div></div>' +
+        '<div class="pct">' + esc(pct) + '%</div>' +
+        '<div class="state ' + statusClass(d.status) + '">' + esc(d.status) + '</div>' +
+      '</article>';
+    }).join('');
+  }
+
+  function renderMeta(data){
+    var sourceUpdatedAt = data && data.sourceUpdatedAt ? new Date(data.sourceUpdatedAt).toLocaleString() : 'N/A';
+    var asOf = data && data.asOf ? new Date(data.asOf).toLocaleString() : 'N/A';
+    qs('metaText').textContent = 'As of: ' + asOf + ' | Updated: ' + sourceUpdatedAt;
+  }
+
+  function loadProgress(){
+    if(!authReady){
+      qs('metaText').textContent = 'Waiting for service session...';
+      return;
+    }
+
+    qs('metaText').textContent = 'Loading progress...';
+    return jsonFetch('/api/progress/client-view').then(function(resp){
+      var data = resp && resp.data ? resp.data : {};
+      loadedData = data;
+      renderOverall(data.overall, data.deliverables || []);
+      renderTasks(data.deliverables);
+      renderMeta(data);
+    }).catch(function(err){
+      loadedData = null;
+      qs('metaText').textContent = 'Failed to load progress: ' + (err.message || err);
+    });
+  }
+
+  window.addEventListener('message', function(event){
+    var data = event.data || {};
+    if(data.type === 'theone:service' && data.action === 'auth'){
+      var ticket = String((data.payload || {}).ticket || '').trim();
+      resolveSessionAfterTicket(ticket).then(loadProgress);
+    }
+  });
+
+  ensureSession().then(function(ok){
+    if(ok){
+      loadProgress();
+    } else {
+      qs('metaText').textContent = 'Waiting auth ticket from OS shell...';
+    }
+  }).catch(function(){
+    qs('metaText').textContent = 'Waiting auth ticket from OS shell...';
+  });
+})();
+</script>
+</body>
+</html>

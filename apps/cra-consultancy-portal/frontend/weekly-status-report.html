@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Weekly Status Report — CRA Compliance Project</title>
+<style>
+@page{size:A4;margin:15mm 15mm}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Calibri","Microsoft JhengHei","Noto Sans TC",sans-serif;color:#1a1a1a;line-height:1.55;font-size:10pt;padding:15mm 15mm;max-width:210mm;margin:0 auto;background:#fff}
+h1{font-size:16pt;color:#0f2b5b;text-align:center;margin-bottom:2pt}
+h2{font-size:12pt;color:#0f2b5b;margin:16pt 0 5pt;padding-bottom:3pt;border-bottom:2pt solid #1e40af;page-break-after:avoid}
+h3{font-size:10.5pt;color:#1e40af;margin:10pt 0 4pt;page-break-after:avoid}
+p{margin:2pt 0 5pt}
+table{border-collapse:collapse;width:100%;margin:5pt 0 8pt;font-size:9pt}
+th{background:#0f2b5b;color:#fff;padding:4pt 5pt;text-align:left;font-weight:600;border:1pt solid #0f2b5b}
+td{padding:4pt 5pt;border:1pt solid #bbb;vertical-align:top}
+tr:nth-child(even){background:#f5f7fa}
+.header{text-align:center;border-bottom:3pt solid #0f2b5b;padding-bottom:10pt;margin-bottom:12pt}
+.header .logos{font-size:8.5pt;color:#666;margin-bottom:5pt}
+.header .doc-id{font-size:7.5pt;color:#888;margin-top:5pt}
+.meta td{padding:3pt 5pt;border:1pt solid #ccc}
+.meta td:first-child{background:#f0f4f8;font-weight:bold;width:25%}
+input[type=text],input[type=number]{width:100%;padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+input:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+textarea{width:100%;min-height:50pt;padding:4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:8.5pt;font-family:inherit;background:#fffff0;resize:vertical}
+textarea:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+select{padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+.note{background:#fffbeb;border-left:3pt solid #f59e0b;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.info{background:#eff6ff;border-left:3pt solid #3b82f6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+
+/* Traffic lights */
+.tl{display:inline-block;width:16pt;height:16pt;border-radius:50%;border:1pt solid #999;vertical-align:middle}
+.tl-green{background:#22c55e;border-color:#16a34a}
+.tl-yellow{background:#facc15;border-color:#ca8a04}
+.tl-red{background:#ef4444;border-color:#dc2626}
+.tl-none{background:#e5e7eb;border-color:#9ca3af}
+
+/* Dashboard row */
+.dash-row{display:flex;gap:4pt;margin:8pt 0;flex-wrap:wrap;align-items:center}
+.dash-cell{text-align:center;flex:1;min-width:40pt;padding:4pt 2pt;border:1pt solid #e2e8f0;border-radius:4pt;cursor:pointer;font-size:8pt;font-weight:600;color:#0f2b5b;transition:background .15s}
+.dash-cell:hover{background:#e8edf5}
+.dash-cell.active{background:#0f2b5b;color:#fff}
+.dash-cell .tl{margin-bottom:2pt}
+
+/* Week selector bar */
+.week-select-bar{display:flex;align-items:center;gap:8pt;margin:10pt 0;padding:8pt 12pt;background:#f0f4f8;border-radius:6pt}
+.week-select-bar label{font-weight:700;font-size:10pt;color:#0f2b5b}
+.week-select-bar select{font-size:11pt;padding:4pt 8pt;font-weight:600}
+
+/* Status select styling */
+.status-green{background:#dcfce7;color:#166534;font-weight:700}
+.status-yellow{background:#fef9c3;color:#854d0e;font-weight:700}
+.status-red{background:#fecaca;color:#991b1b;font-weight:700}
+
+/* Checklist */
+.checklist{list-style:none;padding:0;margin:4pt 0}
+.checklist li{padding:3pt 0;font-size:9pt;display:flex;align-items:flex-start;gap:4pt}
+.checklist input[type=checkbox]{margin-top:2pt;flex-shrink:0}
+.checklist label{flex:1}
+
+/* Week content */
+.week-content{display:none;border:1pt solid #e2e8f0;border-radius:6pt;padding:12pt;margin:8pt 0}
+.week-content.active{display:block}
+
+.footer{text-align:center;font-size:7pt;color:#999;margin-top:16pt;border-top:1pt solid #ddd;padding-top:4pt}
+.print-btn{position:fixed;bottom:20px;right:20px;background:#0f2b5b;color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:100}
+.save-btn{position:fixed;bottom:20px;right:160px;background:#166534;color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:100}
+
+@media print{
+ .print-btn,.save-btn,.week-select-bar,.dash-row{display:none!important}
+ .week-content{display:none!important}
+ .week-content.active{display:block!important}
+ input,textarea,select{border:none!important;background:transparent!important}
+ body{padding:10mm;font-size:9pt}
+}
+</style>
+</head>
+<body>
+
+<button class="print-btn" onclick="window.print()">&#128424; Print / PDF</button>
+<button class="save-btn" onclick="saveAll()">&#128190; Save</button>
+
+<!-- HEADER -->
+<div class="header">
+<div class="logos"><input type="text" value="TheONE Certification" style="width:40%;text-align:center;font-size:8.5pt;color:#666"> &times; <input type="text" value="Wincomm Corporation" style="width:40%;text-align:center;font-size:8.5pt;color:#666"></div>
+<h1>Weekly Status Report<br/>CRA Compliance Project</h1>
+<p style="font-size:10pt;color:#444">EU Cyber Resilience Act &mdash; Regulation (EU) 2024/2847</p>
+<div class="doc-id">Doc ID: <input type="text" value="WSR" style="width:50pt;font-size:7.5pt;color:#888;text-align:center"> | Version: <input type="text" value="1.0" style="width:30pt;font-size:7.5pt;color:#888;text-align:center"> | Classification: <input type="text" value="Confidential" style="width:70pt;font-size:7.5pt;color:#888;text-align:center"></div>
+</div>
+
+<!-- META -->
+<table class="meta">
+<tr><td>Project</td><td><input type="text" value="CRA Compliance — Wincomm Corporation"></td></tr>
+<tr><td>Consultant</td><td><input type="text" value=""></td></tr>
+<tr><td>Client Contact</td><td><input type="text" value=""></td></tr>
+<tr><td>Report Period</td><td><input type="text" value="W1 — W13 (13 weeks)"></td></tr>
+</table>
+
+<!-- SUMMARY DASHBOARD -->
+<h2>W1&ndash;W13 Status Dashboard</h2>
+<div class="info">Click any week cell below to jump to that week's report. The traffic light reflects the Overall Status set in each week.</div>
+<div class="dash-row" id="dashRow">
+<!-- Generated by JS -->
+</div>
+
+<!-- WEEK SELECTOR -->
+<div class="week-select-bar">
+<label for="weekSel">Select Week:</label>
+<select id="weekSel" onchange="showWeek(this.value)">
+<option value="">-- Choose --</option>
+</select>
+</div>
+
+<!-- WEEK CONTENT CONTAINERS (generated by JS) -->
+<div id="weeksContainer"></div>
+
+<!-- FOOTER -->
+<div class="footer">
+Doc ID: <input type="text" value="THEONE-WINCOMM-CRA-WSR-v1.0" style="width:200pt;font-size:7pt;color:#999;text-align:center;border:none;background:transparent"> | Classification: Confidential<br/>
+&copy; <input type="text" value="TheONE Certification" style="width:130pt;font-size:7pt;color:#999;text-align:center;border:none;background:transparent"> &mdash; Unauthorized reproduction or distribution prohibited
+</div>
+
+<script>
+var WEEKS=13;
+var STORAGE_KEY='wincomm-wsr-v1';
+
+/* Phase/deliverable mapping for checklists */
+var weekDeliverables={
+ 1:['P0-D1 Project Charter','P0-D2 RACI Matrix','P0-D3 Product Applicability','P0-D4 Timeline Confirmation'],
+ 2:['P1-D1 Gap Analysis Report (interviews begin)','Department interviews: RD-FW, RD-HW'],
+ 3:['Department interviews: QA, RA, SEC/IT, SCM','P1-D1 Gap Analysis Report (draft)'],
+ 4:['P1-D1 Gap Analysis Report (final)','P1-D2 Recommendations Report','P1-D3 Maturity Scorecard'],
+ 5:['P2-D1 PSIRT Charter','P2-D2 Vulnerability Triage SOP'],
+ 6:['P2-D3 CVD Policy','P2-D4 Art.14 Notification SOP','P2-D5 Supplier Security Assessment'],
+ 7:['P3-D1 Secure SDLC SOP','P3-D2 Risk Assessment Methodology'],
+ 8:['P3-D3 Risk Register','P3-D4 SBOM/HBOM Template'],
+ 9:['P3-D5 Release Sign-off Checklist','P3-D6 CRA Compliance Checklist'],
+ 10:['P4-D1 Training Materials','P4-D2 Training Attendance Record'],
+ 11:['P4-D3 Tabletop Drill / Verification','P4-D4 Compliance Confirmation Letter'],
+ 12:['Final review and revisions','Management presentation preparation'],
+ 13:['Final deliverables handover','Project close-out','Knowledge transfer session']
+};
+
+/* Build all weeks */
+function buildWeeks(){
+ var sel=document.getElementById('weekSel');
+ var dash=document.getElementById('dashRow');
+ var container=document.getElementById('weeksContainer');
+
+ for(var w=1;w<=WEEKS;w++){
+  /* Dropdown option */
+  var opt=document.createElement('option');
+  opt.value=w; opt.textContent='W'+w;
+  sel.appendChild(opt);
+
+  /* Dashboard cell */
+  var cell=document.createElement('div');
+  cell.className='dash-cell';
+  cell.id='dash-w'+w;
+  cell.setAttribute('data-week',w);
+  cell.innerHTML='<div class="tl tl-none" id="dash-tl-'+w+'"></div><div>W'+w+'</div>';
+  cell.onclick=(function(wk){return function(){sel.value=wk;showWeek(wk);};})(w);
+  dash.appendChild(cell);
+
+  /* Deliverables checklist */
+  var dels=weekDeliverables[w]||[];
+  var checklistHtml='';
+  for(var d=0;d<dels.length;d++){
+   checklistHtml+='<li><input type="checkbox" id="chk-w'+w+'-'+d+'"><label for="chk-w'+w+'-'+d+'">'+dels[d]+'</label></li>';
+  }
+
+  /* Week content */
+  var div=document.createElement('div');
+  div.className='week-content';
+  div.id='week-'+w;
+  div.innerHTML=
+   '<h2>Week '+w+' Status Report</h2>'+
+
+   /* Header info */
+   '<table class="meta">'+
+   '<tr><td style="width:20%">Week #</td><td style="width:30%"><b>W'+w+'</b></td><td style="width:20%">Overall Status</td><td style="width:30%">'+
+   '<select class="overall-status" data-week="'+w+'" onchange="updateDashTL('+w+',this.value)">'+
+   '<option value="">-- Select --</option>'+
+   '<option value="Green">Green</option>'+
+   '<option value="Yellow">Yellow</option>'+
+   '<option value="Red">Red</option>'+
+   '</select></td></tr>'+
+   '<tr><td>Date Range</td><td><input type="text" value="" placeholder="YYYY/MM/DD — YYYY/MM/DD"></td>'+
+   '<td>Report Date</td><td><input type="text" value="" placeholder="YYYY/MM/DD"></td></tr>'+
+   '<tr><td>Prepared By</td><td><input type="text" value=""></td>'+
+   '<td>Reviewed By</td><td><input type="text" value=""></td></tr>'+
+   '</table>'+
+
+   /* Progress / Deliverables */
+   '<h3>Deliverables Due This Week</h3>'+
+   '<ul class="checklist">'+checklistHtml+'</ul>'+
+
+   /* Activities */
+   '<h3>Activities Completed</h3>'+
+   '<textarea placeholder="Describe activities completed this week..."></textarea>'+
+
+   /* Meetings */
+   '<h3>Meetings Held</h3>'+
+   '<table>'+
+   '<tr><th style="width:22%">Meeting</th><th style="width:15%">Date</th><th style="width:30%">Attendees</th><th style="width:33%">Key Outcomes</th></tr>'+
+   '<tr><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>'+
+   '<tr><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>'+
+   '<tr><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>'+
+   '</table>'+
+
+   /* Blockers & Risks */
+   '<h3>Blockers &amp; Risks</h3>'+
+   '<table>'+
+   '<tr><th style="width:28%">Issue</th><th style="width:22%">Impact</th><th style="width:28%">Mitigation</th><th style="width:12%">Owner</th></tr>'+
+   '<tr><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>'+
+   '<tr><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>'+
+   '<tr><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>'+
+   '</table>'+
+
+   /* Action Items */
+   '<h3>Action Items</h3>'+
+   '<table>'+
+   '<tr><th style="width:35%">Action</th><th style="width:15%">Owner</th><th style="width:15%">Due Date</th><th style="width:15%">Status</th></tr>'+
+   '<tr><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="">--</option><option value="Open">Open</option><option value="In Progress">In Progress</option><option value="Done">Done</option><option value="Blocked">Blocked</option></select></td></tr>'+
+   '<tr><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="">--</option><option value="Open">Open</option><option value="In Progress">In Progress</option><option value="Done">Done</option><option value="Blocked">Blocked</option></select></td></tr>'+
+   '<tr><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="">--</option><option value="Open">Open</option><option value="In Progress">In Progress</option><option value="Done">Done</option><option value="Blocked">Blocked</option></select></td></tr>'+
+   '<tr><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="">--</option><option value="Open">Open</option><option value="In Progress">In Progress</option><option value="Done">Done</option><option value="Blocked">Blocked</option></select></td></tr>'+
+   '<tr><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="">--</option><option value="Open">Open</option><option value="In Progress">In Progress</option><option value="Done">Done</option><option value="Blocked">Blocked</option></select></td></tr>'+
+   '</table>'+
+
+   /* Next Week Plan */
+   '<h3>Next Week Plan</h3>'+
+   '<textarea placeholder="Activities planned for next week..."></textarea>'+
+
+   /* Hours */
+   '<h3>Hours</h3>'+
+   '<table class="meta">'+
+   '<tr><td style="width:40%">Consultant Hours This Week</td><td style="width:20%"><input type="number" value="0" min="0" step="0.5" class="hours-week" data-week="'+w+'"></td>'+
+   '<td style="width:25%">Cumulative Hours</td><td style="width:15%"><span class="cumulative-hrs" id="cum-'+w+'">0</span></td></tr>'+
+   '</table>';
+
+  container.appendChild(div);
+ }
+}
+
+/* Show/hide weeks */
+function showWeek(w){
+ var all=document.querySelectorAll('.week-content');
+ all.forEach(function(el){el.classList.remove('active');});
+ var cells=document.querySelectorAll('.dash-cell');
+ cells.forEach(function(c){c.classList.remove('active');});
+ if(w){
+  var target=document.getElementById('week-'+w);
+  if(target) target.classList.add('active');
+  var dc=document.getElementById('dash-w'+w);
+  if(dc) dc.classList.add('active');
+ }
+}
+
+/* Update dashboard traffic light */
+function updateDashTL(w,val){
+ var tl=document.getElementById('dash-tl-'+w);
+ tl.className='tl';
+ if(val==='Green') tl.classList.add('tl-green');
+ else if(val==='Yellow') tl.classList.add('tl-yellow');
+ else if(val==='Red') tl.classList.add('tl-red');
+ else tl.classList.add('tl-none');
+
+ /* Style the select */
+ var sel=document.querySelector('.overall-status[data-week="'+w+'"]');
+ sel.className='overall-status';
+ if(val==='Green') sel.classList.add('status-green');
+ else if(val==='Yellow') sel.classList.add('status-yellow');
+ else if(val==='Red') sel.classList.add('status-red');
+}
+
+/* Recalculate cumulative hours */
+function recalcHours(){
+ var cum=0;
+ for(var w=1;w<=WEEKS;w++){
+  var inp=document.querySelector('.hours-week[data-week="'+w+'"]');
+  var val=parseFloat(inp?inp.value:0)||0;
+  cum+=val;
+  var span=document.getElementById('cum-'+w);
+  if(span) span.textContent=cum.toFixed(1);
+ }
+}
+
+document.addEventListener('change',function(e){
+ if(e.target.classList.contains('hours-week')) recalcHours();
+});
+document.addEventListener('input',function(e){
+ if(e.target.classList.contains('hours-week')) recalcHours();
+});
+
+/* localStorage persistence */
+function saveAll(){
+ var data={inputs:[],selects:[],textareas:[],checkboxes:[]};
+ document.querySelectorAll('input[type=text],input[type=number]').forEach(function(el,i){data.inputs[i]=el.value;});
+ document.querySelectorAll('select').forEach(function(el,i){data.selects[i]=el.value;});
+ document.querySelectorAll('textarea').forEach(function(el,i){data.textareas[i]=el.value;});
+ document.querySelectorAll('input[type=checkbox]').forEach(function(el,i){data.checkboxes[i]=el.checked;});
+ localStorage.setItem(STORAGE_KEY,JSON.stringify(data));
+ alert('Data saved successfully.');
+}
+
+function loadAll(){
+ var raw=localStorage.getItem(STORAGE_KEY);
+ if(!raw) return;
+ try{
+  var data=JSON.parse(raw);
+  if(data.inputs) document.querySelectorAll('input[type=text],input[type=number]').forEach(function(el,i){if(data.inputs[i]!==undefined) el.value=data.inputs[i];});
+  if(data.selects) document.querySelectorAll('select').forEach(function(el,i){
+   if(data.selects[i]!==undefined) el.value=data.selects[i];
+  });
+  if(data.textareas) document.querySelectorAll('textarea').forEach(function(el,i){if(data.textareas[i]!==undefined) el.value=data.textareas[i];});
+  if(data.checkboxes) document.querySelectorAll('input[type=checkbox]').forEach(function(el,i){if(data.checkboxes[i]!==undefined) el.checked=data.checkboxes[i];});
+  /* Restore dashboard traffic lights */
+  for(var w=1;w<=WEEKS;w++){
+   var sel=document.querySelector('.overall-status[data-week="'+w+'"]');
+   if(sel&&sel.value) updateDashTL(w,sel.value);
+  }
+  recalcHours();
+ }catch(e){}
+}
+
+/* Init */
+window.addEventListener('load',function(){
+ buildWeeks();
+ loadAll();
+ recalcHours();
+});
+</script>
+
+  <script src="home-fab.js"></script>
+  <script src="state-sync.js"></script>
+</body>
+</html>

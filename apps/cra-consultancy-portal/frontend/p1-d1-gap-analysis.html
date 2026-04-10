@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>P1-D1 CRA 條文對照差距分析報告 — Wincomm 中美萬泰</title>
+<style>
+@page{size:A4;margin:18mm 15mm}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Calibri","Microsoft JhengHei","Noto Sans TC",sans-serif;color:#1a1a1a;line-height:1.6;font-size:10pt;padding:18mm 15mm;max-width:210mm;margin:0 auto;background:#fff}
+h1{font-size:16pt;color:#0f2b5b;text-align:center;margin-bottom:2pt}
+h2{font-size:12pt;color:#0f2b5b;margin:16pt 0 5pt;padding-bottom:3pt;border-bottom:2pt solid #1e40af;page-break-after:avoid}
+h3{font-size:10.5pt;color:#1e40af;margin:10pt 0 4pt;page-break-after:avoid}
+h4{font-size:9.5pt;color:#333;margin:7pt 0 3pt}
+p{margin:2pt 0 5pt}
+table{border-collapse:collapse;width:100%;margin:5pt 0 8pt;font-size:9pt}
+th{background:#0f2b5b;color:#fff;padding:4pt 5pt;text-align:left;font-weight:600;border:1pt solid #0f2b5b}
+td{padding:4pt 5pt;border:1pt solid #bbb;vertical-align:top}
+tr:nth-child(even){background:#f5f7fa}
+.header{text-align:center;border-bottom:3pt solid #0f2b5b;padding-bottom:10pt;margin-bottom:12pt}
+.header .logos{font-size:8.5pt;color:#666;margin-bottom:5pt}
+.header .doc-id{font-size:7.5pt;color:#888;margin-top:5pt}
+.meta td{padding:3pt 5pt;border:1pt solid #ccc}
+.meta td:first-child{background:#f0f4f8;font-weight:bold;width:25%}
+.note{background:#fffbeb;border-left:3pt solid #f59e0b;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.warn{background:#fef2f2;border-left:3pt solid #ef4444;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.ref{background:#f0fdf4;border-left:3pt solid #22c55e;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt}
+.info{background:#eff6ff;border-left:3pt solid #3b82f6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+
+/* Form elements */
+input[type=text],input[type=email]{width:100%;padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+input:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+textarea{width:100%;min-height:35pt;padding:4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:8.5pt;font-family:inherit;background:#fffff0;resize:vertical}
+textarea:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+select{padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+
+/* Status tags */
+.tag{display:inline-block;padding:1pt 7pt;border-radius:8pt;font-size:7.5pt;font-weight:700}
+.tag-pass{background:#dcfce7;color:#166534}
+.tag-partial{background:#fef9c3;color:#854d0e}
+.tag-fail{background:#fecaca;color:#991b1b}
+.tag-na{background:#e5e7eb;color:#555}
+
+/* Gap Assessment Row Styling */
+.gap-tbl{margin:6pt 0 12pt}
+.gap-tbl th{font-size:8pt;padding:3pt 4pt}
+.gap-tbl td{font-size:8.5pt;padding:4pt 5pt}
+.gap-tbl .req-id{font-weight:700;color:#1e40af;white-space:nowrap;width:5%;text-align:center}
+.gap-tbl .req-text{width:22%}
+.gap-tbl .wincomm-q{width:25%;font-size:8pt;color:#555}
+.gap-tbl .current{width:20%}
+.gap-tbl .evidence{width:13%;font-size:8pt}
+.gap-tbl .status{width:8%;text-align:center}
+.gap-tbl .priority{width:7%;text-align:center;font-size:8pt}
+
+/* Category header row */
+.cat-row td{background:#e8edf5!important;font-weight:700;font-size:9pt;color:#0f2b5b;border-top:2pt solid #1e40af}
+
+/* Summary dashboard */
+.dash{display:flex;gap:8pt;margin:8pt 0;flex-wrap:wrap}
+.dash .card{flex:1;min-width:80pt;border:1pt solid var(--c,#e2e8f0);border-radius:6pt;padding:8pt;text-align:center}
+.dash .card .num{font-size:22pt;font-weight:700}
+.dash .card .label{font-size:8pt;color:#666}
+
+.toc div{margin:2pt 0;padding-left:8pt;font-size:9pt}
+.footer{text-align:center;font-size:7pt;color:#999;margin-top:16pt;border-top:1pt solid #ddd;padding-top:4pt}
+.print-btn{position:fixed;bottom:20px;right:20px;background:#0f2b5b;color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:100}
+.scope-box{background:#f8fafc;border:1pt solid #e2e8f0;border-radius:4pt;padding:8pt;margin:5pt 0;font-size:8.5pt}
+
+@media print{.print-btn{display:none!important}input,textarea,select{border:none!important;background:transparent!important}}
+</style>
+</head>
+<body>
+
+<button class="print-btn" onclick="window.print()">🖨️ 列印 / 另存 PDF</button>
+
+<!-- COVER -->
+<div class="header">
+<div class="logos"><input type="text" value="歐恩壹檢測技術股份有限公司 TheONE" style="width:48%;display:inline-block;text-align:center;font-size:8.5pt;color:#666"> × <input type="text" value="Wincomm Corporation 中美萬泰科技股份有限公司" style="width:48%;display:inline-block;text-align:center;font-size:8.5pt;color:#666"></div>
+<h1>CRA 條文對照差距分析報告<br/>Gap Analysis Report</h1>
+<p style="font-size:10pt;color:#444">EU Cyber Resilience Act — Regulation (EU) 2024/2847</p>
+<div class="doc-id">文件編號：<input type="text" value="P1-D1" style="width:50pt;font-size:7.5pt;color:#888;text-align:center"> ｜ 版本：<input type="text" value="1.0" style="width:30pt;font-size:7.5pt;color:#888;text-align:center"> ｜ 機密等級：<input type="text" value="限閱" style="width:40pt;font-size:7.5pt;color:#888;text-align:center"></div>
+</div>
+
+<table class="meta">
+<tr><td>文件編號</td><td><input type="text" value="THEONE-WINCOMM-CRA-P1-D1-v1.0"></td></tr>
+<tr><td>制定日期</td><td><input type="text" value="2026 年　　月　　日"></td></tr>
+<tr><td>客戶</td><td><input type="text" value="Wincomm Corporation 中美萬泰科技股份有限公司"></td></tr>
+<tr><td>評估方法</td><td><input type="text" value="部門訪談（6 部門）+ 文件審閱 + 現有流程觀察"></td></tr>
+<tr><td>評估期間</td><td><input type="text" value="2026 年　月　日 至 2026 年　月　日（Phase 1, W2）"></td></tr>
+<tr><td>評估人員</td><td><input type="text" value=""></td></tr>
+<tr><td>審核人員</td><td><input type="text" value=""></td></tr>
+<tr><td>適用產品範圍</td><td>依 P0-D3 判定結果：<input type="text" value="（填入 CRA 適用之產品線清單）"></td></tr>
+</table>
+
+<!-- TOC -->
+<h2>目錄</h2>
+<div class="toc">
+<div><b>1.</b> 執行摘要（管理層閱讀版）</div>
+<div><b>2.</b> 評估方法與範圍</div>
+<div><b>3.</b> 訪談紀錄摘要</div>
+<div><b>4.</b> CRA Annex I Part I — 13 項基本安全要求差距分析</div>
+<div><b>5.</b> CRA Annex I Part II — 8 項漏洞處理要求差距分析</div>
+<div><b>6.</b> Art. 14 通報義務準備度評估</div>
+<div><b>7.</b> 差距統計儀表板</div>
+<div><b>8.</b> 跨部門影響分析</div>
+<div><b>9.</b> 關鍵發現與建議摘要</div>
+</div>
+
+<!-- ===== 1. 執行摘要 ===== -->
+<h2>1. 執行摘要（管理層閱讀版）</h2>
+
+<div class="scope-box">
+<b>本報告目的：</b>評估 <input type="text" value="Wincomm" style="width:80pt"> 現行的產品安全實務與 CRA（歐盟網路韌性法案）要求之間的差距。CRA 共有 <b>21 項基本要求</b>（Annex I Part I 的 13 項安全要求 + Part II 的 8 項漏洞處理要求），加上 Art. 13 的 3 項關鍵義務（單一聯繫窗口、支援期限、供應鏈盡職調查），合計 <b>24 項評估項目</b>，本報告逐條進行對照分析。
+</div>
+
+<h3>1.1 整體合規狀態</h3>
+<div class="dash">
+<div class="card" style="--c:#dcfce7"><div class="num" style="color:#16a34a"><input type="text" value="—" style="width:40pt;text-align:center;font-size:22pt;font-weight:700;color:#16a34a"></div><div class="label">合規<br/>Compliant</div></div>
+<div class="card" style="--c:#fef9c3"><div class="num" style="color:#d97706"><input type="text" value="—" style="width:40pt;text-align:center;font-size:22pt;font-weight:700;color:#d97706"></div><div class="label">部分合規<br/>Partial</div></div>
+<div class="card" style="--c:#fecaca"><div class="num" style="color:#dc2626"><input type="text" value="—" style="width:40pt;text-align:center;font-size:22pt;font-weight:700;color:#dc2626"></div><div class="label">不合規<br/>Non-compliant</div></div>
+<div class="card" style="--c:#e5e7eb"><div class="num" style="color:#555"><input type="text" value="—" style="width:40pt;text-align:center;font-size:22pt;font-weight:700;color:#555"></div><div class="label">不適用<br/>N/A</div></div>
+<div class="card" style="--c:#dbeafe"><div class="num" style="color:#1e40af">24</div><div class="label">總評估項目<br/>Total Items</div></div>
+</div>
+
+<div class="warn">
+<b>Art. 64(2) 罰則提醒：</b>未遵守 Art. 13 及 Annex I 義務，最高罰款 EUR 15,000,000 或全球年營業額 2.5%（以較高者為準）。
+</div>
+
+<h3>1.2 最關鍵的差距（Top Gaps）</h3>
+<table>
+<tr><th style="width:5%">#</th><th style="width:25%">差距項目</th><th style="width:15%">CRA 要求</th><th style="width:15%">嚴重度</th><th style="width:40%">影響說明</th></tr>
+<tr><td>1</td><td><input type="text" value="（訪談後填入）"></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>2</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>3</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>4</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>5</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+</table>
+
+<h3>1.3 急迫行動建議</h3>
+<div class="warn">
+<b>⚠️ 2026/9/11 前必須完成（Art. 14 通報義務生效）：</b><br/>
+<textarea placeholder="（差距分析完成後填入最急迫的行動項目）"></textarea>
+</div>
+
+<!-- ===== 2. 評估方法 ===== -->
+<h2>2. 評估方法與範圍</h2>
+
+<h3>2.1 評估範圍</h3>
+<table>
+<tr><th style="width:20%">範圍項目</th><th>說明</th></tr>
+<tr><td>適用產品線</td><td>依 P0-D3 判定結果：<br/>
+✅ <input type="text" value="Industrial Panel PC — WMP/WLP/WTP 系列（CRA Default）" style="width:90%"><br/>
+✅ <input type="text" value="Stainless Steel Panel PC — WTP/WTPE 系列（CRA Default）" style="width:90%"><br/>
+✅ <input type="text" value="Outdoor Wide-Temp Industrial PPC — WPC/WRDM 系列（CRA Default）" style="width:90%"><br/>
+<input type="text" value="☐ Medical Panel PC — 依 P0-D3 CRA/MDR 判定結果：＿＿＿＿" style="width:90%"><br/>
+<input type="text" value="☐ Medical Box PC — 依 P0-D3 CRA/MDR 判定結果：＿＿＿＿" style="width:90%"><br/>
+<input type="text" value="☐ 其他軟體產品（若有）：＿＿＿＿" style="width:90%">
+</td></tr>
+<tr><td>評估對象</td><td>組織層級的流程、制度與能力（非個別產品的技術安全測試）</td></tr>
+<tr><td>評估標準</td><td>CRA Annex I Part I（13 項）+ Part II（8 項）+ Art. 13 關鍵義務（3 項）= 共 24 項評估要求<br/>+ Art. 14 通報義務準備度</td></tr>
+</table>
+
+<h3>2.2 評估方法</h3>
+<table>
+<tr><th style="width:8%">步驟</th><th style="width:25%">方法</th><th style="width:35%">執行細節</th><th style="width:32%">產出</th></tr>
+<tr><td>1</td><td>部門訪談</td><td>6 個部門的主管/資深人員，每部門 1–2 小時</td><td>訪談紀錄（§3）</td></tr>
+<tr><td>2</td><td>文件審閱</td><td>審閱 <input type="text" value="Wincomm" style="width:80pt"> 現有的品質/開發/安全管理文件</td><td>文件合規性評估</td></tr>
+<tr><td>3</td><td>流程觀察</td><td>觀察實際的開發工具鏈、版本控制、CI/CD 流程</td><td>流程成熟度評估</td></tr>
+<tr><td>4</td><td>逐條比對</td><td>將訪談+文件+觀察結果與 CRA 21 項要求逐條比對</td><td>差距分析矩陣（§4–§5）</td></tr>
+</table>
+
+<h3>2.3 合規判定準則</h3>
+<table>
+<tr><th style="width:15%">判定</th><th style="width:15%">標籤</th><th>定義</th></tr>
+<tr><td style="text-align:center"><span class="tag tag-pass">合規</span></td><td>Compliant</td><td><input type="text" value="Wincomm" style="width:80pt"> 已有文件化的流程且一致性地執行，有證據支持，滿足 CRA 該項要求。</td></tr>
+<tr><td style="text-align:center"><span class="tag tag-partial">部分合規</span></td><td>Partial</td><td><input type="text" value="Wincomm" style="width:80pt"> 有部分流程或實務，但未完全文件化、未一致性執行、或僅涵蓋部分產品線。</td></tr>
+<tr><td style="text-align:center"><span class="tag tag-fail">不合規</span></td><td>Non-compliant</td><td><input type="text" value="Wincomm" style="width:80pt"> 目前無對應的流程、制度或能力。需要從零建立。</td></tr>
+<tr><td style="text-align:center"><span class="tag tag-na">不適用</span></td><td>N/A</td><td>該項要求不適用於 <input type="text" value="Wincomm" style="width:80pt"> 的產品特性（需說明理由）。</td></tr>
+</table>
+
+<!-- ===== 3. 訪談紀錄 ===== -->
+<h2>3. 訪談紀錄摘要</h2>
+
+<table>
+<tr><th style="width:5%">#</th><th style="width:18%">受訪部門</th><th style="width:20%">受訪人</th><th style="width:10%">日期</th><th style="width:8%">時長</th><th style="width:39%">主要發現摘要</th></tr>
+<tr><td>1</td><td>硬體研發（RD-HW）</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value="hr"></td><td><textarea placeholder="（填入：硬體安全設計現況、散熱/IP 防護設計中是否考慮安全性、介面安全等）"></textarea></td></tr>
+<tr><td>2</td><td>韌體/嵌入式軟體（RD-FW）</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value="hr"></td><td><textarea placeholder="（填入：BSP/韌體開發流程、安全編碼實務、Secure Boot 狀態、OTA 更新機制、SBOM 工具使用等）"></textarea></td></tr>
+<tr><td>3</td><td>品保/測試（QA）</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value="hr"></td><td><textarea placeholder="（填入：安全測試現況、ISO 13485/9001 Design Control 流程、發布簽核等）"></textarea></td></tr>
+<tr><td>4</td><td>法規事務（RA）</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value="hr"></td><td><textarea placeholder="（填入：MDR 網路安全合規現況、MDCG 2019-16 遵循程度、CE 標示管理等）"></textarea></td></tr>
+<tr><td>5</td><td>資安/IT（SEC）</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value="hr"></td><td><textarea placeholder="（填入：漏洞處理現況、CVE 監控、事件應變能力、安全工具等）"></textarea></td></tr>
+<tr><td>6</td><td>採購/供應鏈（SCM）</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value="hr"></td><td><textarea placeholder="（填入：Intel/BIOS 供應商/觸控模組/Wi-Fi/BT 模組供應商安全管理現況、合約條款等）"></textarea></td></tr>
+</table>
+
+<h3>3.1 審閱文件清單</h3>
+<table>
+<tr><th style="width:5%">#</th><th style="width:35%">文件名稱</th><th style="width:15%">提供部門</th><th style="width:10%">版本</th><th style="width:35%">與 CRA 的關聯</th></tr>
+<tr><td>1</td><td><input type="text" value="ISO 13485 QMS 手冊"></td><td>QA</td><td><input type="text" value=""></td><td>Design Control (§7.3) — SDLC 整合基礎</td></tr>
+<tr><td>2</td><td><input type="text" value="ISO 9001 品質手冊"></td><td>QA</td><td><input type="text" value=""></td><td>品質管理流程</td></tr>
+<tr><td>3</td><td><input type="text" value="設計管制程序（Design Control SOP）"></td><td>QA</td><td><input type="text" value=""></td><td>CRA 安全開發流程整合對象</td></tr>
+<tr><td>4</td><td><input type="text" value="產品開發流程文件"></td><td>RD</td><td><input type="text" value=""></td><td>SDLC 現況評估</td></tr>
+<tr><td>5</td><td><input type="text" value="版本管理規範"></td><td>RD</td><td><input type="text" value=""></td><td>軟體配置管理</td></tr>
+<tr><td>6</td><td><input type="text" value="CAPA（矯正預防措施）程序"></td><td>QA</td><td><input type="text" value=""></td><td>漏洞修補流程的基礎</td></tr>
+<tr><td>7</td><td><input type="text" value="供應商管理程序"></td><td>SCM</td><td><input type="text" value=""></td><td>供應鏈安全管理</td></tr>
+<tr><td>8</td><td><input type="text" value="（請列出其他已審閱文件）"></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+</table>
+
+<!-- ===== 4. Annex I Part I ===== -->
+<h2>4. CRA Annex I Part I — 13 項基本安全要求差距分析</h2>
+
+<div class="info">
+<b>說明：</b>CRA Annex I Part I 列出所有含數位元素之產品必須滿足的 13 項基本網路安全要求。以下逐條評估 <input type="text" value="Wincomm" style="width:80pt"> 的現況，並識別差距。<br/>
+每條要求的評估包含：<b>(1) CRA 原文要求</b>、<b>(2) 對 <input type="text" value="Wincomm 面板電腦" style="width:120pt"> 的具體意義</b>、<b>(3) 現況評估</b>、<b>(4) 證據來源</b>、<b>(5) 合規判定</b>、<b>(6) 改善優先等級</b>。
+</div>
+
+<table class="gap-tbl">
+<tr>
+<th class="req-id">條目</th>
+<th class="req-text">CRA 要求</th>
+<th class="wincomm-q">對 <input type="text" value="Wincomm 面板電腦" style="width:110pt;font-size:8pt;color:#fff;background:transparent;border-color:rgba(255,255,255,0.4)"> 的具體評估問題</th>
+<th class="current">現況評估</th>
+<th class="evidence">證據來源</th>
+<th class="status">判定</th>
+<th class="priority">改善<br/>優先</th>
+</tr>
+
+<!-- (a) -->
+<tr>
+<td class="req-id">(a)</td>
+<td class="req-text"><b>產品在設計、開發與生產時不存在已知的可利用漏洞</b><br/><br/><i>Products shall be designed, developed and produced in such a way that they are delivered without any known exploitable vulnerabilities.</i></td>
+<td class="wincomm-q">• Wincomm 在產品出貨前是否進行 CVE 掃描？<br/>• 是否有 SBOM 來追蹤已知元件漏洞？<br/>• Intel CPU / BIOS 供應商 / 嵌入式 OS / 開源元件的已知漏洞是否在出貨前被處理？<br/>• 出貨產品中是否存在未修補的 Critical/High CVE？</td>
+<td class="current"><textarea placeholder="（訪談後填入）"></textarea></td>
+<td class="evidence"><textarea placeholder="（填入：訪談對象、審閱文件）"></textarea></td>
+<td class="status"><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td>
+<td class="priority"><input type="text" value=""></td>
+</tr>
+
+<!-- (b) -->
+<tr>
+<td class="req-id">(b)</td>
+<td class="req-text"><b>安全預設配置</b><br/><br/><i>Products shall be made available on the market with a secure by default configuration, including the possibility to reset the product to its original state.</i></td>
+<td class="wincomm-q">• Wincomm 面板電腦出廠時的預設密碼策略？（每台唯一？還是統一預設？）<br/>• 預設開啟的服務/埠？（SSH/Telnet/Web 管理是否預設開啟？）<br/>• 預設的網路存取控制設定？<br/>• 是否有恢復原廠設定功能？<br/>• 嵌入式 OS 的安全 hardening 程度？</td>
+<td class="current"><textarea placeholder=""></textarea></td>
+<td class="evidence"><textarea placeholder=""></textarea></td>
+<td class="status"><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td>
+<td class="priority"><input type="text" value=""></td>
+</tr>
+
+<!-- (c) -->
+<tr>
+<td class="req-id">(c)</td>
+<td class="req-text"><b>安全更新機制</b><br/><br/><i>Products shall ensure that vulnerabilities can be addressed through security updates, including, where applicable, through automatic updates.</i></td>
+<td class="wincomm-q">• Wincomm 產品是否有韌體/BIOS 更新機制？<br/>• 更新是否支援 OTA（遠端自動更新）？還是僅能手動透過 USB/網路？<br/>• 更新檔是否有數位簽章驗證？<br/>• 更新失敗時是否有回復機制（dual partition / recovery）？<br/>• 使用者如何得知有安全更新可用？</td>
+<td class="current"><textarea placeholder=""></textarea></td>
+<td class="evidence"><textarea placeholder=""></textarea></td>
+<td class="status"><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td>
+<td class="priority"><input type="text" value=""></td>
+</tr>
+
+<!-- (d) -->
+<tr>
+<td class="req-id">(d)</td>
+<td class="req-text"><b>存取控制與認證保護</b><br/><br/><i>Products shall ensure protection from unauthorised access by appropriate control mechanisms, including authentication, identity, or access management systems.</i></td>
+<td class="wincomm-q">• 面板電腦的使用者認證方式？（本地帳號/AD/LDAP？）<br/>• 密碼複雜度要求？帳戶鎖定機制？<br/>• 遠端管理介面（Web/SSH）的認證強度？<br/>• 是否支援多因素認證（MFA）？<br/>• 角色權限模型（RBAC）？<br/>• Debug 介面（Serial/JTAG）在量產版本是否禁用？</td>
+<td class="current"><textarea placeholder=""></textarea></td>
+<td class="evidence"><textarea placeholder=""></textarea></td>
+<td class="status"><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td>
+<td class="priority"><input type="text" value=""></td>
+</tr>
+
+<!-- (e) -->
+<tr>
+<td class="req-id">(e)</td>
+<td class="req-text"><b>機密性保護（資料加密）</b><br/><br/><i>Products shall protect the confidentiality of stored, transmitted and otherwise processed data, personal or other, by appropriate mechanisms such as encryption.</i></td>
+<td class="wincomm-q">• 產品傳輸的資料是否加密？（TLS 版本？Cipher suite？）<br/>• 儲存的敏感資料是否加密？（如使用者憑證、設定檔）<br/>• 金鑰管理方式？金鑰是否 hard-coded？<br/>• 是否使用 TPM 或安全晶片保護金鑰？<br/>• 使用的加密演算法是否為業界標準且未被棄用？</td>
+<td class="current"><textarea placeholder=""></textarea></td>
+<td class="evidence"><textarea placeholder=""></textarea></td>
+<td class="status"><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td>
+<td class="priority"><input type="text" value=""></td>
+</tr>
+
+<!-- (f) -->
+<tr>
+<td class="req-id">(f)</td>
+<td class="req-text"><b>完整性保護</b><br/><br/><i>Products shall protect the integrity of stored, transmitted and otherwise processed data, personal or other, commands, programs and configuration against manipulation or modification not authorised by the user, and shall report on corruptions.</i></td>
+<td class="wincomm-q">• 是否有 Secure Boot（安全開機）機制？<br/>• 韌體簽章驗證？<br/>• 設定檔完整性檢查？<br/>• 傳輸資料完整性驗證（TLS/HMAC）？<br/>• 是否有偵測韌體被篡改的機制？</td>
+<td class="current"><textarea placeholder=""></textarea></td>
+<td class="evidence"><textarea placeholder=""></textarea></td>
+<td class="status"><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td>
+<td class="priority"><input type="text" value=""></td>
+</tr>
+
+<!-- (g) -->
+<tr>
+<td class="req-id">(g)</td>
+<td class="req-text"><b>資料最小化</b><br/><br/><i>Products shall process only data, personal or other, that are adequate, relevant and limited to what is necessary for the intended purpose of the product (data minimisation).</i></td>
+<td class="wincomm-q">• 面板電腦收集哪些使用者/操作資料？<br/>• 是否有遙測（telemetry）資料回傳？<br/>• 收集的資料是否僅為功能所需？<br/>• 資料保留政策？<br/>• 使用者是否知道產品收集了什麼資料？</td>
+<td class="current"><textarea placeholder=""></textarea></td>
+<td class="evidence"><textarea placeholder=""></textarea></td>
+<td class="status"><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td>
+<td class="priority"><input type="text" value=""></td>
+</tr>
+
+<!-- (h) -->
+<tr>
+<td class="req-id">(h)</td>
+<td class="req-text"><b>可用性保護（含 DDoS 韌性）</b><br/><br/><i>Products shall be designed, developed and produced to limit the impact that an incident could have on the availability of the product and other products and networks, including through resilience against DoS attacks.</i></td>
+<td class="wincomm-q">• 面板電腦遇到網路攻擊（如 DoS）時的反應？是否會當機？<br/>• 是否有 watchdog 機制在異常時自動重啟？<br/>• 網路堆疊是否有速率限制/連線限制？<br/>• 系統資源（CPU/RAM/儲存）耗盡時的降級機制？</td>
+<td class="current"><textarea placeholder=""></textarea></td>
+<td class="evidence"><textarea placeholder=""></textarea></td>
+<td class="status"><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td>
+<td class="priority"><input type="text" value=""></td>
+</tr>
+
+<!-- (i) -->
+<tr>
+<td class="req-id">(i)</td>
+<td class="req-text"><b>對其他裝置/網路的影響最小化</b><br/><br/><i>Products shall minimise their negative impact on the availability of services provided by other devices or networks.</i></td>
+<td class="wincomm-q">• 面板電腦是否可能成為網路攻擊的跳板（pivot point）？<br/>• 是否有網路隔離措施（如 VLAN 支援）？<br/>• 產品異常時是否會產生大量網路流量？<br/>• 是否有出站流量控制？</td>
+<td class="current"><textarea placeholder=""></textarea></td>
+<td class="evidence"><textarea placeholder=""></textarea></td>
+<td class="status"><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td>
+<td class="priority"><input type="text" value=""></td>
+</tr>
+
+<!-- (j) -->
+<tr>
+<td class="req-id">(j)</td>
+<td class="req-text"><b>攻擊面最小化</b><br/><br/><i>Products shall be designed, developed and produced to reduce the attack surfaces, including external interfaces, to the minimum necessary for the intended purpose of the product.</i></td>
+<td class="wincomm-q">• 出廠時預設開啟哪些服務/埠？（逐一列出）<br/>• 不必要的服務是否已關閉？（如 FTP、Telnet、UPnP？）<br/>• Debug 介面（Serial Console、JTAG）在量產版本的狀態？<br/>• USB 埠是否有安全控制（防止未授權裝置）？<br/>• BIOS 設定是否有密碼保護？</td>
+<td class="current"><textarea placeholder=""></textarea></td>
+<td class="evidence"><textarea placeholder=""></textarea></td>
+<td class="status"><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td>
+<td class="priority"><input type="text" value=""></td>
+</tr>
+
+<!-- (k) -->
+<tr>
+<td class="req-id">(k)</td>
+<td class="req-text"><b>事件影響降低</b><br/><br/><i>Products shall be designed, developed and produced to mitigate the impact of a security incident using appropriate exploitation mitigation mechanisms and techniques.</i></td>
+<td class="wincomm-q">• 嵌入式 OS 是否啟用安全機制？（ASLR、DEP/NX、Stack Canaries？）<br/>• 是否有應用程式沙箱/隔離？<br/>• 安全事件發生時是否有隔離/降級模式？<br/>• 是否使用最小權限原則運行服務？</td>
+<td class="current"><textarea placeholder=""></textarea></td>
+<td class="evidence"><textarea placeholder=""></textarea></td>
+<td class="status"><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td>
+<td class="priority"><input type="text" value=""></td>
+</tr>
+
+<!-- (l) -->
+<tr>
+<td class="req-id">(l)</td>
+<td class="req-text"><b>安全監控與日誌</b><br/><br/><i>Products shall provide security-relevant information by recording and/or monitoring relevant internal activity, including the access to or modification of data, services or functions, with an opt-out mechanism for the user.</i></td>
+<td class="wincomm-q">• 面板電腦是否記錄安全相關事件（登入/登出、設定變更、韌體更新）？<br/>• 日誌的格式、儲存位置、保留期間？<br/>• 日誌是否防篡改保護？<br/>• 使用者是否可選擇關閉日誌功能（opt-out）？<br/>• 日誌是否支援轉發至集中式 SIEM？</td>
+<td class="current"><textarea placeholder=""></textarea></td>
+<td class="evidence"><textarea placeholder=""></textarea></td>
+<td class="status"><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td>
+<td class="priority"><input type="text" value=""></td>
+</tr>
+
+<!-- (m) -->
+<tr>
+<td class="req-id">(m)</td>
+<td class="req-text"><b>安全更新後可恢復</b><br/><br/><i>Products shall provide the possibility to securely and easily remove data and settings and, where such removal may apply, to restore the product to its factory conditions in a secure manner.</i></td>
+<td class="wincomm-q">• 韌體更新失敗時是否有安全回復機制？（dual partition / recovery mode）<br/>• 使用者是否可恢復至出廠設定？<br/>• 恢復出廠時是否安全清除使用者資料？<br/>• 產品報廢時是否有安全資料清除功能？</td>
+<td class="current"><textarea placeholder=""></textarea></td>
+<td class="evidence"><textarea placeholder=""></textarea></td>
+<td class="status"><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td>
+<td class="priority"><input type="text" value=""></td>
+</tr>
+</table>
+
+<!-- ===== 5. Annex I Part II ===== -->
+<h2>5. CRA Annex I Part II — 8 項漏洞處理要求差距分析</h2>
+
+<div class="info">
+<b>說明：</b>CRA Annex I Part II 要求製造商在產品的整個支援期限內，具備完善的漏洞管理能力。這 8 項要求的合規與否，直接影響 Phase 2（PSIRT 建立）的工作範圍。
+</div>
+
+<table class="gap-tbl">
+<tr>
+<th class="req-id">條目</th>
+<th class="req-text">CRA 要求</th>
+<th class="wincomm-q">對 <input type="text" value="Wincomm" style="width:80pt;font-size:8pt;color:#fff;background:transparent;border-color:rgba(255,255,255,0.4)"> 的具體評估問題</th>
+<th class="current">現況評估</th>
+<th class="evidence">證據來源</th>
+<th class="status">判定</th>
+<th class="priority">改善<br/>優先</th>
+</tr>
+
+<!-- Part II (1) -->
+<tr>
+<td class="req-id">(1)</td>
+<td class="req-text"><b>識別與記錄產品中的漏洞和元件</b>，包括以機器可讀格式編製 SBOM<br/><br/><i>Identify and document vulnerabilities and components contained in the product, including by drawing up a software bill of materials in a commonly used and machine-readable format.</i></td>
+<td class="wincomm-q">• Wincomm 是否知道每項產品中使用了哪些第三方元件（開源+商業）？<br/>• 是否有 SBOM（軟體物料清單）？格式？<br/>• 是否使用 SCA（Software Composition Analysis）工具？<br/>• Intel BSP / BIOS 供應商 / 觸控驅動 / Wi-Fi 模組韌體的元件是否可見？<br/>• SBOM 是否與產品版本對應？</td>
+<td class="current"><textarea placeholder=""></textarea></td>
+<td class="evidence"><textarea placeholder=""></textarea></td>
+<td class="status"><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td>
+<td class="priority"><input type="text" value=""></td>
+</tr>
+
+<!-- Part II (2) -->
+<tr>
+<td class="req-id">(2)</td>
+<td class="req-text"><b>及時處理與修補漏洞</b>，包括提供安全更新<br/><br/><i>Address and remediate vulnerabilities without delay, including by providing security updates.</i></td>
+<td class="wincomm-q">• Wincomm 目前處理一個安全漏洞的平均時間？<br/>• 是否有定義的修補 SLA（如 Critical 漏洞幾天內修補）？<br/>• 修補流程是否文件化？<br/>• 安全更新的開發→測試→發布流程？<br/>• 是否有專責人員負責漏洞修補？</td>
+<td class="current"><textarea placeholder=""></textarea></td>
+<td class="evidence"><textarea placeholder=""></textarea></td>
+<td class="status"><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td>
+<td class="priority"><input type="text" value=""></td>
+</tr>
+
+<!-- Part II (3) -->
+<tr>
+<td class="req-id">(3)</td>
+<td class="req-text"><b>定期有效地進行安全測試與審查</b><br/><br/><i>Apply effective and regular tests and reviews of the security of the product.</i></td>
+<td class="wincomm-q">• Wincomm 是否定期對產品進行安全測試？<br/>• 是否使用 SAST（靜態分析）工具？<br/>• 是否使用 DAST（動態分析）工具？<br/>• 是否進行 Fuzzing 測試？<br/>• 是否進行滲透測試？內部/外部？頻率？<br/>• 安全測試是否整合在 CI/CD 流程中？</td>
+<td class="current"><textarea placeholder=""></textarea></td>
+<td class="evidence"><textarea placeholder=""></textarea></td>
+<td class="status"><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td>
+<td class="priority"><input type="text" value=""></td>
+</tr>
+
+<!-- Part II (4) -->
+<tr>
+<td class="req-id">(4)</td>
+<td class="req-text"><b>漏洞修補後公開揭露相關資訊</b><br/><br/><i>Once a security update is available, publicly disclose information about fixed vulnerabilities, including a description of the vulnerabilities, information allowing users to identify the product affected, the impacts of the vulnerabilities, their severity and information to help users remediate.</i></td>
+<td class="wincomm-q">• Wincomm 是否在修補漏洞後發布安全公告（Security Advisory）？<br/>• 公告是否包含：漏洞描述、受影響產品、影響程度、嚴重度、修補方式？<br/>• 公告發布的管道？（官網？Email？）<br/>• 是否有過去的安全公告紀錄？</td>
+<td class="current"><textarea placeholder=""></textarea></td>
+<td class="evidence"><textarea placeholder=""></textarea></td>
+<td class="status"><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td>
+<td class="priority"><input type="text" value=""></td>
+</tr>
+
+<!-- Part II (5) -->
+<tr>
+<td class="req-id">(5)</td>
+<td class="req-text"><b>建立並執行協調式漏洞揭露政策</b><br/><br/><i>Put in place and enforce a policy on coordinated vulnerability disclosure.</i></td>
+<td class="wincomm-q">• Wincomm 是否有公開的漏洞揭露政策（CVD Policy）？<br/>• 是否有 security@ 信箱供外部研究員通報漏洞？<br/>• 是否有 security.txt 檔案（RFC 9116）？<br/>• 過去是否收過外部安全研究員的漏洞通報？如何處理？</td>
+<td class="current"><textarea placeholder=""></textarea></td>
+<td class="evidence"><textarea placeholder=""></textarea></td>
+<td class="status"><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td>
+<td class="priority"><input type="text" value=""></td>
+</tr>
+
+<!-- Part II (6) -->
+<tr>
+<td class="req-id">(6)</td>
+<td class="req-text"><b>促進漏洞資訊分享並提供聯繫管道</b><br/><br/><i>Facilitate the sharing of information about vulnerabilities in the product and the third-party components contained in that product, including by providing a contact address for the reporting of the vulnerabilities discovered in the product.</i></td>
+<td class="wincomm-q">• 發現漏洞後，Wincomm 多快會通知客戶？<br/>• 是否有向 OEM/ODM 品牌商客戶通報漏洞的機制？<br/>• 是否有向上游供應商（Intel 等）回報漏洞的機制？<br/>• 漏洞資訊是否與產業界共享（如 CERT/CC）？<br/>• 是否有公開的漏洞通報聯繫地址？</td>
+<td class="current"><textarea placeholder=""></textarea></td>
+<td class="evidence"><textarea placeholder=""></textarea></td>
+<td class="status"><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td>
+<td class="priority"><input type="text" value=""></td>
+</tr>
+
+<!-- Part II (7) -->
+<tr>
+<td class="req-id">(7)</td>
+<td class="req-text"><b>安全更新的安全分發機制</b><br/><br/><i>Put in place mechanisms to securely distribute updates for products to ensure that exploitable vulnerabilities are fixed or mitigated in a timely manner.</i></td>
+<td class="wincomm-q">• 安全更新的分發管道？（OTA / 官網下載 / 客服提供？）<br/>• 更新包的傳輸是否加密（HTTPS）？<br/>• 更新包是否有數位簽章驗證？<br/>• 更新分發機制是否可防止中間人攻擊？</td>
+<td class="current"><textarea placeholder=""></textarea></td>
+<td class="evidence"><textarea placeholder=""></textarea></td>
+<td class="status"><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td>
+<td class="priority"><input type="text" value=""></td>
+</tr>
+
+<!-- Part II (8) -->
+<tr>
+<td class="req-id">(8)</td>
+<td class="req-text"><b>安全更新免費、無遲延、附帶公告</b><br/><br/><i>Ensure that, where security patches or updates are available to address identified security issues, they are disseminated without delay and free of charge, accompanied by advisory messages providing users with the relevant information, including on potential action to be taken.</i></td>
+<td class="wincomm-q">• Wincomm 的安全更新是否免費提供？<br/>• 是否有任何情況會收費？<br/>• 更新的取得方式是否便利？（自動推送 / 官網下載 / 需聯繫客服？）<br/>• 使用者如何被通知有安全更新？<br/>• 更新發布是否附帶安全公告（Advisory）？</td>
+<td class="current"><textarea placeholder=""></textarea></td>
+<td class="evidence"><textarea placeholder=""></textarea></td>
+<td class="status"><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td>
+<td class="priority"><input type="text" value=""></td>
+</tr>
+</table>
+
+<!-- ===== 6. Art.14 準備度 ===== -->
+<h2>6. Art. 14 通報義務準備度評估</h2>
+
+<div class="warn">
+<b>⚠️ Art. 14 通報義務將於 2026/9/11 生效。</b>本節評估 <input type="text" value="Wincomm" style="width:80pt"> 目前是否具備在 24 小時內向 ENISA 通報被主動利用漏洞（AEV）的能力。
+</div>
+
+<table>
+<tr><th style="width:5%">#</th><th style="width:30%">Art. 14 準備度項目</th><th style="width:30%">現況</th><th style="width:12%">就緒？</th><th style="width:23%">差距/行動</th></tr>
+<tr><td>1</td><td><b>PSIRT（產品安全事件應變團隊）</b>是否已建立？</td><td><textarea placeholder=""></textarea></td><td><select><option value="">—</option><option value="yes">是</option><option value="no">否</option></select></td><td><input type="text" value=""></td></tr>
+<tr><td>2</td><td>是否有 <b>7×24 值班/on-call</b> 機制？</td><td><textarea placeholder=""></textarea></td><td><select><option value="">—</option><option value="yes">是</option><option value="no">否</option></select></td><td><input type="text" value=""></td></tr>
+<tr><td>3</td><td>是否有 <b>CVE/NVD 每日監控</b>機制？</td><td><textarea placeholder=""></textarea></td><td><select><option value="">—</option><option value="yes">是</option><option value="no">否</option></select></td><td><input type="text" value=""></td></tr>
+<tr><td>4</td><td>是否有 <b>AEV（被主動利用漏洞）判定</b>能力？</td><td><textarea placeholder=""></textarea></td><td><select><option value="">—</option><option value="yes">是</option><option value="no">否</option></select></td><td><input type="text" value=""></td></tr>
+<tr><td>5</td><td>是否有 <b>SBOM 交叉比對</b>能力？（新 CVE 發布時快速確認受影響產品）</td><td><textarea placeholder=""></textarea></td><td><select><option value="">—</option><option value="yes">是</option><option value="no">否</option></select></td><td><input type="text" value=""></td></tr>
+<tr><td>6</td><td>是否有 <b>ENISA 通報範本</b>（24hr/72hr/14day）？</td><td><textarea placeholder=""></textarea></td><td><select><option value="">—</option><option value="yes">是</option><option value="no">否</option></select></td><td><input type="text" value=""></td></tr>
+<tr><td>7</td><td>是否有 <b>ENISA 通報授權人員</b>（至少 2–3 人）？</td><td><textarea placeholder=""></textarea></td><td><select><option value="">—</option><option value="yes">是</option><option value="no">否</option></select></td><td><input type="text" value=""></td></tr>
+<tr><td>8</td><td>是否有 <b>security@ 信箱</b>供外部通報？</td><td><textarea placeholder=""></textarea></td><td><select><option value="">—</option><option value="yes">是</option><option value="no">否</option></select></td><td><input type="text" value=""></td></tr>
+<tr><td>9</td><td>是否有公開的 <b>CVD 政策</b>？</td><td><textarea placeholder=""></textarea></td><td><select><option value="">—</option><option value="yes">是</option><option value="no">否</option></select></td><td><input type="text" value=""></td></tr>
+<tr><td>10</td><td>是否有 <b>供應商漏洞通知</b>接收管道？（如 Intel PSIRT 通告）</td><td><textarea placeholder=""></textarea></td><td><select><option value="">—</option><option value="yes">是</option><option value="no">否</option></select></td><td><input type="text" value=""></td></tr>
+<tr><td>11</td><td>⚕️ 若醫療產品受 MDR：是否有 <b>MDR Art. 87 安全矯正措施通報</b>機制？</td><td><textarea placeholder=""></textarea></td><td><select><option value="">—</option><option value="yes">是</option><option value="no">否</option><option value="na">不適用</option></select></td><td><input type="text" value=""></td></tr>
+<tr><td>12</td><td>是否有 <b>歐盟端通報窗口</b>（如歐洲關係企業）？</td><td><textarea placeholder="">European Portwell Technology B.V.（荷蘭）可作為歐盟端聯繫窗口。</textarea></td><td><select><option value="">—</option><option value="yes">是</option><option value="no">否</option></select></td><td><input type="text" value=""></td></tr>
+</table>
+
+<h3>6.2 Art. 13 其他關鍵義務差距評估</h3>
+
+<div class="info">
+<b>說明：</b>以下為 CRA Art. 13 中未被 Annex I 涵蓋但同屬製造商核心義務的條款，需獨立評估。
+</div>
+
+<table class="gap-tbl">
+<tr>
+<th class="req-id">條目</th>
+<th class="req-text">CRA 要求</th>
+<th class="wincomm-q">對 Wincomm 的具體評估問題</th>
+<th class="current">現況評估</th>
+<th class="evidence">證據來源</th>
+<th class="status">判定</th>
+<th class="priority">改善<br/>優先</th>
+</tr>
+
+<!-- Art. 13(17) Single Point of Contact -->
+<tr>
+<td class="req-id">Art.&nbsp;13(17)</td>
+<td class="req-text"><b>單一聯繫窗口</b><br/>製造商應指定單一聯繫窗口供使用者聯繫（含漏洞通報），須易於識別，允許多種通訊方式<br/><br/><i>Manufacturers shall designate a single point of contact to allow users to communicate with them directly and rapidly, including for reporting vulnerabilities. Manufacturers shall make the single point of contact easily identifiable and shall allow different means of communication.</i></td>
+<td class="wincomm-q">• Wincomm 是否已指定專責的對外安全聯繫窗口？<br/>• 聯繫方式是否包含多種管道（Email、電話、Web 表單）？<br/>• 該窗口是否在產品文件/官網上明確公告？<br/>• 是否有 security.txt（RFC 9116）？</td>
+<td class="current"><textarea placeholder="（訪談後填入）"></textarea></td>
+<td class="evidence"><textarea placeholder="（填入：訪談對象、審閱文件）"></textarea></td>
+<td class="status"><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td>
+<td class="priority"><input type="text" value=""></td>
+</tr>
+
+<!-- Art. 13(8) Support Period -->
+<tr>
+<td class="req-id">Art.&nbsp;13(8)</td>
+<td class="req-text"><b>支援期限定義</b><br/>製造商應確定產品的支援期限，並確保在該期限內持續提供安全更新。支援期限不得低於 5 年。<br/><br/><i>Manufacturers shall determine the support period of the product, which shall not be shorter than five years. During the support period, manufacturers shall ensure the effective handling of vulnerabilities.</i></td>
+<td class="wincomm-q">• Wincomm 各產品線（WMP/WPC/WLP/WTP/WTPE/WRDM）是否已定義正式的安全支援期限？<br/>• 目前的 EOL（End of Life）政策為何？<br/>• 是否有任何產品的支援期限短於 5 年？<br/>• 支援期限是否在產品文件/官網上公告？</td>
+<td class="current"><textarea placeholder="（訪談後填入）"></textarea></td>
+<td class="evidence"><textarea placeholder="（填入：訪談對象、審閱文件）"></textarea></td>
+<td class="status"><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td>
+<td class="priority"><input type="text" value=""></td>
+</tr>
+
+<!-- Art. 13(5) Supply Chain Due Diligence -->
+<tr>
+<td class="req-id">Art.&nbsp;13(5)</td>
+<td class="req-text"><b>供應鏈安全盡職調查</b><br/>製造商在將第三方元件整合至產品時，應對該等元件進行盡職調查以確保其不損害產品的安全性。<br/><br/><i>When integrating components sourced from third parties into products with digital elements, manufacturers shall exercise due diligence to ensure that those components do not compromise the security of the product.</i></td>
+<td class="wincomm-q">• Wincomm 在選用第三方元件（Intel CPU/晶片組、BIOS 供應商、OS 供應商、WiFi/BT 模組、觸控模組）時，是否進行安全評估？<br/>• 供應商合約中是否包含安全要求條款？<br/>• 是否要求供應商提供 SBOM、漏洞通知、安全更新承諾？<br/>• 是否有對開源元件的安全評估程序？</td>
+<td class="current"><textarea placeholder="（訪談後填入）"></textarea></td>
+<td class="evidence"><textarea placeholder="（填入：訪談對象、審閱文件）"></textarea></td>
+<td class="status"><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td>
+<td class="priority"><input type="text" value=""></td>
+</tr>
+</table>
+
+<h3>6.1 Art. 14 就緒度評分</h3>
+<div class="dash">
+<div class="card" style="--c:#dcfce7"><div class="num" style="color:#16a34a"><input type="text" value="—" style="width:40pt;text-align:center;font-size:22pt;font-weight:700;color:#16a34a"></div><div class="label">就緒項目 / 12</div></div>
+<div class="card" style="--c:#fecaca"><div class="num" style="color:#dc2626"><input type="text" value="—" style="width:40pt;text-align:center;font-size:22pt;font-weight:700;color:#dc2626"></div><div class="label">未就緒項目 / 12</div></div>
+</div>
+<div style="padding:6pt;font-size:9pt">
+<b>Art. 14 就緒度整體評估：</b><br/>
+<select style="margin:4pt 0">
+<option value="">— 請選擇 —</option>
+<option value="ready">已就緒 — 具備 24hr 通報能力</option>
+<option value="partial">部分就緒 — 有基礎但需強化</option>
+<option value="not-ready">未就緒 — 需要在 Phase 2 從零建立</option>
+</select><br/>
+<textarea placeholder="補充說明（若選擇「部分就緒」請在此說明）" style="margin-top:4pt"></textarea>
+</div>
+
+<!-- ===== 7. 儀表板 ===== -->
+<h2>7. 差距統計儀表板</h2>
+
+<h3>7.1 Annex I Part I（13 項安全要求）統計</h3>
+<table>
+<tr><th style="width:8%">條目</th><th style="width:30%">要求名稱</th><th style="width:15%">判定</th><th style="width:12%">改善優先</th><th style="width:35%">一句話摘要</th></tr>
+<tr><td>(a)</td><td>無已知可利用漏洞</td><td><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>(b)</td><td>安全預設配置</td><td><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>(c)</td><td>安全更新機制</td><td><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>(d)</td><td>存取控制與認證</td><td><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>(e)</td><td>機密性保護（加密）</td><td><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>(f)</td><td>完整性保護</td><td><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>(g)</td><td>資料最小化</td><td><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>(h)</td><td>可用性保護（DDoS）</td><td><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>(i)</td><td>對其他裝置影響最小化</td><td><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>(j)</td><td>攻擊面最小化</td><td><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>(k)</td><td>事件影響降低</td><td><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>(l)</td><td>安全監控與日誌</td><td><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>(m)</td><td>安全更新後可恢復</td><td><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+</table>
+
+<h3>7.2 Annex I Part II（8 項漏洞處理要求）統計</h3>
+<table>
+<tr><th style="width:8%">條目</th><th style="width:30%">要求名稱</th><th style="width:15%">判定</th><th style="width:12%">改善優先</th><th style="width:35%">一句話摘要</th></tr>
+<tr><td>(1)</td><td>元件識別 + SBOM</td><td><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>(2)</td><td>及時修補漏洞</td><td><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>(3)</td><td>定期安全測試</td><td><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>(4)</td><td>漏洞修補後公開揭露</td><td><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>(5)</td><td>協調式漏洞揭露政策（CVD）</td><td><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>(6)</td><td>漏洞資訊分享與聯繫管道</td><td><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>(7)</td><td>安全更新安全分發機制</td><td><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>(8)</td><td>安全更新免費、無遲延、附帶公告</td><td><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+</table>
+
+<h3>7.3 Art. 13 其他關鍵義務（3 項）統計</h3>
+<table>
+<tr><th style="width:12%">條目</th><th style="width:26%">要求名稱</th><th style="width:15%">判定</th><th style="width:12%">改善優先</th><th style="width:35%">一句話摘要</th></tr>
+<tr><td>Art. 13(17)</td><td>單一聯繫窗口</td><td><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>Art. 13(8)</td><td>支援期限（至少 5 年）</td><td><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>Art. 13(5)</td><td>供應鏈安全盡職調查</td><td><select><option value="">—</option><option value="pass">合規</option><option value="partial">部分合規</option><option value="fail">不合規</option><option value="na">不適用</option></select></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+</table>
+
+<!-- ===== 8. 跨部門影響 ===== -->
+<h2>8. 跨部門影響分析</h2>
+
+<p>以下分析各差距項目對 <input type="text" value="Wincomm" style="width:80pt"> 各部門的影響，用於後續資源分配規劃。</p>
+
+<table>
+<tr><th style="width:18%">部門</th><th style="width:10%">受影響<br/>差距項數</th><th style="width:35%">主要影響</th><th style="width:12%">改善<br/>投入預估</th><th style="width:25%">需要的支援/工具</th></tr>
+<tr><td><b>RD-FW</b> 韌體研發</td><td style="text-align:center"><input type="text" value="" style="width:30pt;text-align:center"></td><td><textarea placeholder="（填入：如 Secure Boot 導入、安全更新機制建立、SBOM 工具整合等）"></textarea></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td><b>RD-HW</b> 硬體研發</td><td style="text-align:center"><input type="text" value="" style="width:30pt;text-align:center"></td><td><textarea placeholder="（填入：如 Debug 介面管控、TPM 整合評估等）"></textarea></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td><b>QA</b> 品保</td><td style="text-align:center"><input type="text" value="" style="width:30pt;text-align:center"></td><td><textarea placeholder="（填入：如安全測試導入、發布簽核流程、ISO 13485 整合等）"></textarea></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td><b>SEC</b> 資安</td><td style="text-align:center"><input type="text" value="" style="width:30pt;text-align:center"></td><td><textarea placeholder="（填入：如 PSIRT 建立、CVE 監控、ENISA 通報等）"></textarea></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td><b>SCM</b> 採購</td><td style="text-align:center"><input type="text" value="" style="width:30pt;text-align:center"></td><td><textarea placeholder="（填入：如供應商安全評估、Intel/BIOS 供應商 PSIRT 對口等）"></textarea></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td><b>PDM</b> 產品管理</td><td style="text-align:center"><input type="text" value="" style="width:30pt;text-align:center"></td><td><textarea placeholder="（填入：如支援期限設定、安全需求規格等）"></textarea></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td><b>RA</b> 法規事務</td><td style="text-align:center"><input type="text" value="" style="width:30pt;text-align:center"></td><td><textarea placeholder="（填入：如 CRA DoC 準備、CE 標示管理、MDR 對齊等）"></textarea></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td><b>MFG</b> 製造</td><td style="text-align:center"><input type="text" value="" style="width:30pt;text-align:center"></td><td><textarea placeholder="（填入：如韌體燒錄安全、出廠驗證等）"></textarea></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+</table>
+
+<!-- ===== 9. 關鍵發現 ===== -->
+<h2>9. 關鍵發現與建議摘要</h2>
+
+<h3>9.1 差距嚴重度分佈</h3>
+<table>
+<tr><th style="width:20%">嚴重度</th><th style="width:10%">數量</th><th style="width:35%">定義</th><th style="width:35%">行動時限</th></tr>
+<tr><td style="color:#dc2626;font-weight:700">P1-Critical</td><td style="text-align:center"><input type="text" value="" style="width:30pt;text-align:center"></td><td>2026/9/11 前必須完成的項目（Art. 14 通報相關）</td><td>Phase 2 完成前（W6）</td></tr>
+<tr><td style="color:#f59e0b;font-weight:700">P2-High</td><td style="text-align:center"><input type="text" value="" style="width:30pt;text-align:center"></td><td>2027/12/11 前必須完成的項目（Annex I 全部要求）</td><td>Phase 3 + 後續服務</td></tr>
+<tr><td style="color:#3b82f6;font-weight:700">P3-Medium</td><td style="text-align:center"><input type="text" value="" style="width:30pt;text-align:center"></td><td>流程優化與效率提升</td><td>12 個月內</td></tr>
+<tr><td style="color:#22c55e;font-weight:700">P4-Low</td><td style="text-align:center"><input type="text" value="" style="width:30pt;text-align:center"></td><td>最佳實踐建議</td><td>適時導入</td></tr>
+</table>
+
+<h3>9.2 前 10 項改善建議摘要</h3>
+<table>
+<tr><th style="width:4%">#</th><th style="width:8%">優先</th><th style="width:28%">改善項目</th><th style="width:12%">CRA 引用</th><th style="width:14%">負責部門</th><th style="width:12%">建議時程</th><th style="width:22%">備註</th></tr>
+<tr><td>1</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>2</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>3</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>4</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>5</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>6</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>7</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>8</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>9</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+<tr><td>10</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td></tr>
+</table>
+
+<div class="note">
+<b>📌 後續連結：</b>本報告的改善建議將在 <b>P1-D2（風險優先順序改善建議）</b>中詳細展開，包含每項改善的資源估算、依賴關係與時程。成熟度量化評分將在 <b>P1-D3（合規成熟度評分矩陣）</b>中呈現。
+</div>
+
+<!-- Signatures -->
+<h2>簽核</h2>
+<table style="border:none;margin-top:10pt">
+<tr>
+<td style="border:none;width:47%;padding-right:10pt;vertical-align:top">
+<p><b>評估方（<input type="text" value="TheONE" style="width:80pt">）</b></p>
+<div style="border-top:1pt solid #333;margin-top:45pt;padding-top:4pt;font-size:8.5pt">
+姓名：<input type="text" value="" style="width:120pt"><br/>職稱：<input type="text" value="" style="width:120pt"><br/>日期：<input type="text" value="" style="width:120pt">
+</div>
+</td>
+<td style="border:none;width:6%"></td>
+<td style="border:none;width:47%;padding-left:10pt;vertical-align:top">
+<p><b>確認方（<input type="text" value="Wincomm 中美萬泰" style="width:120pt">）</b></p>
+<div style="border-top:1pt solid #333;margin-top:45pt;padding-top:4pt;font-size:8.5pt">
+姓名：<input type="text" value="" style="width:120pt"><br/>職稱：<input type="text" value="" style="width:120pt"><br/>日期：<input type="text" value="" style="width:120pt">
+</div>
+</td>
+</tr>
+</table>
+
+<div class="footer">
+文件編號：<input type="text" value="THEONE-WINCOMM-CRA-P1-D1-v1.0" style="width:200pt;font-size:7pt;color:#999;text-align:center;border:none;background:transparent"> ｜ 機密等級：限閱<br/>
+© <input type="text" value="歐恩壹檢測技術股份有限公司" style="width:160pt;font-size:7pt;color:#999;text-align:center;border:none;background:transparent"> — 未經授權不得複製或散佈
+</div>
+
+  <script src="home-fab.js"></script>
+  <script src="state-sync.js"></script>
+</body>
+</html>
