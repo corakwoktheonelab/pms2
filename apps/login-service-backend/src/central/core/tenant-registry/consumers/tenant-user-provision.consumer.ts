@@ -281,7 +281,7 @@ export class TenantUserProvisionConsumer implements OnModuleInit {
       await this.safeObserve(`persistSuccessResponse requestId=${requestId}`, async () => {
         await this.saveInboxTerminalResponse(requestId, response, true);
         await this.saveEnterpriseTerminalResponse(requestId, response, true);
-        await this.saveRequestLog(requestId, 'done', response);
+        await this.saveRequestLog(requestId, 'success', response);
       });
       await this.saveProcessedMessage(requestId, correlationId, response, 'processed');
 
@@ -1194,7 +1194,7 @@ export class TenantUserProvisionConsumer implements OnModuleInit {
 
   private async saveRequestLog(
     requestId: string,
-    status: 'done' | 'failed',
+    status: 'success' | 'failed',
     response: TenantUserProvisionResponseMessage,
   ): Promise<void> {
     const mqRequestLogTable = await this.getRequestLogTable();

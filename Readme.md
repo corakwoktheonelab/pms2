@@ -1,19 +1,3 @@
-下面是一份 **完整的 `README.md` 範本（繁體中文-台灣）**，是依照你現在的 **實際目錄結構** 寫的，不再要求你修改 folder。
-內容包含：
-
-* 專案架構
-* 新服務建立規範
-* Git 分支流程
-* Prisma Schema 驗證
-* Schema migration 防止資料遺失
-* Docker / Port 部署
-* Redis / Session 驗證
-* CI/CD 流程
-
-你可以 **直接存成 `README.md` 放在 OS root**。
-
----
-
 # OS Platform Monorepo
 
 OS Platform 是 LIMS-PMS 2.0 的核心平台，用於整合多個服務，包括：
