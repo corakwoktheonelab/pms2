@@ -1,0 +1,1354 @@
+// ============================================================================
+// TENANT SCHEMA — PART 1/6
+// Core Setup + Enums
+// ============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/tenant"
+}
+
+datasource db {
+  provider = "postgresql"
+   relationMode = "foreignKeys"
+}
+
+// ============================================================================
+// ENUMS (PMS + WORKFLOW + HR + LIMS)
+// ============================================================================
+
+enum PersonalStatus {
+  active
+  inactive
+}
+
+enum DepartmentStatus {
+  active
+  inactive
+}
+
+// -------------------------
+// Permissions
+// -------------------------
+enum RoleType {
+  system
+  custom
+}
+
+enum RoleStatus {
+  active
+  inactive
+}
+
+enum PermissionCategory {
+  core
+  workflow
+  hr
+  lims
+}
+
+enum PermissionStatus {
+  active
+  inactive
+}
+
+// -------------------------
+// Workflow
+// -------------------------
+enum WorkflowApprovalMode {
+  single
+  all
+  any
+}
+
+enum WorkflowInstanceStatus {
+  pending
+  approved
+  rejected
+}
+
+enum WorkflowTaskStatus {
+  pending
+  approved
+  rejected
+}
+
+// -------------------------
+// Delegation
+// -------------------------
+enum DelegationStatus {
+  active
+  expired
+  revoked
+}
+
+// -------------------------
+// HR / Shift / Leave
+// -------------------------
+enum PersonalShiftStatus {
+  active
+  inactive
+}
+
+enum LeaveTypeStatus {
+  active
+  inactive
+}
+
+enum LeaveRequestStatus {
+  pending
+  approved
+  rejected
+  cancelled
+}
+
+// ============================================================================
+// END OF PART 1
+// ============================================================================
+
+// ============================================================================
+// TENANT SCHEMA — PART 2/6
+// PMS Core A: Login / Personal / Department
+// ============================================================================
+
+// ---------------------------------------------------------------------------
+// AUTH ACCOUNT
+// ---------------------------------------------------------------------------
+// Maps to SQL table: auth_account
+// ---------------------------------------------------------------------------
+model TenantUser {
+  id            String         @id @default(dbgenerated("gen_nano_id('tenant_user')"))
+  centralUserId String         @unique
+  personal      Personal?
+  role          RoleType
+  status        PersonalStatus
+  createdAt     DateTime       @default(now())
+
+  workflowInstancesInitiated WorkflowInstance[] @relation("workflowinstance_initiator")
+  @@map("tenant_user")
+}
+
+model TenantAuditLogs {
+  id String @id @default(dbgenerated("gen_nano_id('tenant_audit_logs')"))
+
+  actorUserId String @map("actor_user_id") // centralUserId
+  action      String
+  entity      String
+  entityId    String?   @map("entity_id")
+  detail      Json?
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@map("tenant_audit_logs")
+}
+
+model TenantSettings {
+  id String @id @default(dbgenerated("gen_nano_id('tenant_settings')"))
+
+  companyCode  String @unique
+  maxAccountNo Int
+
+  defaultTimezone String
+  defaultLocale   String
+
+  sampleNumberingRule    String
+  equipmentNumberingRule String
+  reportNumberingRule    String
+
+  enabledModules Json @default("[]")
+
+  createdAt DateTime @default(now())
+  createdBy String?
+
+  @@map("tenant_settings")
+}
+
+// ---------------------------------------------------------------------------
+// PERSONAL
+// ---------------------------------------------------------------------------
+// Maps to SQL table: personal
+// ---------------------------------------------------------------------------
+
+model Personal {
+  id String @id @default(dbgenerated("gen_nano_id('personal')"))
+
+  tenantUserId String @unique @map("tenant_user_id")
+
+  firstName   String         @map("first_name")
+  lastName    String?        @map("last_name")
+  displayName String?        @map("display_name")
+  status      PersonalStatus @default(active)
+
+  // Audit
+  createdBy String?
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedBy String?
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  // Relations
+  tenantUser          TenantUser           @relation(fields: [tenantUserId], references: [id])
+  personalDepartments PersonalDepartment[]
+  userRoles           UserRole[]
+
+  delegationsFrom Delegation[]    @relation("delegation_from")
+  delegationsTo   Delegation[]    @relation("delegation_to")
+  personalShifts  PersonalShift[] @relation("personal_personalshift")
+  leaveRequests   LeaveRequest[]  @relation("personal_leaverequest")
+  osEventLogs     OsEventLog[]    @relation("personal_os_event_logs")
+
+  @@map("personal")
+}
+
+// ---------------------------------------------------------------------------
+// DEPARTMENT
+// ---------------------------------------------------------------------------
+// Maps to SQL table: department
+// Self-referencing parent_id / children
+// ---------------------------------------------------------------------------
+
+model Department {
+  id             String           @id @default(dbgenerated("gen_nano_id('department')"))
+  departmentName String           @map("department_name")
+  parentId       String?          @map("parent_id")
+  status         DepartmentStatus @default(active)
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  parent   Department?  @relation("department_parent", fields: [parentId], references: [id])
+  children Department[] @relation("department_parent")
+
+  members PersonalDepartment[]
+
+  @@map("department")
+}
+
+// ---------------------------------------------------------------------------
+// PERSONAL_DEPARTMENT (join table)
+// ---------------------------------------------------------------------------
+
+model PersonalDepartment {
+  id           String @id @default(dbgenerated("gen_nano_id('personal_department')"))
+  personalId   String @map("personal_id")
+  departmentId String @map("department_id")
+
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  personal   Personal   @relation(fields: [personalId], references: [id])
+  department Department @relation(fields: [departmentId], references: [id])
+
+  @@map("personal_department")
+}
+
+// ============================================================================
+// END OF PART 2
+// ============================================================================
+// ============================================================================
+// TENANT SCHEMA — PART 3/6
+// PMS Core B: Permission / Role / RolePermission / UserRole
+// ============================================================================
+
+// ---------------------------------------------------------------------------
+// PERMISSION
+// ---------------------------------------------------------------------------
+model Permission {
+  id             String             @id @default(dbgenerated("gen_nano_id('permission')"))
+  permissionCode String             @unique @map("permission_code")
+  permissionName String             @map("permission_name")
+  category       PermissionCategory @default(core)
+  status         PermissionStatus   @default(active)
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  rolePermissions RolePermission[] @relation("permission_role_permission")
+
+  @@map("permission")
+}
+
+// ---------------------------------------------------------------------------
+// ROLE
+// ---------------------------------------------------------------------------
+
+model Role {
+  id       String     @id @default(dbgenerated("gen_nano_id('role')"))
+  roleName String     @map("role_name")
+  roleType RoleType   @default(custom) @map("role_type")
+  status   RoleStatus @default(active)
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  rolePermissions RolePermission[] @relation("role_role_permission")
+  userRoles       UserRole[]
+
+  @@map("role")
+}
+
+// ---------------------------------------------------------------------------
+// ROLE_PERMISSION (join table)
+// ---------------------------------------------------------------------------
+model RolePermission {
+  id String @id @default(dbgenerated("gen_nano_id('role_permission')"))
+
+  roleId       String @map("role_id")
+  permissionId String @map("permission_id")
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  role       Role       @relation("role_role_permission", fields: [roleId], references: [id])
+  permission Permission @relation("permission_role_permission", fields: [permissionId], references: [id])
+
+  @@unique([roleId, permissionId])
+  @@map("role_permission")
+}
+
+// ---------------------------------------------------------------------------
+// USER_ROLE (join table: Personal ↔ Role)
+// ---------------------------------------------------------------------------
+
+model UserRole {
+  id String @id @default(dbgenerated("gen_nano_id('user_role')"))
+
+  personalId String @map("personal_id")
+  roleId     String @map("role_id")
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  personal Personal @relation(fields: [personalId], references: [id])
+  role     Role     @relation(fields: [roleId], references: [id])
+
+  @@unique([personalId, roleId])
+  @@map("user_role")
+}
+
+// ============================================================================
+// END OF PART 3
+// ============================================================================
+
+// ============================================================================
+// TENANT SCHEMA — PART 4/6
+// Workflow Module
+// ============================================================================
+
+// ---------------------------------------------------------------------------
+// WORKFLOW DEF
+// ---------------------------------------------------------------------------
+
+model WorkflowDef {
+  id           String  @id @default(dbgenerated("gen_nano_id('workflow_def')"))
+  workflowName String  @map("workflow_name")
+  description  String?
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  steps     WorkflowStepDef[]  @relation("workflowdef_stepdefs")
+  instances WorkflowInstance[] @relation("workflowdef_instances")
+
+  @@map("workflow_def")
+}
+
+// ---------------------------------------------------------------------------
+// WORKFLOW STEP DEF
+// ---------------------------------------------------------------------------
+
+model WorkflowStepDef {
+  id String @id @default(dbgenerated("gen_nano_id('workflow_step_def')"))
+
+  workflowDefId String               @map("workflow_def_id")
+  stepName      String               @map("step_name")
+  approvalMode  WorkflowApprovalMode @default(single) @map("approval_mode")
+  stepOrder     Int                  @map("step_order")
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  workflowDef      WorkflowDef        @relation("workflowdef_stepdefs", fields: [workflowDefId], references: [id])
+  tasks            WorkflowTask[]     @relation("workflowstepdef_tasks")
+  currentInstances WorkflowInstance[] @relation("workflowinstance_currentstep")
+
+  @@map("workflow_step_def")
+}
+
+// ---------------------------------------------------------------------------
+// WORKFLOW INSTANCE
+// ---------------------------------------------------------------------------
+
+model WorkflowInstance {
+  id String @id @default(dbgenerated("gen_nano_id('workflow_instance')"))
+
+  workflowDefId      String  @map("workflow_def_id")
+  businessObjectId   String? @map("business_object_id")
+  initiatorAccountId String? @map("initiator_account_id")
+  currentStepId      String? @map("current_step_id")
+
+  status   WorkflowInstanceStatus @default(pending)
+  payload  Json?
+  comments String?
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  workflowDef WorkflowDef @relation("workflowdef_instances", fields: [workflowDefId], references: [id])
+
+  currentStep WorkflowStepDef? @relation("workflowinstance_currentstep", fields: [currentStepId], references: [id])
+
+  businessObject BusinessObject? @relation("workflowinstance_businessobject", fields: [businessObjectId], references: [id])
+
+  initiator TenantUser? @relation("workflowinstance_initiator", fields: [initiatorAccountId], references: [id])
+
+  tasks WorkflowTask[] @relation("workflowinstance_tasks")
+
+  @@map("workflow_instance")
+}
+
+// ---------------------------------------------------------------------------
+// WORKFLOW TASK
+// ---------------------------------------------------------------------------
+
+model WorkflowTask {
+  id String @id @default(dbgenerated("gen_nano_id('workflow_task')"))
+
+  workflowInstanceId String  @map("workflow_instance_id")
+  workflowStepDefId  String  @map("workflow_step_def_id")
+  assignedTo         String? @map("assigned_to")
+
+  status    WorkflowTaskStatus @default(pending)
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  workflowInstance WorkflowInstance @relation("workflowinstance_tasks", fields: [workflowInstanceId], references: [id])
+
+  stepDef WorkflowStepDef @relation("workflowstepdef_tasks", fields: [workflowStepDefId], references: [id])
+
+  @@map("workflow_task")
+}
+
+model workflow_task_def {
+  id String @id @default(dbgenerated("gen_nano_id('workflow_task_def')")) @db.VarChar(100)
+
+  workflow_step_def_id String @db.VarChar(100)
+  task_name            String
+
+  assignee_role String?
+  assignee_type String?
+
+  is_mandatory       Boolean @default(true)
+  on_approve_step_id String?
+  on_reject_step_id  String?
+
+  metadata Json @default("{}")
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+}
+
+// ---------------------------------------------------------------------------
+// DELEGATION
+// ---------------------------------------------------------------------------
+
+model Delegation {
+  id String @id @default(dbgenerated("gen_nano_id('delegation')"))
+
+  delegatorId String           @map("delegator_id")
+  delegateeId String           @map("delegatee_id")
+  status      DelegationStatus @default(active)
+
+  startDate DateTime  @map("start_date")
+  endDate   DateTime? @map("end_date")
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  delegator Personal @relation("delegation_from", fields: [delegatorId], references: [id])
+  delegatee Personal @relation("delegation_to", fields: [delegateeId], references: [id])
+
+  @@map("delegation")
+}
+
+// ============================================================================
+// END OF PART 4
+// ============================================================================
+
+// ============================================================================
+// TENANT SCHEMA — PART 5/6
+// HR Module: Shift / PersonalShift / LeaveType / LeaveRequest
+// ============================================================================
+
+// ---------------------------------------------------------------------------
+// SHIFT
+// ---------------------------------------------------------------------------
+
+model Shift {
+  id        String    @id @default(dbgenerated("gen_nano_id('shift')"))
+  shiftCode String    @unique @map("shift_code")
+  name      String
+  startTime DateTime? @map("start_time")
+  endTime   DateTime? @map("end_time")
+  timezone  String    @default("Asia/Taipei")
+  isDefault Boolean   @default(false) @map("is_default")
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  assignments PersonalShift[] @relation("shift_personalshift")
+
+  @@map("shift")
+}
+
+// ---------------------------------------------------------------------------
+// PERSONAL SHIFT
+// ---------------------------------------------------------------------------
+
+model PersonalShift {
+  id String @id @default(dbgenerated("gen_nano_id('personal_shift')"))
+
+  personalId String
+  shiftId    String
+
+  personal Personal @relation("personal_personalshift", fields: [personalId], references: [id])
+
+  shift Shift @relation("shift_personalshift", fields: [shiftId], references: [id])
+
+  @@map("personal_shift")
+}
+
+// ---------------------------------------------------------------------------
+// LEAVE TYPE
+// ---------------------------------------------------------------------------
+
+model LeaveType {
+  id          String          @id @default(dbgenerated("gen_nano_id('leave_type')"))
+  name        String
+  description String?
+  status      LeaveTypeStatus @default(active)
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  leaveRequests LeaveRequest[] @relation("leavetype_leaverequest")
+
+  @@map("leave_type")
+}
+
+// ---------------------------------------------------------------------------
+// LEAVE REQUEST
+// ---------------------------------------------------------------------------
+
+model LeaveRequest {
+  id String @id @default(dbgenerated("gen_nano_id('leave_request')"))
+
+  personalId  String
+  leaveTypeId String?
+
+  personal Personal @relation("personal_leaverequest", fields: [personalId], references: [id])
+
+  leaveType LeaveType? @relation("leavetype_leaverequest", fields: [leaveTypeId], references: [id])
+
+  @@map("leave_request")
+}
+
+// ============================================================================
+// END OF PART 5
+// ============================================================================
+
+// ============================================================================
+// TENANT SCHEMA — PART 6/6
+// LIMS MODULE — BusinessObject / Project / Document / Sample / Equipment / Test
+// ============================================================================
+
+// ---------------------------------------------------------------------------
+// BUSINESS OBJECT
+// ---------------------------------------------------------------------------
+
+model BusinessObject {
+  id          String  @id @default(dbgenerated("gen_nano_id('business_object')"))
+  module      String
+  objectName  String? @map("object_name")
+  description String?
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  uploadedDocuments  UploadedDocument[]     @relation("uploadeddoc_businessobject")
+  prfList            ProjectRequestForm[]   @relation("prf_businessobject")
+  projectList        Project[]              @relation("project_businessobject")
+  subProjectList     SubProject[]           @relation("subproject_businessobject")
+  statusHistory      StatusHistory[]        @relation("statushistory_businessobject")
+  documentList       Document[]             @relation("document_businessobject")
+  sampleList         Sample[]               @relation("sample_businessobject")
+  equipmentList      Equipment[]            @relation("equipment_businessobject")
+  equipmentCalList   EquipmentCalibration[] @relation("equipmentcal_businessobject")
+  equipmentMaintList EquipmentMaintenance[] @relation("equipmentmaint_businessobject")
+  testSuiteList      TestSuite[]            @relation("testsuite_businessobject")
+  testTaskList       TestTask[]             @relation("testtask_businessobject")
+  testReportList     TestReport[]           @relation("testreport_businessobject")
+  workflowInstances  WorkflowInstance[]     @relation("workflowinstance_businessobject")
+
+  @@map("business_object")
+}
+
+// ---------------------------------------------------------------------------
+// STANDARD + REQUIRED DOCUMENT
+// ---------------------------------------------------------------------------
+
+model Standard {
+  id          String  @id @default(dbgenerated("gen_nano_id('standard')"))
+  code        String
+  title       String
+  description String?
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  requiredDocuments RequiredDocumentForStandard[]
+
+  @@map("standard")
+}
+
+model DocumentType {
+  id          String  @id @default(dbgenerated("gen_nano_id('document_type')"))
+  name        String
+  description String?
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  requiredDocuments RequiredDocumentForStandard[]
+  documents         Document[]
+
+  @@map("document_type")
+}
+
+model RequiredDocumentForStandard {
+  id             String @id @default(dbgenerated("gen_nano_id('required_document_for_standard')"))
+  standardId     String @map("standard_id")
+  documentTypeId String @map("document_type_id")
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  standard     Standard     @relation(fields: [standardId], references: [id])
+  documentType DocumentType @relation(fields: [documentTypeId], references: [id])
+
+  @@map("required_document_for_standard")
+}
+
+// ---------------------------------------------------------------------------
+// UPLOADED DOCUMENT
+// ---------------------------------------------------------------------------
+
+model UploadedDocument {
+  id               String  @id @default(dbgenerated("gen_nano_id('uploaded_document')"))
+  businessObjectId String? @map("business_object_id")
+  documentPath     String  @map("document_path")
+  description      String?
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  businessObject BusinessObject? @relation("uploadeddoc_businessobject", fields: [businessObjectId], references: [id])
+
+  @@map("uploaded_document")
+}
+
+// ---------------------------------------------------------------------------
+// PROJECT REQUEST FORM
+// ---------------------------------------------------------------------------
+
+model ProjectRequestForm {
+  id               String  @id @default(dbgenerated("gen_nano_id('project_request_form')"))
+  title            String
+  clientName       String? @map("client_name")
+  applicant        String?
+  description      String?
+  prfStatusId      String? @map("prf_status_id")
+  businessObjectId String? @map("business_object_id")
+  // Audit
+  createdBy        String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  prfStatus      PRFStatus?      @relation(fields: [prfStatusId], references: [id])
+  businessObject BusinessObject? @relation("prf_businessobject", fields: [businessObjectId], references: [id])
+
+  projects Project[]
+
+  @@map("project_request_form")
+}
+
+model PRFStatus {
+  id    String @id @default(dbgenerated("gen_nano_id('prf_status')"))
+  name  String
+  order Int?
+
+  prfs ProjectRequestForm[]
+
+  @@map("prf_status")
+}
+
+// ---------------------------------------------------------------------------
+// PROJECT
+// ---------------------------------------------------------------------------
+
+model Project {
+  id               String    @id @default(dbgenerated("gen_nano_id('project')"))
+  prfId            String?   @map("prf_id")
+  projectStatusId  String?   @map("project_status_id")
+  startDate        DateTime? @map("start_date")
+  endDate          DateTime? @map("end_date")
+  businessObjectId String?   @map("business_object_id")
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  prf            ProjectRequestForm? @relation(fields: [prfId], references: [id])
+  projectStatus  ProjectStatus?      @relation(fields: [projectStatusId], references: [id])
+  businessObject BusinessObject?     @relation("project_businessobject", fields: [businessObjectId], references: [id])
+
+  subProjects   SubProject[]
+  testSuites    SubProjectTestSuite[] @relation("project_testsuites")
+  statusHistory StatusHistory[]       @relation("project_statushistory")
+
+  @@map("project")
+}
+
+model ProjectStatus {
+  id    String @id @default(dbgenerated("gen_nano_id('project_status')"))
+  name  String
+  order Int?
+
+  projects Project[]
+
+  @@map("project_status")
+}
+
+// ---------------------------------------------------------------------------
+// SUB PROJECT
+// ---------------------------------------------------------------------------
+
+model SubProject {
+  id                 String    @id @default(dbgenerated("gen_nano_id('sub_project')"))
+  projectId          String    @map("project_id")
+  subProjectStatusId String?   @map("sub_project_status_id")
+  businessObjectId   String?   @map("business_object_id")
+  startDate          DateTime? @map("start_date")
+  endDate            DateTime? @map("end_date")
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  project        Project           @relation(fields: [projectId], references: [id])
+  status         SubProjectStatus? @relation(fields: [subProjectStatusId], references: [id])
+  businessObject BusinessObject?   @relation("subproject_businessobject", fields: [businessObjectId], references: [id])
+
+  subProjectTestSuites SubProjectTestSuite[]
+  samples              Sample[]
+  statusHistory        StatusHistory[]       @relation("subproject_statushistory")
+  documents            Document[]
+
+  @@map("sub_project")
+}
+
+model SubProjectStatus {
+  id    String @id @default(dbgenerated("gen_nano_id('sub_project_status')"))
+  name  String
+  order Int?
+
+  subProjects SubProject[]
+
+  @@map("sub_project_status")
+}
+
+model SubProjectTestSuite {
+  id           String  @id @default(dbgenerated("gen_nano_id('sub_project_test_suite')"))
+  subProjectId String  @map("sub_project_id")
+  testSuiteId  String  @map("test_suite_id")
+  projectId    String? @map("project_id")
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  subProject SubProject @relation(fields: [subProjectId], references: [id])
+  testSuite  TestSuite  @relation("subproject_testsuite", fields: [testSuiteId], references: [id])
+  project    Project?   @relation("project_testsuites", fields: [projectId], references: [id])
+
+  @@unique([subProjectId, testSuiteId])
+  @@map("sub_project_test_suite")
+}
+
+// ---------------------------------------------------------------------------
+// STATUS HISTORY
+// ---------------------------------------------------------------------------
+
+model StatusHistory {
+  id               String   @id @default(dbgenerated("gen_nano_id('status_history')"))
+  businessObjectId String   @map("business_object_id")
+  projectId        String?  @map("project_id")
+  subProjectId     String?  @map("sub_project_id")
+  oldStatus        String?  @map("old_status")
+  newStatus        String?  @map("new_status")
+  changedBy        String?  @map("changed_by")
+  changedAt        DateTime @default(now()) @map("changed_at")
+
+  businessObject BusinessObject @relation("statushistory_businessobject", fields: [businessObjectId], references: [id])
+  project        Project?       @relation("project_statushistory", fields: [projectId], references: [id])
+  subProject     SubProject?    @relation("subproject_statushistory", fields: [subProjectId], references: [id])
+
+  @@map("status_history")
+}
+
+// ---------------------------------------------------------------------------
+// DOCUMENT
+// ---------------------------------------------------------------------------
+
+model Document {
+  id               String  @id @default(dbgenerated("gen_nano_id('document')"))
+  subProjectId     String? @map("sub_project_id")
+  documentTypeId   String? @map("document_type_id")
+  businessObjectId String? @map("business_object_id")
+  filePath         String  @map("file_path")
+  description      String?
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  subProject     SubProject?     @relation(fields: [subProjectId], references: [id])
+  documentType   DocumentType?   @relation(fields: [documentTypeId], references: [id])
+  businessObject BusinessObject? @relation("document_businessobject", fields: [businessObjectId], references: [id])
+
+  @@map("document")
+}
+
+// ---------------------------------------------------------------------------
+// SAMPLE & SAMPLE EVENT
+// ---------------------------------------------------------------------------
+
+model Sample {
+  id               String  @id @default(dbgenerated("gen_nano_id('sample')"))
+  subProjectId     String  @map("sub_project_id")
+  businessObjectId String? @map("business_object_id")
+  sampleNo         String  @map("sample_no")
+  description      String?
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  subProject     SubProject      @relation(fields: [subProjectId], references: [id])
+  businessObject BusinessObject? @relation("sample_businessobject", fields: [businessObjectId], references: [id])
+
+  events SampleEvent[]
+
+  @@map("sample")
+}
+
+model SampleEvent {
+  id        String  @id @default(dbgenerated("gen_nano_id('sample_event')"))
+  sampleId  String  @map("sample_id")
+  eventType String  @map("event_type")
+  remarks   String?
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  sample Sample @relation(fields: [sampleId], references: [id])
+
+  @@map("sample_event")
+}
+
+// ---------------------------------------------------------------------------
+// EQUIPMENT MODULE
+// ---------------------------------------------------------------------------
+
+model Equipment {
+  id               String  @id @default(dbgenerated("gen_nano_id('equipment')"))
+  equipmentName    String  @map("equipment_name")
+  equipmentSerial  String? @map("equipment_serial")
+  description      String?
+  businessObjectId String? @map("business_object_id")
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  businessObject BusinessObject?        @relation("equipment_businessobject", fields: [businessObjectId], references: [id])
+  calibrations   EquipmentCalibration[]
+  maintenance    EquipmentMaintenance[]
+
+  @@map("equipment")
+}
+
+model EquipmentCalibration {
+  id               String   @id @default(dbgenerated("gen_nano_id('equipment_calibration')"))
+  equipmentId      String   @map("equipment_id")
+  businessObjectId String?  @map("business_object_id")
+  calibrationDate  DateTime @map("calibration_date")
+  result           String?
+  remarks          String?
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  equipment      Equipment       @relation(fields: [equipmentId], references: [id])
+  businessObject BusinessObject? @relation("equipmentcal_businessobject", fields: [businessObjectId], references: [id])
+
+  @@map("equipment_calibration")
+}
+
+model EquipmentMaintenance {
+  id               String   @id @default(dbgenerated("gen_nano_id('equipment_maintenance')"))
+  equipmentId      String   @map("equipment_id")
+  businessObjectId String?  @map("business_object_id")
+  maintenanceDate  DateTime @map("maintenance_date")
+  maintenanceType  String   @map("maintenance_type")
+  remarks          String?
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  equipment      Equipment       @relation(fields: [equipmentId], references: [id])
+  businessObject BusinessObject? @relation("equipmentmaint_businessobject", fields: [businessObjectId], references: [id])
+
+  @@map("equipment_maintenance")
+}
+
+// ---------------------------------------------------------------------------
+// TEST STANDARD / TEST SUITE / TEST TASK / TEST REPORT
+// ---------------------------------------------------------------------------
+
+model TestStandard {
+  id          String  @id @default(dbgenerated("gen_nano_id('test_standard')"))
+  code        String
+  title       String
+  description String?
+  // Audit
+  createdBy   String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  items  TestItem[]
+  suites TestSuite[]
+
+  @@map("test_standard")
+}
+
+model TestItem {
+  id             String  @id @default(dbgenerated("gen_nano_id('test_item')"))
+  testStandardId String  @map("test_standard_id")
+  name           String
+  method         String?
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  testStandard TestStandard    @relation(fields: [testStandardId], references: [id])
+  suiteItems   TestSuiteItem[]
+
+  @@map("test_item")
+}
+
+model TestSuite {
+  id               String  @id @default(dbgenerated("gen_nano_id('test_suite')"))
+  testStandardId   String  @map("test_standard_id")
+  businessObjectId String? @map("business_object_id")
+  suiteName        String  @map("suite_name")
+  description      String?
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  testStandard    TestStandard          @relation(fields: [testStandardId], references: [id])
+  businessObject  BusinessObject?       @relation("testsuite_businessobject", fields: [businessObjectId], references: [id])
+  subProjectLinks SubProjectTestSuite[] @relation("subproject_testsuite")
+
+  suiteItems TestSuiteItem[]
+  tasks      TestTask[]
+
+  @@map("test_suite")
+}
+
+model TestSuiteItem {
+  id          String @id @default(dbgenerated("gen_nano_id('test_suite_item')"))
+  testSuiteId String @map("test_suite_id")
+  testItemId  String @map("test_item_id")
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  testSuite TestSuite @relation(fields: [testSuiteId], references: [id])
+  testItem  TestItem  @relation(fields: [testItemId], references: [id])
+
+  @@unique([testSuiteId, testItemId])
+  @@map("test_suite_item")
+}
+
+model TestTask {
+  id               String    @id @default(dbgenerated("gen_nano_id('test_task')"))
+  testSuiteId      String    @map("test_suite_id")
+  businessObjectId String?   @map("business_object_id")
+  assignedTo       String?   @map("assigned_to")
+  statusId         String?   @map("status_id")
+  startTime        DateTime? @map("start_time")
+  endTime          DateTime? @map("end_time")
+  remarks          String?
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  testSuite      TestSuite       @relation(fields: [testSuiteId], references: [id])
+  businessObject BusinessObject? @relation("testtask_businessobject", fields: [businessObjectId], references: [id])
+  status         TestTaskStatus? @relation(fields: [statusId], references: [id])
+
+  reports TestReport[]
+
+  @@map("test_task")
+}
+
+model TestTaskStatus {
+  id    String @id @default(dbgenerated("gen_nano_id('test_task_status')"))
+  name  String
+  order Int?
+
+  tasks TestTask[]
+
+  @@map("test_task_status")
+}
+
+model TestReport {
+  id               String  @id @default(dbgenerated("gen_nano_id('test_report')"))
+  testTaskId       String  @map("test_task_id")
+  businessObjectId String? @map("business_object_id")
+  reportFile       String  @map("report_file")
+  comments         String?
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  testTask       TestTask        @relation(fields: [testTaskId], references: [id])
+  businessObject BusinessObject? @relation("testreport_businessobject", fields: [businessObjectId], references: [id])
+
+  @@map("test_report")
+}
+
+// ============================================================================
+// END OF PART 6
+// ============================================================================
+
+// ============================================================================
+// OS Shell — per-user preferences
+// ============================================================================
+
+model UserOsPreference {
+  id            String   @id @default(dbgenerated("gen_nano_id('user_os_pref')"))
+  centralUserId String   @unique @map("central_user_id")
+  recentAppIds  Json     @default("[]") @map("recent_app_ids")
+
+  // ── User display settings (persisted per-user instead of localStorage) ──
+  locale        String   @default("zh-Hant") @map("locale")          // e.g. zh-Hant, en, ja, vi, hi
+  theme         String   @default("light") @map("theme")             // light | dark
+  uiScale       Int      @default(100) @map("ui_scale")              // 70–120 (percent)
+  wallpaper     String   @default("default") @map("wallpaper")       // wallpaper id or filename
+  avatarKey     String?  @map("avatar_key")                          // S3 object key for user avatar
+  defaultWinW   Int      @default(780) @map("default_win_w")         // default window width in px
+  defaultWinH   Int      @default(470) @map("default_win_h")         // default window height in px
+
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("user_os_preference")
+}
+
+// ---------------------------------------------------------------------------
+// OS EVENT LOG
+// ---------------------------------------------------------------------------
+// Frontend event logging for debugging: app opens, registry rebuilds, JS errors, console warnings
+// Multi-tenant isolated: each tenant user sees only their own logs
+// ---------------------------------------------------------------------------
+
+model OsEventLog {
+  id String @id @default(dbgenerated("gen_nano_id('os_event_log')"))
+
+  // Reference to the user who generated this event (can be null for global events)
+  personalId String? @map("personal_id")
+
+  // Log level: info, warn, error
+  level String // 'info' | 'warn' | 'error'
+
+  // Category: registry, app-open, auth, console, error, etc.
+  category String
+
+  // Human-readable message
+  message String
+
+  // Optional JSON detail for debugging
+  detail Json?
+
+  // Timestamp
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Optional relation to Personal (soft FK for filtering)
+  personal Personal? @relation("personal_os_event_logs", fields: [personalId], references: [id])
+
+  @@index([personalId, createdAt])
+  @@index([level, createdAt])
+  @@map("os_event_log")
+}
+

@@ -1,0 +1,123 @@
+{
+  "app.title": "THE ONE · LIMS Bảng điều khiển quản trị",
+  "brand.adminTitle": "THE ONE · LIMS Quản trị",
+  "brand.subtitle": "Hệ thống quản lý dự án phòng thí nghiệm",
+
+  "ui.search.placeholder": "Tìm kiếm… ví dụ: Khách hàng / Người dùng / Cài đặt hệ thống",
+  "ui.search.noResults": "Không tìm thấy ứng dụng phù hợp",
+  "ui.toggleTheme": "Chuyển chế độ sáng / tối",
+
+  "user.role.systemAdmin": "Vai trò: Quản trị hệ thống",
+  "user.role.tenantAdmin": "Vai trò: Quản trị viên {company}",
+  "user.role.labManager": "Vai trò: Quản lý phòng thí nghiệm",
+  "user.role.analyst": "Vai trò: Chuyên viên phân tích",
+  "user.role.tenantUser": "Vai trò: Người dùng tenant",
+  "user.role.custom": "Vai trò: {role}",
+
+  "nav.settings": "Cài đặt",
+  "nav.logout": "Đăng xuất",
+
+  "start.title": "Bắt đầu",
+  "start.subtitle": "Quản trị",
+  "start.recentProjects": "Dự án gần đây",
+  "start.recentFiles": "Tệp gần đây",
+  "start.quickCreateProject": "+ Tạo dự án nhanh",
+
+  "ctx.addShortcut": "Thêm lối tắt",
+  "ctx.refresh": "Làm mới",
+  "ctx.displaySettings": "Cài đặt hiển thị",
+
+  "btn.save": "Lưu",
+  "btn.cancel": "Hủy",
+  "btn.delete": "Xóa",
+
+  "tab.all": "Tất cả",
+  "tab.active": "Đang hoạt động",
+  "tab.pending": "Đang chờ",
+  "tab.archived": "Đã lưu trữ",
+
+  "status.active": "Đang hoạt động",
+  "status.pending": "Đang chờ",
+  "status.blocked": "Bị chặn",
+  
+  "svc.clients.label": "Khách hàng",
+  "svc.clients.caption": "Clients",
+
+  "svc.services.label": "Cài đặt dịch vụ",
+  "svc.services.caption": "Service Installation",
+  "svc.services.badge": "Install",
+
+  "svc.users.label": "Người dùng",
+  "svc.users.caption": "Users",
+  "svc.adminUsers.label": "Người dùng hệ thống",
+  "svc.adminUsers.caption": "Admin Users",
+
+  "svc.settings.label": "Cài đặt hệ thống",
+  "svc.settings.caption": "Settings",
+
+  "svc.lims.label": "Quản lý dự án",
+  "svc.lims.caption": "LIMS",
+
+  "svc.dailyReport.label": "Báo cáo ngày",
+  "svc.dailyReport.caption": "Daily Report",
+
+  "svc.operationPulse.label": "Bảng điều hành",
+  "svc.operationPulse.caption": "Operation Pulse",
+
+  "svc.uiPlayground.label": "Thư viện giao diện",
+  "svc.uiPlayground.caption": "UI Playground",
+
+  "svc.centralAdmin.label": "Quản trị trung tâm",
+  "svc.centralAdmin.caption": "Central Admin",
+
+  "svc.craReporting.label": "Trung tâm báo cáo CRA",
+  "svc.craReporting.caption": "CRA Reporting",
+  "svc.craReporting.badge": "CRA",
+
+  "svc.craConsultancy.label": "Cổng tư vấn CRA",
+  "svc.craConsultancy.caption": "Consultancy",
+  "svc.craConsultancy.badge": "Consultancy",
+
+  "svc.systemMonitor.label": "Giám sát hệ thống",
+  "svc.systemMonitor.caption": "System Monitor",
+
+  "start.recentApps": "Gần đây",
+  "start.allApps": "Tất cả ứng dụng",
+  "start.noRecent": "Chưa mở ứng dụng nào",
+  "start.noResults": "Không tìm thấy ứng dụng phù hợp",
+  "time.justNow": "Vừa xong",
+  "time.minutesAgo": "{n} phút trước",
+  "time.hoursAgo": "{n} giờ trước",
+  "time.yesterday": "Hôm qua",
+  "time.daysAgo": "{n} ngày trước",
+
+  "wall.panelTitle": "Cá nhân hóa",
+  "wall.login": "Lưới sạch",
+  "wall.bg2": "Dòng xanh",
+  "wall.bg3": "Vàng ấm",
+  "wall.bg0": "Nền công nghệ",
+
+  "set.account": "Tài khoản",
+  "set.personal": "Cá nhân hóa",
+  "set.display": "Hiển thị",
+  "set.lang": "Ngôn ngữ",
+  "set.theme": "Giao diện",
+  "set.themeLight": "Sáng",
+  "set.themeDark": "Tối",
+  "set.wallpaper": "Hình nền",
+  "set.defaultWinSize": "Kích thước cửa sổ mặc định",
+  "set.width": "Chiều rộng",
+  "set.height": "Chiều cao",
+  "set.saved": "Đã lưu",
+  "set.org": "Mã tổ chức",
+  "set.email": "Email",
+  "set.role": "Vai trò",
+  "set.chooseLang": "Chọn ngôn ngữ hiển thị",
+  "set.about": "Giới thiệu",
+  "set.buildDate": "Ngày xây dựng",
+  "set.releaseNotes": "Ghi chú phát hành",
+
+  "idleTimeout.title": "Phiên đã hết hạn",
+  "idleTimeout.message": "Phiên của bạn đã hết hạn do không hoạt động. Nhấn Xác nhận để quay lại trang đăng nhập.",
+  "idleTimeout.confirm": "Xác nhận"
+}

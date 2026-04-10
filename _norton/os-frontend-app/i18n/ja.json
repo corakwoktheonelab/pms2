@@ -1,0 +1,123 @@
+{
+  "app.title": "THE ONE · LIMS 管理デスクトップ",
+  "brand.adminTitle": "THE ONE · LIMS 管理システム",
+  "brand.subtitle": "ラボラトリープロジェクト管理プラットフォーム",
+
+  "ui.search.placeholder": "検索…（例：顧客 / ユーザー / システム設定）",
+  "ui.search.noResults": "一致するアプリが見つかりません",
+  "ui.toggleTheme": "ライト / ダークモード切替",
+
+  "user.role.systemAdmin": "役割：システム管理者",
+  "user.role.tenantAdmin": "役割：{company}管理者",
+  "user.role.labManager": "役割：ラボマネージャー",
+  "user.role.analyst": "役割：アナリスト",
+  "user.role.tenantUser": "役割：テナントユーザー",
+  "user.role.custom": "役割：{role}",
+
+  "nav.settings": "設定",
+  "nav.logout": "ログアウト",
+
+  "start.title": "スタート",
+  "start.subtitle": "管理者",
+  "start.recentProjects": "最近の案件",
+  "start.recentFiles": "最近のファイル",
+  "start.quickCreateProject": "+ 案件をクイック作成",
+
+  "ctx.addShortcut": "ショートカットを追加",
+  "ctx.refresh": "更新",
+  "ctx.displaySettings": "表示設定",
+
+  "btn.save": "保存",
+  "btn.cancel": "キャンセル",
+  "btn.delete": "削除",
+
+  "tab.all": "すべて",
+  "tab.active": "有効",
+  "tab.pending": "保留中",
+  "tab.archived": "アーカイブ",
+
+  "status.active": "有効",
+  "status.pending": "保留中",
+  "status.blocked": "ブロック済み",
+  
+  "svc.clients.label": "顧客管理",
+  "svc.clients.caption": "Clients",
+
+  "svc.services.label": "サービス導入",
+  "svc.services.caption": "Service Installation",
+  "svc.services.badge": "Install",
+
+  "svc.users.label": "ユーザー管理",
+  "svc.users.caption": "Users",
+  "svc.adminUsers.label": "システムユーザー",
+  "svc.adminUsers.caption": "Admin Users",
+
+  "svc.settings.label": "システム設定",
+  "svc.settings.caption": "Settings",
+
+  "svc.lims.label": "プロジェクト管理",
+  "svc.lims.caption": "LIMS",
+
+  "svc.dailyReport.label": "日報",
+  "svc.dailyReport.caption": "Daily Report",
+
+  "svc.operationPulse.label": "運用ダッシュボード",
+  "svc.operationPulse.caption": "Operation Pulse",
+
+  "svc.uiPlayground.label": "UI コンポーネント",
+  "svc.uiPlayground.caption": "UI Playground",
+
+  "svc.centralAdmin.label": "中央管理",
+  "svc.centralAdmin.caption": "Central Admin",
+
+  "svc.craReporting.label": "CRA 通報センター",
+  "svc.craReporting.caption": "CRA Reporting",
+  "svc.craReporting.badge": "CRA",
+
+  "svc.craConsultancy.label": "CRA コンサルポータル",
+  "svc.craConsultancy.caption": "Consultancy",
+  "svc.craConsultancy.badge": "Consultancy",
+
+  "svc.systemMonitor.label": "システム監視",
+  "svc.systemMonitor.caption": "System Monitor",
+
+  "start.recentApps": "最近使用したアプリ",
+  "start.allApps": "すべてのアプリ",
+  "start.noRecent": "最近開いたアプリはありません",
+  "start.noResults": "該当するアプリが見つかりません",
+  "time.justNow": "たった今",
+  "time.minutesAgo": "{n} 分前",
+  "time.hoursAgo": "{n} 時間前",
+  "time.yesterday": "昨日",
+  "time.daysAgo": "{n} 日前",
+
+  "wall.panelTitle": "カスタマイズ",
+  "wall.login": "クリーングリッド",
+  "wall.bg2": "ブルーフロー",
+  "wall.bg3": "ウォームゴールド",
+  "wall.bg0": "テクノバック",
+
+  "set.account": "アカウント",
+  "set.personal": "カスタマイズ",
+  "set.display": "ディスプレイ",
+  "set.lang": "言語",
+  "set.theme": "テーマ",
+  "set.themeLight": "ライト",
+  "set.themeDark": "ダーク",
+  "set.wallpaper": "背景",
+  "set.defaultWinSize": "デフォルトウィンドウサイズ",
+  "set.width": "幅",
+  "set.height": "高さ",
+  "set.saved": "保存しました",
+  "set.org": "組織コード",
+  "set.email": "メールアドレス",
+  "set.role": "役割",
+  "set.chooseLang": "表示言語を選択",
+  "set.about": "バージョン情報",
+  "set.buildDate": "ビルド日",
+  "set.releaseNotes": "リリースノート",
+
+  "idleTimeout.title": "セッションタイムアウト",
+  "idleTimeout.message": "操作がないためセッションがタイムアウトしました。［確認］を押してログイン画面に戻ってください。",
+  "idleTimeout.confirm": "確認"
+}

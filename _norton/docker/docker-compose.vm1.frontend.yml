@@ -1,0 +1,46 @@
+services:
+  login-service-frontend:
+    build:
+      context: ../login-service-frontend
+      dockerfile: Dockerfile
+    container_name: login-service-frontend
+    restart: unless-stopped
+    ports:
+      - "${LOGIN_FRONTEND_PORT:-49999}:3000"
+    environment:
+      # Dev default targets local host backend through docker host gateway.
+      # UAT should override via env file (set to VM2 backend host).
+      - NEXT_PUBLIC_BACKEND_URL=${NEXT_PUBLIC_BACKEND_URL:-http://host.docker.internal:39999}
+      - BACKEND_URL=${BACKEND_URL:-http://host.docker.internal:39999}
+      - NEXT_PUBLIC_OS_FRONTEND_PORT=${OS_FRONTEND_PORT:-40000}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  os-frontend:
+    build:
+      context: ../os-frontend-app
+      dockerfile: Dockerfile
+    container_name: os-frontend
+    restart: unless-stopped
+    ports:
+      - "${OS_FRONTEND_PORT:-40000}:80"
+    volumes:
+      - ../os-frontend-app:/usr/share/nginx/html:ro
+
+  consultancy-portal-frontend:
+    build:
+      context: ../../consultancy-portal/frontend
+      dockerfile: Dockerfile
+    container_name: consultancy-portal-frontend
+    restart: unless-stopped
+    ports:
+      - "${CONSULTANCY_PORTAL_FRONTEND_PORT:-41006}:80"
+
+  consultancy-client-frontend:
+    build:
+      context: ../../consultancy-portal/client-frontend
+      dockerfile: Dockerfile
+    container_name: consultancy-client-frontend
+    restart: unless-stopped
+    ports:
+      - "${CONSULTANCY_CLIENT_FRONTEND_PORT:-41016}:80"
