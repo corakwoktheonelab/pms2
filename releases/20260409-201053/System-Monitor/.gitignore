@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+!.env.uat.vm2.example
+node_modules/
+npm-debug.log*
+yarn-error.log*
+.DS_Store

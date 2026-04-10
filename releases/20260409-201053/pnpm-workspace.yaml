@@ -1,0 +1,8 @@
+packages:
+  - apps/*
+  - services/*
+  - packages/*
+  - cra-reporting/*
+
+onlyBuiltDependencies:
+  - '@nestjs/core'

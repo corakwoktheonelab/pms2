@@ -1,0 +1,43 @@
+@startuml
+
+package "Frontend Layer" {
+    [Login UI]
+}
+
+package "Central API Layer" {
+    [AuthController]
+    [AuthService]
+    [AccountSecurityService]
+    [MfaService]
+    [JwtAuthGuard]
+}
+
+package "Central Database" {
+    [Login Table]
+    [MfaToken Table]
+    [CentralUser Table]
+    [TenantRegistry]
+    [TenantLicense]
+    [TenantSchemaMigration]
+}
+
+package "External Services" {
+    [SMTP Email Service]
+}
+
+package "Tenant Layer" {
+    [Tenant API]
+    [Tenant Database]
+}
+
+[Login UI] --> [AuthController]
+[AuthController] --> [AuthService]
+[AuthService] --> [AccountSecurityService]
+[AuthService] --> [MfaService]
+[MfaService] --> [SMTP Email Service]
+[AuthService] --> [Login Table]
+[AuthService] --> [TenantRegistry]
+[AuthService] --> [TenantLicense]
+[AuthService] --> [TenantSchemaMigration]
+
+@enduml

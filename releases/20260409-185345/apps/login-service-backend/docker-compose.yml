@@ -1,0 +1,173 @@
+# ═══════════════════════════════════════════════════════════════
+# ⚠️  DEPRECATED — Use  oss/docker/docker-compose.yml  instead
+# ═══════════════════════════════════════════════════════════════
+# This file is kept for reference only. All port settings are now
+# managed centrally via ~/apps/services.json
+# ═══════════════════════════════════════════════════════════════
+version: '3.8'
+services:
+  postgres_central:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ${CENTRAL_DB_NAME:?Set CENTRAL_DB_NAME via .env.local or .env.uat}
+    volumes:
+      - postgres_central_data:/var/lib/postgresql/data
+      - ../docker/init/central:/docker-entrypoint-initdb.d
+    # no host port mapping to avoid conflicts; container is reachable by service name
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  postgres_tenant_00001:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: u_ectest
+      POSTGRES_PASSWORD: PK7ZDc2l5uEvjgVZVC0PBFEE
+      POSTGRES_DB: tenant_00001
+    volumes:
+      - postgres_tenant_00001_data:/var/lib/postgresql/data
+      - ../docker/init/tenant_00001:/docker-entrypoint-initdb.d
+    # no host port mapping to avoid conflicts; container is reachable by service name
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U u_ectest"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  postgres_tenant_00002:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: u_one
+      POSTGRES_PASSWORD: Jk4s86uPofKiGSUzWwtAqB0h
+      POSTGRES_DB: tenant_00002
+    volumes:
+      - postgres_tenant_00002_data:/var/lib/postgresql/data
+      - ../docker/init/tenant_00002:/docker-entrypoint-initdb.d
+    # no host port mapping to avoid conflicts; container is reachable by service name
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U u_one"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  postgres_tenant_00003:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: u_nhy
+      POSTGRES_PASSWORD: UDb28itf9l8Sg6J4WiSijsf9
+      POSTGRES_DB: tenant_00003
+    volumes:
+      - postgres_tenant_00003_data:/var/lib/postgresql/data
+      - ../docker/init/tenant_00003:/docker-entrypoint-initdb.d
+    # no host port mapping to avoid conflicts; container is reachable by service name
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U u_nhy"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  pms-backend:
+    build: .
+    ports:
+      - "39998:39998"
+    environment:
+      - PORT=39998
+      - CENTRAL_DATABASE_URL=${CENTRAL_DATABASE_URL:?Set CENTRAL_DATABASE_URL via .env.local or .env.uat}
+      - DATABASE_URL=${DATABASE_URL:?Set DATABASE_URL via .env.local or .env.uat}
+      - TENANT_DATABASE_URL=postgresql://u_ectest:PK7ZDc2l5uEvjgVZVC0PBFEE@postgres_tenant_00001:5432/tenant_00001
+      - JWT_SECRET=your_super_secret_jwt_key_change_this_in_production
+      - JWT_EXPIRES_IN=8h
+      - SMTP_HOST=smtp.gmail.com
+      - SMTP_PORT=587
+      - SMTP_SECURE=false
+      - SMTP_USER=corakwok.ectest@gmail.com
+      - SMTP_PASS=hkgrolwoxangaimc
+      - MAIL_FROM=corakwok.ectest@gmail.com
+    depends_on:
+      postgres_central:
+        condition: service_healthy
+      postgres_tenant_00001:
+        condition: service_healthy
+      postgres_tenant_00002:
+        condition: service_healthy
+      postgres_tenant_00003:
+        condition: service_healthy
+    restart: unless-stopped
+    command: sh -c "npm run start:prod"
+
+  pms-frontend:
+    build:
+      context: ../login-service-frontend
+    ports:
+      - "49998:3000"
+    environment:
+      - BACKEND_URL=http://pms-backend:39998
+      - NEXT_PUBLIC_BACKEND_URL=http://10.14.1.22:39998
+      - NEXT_PUBLIC_OS_FRONTEND_URL=http://10.14.1.22:40001
+    depends_on:
+      - pms-backend
+    restart: unless-stopped
+
+  os-frontend:
+    build:
+      context: ../os-frontend-app
+    ports:
+      - "40001:80"
+    volumes:
+      - ../os-frontend-app:/usr/share/nginx/html:ro
+    depends_on:
+      - pms-backend
+    restart: unless-stopped
+
+  # ============================================================================
+  # TENANT MANAGEMENT MICROSERVICE
+  # ============================================================================
+
+  tenant-management-backend:
+    build:
+      context: ..
+      dockerfile: tenant-management-backend/Dockerfile
+    container_name: tenant-management-backend
+    ports:
+      - "31001:31001"
+    environment:
+      - PORT=31001
+      - NODE_ENV=production
+    depends_on:
+      postgres_tenant_00001:
+        condition: service_healthy
+      postgres_tenant_00002:
+        condition: service_healthy
+      postgres_tenant_00003:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget --quiet --tries=1 --spider http://localhost:31001 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  tenant-management-frontend:
+    build:
+      context: ..
+      dockerfile: tenant-management-frontend/Dockerfile
+    container_name: tenant-management-frontend
+    ports:
+      - "41001:41001"
+    environment:
+      - PORT=41001
+      - NODE_ENV=production
+      - NEXT_PUBLIC_BACKEND_URL=http://10.14.1.22:31001
+    depends_on:
+      - tenant-management-backend
+    restart: unless-stopped
+
+volumes:
+  postgres_central_data:
+  postgres_tenant_00001_data:
+  postgres_tenant_00002_data:
+  postgres_tenant_00003_data:

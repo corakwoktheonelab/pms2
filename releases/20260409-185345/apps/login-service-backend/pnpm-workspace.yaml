@@ -1,0 +1,6 @@
+ignoredBuiltDependencies:
+  - bcrypt
+  - sqlite3
+
+onlyBuiltDependencies:
+  - '@nestjs/core'

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>THE ONE · Service Subscription Management</title>
+  <link rel="stylesheet" href="styles/themeService.css" />
+</head>
+
+<body>
+  <div class="appShell">
+    <header class="topbar glass">
+      <div class="brand">
+        <!-- 你現有 logo 路徑，自己對返 -->
+        <img class="brandLogo" src="assets/logo.png" alt="THE ONE" />
+        <div class="brandText">
+          <div class="brandTitle">THE ONE · LIMS Admin</div>
+          <div class="brandSub">Service Subscription Management</div>
+        </div>
+      </div>
+
+      <div class="topActions">
+        <div class="searchWrap">
+          <input id="globalSearch" class="input" placeholder="搜尋：實驗室 / 服務 / plan / code..." />
+          <span class="kbd">⌘ K</span>
+        </div>
+        <span class="pill rolePill">Role: SuperUser</span>
+      </div>
+    </header>
+
+    <main class="layout">
+      <!-- Left: labs -->
+      <section class="panel glass">
+        <div class="panelHead">
+          <div>
+            <div class="panelTitle">實驗室（Customers）</div>
+            <div class="panelHint">選擇一間實驗室，設定可用服務（subscriptions）。</div>
+          </div>
+          <button id="btnNewLab" class="btn subtle">+ 新增</button>
+        </div>
+
+        <div class="panelTools">
+          <input id="labSearch" class="input" placeholder="搜尋實驗室：名稱 / company code" />
+          <select id="labFilterTag" class="select">
+            <option value="all">全部標籤</option>
+          </select>
+        </div>
+
+        <div id="labList" class="list"></div>
+      </section>
+
+      <!-- Right: subscriptions -->
+      <section class="panel glass">
+        <div class="panelHead">
+          <div>
+            <div class="panelTitle">
+              訂閱管理
+              <span id="activeLabBadge" class="badge muted">未選擇實驗室</span>
+            </div>
+            <div id="activeLabMeta" class="panelHint">請先由左邊選擇一間實驗室。</div>
+          </div>
+
+          <div class="panelHeadRight">
+            <button id="btnReset" class="btn subtle">還原</button>
+            <button id="btnSave" class="btn primary">儲存變更</button>
+          </div>
+        </div>
+
+        <div class="panelBody">
+          <div class="split">
+            <div class="card">
+              <div class="cardTitle">快速操作</div>
+              <div class="quick">
+                <button id="btnEnableAllCore" class="btn">啟用核心套件</button>
+                <button id="btnDisableAll" class="btn danger">全部停用</button>
+              </div>
+
+              <div class="miniNote">
+                Core 套件建議：PMS / Quotation / Sample / Equipment（可自行改）。
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="cardTitle">方案與期限</div>
+              <div class="grid2">
+                <label class="field">
+                  <span>預設 Plan</span>
+                  <select id="defaultPlan" class="select">
+                    <option value="basic">Basic</option>
+                    <option value="pro" selected>Pro</option>
+                    <option value="ent">Enterprise</option>
+                  </select>
+                </label>
+
+                <label class="field">
+                  <span>預設 Seats</span>
+                  <input id="defaultSeats" class="input" type="number" min="1" value="10" />
+                </label>
+
+                <label class="field">
+                  <span>有效期開始</span>
+                  <input id="defaultStart" class="input" type="date" />
+                </label>
+
+                <label class="field">
+                  <span>有效期結束</span>
+                  <input id="defaultEnd" class="input" type="date" />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="tableWrap">
+            <div class="tableHead">
+              <div class="tableTitle">可訂閱服務</div>
+              <div class="tableTools">
+                <input id="serviceSearch" class="input" placeholder="搜尋服務：PMS / HR / Sample..." />
+                <span id="dirtyDot" class="dirty" title="有未儲存變更"></span>
+              </div>
+            </div>
+
+            <div id="serviceTable" class="svcTable"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="bottombar glass">
+      <div class="statusLeft">
+        <span class="pill">Theme: Light</span>
+        <span class="pill outline">Brand: #3E4065 / #388083 / #CB295D</span>
+      </div>
+      <div id="toastHost" class="toastHost"></div>
+    </footer>
+  </div>
+
+  <script type="module" src="src/main.ts"></script>
+</body>
+</html>

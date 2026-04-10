@@ -1,0 +1,18 @@
+{
+  "name": "system-monitor-backend",
+  "version": "1.0.0",
+  "private": true,
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "sync:routing": "node scripts/sync-monitor-routing.js --profile=development --prune"
+  },
+  "dependencies": {
+    "amqplib": "^0.10.9",
+    "axios": "^1.7.7",
+    "cors": "^2.8.5",
+    "express": "^4.21.1",
+    "pg": "^8.13.1",
+    "swagger-ui-express": "^5.0.1"
+  }
+}

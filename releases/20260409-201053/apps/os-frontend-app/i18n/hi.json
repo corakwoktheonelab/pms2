@@ -1,0 +1,86 @@
+{
+  "app.title": "THE ONE · LIMS प्रशासन डेस्कटॉप",
+  "brand.adminTitle": "THE ONE · LIMS प्रशासन",
+  "brand.subtitle": "प्रयोगशाला परियोजना प्रबंधन प्रणाली",
+
+  "ui.search.placeholder": "खोजें… उदाहरण: ग्राहक / उपयोगकर्ता / सिस्टम सेटिंग्स",
+  "ui.toggleTheme": "लाइट / डार्क मोड बदलें",
+  "ui.language.label": "भाषा",
+  "lang.zh-Hant": "पारंपरिक चीनी",
+  "lang.en": "अंग्रेज़ी",
+  "lang.ja": "जापानी",
+  "lang.vi": "वियतनामी",
+  "lang.hi": "हिन्दी (भारत)",
+
+  "user.role.systemAdmin": "भूमिका: सिस्टम प्रशासक",
+  "user.role.tenantAdmin": "भूमिका: टेनेंट प्रशासक",
+  "user.role.tenantUser": "भूमिका: टेनेंट उपयोगकर्ता",
+
+  "nav.settings": "सेटिंग्स",
+  "nav.logout": "लॉग आउट",
+
+  "start.title": "प्रारंभ",
+  "start.subtitle": "प्रशासक",
+  "start.recentProjects": "हाल की परियोजनाएँ",
+  "start.recentFiles": "हाल की फ़ाइलें",
+  "start.quickCreateProject": "+ त्वरित परियोजना बनाएँ",
+
+  "ctx.addShortcut": "शॉर्टकट जोड़ें",
+  "ctx.refresh": "रीफ़्रेश",
+  "ctx.displaySettings": "डिस्प्ले सेटिंग्स",
+
+  "btn.save": "सहेजें",
+  "btn.cancel": "रद्द करें",
+  "btn.delete": "हटाएँ",
+
+  "tab.all": "सभी",
+  "tab.active": "सक्रिय",
+  "tab.pending": "लंबित",
+  "tab.archived": "संग्रहीत",
+
+  "status.active": "सक्रिय",
+  "status.pending": "लंबित",
+  "status.blocked": "अवरुद्ध",
+
+  "svc.clients.label": "ग्राहक प्रबंधन",
+  "svc.clients.caption": "Clients",
+
+  "svc.services.label": "सेवाएँ",
+  "svc.services.caption": "Services",
+
+  "svc.users.label": "उपयोगकर्ता प्रबंधन",
+  "svc.users.caption": "Users",
+
+  "svc.settings.label": "सिस्टम सेटिंग्स",
+  "svc.settings.caption": "Settings",
+
+  "svc.lims.label": "परियोजना प्रबंधन",
+  "svc.lims.caption": "LIMS",
+
+  "svc.dailyReport.label": "दैनिक रिपोर्ट",
+  "svc.dailyReport.caption": "Daily Report",
+
+  "svc.operationPulse.label": "ऑपरेशन डैशबोर्ड",
+  "svc.operationPulse.caption": "Operation Pulse",
+
+  "svc.uiPlayground.label": "यूआई प्लेग्राउंड",
+  "svc.uiPlayground.caption": "UI Playground",
+
+  "svc.centralAdmin.label": "केंद्रीय प्रबंधन",
+  "svc.centralAdmin.caption": "Central Admin",
+
+  "svc.systemMonitor.label": "सिस्टम मॉनिटर",
+  "svc.systemMonitor.caption": "System Monitor",
+
+  "svc.loginHistory.label": "लॉगिन इतिहास",
+  "svc.loginHistory.caption": "History",
+  "svc.tenantRegistrationForm.label": "टेनेंट पंजीकरण फॉर्म",
+  "svc.tenantRegistrationForm.caption": "Register",
+  "svc.tenantRegistry.label": "टेनेंट रजिस्ट्री",
+  "svc.tenantRegistry.caption": "Registry",
+  "svc.tenantUserApprovals.label": "टेनेंट उपयोगकर्ता अनुमोदन",
+  "svc.tenantUserApprovals.caption": "Approvals",
+  "svc.tenantLicenses.label": "टेनेंट लाइसेंस",
+  "svc.tenantLicenses.caption": "Licenses"
+
+}

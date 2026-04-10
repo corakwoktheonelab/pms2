@@ -1,0 +1,32 @@
+@startuml
+actor User
+participant AuthController
+participant AuthService
+participant CentralDB
+participant AccountSecurityService
+participant JWTService
+
+User -> AuthController : POST /api/auth/login
+AuthController -> AuthService : login()
+
+AuthService -> CentralDB : find Login
+
+alt accountType == central_admin
+    note right
+    Skip Tenant Access Gate
+    end note
+end
+
+AuthService -> AccountSecurityService : check lock
+AccountSecurityService --> AuthService : status
+
+AuthService -> CentralDB : validate password
+
+opt MFA required
+    AuthService --> User : request OTP
+end
+
+AuthService -> JWTService : sign JWT
+AuthService --> User : success + JWT
+
+@enduml

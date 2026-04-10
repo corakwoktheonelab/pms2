@@ -1,0 +1,83 @@
+// ---------------------------------------------------------------------------
+// DOCUMENT DOMAIN
+// ---------------------------------------------------------------------------
+// DocumentType: Represents the type/category of a document (e.g., SOP, Report, Certificate)
+// UploadedDocument: Represents a document that has been uploaded to the system, linked to a business object
+// Document: Represents a document associated with a sub-project, which can be linked to a
+
+// ---------------------------------------------------------------------------
+// DOCUMENT TYPE
+// ---------------------------------------------------------------------------
+model DocumentType {
+  id          String  @id @default(dbgenerated("gen_nano_id('document_type')"))
+  name        String
+  description String?
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  requiredDocuments RequiredDocumentForStandard[]
+  documents         Document[]
+
+  @@map("document_types")
+}
+
+// ---------------------------------------------------------------------------
+// UPLOADED DOCUMENT
+// ---------------------------------------------------------------------------
+
+model UploadedDocument {
+  id               String  @id @default(dbgenerated("gen_nano_id('uploaded_document')"))
+  businessObjectId String? @map("business_object_id")
+  documentPath     String  @map("document_path")
+  description      String?
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  businessObject BusinessObject? @relation("uploadeddoc_businessobject", fields: [businessObjectId], references: [id])
+
+  @@map("uploaded_documents")
+}
+
+// ---------------------------------------------------------------------------
+// DOCUMENT
+// ---------------------------------------------------------------------------
+
+model Document {
+  id               String  @id @default(dbgenerated("gen_nano_id('documents')"))
+  subProjectId     String? @map("sub_project_id")
+  documentTypeId   String? @map("document_type_id")
+  businessObjectId String? @map("business_object_id")
+  filePath         String  @map("file_path")
+  description      String?
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  subProject     SubProject?     @relation(fields: [subProjectId], references: [id])
+  documentType   DocumentType?   @relation(fields: [documentTypeId], references: [id])
+  businessObject BusinessObject? @relation("document_businessobject", fields: [businessObjectId], references: [id])
+
+  @@map("documents")
+}

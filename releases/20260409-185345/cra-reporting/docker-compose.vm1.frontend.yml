@@ -1,0 +1,16 @@
+services:
+  cra-reporting-frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: cra-reporting-frontend
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${FRONTEND_PORT:-41005}:41005"
+    environment:
+      - PORT=41005
+      - BACKEND_URL=${BACKEND_URL:-http://host.docker.internal:31005}
+      - OS_FRONTEND_PORT=${OS_FRONTEND_PORT:-40000}
+      - LOGIN_FRONTEND_PORT=${LOGIN_FRONTEND_PORT:-49999}
+    restart: unless-stopped

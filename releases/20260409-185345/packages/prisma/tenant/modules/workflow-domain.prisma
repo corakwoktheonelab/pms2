@@ -1,0 +1,160 @@
+// Workflow Module
+// ============================================================================
+
+// ---------------------------------------------------------------------------
+// WORKFLOW DEF
+// ---------------------------------------------------------------------------
+
+model WorkflowDef {
+  id           String  @id @default(dbgenerated("gen_nano_id('workflow_def')"))
+  workflowName String  @map("workflow_name")
+  description  String?
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  steps     WorkflowStepDef[]  @relation("workflowdef_stepdefs")
+  instances WorkflowInstance[] @relation("workflowdef_instances")
+
+  @@map("workflow_def")
+}
+
+// ---------------------------------------------------------------------------
+// WORKFLOW STEP DEF
+// ---------------------------------------------------------------------------
+
+model WorkflowStepDef {
+  id String @id @default(dbgenerated("gen_nano_id('workflow_step_def')"))
+
+  workflowDefId String               @map("workflow_def_id")
+  stepName      String               @map("step_name")
+  approvalMode  WorkflowApprovalMode @default(single) @map("approval_mode")
+  stepOrder     Int                  @map("step_order")
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  workflowDef      WorkflowDef        @relation("workflowdef_stepdefs", fields: [workflowDefId], references: [id])
+  tasks            WorkflowTask[]     @relation("workflowstepdef_tasks")
+  currentInstances WorkflowInstance[] @relation("workflowinstance_currentstep")
+
+  @@map("workflow_step_def")
+}
+
+// ---------------------------------------------------------------------------
+// WORKFLOW INSTANCE
+// ---------------------------------------------------------------------------
+
+model WorkflowInstance {
+  id String @id @default(dbgenerated("gen_nano_id('workflow_instance')"))
+
+  workflowDefId      String  @map("workflow_def_id")
+  businessObjectId   String? @map("business_object_id")
+  initiatorAccountId String? @map("initiator_account_id")
+  currentStepId      String? @map("current_step_id")
+
+  status   WorkflowInstanceStatus @default(pending)
+  payload  Json?
+  comments String?
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  workflowDef WorkflowDef @relation("workflowdef_instances", fields: [workflowDefId], references: [id])
+
+  currentStep WorkflowStepDef? @relation("workflowinstance_currentstep", fields: [currentStepId], references: [id])
+
+  businessObject BusinessObject? @relation("workflowinstance_businessobject", fields: [businessObjectId], references: [id])
+
+  initiator TenantUser? @relation("workflowinstance_initiator", fields: [initiatorAccountId], references: [id])
+
+  tasks WorkflowTask[] @relation("workflowinstance_tasks")
+
+  @@map("workflow_instance")
+}
+
+// ---------------------------------------------------------------------------
+// WORKFLOW TASK
+// ---------------------------------------------------------------------------
+
+model WorkflowTask {
+  id String @id @default(dbgenerated("gen_nano_id('workflow_task')"))
+
+  workflowInstanceId String  @map("workflow_instance_id")
+  workflowStepDefId  String  @map("workflow_step_def_id")
+  assignedTo         String? @map("assigned_to")
+
+  status    WorkflowTaskStatus @default(pending)
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+
+  workflowInstance WorkflowInstance @relation("workflowinstance_tasks", fields: [workflowInstanceId], references: [id])
+
+  stepDef WorkflowStepDef @relation("workflowstepdef_tasks", fields: [workflowStepDefId], references: [id])
+
+  @@map("workflow_task")
+}
+
+model workflow_task_def {
+  id String @id @default(dbgenerated("gen_nano_id('workflow_task_def')")) @db.VarChar(100)
+
+  workflow_step_def_id String @db.VarChar(100)
+  task_name            String
+
+  assignee_role String?
+  assignee_type String?
+
+  is_mandatory       Boolean @default(true)
+  on_approve_step_id String?
+  on_reject_step_id  String?
+
+  metadata Json @default("{}")
+
+  // Audit
+  createdBy String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy String?
+
+  updatedAt DateTime? @updatedAt @map("updated_at")
+  deletedBy String?
+
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+}

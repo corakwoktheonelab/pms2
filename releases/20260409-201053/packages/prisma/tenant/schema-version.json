@@ -1,0 +1,25 @@
+{
+  "schemaModel": "database-per-tenant/public-schema",
+  "schemaNamespace": "public",
+  "baseSchemaPath": "packages/prisma/tenant/schema.prisma",
+  "modulesDir": "packages/prisma/tenant/modules",
+  "moduleFiles": [
+    "_enums.prisma",
+    "document-domain.prisma",
+    "hr-domain.prisma",
+    "iam-domain.prisma",
+    "project-domain.prisma",
+    "quality-domain.prisma",
+    "resource-domain.prisma",
+    "testing-domain.prisma",
+    "workflow-domain.prisma"
+  ],
+  "composedSchemaPath": "packages/prisma/tenant/.composed.schema.prisma",
+  "bootstrapFiles": [
+    "docs/tenant_prisma_native_bootstrap.sql"
+  ],
+  "composedSchemaSha256": "cfca5324a92d97db3ce4d06ffa5e0516db2ea5b156d6491d6ec2c3a083b471b1",
+  "bootstrapSha256": "ea1352b2d5f3da6fe3a0aaf3c23aad40fc53ec9de8618d4c916f7289fa7f3944",
+  "deploymentSha256": "0d9b5d996030c4823d161a76196d00a8b20f3743ae849e8d7878fbc798dd2d5c",
+  "migrationName": "tenant_public_prisma_baseline_0d9b5d996030"
+}

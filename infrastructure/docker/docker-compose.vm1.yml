@@ -1,0 +1,121 @@
+# VM1 — Frontend services overlay
+# Usage: docker compose --env-file ../../.env.uat -f docker-compose.vm1.yml up -d --build
+name: os-auth
+
+services:
+  login-service-frontend:
+    build:
+      context: ../../apps/login-service-frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_BACKEND_URL: ${BACKEND_PUBLIC_URL:-http://localhost:39999}
+        NEXT_PUBLIC_OS_FRONTEND_URL: ${OS_FRONTEND_URL:-http://localhost:40000}
+        NEXT_PUBLIC_OS_FRONTEND_PORT: ${OS_FRONTEND_PORT:-40000}
+        NEXT_PUBLIC_PROVIDER_DB_HOST_DEFAULT: ${PROVIDER_DB_HOST_DEFAULT:-}
+        NEXT_PUBLIC_PROVIDER_DB_PORT_DEFAULT: ${PROVIDER_DB_PORT_DEFAULT:-}
+    container_name: os_auth_login_service_frontend
+    restart: unless-stopped
+    environment:
+      BACKEND_URL: http://${VM3_HOST:-login-service-backend}:5002
+      INTERNAL_BACKEND_URL: http://${VM3_HOST:-login-service-backend}:5002
+      NEXT_PUBLIC_BACKEND_URL: ${BACKEND_PUBLIC_URL:-http://localhost:39999}
+      NEXT_PUBLIC_OS_FRONTEND_URL: ${OS_FRONTEND_URL:-http://localhost:40000}
+      NEXT_PUBLIC_OS_FRONTEND_PORT: ${OS_FRONTEND_PORT:-40000}
+      NEXT_PUBLIC_PROVIDER_DB_HOST_DEFAULT: ${PROVIDER_DB_HOST_DEFAULT:-}
+      NEXT_PUBLIC_PROVIDER_DB_PORT_DEFAULT: ${PROVIDER_DB_PORT_DEFAULT:-}
+    ports:
+      - "${LOGIN_FRONTEND_PORT:-49999}:3100"
+    healthcheck:
+      test: ["CMD-SHELL", "wget --quiet --tries=1 --spider http://localhost:3100 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - pms-net
+
+  os-frontend-app:
+    build:
+      context: ../../apps/os-frontend-app
+      dockerfile: Dockerfile
+    container_name: os_auth_os_frontend_app
+    restart: unless-stopped
+    depends_on:
+      login-service-frontend:
+        condition: service_started
+    environment:
+      LOGIN_BACKEND_PORT: ${LOGIN_BACKEND_PORT:-39999}
+      LOGIN_FRONTEND_PORT: ${LOGIN_FRONTEND_PORT:-49999}
+      OS_FRONTEND_PORT: ${OS_FRONTEND_PORT:-40000}
+      TENANT_MGMT_BACKEND_PORT: ${TENANT_MGMT_BACKEND_PORT:-31001}
+      L1_CENTRAL_BACKEND_PORT: ${L1_CENTRAL_BACKEND_PORT:-20001}
+      L1_TENANT_BACKEND_PORT: ${L1_TENANT_BACKEND_PORT:-21001}
+      TENANT_MGMT_FRONTEND_PORT: ${TENANT_MGMT_FRONTEND_PORT:-41002}
+      SYSTEM_MONITOR_BACKEND_PORT: ${SYSTEM_MONITOR_BACKEND_PORT:-31003}
+      SYSTEM_MONITOR_FRONTEND_PORT: ${SYSTEM_MONITOR_FRONTEND_PORT:-41003}
+      ADMIN_USER_BACKEND_PORT: ${ADMIN_USER_BACKEND_PORT:-31004}
+      ADMIN_USER_FRONTEND_PORT: ${ADMIN_USER_FRONTEND_PORT:-41004}
+      CRA_REPORTING_BACKEND_PORT: ${CRA_REPORTING_BACKEND_PORT:-31005}
+      CRA_REPORTING_FRONTEND_PORT: ${CRA_REPORTING_FRONTEND_PORT:-41005}
+      PGADMIN_PORT: ${PGADMIN_PORT:-5050}
+    ports:
+      - "${OS_FRONTEND_PORT:-40000}:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget --quiet --tries=1 --spider http://localhost:80 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - pms-net
+
+  tenant-management-frontend:
+    build:
+      context: ../../services/tenant-management-service/frontend
+      dockerfile: Dockerfile
+    container_name: os_auth_tenant_management_frontend
+    restart: unless-stopped
+    environment:
+      PORT: 41001
+      NEXT_PUBLIC_BACKEND_URL: ${TENANT_MGMT_BACKEND_PUBLIC_URL:-}
+      RUNTIME_BACKEND_URL: ${TENANT_MGMT_BACKEND_PUBLIC_URL:-}
+    ports:
+      - "${TENANT_MGMT_FRONTEND_PORT:-41002}:41001"
+    networks:
+      - pms-net
+
+  system-monitor-frontend:
+    build:
+      context: ../../services/system-monitor-service/frontend
+      dockerfile: Dockerfile
+    container_name: os_auth_system_monitor_frontend
+    restart: unless-stopped
+    environment:
+      PORT: ${SYSTEM_MONITOR_FRONTEND_PORT:-41003}
+      BACKEND_URL: "http://{hostname}:${SYSTEM_MONITOR_BACKEND_PORT:-31003}"
+    ports:
+      - "${SYSTEM_MONITOR_FRONTEND_PORT:-41003}:${SYSTEM_MONITOR_FRONTEND_PORT:-41003}"
+    networks:
+      - pms-net
+
+  cra-reporting-frontend:
+    build:
+      context: ../../cra-reporting/frontend
+      dockerfile: Dockerfile
+    container_name: os_auth_cra_reporting_frontend
+    restart: unless-stopped
+    environment:
+      PORT: 41005
+      BACKEND_URL: http://${VM2_HOST:-cra-reporting-backend}:31005
+      OS_FRONTEND_PORT: ${OS_FRONTEND_PORT:-40000}
+      LOGIN_FRONTEND_PORT: ${LOGIN_FRONTEND_PORT:-49999}
+    ports:
+      - "${CRA_REPORTING_FRONTEND_PORT:-41005}:41005"
+    networks:
+      - pms-net
+
+networks:
+  pms-net:
+    driver: bridge

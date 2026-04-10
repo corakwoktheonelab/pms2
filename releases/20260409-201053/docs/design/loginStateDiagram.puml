@@ -1,0 +1,9 @@
+@startuml
+[*] --> Active
+Active --> Failed : Wrong password
+Failed --> Failed : < 5 attempts
+Failed --> Locked : 5th attempt
+Locked --> Active : Auto unlock (5 min)
+Active --> Disabled : Admin action
+Disabled --> [*]
+@enduml

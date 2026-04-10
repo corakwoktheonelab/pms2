@@ -1,0 +1,86 @@
+{
+  "app.title": "THE ONE · LIMS Bảng điều khiển quản trị",
+  "brand.adminTitle": "THE ONE · LIMS Quản trị",
+  "brand.subtitle": "Hệ thống quản lý dự án phòng thí nghiệm",
+
+  "ui.search.placeholder": "Tìm kiếm… ví dụ: Khách hàng / Người dùng / Cài đặt hệ thống",
+  "ui.toggleTheme": "Chuyển chế độ sáng / tối",
+  "ui.language.label": "Ngôn ngữ",
+  "lang.zh-Hant": "Tiếng Hoa Phồn thể",
+  "lang.en": "Tiếng Anh",
+  "lang.ja": "Tiếng Nhật",
+  "lang.vi": "Tiếng Việt",
+  "lang.hi": "Tiếng Hindi (Ấn Độ)",
+
+  "user.role.systemAdmin": "Vai trò: Quản trị hệ thống",
+  "user.role.tenantAdmin": "Vai trò: Quản trị tenant",
+  "user.role.tenantUser": "Vai trò: Người dùng tenant",
+
+  "nav.settings": "Cài đặt",
+  "nav.logout": "Đăng xuất",
+
+  "start.title": "Bắt đầu",
+  "start.subtitle": "Quản trị",
+  "start.recentProjects": "Dự án gần đây",
+  "start.recentFiles": "Tệp gần đây",
+  "start.quickCreateProject": "+ Tạo dự án nhanh",
+
+  "ctx.addShortcut": "Thêm lối tắt",
+  "ctx.refresh": "Làm mới",
+  "ctx.displaySettings": "Cài đặt hiển thị",
+
+  "btn.save": "Lưu",
+  "btn.cancel": "Hủy",
+  "btn.delete": "Xóa",
+
+  "tab.all": "Tất cả",
+  "tab.active": "Đang hoạt động",
+  "tab.pending": "Đang chờ",
+  "tab.archived": "Đã lưu trữ",
+
+  "status.active": "Đang hoạt động",
+  "status.pending": "Đang chờ",
+  "status.blocked": "Bị chặn",
+  
+  "svc.clients.label": "Khách hàng",
+  "svc.clients.caption": "Clients",
+
+  "svc.services.label": "Dịch vụ",
+  "svc.services.caption": "Services",
+
+  "svc.users.label": "Người dùng",
+  "svc.users.caption": "Users",
+
+  "svc.settings.label": "Cài đặt hệ thống",
+  "svc.settings.caption": "Settings",
+
+  "svc.lims.label": "Quản lý dự án",
+  "svc.lims.caption": "LIMS",
+
+  "svc.dailyReport.label": "Báo cáo ngày",
+  "svc.dailyReport.caption": "Daily Report",
+
+  "svc.operationPulse.label": "Bảng điều hành",
+  "svc.operationPulse.caption": "Operation Pulse",
+
+  "svc.uiPlayground.label": "Thư viện giao diện",
+  "svc.uiPlayground.caption": "UI Playground",
+
+  "svc.centralAdmin.label": "Quản trị trung tâm",
+  "svc.centralAdmin.caption": "Central Admin",
+
+  "svc.systemMonitor.label": "Giám sát hệ thống",
+  "svc.systemMonitor.caption": "System Monitor",
+
+  "svc.loginHistory.label": "Lịch sử đăng nhập",
+  "svc.loginHistory.caption": "History",
+  "svc.tenantRegistrationForm.label": "Biểu mẫu đăng ký tenant",
+  "svc.tenantRegistrationForm.caption": "Register",
+  "svc.tenantRegistry.label": "Danh sách tenant",
+  "svc.tenantRegistry.caption": "Registry",
+  "svc.tenantUserApprovals.label": "Phê duyệt người dùng tenant",
+  "svc.tenantUserApprovals.caption": "Approvals",
+  "svc.tenantLicenses.label": "Giấy phép tenant",
+  "svc.tenantLicenses.caption": "Licenses"
+
+}

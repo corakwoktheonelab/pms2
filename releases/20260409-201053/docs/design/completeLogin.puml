@@ -1,0 +1,47 @@
+@startuml
+actor User
+participant AuthController
+participant AuthService
+participant CentralDB
+participant TenantRegistry
+participant TenantLicense
+participant TenantSchemaMigration
+participant AccountSecurityService
+participant MfaService
+participant JWTService
+participant EmailService
+
+User -> AuthController : POST /api/auth/login
+AuthController -> AuthService : login()
+
+AuthService -> CentralDB : find Login
+
+alt accountType != central_admin
+    AuthService -> TenantRegistry : validate companyCode
+    AuthService -> TenantLicense : validate license
+    AuthService -> TenantSchemaMigration : check migration
+end
+
+AuthService -> AccountSecurityService : checkAccountLock()
+
+alt locked
+    AuthService --> User : 423 Locked
+end
+
+AuthService -> CentralDB : validate password
+
+alt invalid
+    AuthService -> AccountSecurityService : incrementFailedAttempts()
+    AuthService --> User : 401 Unauthorized
+end
+
+opt MFA required
+    AuthService -> MfaService : generateOtpToken()
+    MfaService -> CentralDB : store MfaToken
+    MfaService -> EmailService : send OTP
+    AuthService --> User : mfaRequired=true
+end
+
+AuthService -> JWTService : sign()
+AuthService --> User : success + token
+@enduml
