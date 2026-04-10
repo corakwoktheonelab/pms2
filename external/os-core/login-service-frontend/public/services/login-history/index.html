@@ -1,0 +1,877 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Login History</title>
+  <style>
+    :root{
+      --c-navy:#3E4065;
+      --c-teal:#388083;
+      --c-red:#CB295D;
+      --c-purple:#8B5CF6;
+      --c-gray:#6B7280;
+      --c-green:#10B981;
+      --c-blue:#3B82F6;
+      --c-orange:#F59E0B;
+      --stroke:rgba(62,64,101,.12);
+      --muted:rgba(29,35,48,.65);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:system-ui,-apple-system,"Segoe UI",Arial,"Noto Sans TC";
+      background:#fff;
+      height:100vh;
+      overflow-y:auto;
+    }
+    .header{
+      padding:14px 16px;
+      border-bottom:1px solid var(--stroke);
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+    }
+    .h1{font-weight:900;font-size:16px}
+    .badge{
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid rgba(62,64,101,.14);
+      background:rgba(62,64,101,.06);
+      font-weight:800
+    }
+    .main{
+      padding:16px;
+      min-height:calc(100vh - 60px);
+      padding-bottom:40px;
+    }
+    .card{
+      border:1px solid var(--stroke);
+      border-radius:14px;
+      padding:14px;
+      background:rgba(255,255,255,.9);
+      margin-bottom:12px
+    }
+    .btn{
+      padding:10px 12px;
+      border-radius:12px;
+      border:1px solid rgba(62,64,101,.14);
+      background:var(--c-teal);
+      color:#fff;
+      font-weight:900;
+      cursor:pointer;
+      border:none;
+    }
+    .btn:hover{background:#2d6a6c}
+    .btn-secondary{
+      background:white;
+      color:var(--c-navy);
+      border:1px solid var(--stroke);
+    }
+    .btn-secondary:hover{background:#f8f9fa}
+    .muted{color:var(--muted);font-size:12px;line-height:1.4}
+    
+    /* Table Styles */
+    .table-container{
+      overflow-x:auto;
+      max-width:100%;
+      border:1px solid var(--stroke);
+      border-radius:8px;
+      position:relative;
+    }
+    .table-container::after{
+      content:'← Scroll to see more columns →';
+      position:absolute;
+      bottom:4px;
+      right:8px;
+      font-size:10px;
+      color:var(--muted);
+      background:rgba(255,255,255,0.9);
+      padding:2px 6px;
+      border-radius:4px;
+      pointer-events:none;
+    }
+    table{
+      width:100%;
+      border-collapse:separate;
+      border-spacing:0;
+      margin-top:0;
+      font-size:12px;
+      min-width:1200px; /* Ensure minimum width for all columns */
+    }
+    th,td{
+      padding:8px 6px;
+      border-bottom:1px solid var(--stroke);
+      text-align:left;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    th{
+      font-size:11px;
+      color:var(--muted);
+      font-weight:900;
+      background:rgba(62,64,101,.05);
+      position:sticky;
+      top:0;
+      z-index:10;
+    }
+    
+    /* Column widths */
+    .col-time{width:120px;min-width:120px;}
+    .col-result{width:80px;min-width:80px;}
+    .col-email{width:180px;min-width:180px;}
+    .col-company{width:80px;min-width:80px;}
+    .col-type{width:100px;min-width:100px;}
+    .col-ip{width:120px;min-width:120px;}
+    .col-agent{width:200px;min-width:200px;max-width:200px;}
+    .col-mfa{width:120px;min-width:120px;}
+    .col-reason{width:120px;min-width:120px;}
+    
+    /* Status Indicators */
+    .status-success{
+      color:var(--c-green);
+      font-weight:700;
+    }
+    .status-failure{
+      color:var(--c-red);
+      font-weight:700;
+    }
+    .status-active{
+      color:var(--c-green);
+      font-weight:700;
+    }
+    .status-locked{
+      color:var(--c-red);
+      font-weight:700;
+    }
+    .status-disabled{
+      color:var(--c-gray);
+      font-weight:700;
+    }
+    
+    /* Loading and Error States */
+    .loading{
+      text-align:center;
+      padding:40px;
+      color:var(--muted);
+    }
+    .error{
+      background:rgba(239,68,68,.1);
+      border:1px solid rgba(239,68,68,.2);
+      border-radius:8px;
+      padding:12px;
+      color:#DC2626;
+      margin-bottom:16px;
+    }
+    .empty{
+      text-align:center;
+      padding:40px;
+      color:var(--muted);
+    }
+    
+    /* Filters */
+    .filters{
+      display:grid;
+      grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));
+      gap:12px;
+      margin-bottom:16px;
+    }
+    .filter-group{
+      display:flex;
+      flex-direction:column;
+    }
+    .filter-group label{
+      font-weight:700;
+      margin-bottom:4px;
+      font-size:12px;
+    }
+    .filter-group input, .filter-group select{
+      padding:6px 8px;
+      border:1px solid var(--stroke);
+      border-radius:6px;
+      font-size:12px;
+    }
+    
+    /* Pagination */
+    .pagination{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-top:16px;
+      padding:12px 0;
+    }
+    .pagination-info{
+      font-size:12px;
+      color:var(--muted);
+    }
+    .pagination-controls{
+      display:flex;
+      gap:8px;
+    }
+    .pagination-btn{
+      padding:6px 12px;
+      border:1px solid var(--stroke);
+      background:white;
+      border-radius:6px;
+      cursor:pointer;
+      font-size:12px;
+    }
+    .pagination-btn:hover{
+      background:#f8f9fa;
+    }
+    .pagination-btn:disabled{
+      opacity:0.5;
+      cursor:not-allowed;
+    }
+    
+    /* User Agent Tooltip */
+    .user-agent{
+      max-width:200px;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      white-space:nowrap;
+      cursor:help;
+      position:relative;
+    }
+    .user-agent:hover::after{
+      content:attr(data-full);
+      position:absolute;
+      bottom:100%;
+      left:0;
+      background:#333;
+      color:white;
+      padding:8px;
+      border-radius:4px;
+      font-size:11px;
+      white-space:normal;
+      width:300px;
+      z-index:1000;
+      box-shadow:0 2px 8px rgba(0,0,0,0.2);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="header">
+    <div class="h1">Login History</div>
+    <div class="badge" id="roleBadge">Central Admin</div>
+  </div>
+  
+  <div class="main">
+    <!-- Description Card -->
+    <div class="card">
+      <div class="muted">This interface provides system-wide administrative access to comprehensive login audit data across all tenants and users.</div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card">
+      <div style="font-weight:900;margin-bottom:12px">Filters</div>
+      <div class="filters">
+        <div class="filter-group">
+          <label for="startDate">Start Date</label>
+          <input type="date" id="startDate" onchange="validateDateRange()" />
+        </div>
+        <div class="filter-group">
+          <label for="endDate">End Date</label>
+          <input type="date" id="endDate" onchange="validateDateRange()" />
+        </div>
+        <div class="filter-group">
+          <label for="loginEmail">Email</label>
+          <input type="text" id="loginEmail" placeholder="user@example.com" />
+        </div>
+        <div class="filter-group">
+          <label for="companyCode">Company Code</label>
+          <input type="text" id="companyCode" placeholder="HQ, ECTEST" />
+        </div>
+        <div class="filter-group">
+          <label for="loginSuccess">Login Result</label>
+          <select id="loginSuccess">
+            <option value="">All</option>
+            <option value="true">Success</option>
+            <option value="false">Failed</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn" onclick="applyFilters()">Apply Filters</button>
+        <button class="btn-secondary" onclick="clearFilters()">Clear</button>
+        <button class="btn-secondary" onclick="refreshData()">Refresh</button>
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    <div id="loadingState" class="card loading" style="display:none">
+      <div>Loading login history data...</div>
+    </div>
+
+    <!-- Error State -->
+    <div id="errorState" class="error" style="display:none">
+      <div id="errorMessage"></div>
+      <button class="btn-secondary" onclick="retryLoad()" style="margin-top:8px">Retry</button>
+    </div>
+
+    <!-- Data Table -->
+    <div class="card" id="dataContainer">
+      <div style="font-weight:900;margin-bottom:10px">Login History Data</div>
+      <div class="table-container">
+        <table id="dataTable">
+          <thead>
+            <tr>
+              <th class="col-time">Login Time</th>
+              <th class="col-result">Result</th>
+              <th class="col-email">Email</th>
+              <th class="col-company">Company</th>
+              <th class="col-type">Account Type</th>
+              <th class="col-ip">IP Address</th>
+              <th class="col-agent">User Agent</th>
+              <th class="col-mfa">MFA Status</th>
+              <th class="col-reason">Failure Reason</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+            <!-- Data will be populated here -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="empty" style="display:none">
+        <div>No login history records found</div>
+        <div class="muted">Try adjusting your filters or date range</div>
+      </div>
+
+      <!-- Pagination -->
+      <div class="pagination" id="paginationContainer">
+        <div class="pagination-info" id="paginationInfo"></div>
+        <div class="pagination-controls">
+          <button class="pagination-btn" id="prevBtn" onclick="previousPage()">Previous</button>
+          <button class="pagination-btn" id="nextBtn" onclick="nextPage()">Next</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Export Actions -->
+    <div class="card">
+      <button class="btn" id="exportBtn" onclick="exportData()">Export to CSV</button>
+      <div style="height:12px"></div>
+      <div class="muted">Tip: Use filters to narrow down results before exporting. Data is sorted by login time (newest first).</div>
+      <div style="margin-top:8px">
+        <div class="muted" style="font-size:11px" id="exportStatus">Ready to export</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Global state
+    let currentPage = 1;
+    let currentLimit = 100;
+    let totalPages = 0;
+    let currentData = [];
+    let isLoading = false;
+
+    // Get user role from parent window
+    let userRole = 'central_admin';
+    try {
+      if (window.parent && window.parent !== window) {
+        const parentAuth = window.parent.localStorage.getItem('userInfo');
+        if (parentAuth) {
+          const userInfo = JSON.parse(parentAuth);
+          userRole = userInfo.role || 'central_admin';
+        }
+      }
+    } catch (e) {
+      console.log('Could not access parent window auth info');
+    }
+
+    // Update badge based on role
+    const roleBadge = document.getElementById('roleBadge');
+    if (userRole === 'central_admin') {
+      roleBadge.textContent = 'Central Admin';
+    } else {
+      // Non-central admin users shouldn't access this service
+      showAccessDenied();
+    }
+
+    function showAccessDenied() {
+      document.getElementById('dataContainer').innerHTML = `
+        <div class="error">
+          <div style="font-weight:900;margin-bottom:8px">Access Denied</div>
+          <div>You do not have permission to access login history data. This service is restricted to Central Administrators only.</div>
+        </div>
+      `;
+    }
+
+    // API Functions
+    async function fetchLoginHistory(params = {}) {
+      if (isLoading) return;
+      
+      isLoading = true;
+      showLoading();
+
+      try {
+        // Get auth token from parent window
+        const token = window.parent?.localStorage.getItem('authToken');
+        if (!token) {
+          throw new Error('Authentication token not found');
+        }
+
+        // Build query parameters
+        const queryParams = new URLSearchParams({
+          page: currentPage.toString(),
+          limit: currentLimit.toString(),
+          ...params
+        });
+
+        const response = await fetch(`http://localhost:5001/api/services/login-history?${queryParams}`, {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        });
+
+        if (!response.ok) {
+          if (response.status === 403) {
+            throw new Error('Access denied. Central admin privileges required.');
+          } else if (response.status === 401) {
+            throw new Error('Authentication failed. Please log in again.');
+          } else {
+            throw new Error(`Server error: ${response.status}`);
+          }
+        }
+
+        const data = await response.json();
+        currentData = data.data || [];
+        totalPages = data.pagination?.totalPages || 0;
+        
+        displayData(currentData);
+        updatePagination(data.pagination);
+        hideError();
+
+      } catch (error) {
+        console.error('Error fetching login history:', error);
+        showError(error.message);
+      } finally {
+        isLoading = false;
+        hideLoading();
+      }
+    }
+
+    // Display Functions
+    function displayData(data) {
+      const tableBody = document.getElementById('tableBody');
+      const emptyState = document.getElementById('emptyState');
+      
+      if (!data || data.length === 0) {
+        tableBody.innerHTML = '';
+        emptyState.style.display = 'block';
+        return;
+      }
+
+      emptyState.style.display = 'none';
+      
+      tableBody.innerHTML = data.map(record => `
+        <tr>
+          <td class="col-time">${formatTimestamp(record.loginAt)}</td>
+          <td class="col-result">
+            <span class="${record.loginSuccess ? 'status-success' : 'status-failure'}">
+              ${record.loginSuccess ? '✓ SUCCESS' : '✗ FAILED'}
+            </span>
+          </td>
+          <td class="col-email" title="${record.loginEmail}">${record.loginEmail}</td>
+          <td class="col-company">${record.companyCode}</td>
+          <td class="col-type">${formatAccountType(record.accountType)}</td>
+          <td class="col-ip" title="${record.ipAddress}">${record.ipAddress}</td>
+          <td class="col-agent user-agent" data-full="${escapeHtml(record.userAgent)}" title="${escapeHtml(record.userAgent)}">${truncateUserAgent(record.userAgent)}</td>
+          <td class="col-mfa">${formatMfaStatus(record.mfaStatus)}</td>
+          <td class="col-reason" title="${record.failureReason || ''}">${record.failureReason || '-'}</td>
+        </tr>
+      `).join('');
+    }
+
+    function formatTimestamp(timestamp) {
+      if (!timestamp) return '-';
+      const date = new Date(timestamp);
+      // Format as MM/DD HH:mm:ss for more compact display
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      const hours = String(date.getHours()).padStart(2, '0');
+      const minutes = String(date.getMinutes()).padStart(2, '0');
+      const seconds = String(date.getSeconds()).padStart(2, '0');
+      return `${month}/${day} ${hours}:${minutes}:${seconds}`;
+    }
+
+    function formatAccountType(accountType) {
+      const typeMap = {
+        'central_admin': 'Central Admin',
+        'tenant_admin': 'Tenant Admin',
+        'tenant_user': 'Tenant User'
+      };
+      return typeMap[accountType] || accountType;
+    }
+
+    function formatMfaStatus(status) {
+      const statusMap = {
+        'VERIFIED': '✓ Verified',
+        'SKIPPED': '- Skipped',
+        'NOT_TRIGGERED': '- Not Required',
+        'PENDING_OR_EXPIRED': '⚠ Pending/Expired'
+      };
+      return statusMap[status] || status;
+    }
+
+    function truncateUserAgent(userAgent) {
+      if (!userAgent || userAgent.length <= 30) return userAgent;
+      return userAgent.substring(0, 30) + '...';
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function updatePagination(pagination) {
+      if (!pagination) return;
+      
+      const info = document.getElementById('paginationInfo');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      
+      info.textContent = `Page ${pagination.page} of ${pagination.totalPages} (${pagination.total} total records)`;
+      
+      prevBtn.disabled = pagination.page <= 1;
+      nextBtn.disabled = pagination.page >= pagination.totalPages;
+    }
+
+    // State Management
+    function showLoading() {
+      document.getElementById('loadingState').style.display = 'block';
+      document.getElementById('dataContainer').style.display = 'none';
+    }
+
+    function hideLoading() {
+      document.getElementById('loadingState').style.display = 'none';
+      document.getElementById('dataContainer').style.display = 'block';
+    }
+
+    function showError(message) {
+      const errorState = document.getElementById('errorState');
+      const errorMessage = document.getElementById('errorMessage');
+      errorMessage.textContent = message;
+      errorState.style.display = 'block';
+    }
+
+    function hideError() {
+      document.getElementById('errorState').style.display = 'none';
+    }
+
+    // Filter Functions
+    function applyFilters() {
+      const startDateInput = document.getElementById('startDate');
+      const endDateInput = document.getElementById('endDate');
+      const startDate = startDateInput.value;
+      const endDate = endDateInput.value;
+      
+      // Auto-adjust end date if it's earlier than start date
+      if (startDate && endDate && new Date(startDate) > new Date(endDate)) {
+        endDateInput.value = startDate;
+        console.log('End date auto-adjusted to match start date:', startDate);
+      }
+
+      const filters = {
+        startDate: startDateInput.value,
+        endDate: endDateInput.value,
+        loginEmail: document.getElementById('loginEmail').value,
+        companyCode: document.getElementById('companyCode').value,
+        loginSuccess: document.getElementById('loginSuccess').value
+      };
+
+      // Remove empty filters
+      Object.keys(filters).forEach(key => {
+        if (!filters[key]) delete filters[key];
+      });
+
+      console.log('Applying filters:', filters); // Debug log
+
+      currentPage = 1; // Reset to first page when applying filters
+      
+      // Show loading state immediately
+      showLoading();
+      
+      // Apply filters
+      fetchLoginHistory(filters);
+    }
+
+    function clearFilters() {
+      document.getElementById('startDate').value = '';
+      document.getElementById('endDate').value = '';
+      document.getElementById('loginEmail').value = '';
+      document.getElementById('companyCode').value = '';
+      document.getElementById('loginSuccess').value = '';
+      
+      currentPage = 1;
+      fetchLoginHistory();
+    }
+
+    function refreshData() {
+      fetchLoginHistory();
+    }
+
+    // Pagination Functions
+    function previousPage() {
+      if (currentPage > 1) {
+        currentPage--;
+        applyFilters();
+      }
+    }
+
+    function nextPage() {
+      if (currentPage < totalPages) {
+        currentPage++;
+        applyFilters();
+      }
+    }
+
+    // Export Function
+    function exportData() {
+      console.log('Export function called'); // Debug log
+      console.log('Current data:', currentData); // Debug log
+      
+      const statusDiv = document.getElementById('exportStatus');
+      if (statusDiv) statusDiv.textContent = 'Starting export...';
+      
+      if (!currentData || currentData.length === 0) {
+        alert('No data to export. Please load some data first by clicking "Apply Filters" or "Refresh".');
+        if (statusDiv) statusDiv.textContent = 'No data available';
+        return;
+      }
+
+      try {
+        // Disable button during export
+        const exportBtn = document.getElementById('exportBtn');
+        if (exportBtn) {
+          exportBtn.disabled = true;
+          exportBtn.textContent = 'Exporting...';
+        }
+        if (statusDiv) statusDiv.textContent = 'Preparing CSV data...';
+
+        const headers = ['Login Time', 'Result', 'Email', 'Company', 'Account Type', 'IP Address', 'User Agent', 'MFA Status', 'Failure Reason'];
+        const csvRows = [headers.join(',')];
+        
+        currentData.forEach(record => {
+          const row = [
+            `"${formatTimestamp(record.loginAt) || ''}"`,
+            `"${record.loginSuccess ? 'SUCCESS' : 'FAILED'}"`,
+            `"${(record.loginEmail || '').replace(/"/g, '""')}"`,
+            `"${(record.companyCode || '').replace(/"/g, '""')}"`,
+            `"${formatAccountType(record.accountType || '')}"`,
+            `"${(record.ipAddress || '').replace(/"/g, '""')}"`,
+            `"${(record.userAgent || '').replace(/"/g, '""')}"`,
+            `"${formatMfaStatus(record.mfaStatus || '')}"`,
+            `"${(record.failureReason || '').replace(/"/g, '""')}"`
+          ];
+          csvRows.push(row.join(','));
+        });
+
+        if (statusDiv) statusDiv.textContent = 'Creating download file...';
+        
+        const csvContent = csvRows.join('\n');
+        const filename = `login-history-${new Date().toISOString().split('T')[0]}.csv`;
+        
+        // Check if we're in an iframe and handle accordingly
+        if (window.parent && window.parent !== window) {
+          // We're in an iframe - try parent window method first
+          try {
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = window.URL.createObjectURL(blob);
+            
+            const parentA = window.parent.document.createElement('a');
+            parentA.href = url;
+            parentA.download = filename;
+            parentA.style.display = 'none';
+            window.parent.document.body.appendChild(parentA);
+            parentA.click();
+            window.parent.document.body.removeChild(parentA);
+            window.URL.revokeObjectURL(url);
+            
+            if (statusDiv) statusDiv.textContent = `Exported ${currentData.length} records via parent window`;
+            setTimeout(() => {
+              alert(`Successfully exported ${currentData.length} records to CSV file via parent window`);
+            }, 200);
+            
+          } catch (parentError) {
+            console.log('Parent window method failed, trying data URL method:', parentError);
+            
+            // Fallback to data URL method
+            const dataUrl = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csvContent);
+            const a = document.createElement('a');
+            a.href = dataUrl;
+            a.download = filename;
+            a.target = '_blank';
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            
+            if (statusDiv) statusDiv.textContent = `Exported ${currentData.length} records via data URL`;
+            setTimeout(() => {
+              alert(`Successfully exported ${currentData.length} records to CSV file via data URL method`);
+            }, 200);
+          }
+        } else {
+          // Not in iframe - use normal blob method
+          const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+          const url = window.URL.createObjectURL(blob);
+          
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          a.style.display = 'none';
+          
+          document.body.appendChild(a);
+          a.click();
+          
+          setTimeout(() => {
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+          }, 100);
+          
+          if (statusDiv) statusDiv.textContent = `Exported ${currentData.length} records normally`;
+          setTimeout(() => {
+            alert(`Successfully exported ${currentData.length} records to CSV file`);
+          }, 200);
+        }
+        
+      } catch (error) {
+        console.error('Export failed:', error);
+        alert(`Failed to export data: ${error.message}. Please try again.`);
+        if (statusDiv) statusDiv.textContent = 'Export failed';
+      } finally {
+        // Re-enable button
+        setTimeout(() => {
+          const exportBtn = document.getElementById('exportBtn');
+          if (exportBtn) {
+            exportBtn.disabled = false;
+            exportBtn.textContent = 'Export to CSV';
+          }
+        }, 300);
+      }
+    }
+
+    function retryLoad() {
+      fetchLoginHistory();
+    }
+
+    // Test export function for debugging
+    function testExport() {
+      console.log('Test export called');
+      const statusDiv = document.getElementById('exportStatus');
+      if (statusDiv) statusDiv.textContent = 'Testing export functionality...';
+      
+      try {
+        // Create simple test data
+        const testData = [
+          ['Test Time', 'Test Result', 'Test Email'],
+          ['2026-02-01 12:00:00', 'SUCCESS', 'test@example.com']
+        ];
+        
+        const csvContent = testData.map(row => row.join(',')).join('\n');
+        
+        // Try different download methods for iframe context
+        if (window.parent && window.parent !== window) {
+          // We're in an iframe - use parent window for download
+          const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+          const url = window.URL.createObjectURL(blob);
+          
+          // Try to use parent window for download
+          try {
+            const parentA = window.parent.document.createElement('a');
+            parentA.href = url;
+            parentA.download = 'test-export.csv';
+            parentA.style.display = 'none';
+            window.parent.document.body.appendChild(parentA);
+            parentA.click();
+            window.parent.document.body.removeChild(parentA);
+            window.URL.revokeObjectURL(url);
+            
+            if (statusDiv) statusDiv.textContent = 'Test export completed (via parent)';
+            alert('Test export completed successfully via parent window!');
+          } catch (parentError) {
+            console.log('Parent window method failed, trying data URL method');
+            // Fallback to data URL method
+            const dataUrl = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csvContent);
+            const a = document.createElement('a');
+            a.href = dataUrl;
+            a.download = 'test-export.csv';
+            a.target = '_blank';
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            
+            if (statusDiv) statusDiv.textContent = 'Test export completed (data URL)';
+            alert('Test export completed via data URL method!');
+          }
+        } else {
+          // Not in iframe - use normal method
+          const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+          const url = window.URL.createObjectURL(blob);
+          
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'test-export.csv';
+          a.style.display = 'none';
+          
+          document.body.appendChild(a);
+          a.click();
+          
+          setTimeout(() => {
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+          }, 100);
+          
+          if (statusDiv) statusDiv.textContent = 'Test export completed (normal)';
+          alert('Test export completed successfully!');
+        }
+        
+      } catch (error) {
+        console.error('Test export failed:', error);
+        if (statusDiv) statusDiv.textContent = 'Test export failed';
+        alert(`Test export failed: ${error.message}`);
+      }
+    }
+
+    // Date validation function
+    function validateDateRange() {
+      const startDateInput = document.getElementById('startDate');
+      const endDateInput = document.getElementById('endDate');
+      const startDate = startDateInput.value;
+      const endDate = endDateInput.value;
+      
+      if (startDate && endDate && new Date(startDate) > new Date(endDate)) {
+        // Auto-correct: set end date to start date
+        endDateInput.value = startDate;
+        
+        // Show warning
+        const warningDiv = document.createElement('div');
+        warningDiv.style.cssText = 'position:fixed;top:20px;right:20px;background:#F59E0B;color:white;padding:12px;border-radius:8px;z-index:9999;font-size:12px;max-width:300px;';
+        warningDiv.textContent = 'End date was automatically adjusted to match start date';
+        document.body.appendChild(warningDiv);
+        
+        setTimeout(() => {
+          if (warningDiv.parentNode) {
+            warningDiv.parentNode.removeChild(warningDiv);
+          }
+        }, 3000);
+      }
+    }
+
+    // Initialize
+    if (userRole === 'central_admin') {
+      fetchLoginHistory();
+    }
+  </script>
+</body>
+</html>

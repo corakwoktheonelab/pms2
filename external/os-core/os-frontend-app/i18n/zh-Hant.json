@@ -1,0 +1,123 @@
+{
+  "app.title": "THE ONE · LIMS 管理桌面",
+  "brand.adminTitle": "THE ONE · LIMS 管理系統",
+  "brand.subtitle": "實驗室專案管理平台",
+
+  "ui.search.placeholder": "搜尋功能… 例如：客戶 / 使用者 / 系統設定",
+  "ui.search.noResults": "找不到相符的應用程式",
+  "ui.toggleTheme": "切換深色 / 淺色模式",
+
+  "user.role.systemAdmin": "角色：系統管理員",
+  "user.role.tenantAdmin": "角色：{company}管理員",
+  "user.role.labManager": "角色：實驗室經理",
+  "user.role.analyst": "角色：分析員",
+  "user.role.tenantUser": "角色：租戶使用者",
+  "user.role.custom": "角色：{role}",
+
+  "nav.settings": "設定",
+  "nav.logout": "登出",
+
+  "start.title": "開始",
+  "start.subtitle": "管理員",
+  "start.recentProjects": "最近案件",
+  "start.recentFiles": "最近檔案",
+  "start.quickCreateProject": "+ 快速建立案件",
+
+  "ctx.addShortcut": "新增捷徑",
+  "ctx.refresh": "重新整理",
+  "ctx.displaySettings": "顯示設定",
+
+  "btn.save": "儲存",
+  "btn.cancel": "取消",
+  "btn.delete": "刪除",
+
+  "tab.all": "全部",
+  "tab.active": "啟用中",
+  "tab.pending": "待處理",
+  "tab.archived": "已封存",
+
+  "status.active": "啟用中",
+  "status.pending": "待處理",
+  "status.blocked": "已封鎖",
+
+  "svc.clients.label": "客戶管理",
+  "svc.clients.caption": "Clients",
+
+  "svc.services.label": "服務安裝",
+  "svc.services.caption": "Service Installation",
+  "svc.services.badge": "Install",
+
+  "svc.users.label": "使用者管理",
+  "svc.users.caption": "Users",
+  "svc.adminUsers.label": "系統使用者",
+  "svc.adminUsers.caption": "Admin Users",
+
+  "svc.settings.label": "系統設定",
+  "svc.settings.caption": "Settings",
+
+  "svc.lims.label": "項目管理",
+  "svc.lims.caption": "LIMS",
+
+  "svc.dailyReport.label": "日報",
+  "svc.dailyReport.caption": "Daily Report",
+
+  "svc.operationPulse.label": "案件圖表",
+  "svc.operationPulse.caption": "Operation Pulse",
+
+  "svc.uiPlayground.label": "按鈕設計",
+  "svc.uiPlayground.caption": "UI Playground",
+
+  "svc.centralAdmin.label": "中央管理",
+  "svc.centralAdmin.caption": "Central Admin",
+
+  "svc.craReporting.label": "CRA 通報中心",
+  "svc.craReporting.caption": "CRA Reporting",
+  "svc.craReporting.badge": "CRA",
+
+  "svc.craConsultancy.label": "CRA 顧問服務",
+  "svc.craConsultancy.caption": "Consultancy",
+  "svc.craConsultancy.badge": "Consultancy",
+
+  "svc.systemMonitor.label": "系統監控",
+  "svc.systemMonitor.caption": "System Monitor",
+
+  "start.recentApps": "最近使用",
+  "start.allApps": "所有應用程式",
+  "start.noRecent": "尚未開啟任何應用程式",
+  "start.noResults": "找不到符合的應用程式",
+  "time.justNow": "剛才",
+  "time.minutesAgo": "{n} 分鐘前",
+  "time.hoursAgo": "{n} 小時前",
+  "time.yesterday": "昨天",
+  "time.daysAgo": "{n} 天前",
+
+  "wall.panelTitle": "個人化",
+  "wall.login": "清雅格線",
+  "wall.bg2": "藍調流彩",
+  "wall.bg3": "暖金流彩",
+  "wall.bg0": "科技背景",
+
+  "set.account": "帳戶",
+  "set.personal": "個人化",
+  "set.display": "顯示",
+  "set.lang": "語言",
+  "set.theme": "佈景主題",
+  "set.themeLight": "淺色",
+  "set.themeDark": "深色",
+  "set.wallpaper": "背景",
+  "set.defaultWinSize": "預設視窗大小",
+  "set.width": "寬度",
+  "set.height": "高度",
+  "set.saved": "已儲存",
+  "set.org": "組織代碼",
+  "set.email": "電子郵件",
+  "set.role": "角色",
+  "set.chooseLang": "選擇顯示語言",
+  "set.about": "關於",
+  "set.buildDate": "建置日期",
+  "set.releaseNotes": "版本紀錄",
+
+  "idleTimeout.title": "工作階段已逾時",
+  "idleTimeout.message": "你的工作階段因閒置而逾時。請按「確認」返回登入頁。",
+  "idleTimeout.confirm": "確認"
+}
