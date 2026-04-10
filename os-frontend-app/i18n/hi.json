@@ -1,0 +1,123 @@
+{
+  "app.title": "THE ONE · LIMS प्रशासन डेस्कटॉप",
+  "brand.adminTitle": "THE ONE · LIMS प्रशासन",
+  "brand.subtitle": "प्रयोगशाला परियोजना प्रबंधन प्रणाली",
+
+  "ui.search.placeholder": "खोजें… उदाहरण: ग्राहक / उपयोगकर्ता / सिस्टम सेटिंग्स",
+  "ui.search.noResults": "कोई मेल खाने वाला ऐप नहीं मिला",
+  "ui.toggleTheme": "लाइट / डार्क मोड बदलें",
+
+  "user.role.systemAdmin": "भूमिका: सिस्टम प्रशासक",
+  "user.role.tenantAdmin": "भूमिका: {company} प्रशासक",
+  "user.role.labManager": "भूमिका: प्रयोगशाला प्रबंधक",
+  "user.role.analyst": "भूमिका: विश्लेषक",
+  "user.role.tenantUser": "भूमिका: टेनेंट उपयोगकर्ता",
+  "user.role.custom": "भूमिका: {role}",
+
+  "nav.settings": "सेटिंग्स",
+  "nav.logout": "लॉग आउट",
+
+  "start.title": "प्रारंभ",
+  "start.subtitle": "प्रशासक",
+  "start.recentProjects": "हाल की परियोजनाएँ",
+  "start.recentFiles": "हाल की फ़ाइलें",
+  "start.quickCreateProject": "+ त्वरित परियोजना बनाएँ",
+
+  "ctx.addShortcut": "शॉर्टकट जोड़ें",
+  "ctx.refresh": "रीफ़्रेश",
+  "ctx.displaySettings": "डिस्प्ले सेटिंग्स",
+
+  "btn.save": "सहेजें",
+  "btn.cancel": "रद्द करें",
+  "btn.delete": "हटाएँ",
+
+  "tab.all": "सभी",
+  "tab.active": "सक्रिय",
+  "tab.pending": "लंबित",
+  "tab.archived": "संग्रहीत",
+
+  "status.active": "सक्रिय",
+  "status.pending": "लंबित",
+  "status.blocked": "अवरुद्ध",
+
+  "svc.clients.label": "ग्राहक प्रबंधन",
+  "svc.clients.caption": "Clients",
+
+  "svc.services.label": "सेवा स्थापना",
+  "svc.services.caption": "Service Installation",
+  "svc.services.badge": "Install",
+
+  "svc.users.label": "उपयोगकर्ता प्रबंधन",
+  "svc.users.caption": "Users",
+  "svc.adminUsers.label": "सिस्टम उपयोगकर्ता",
+  "svc.adminUsers.caption": "Admin Users",
+
+  "svc.settings.label": "सिस्टम सेटिंग्स",
+  "svc.settings.caption": "Settings",
+
+  "svc.lims.label": "परियोजना प्रबंधन",
+  "svc.lims.caption": "LIMS",
+
+  "svc.dailyReport.label": "दैनिक रिपोर्ट",
+  "svc.dailyReport.caption": "Daily Report",
+
+  "svc.operationPulse.label": "ऑपरेशन डैशबोर्ड",
+  "svc.operationPulse.caption": "Operation Pulse",
+
+  "svc.uiPlayground.label": "यूआई प्लेग्राउंड",
+  "svc.uiPlayground.caption": "UI Playground",
+
+  "svc.centralAdmin.label": "केंद्रीय प्रबंधन",
+  "svc.centralAdmin.caption": "Central Admin",
+
+  "svc.craReporting.label": "CRA रिपोर्टिंग केंद्र",
+  "svc.craReporting.caption": "CRA Reporting",
+  "svc.craReporting.badge": "CRA",
+
+  "svc.craConsultancy.label": "CRA परामर्श पोर्टल",
+  "svc.craConsultancy.caption": "Consultancy",
+  "svc.craConsultancy.badge": "Consultancy",
+
+  "svc.systemMonitor.label": "सिस्टम मॉनिटर",
+  "svc.systemMonitor.caption": "System Monitor",
+
+  "start.recentApps": "हाल ही में उपयोग किए गए",
+  "start.allApps": "सभी ऐप्स",
+  "start.noRecent": "कोई हालिया ऐप नहीं",
+  "start.noResults": "कोई मेल खाने वाला ऐप नहीं मिला",
+  "time.justNow": "अभी-अभी",
+  "time.minutesAgo": "{n} मिनट पहले",
+  "time.hoursAgo": "{n} घंटे पहले",
+  "time.yesterday": "कल",
+  "time.daysAgo": "{n} दिन पहले",
+
+  "wall.panelTitle": "व्यक्तिगत करें",
+  "wall.login": "साफ ग्रिड",
+  "wall.bg2": "नीला प्रवाह",
+  "wall.bg3": "गर्म सोना",
+  "wall.bg0": "तकनीकी पृष्ठभूमि",
+
+  "set.account": "खाता",
+  "set.personal": "वैयक्तिकरण",
+  "set.display": "प्रदर्शन",
+  "set.lang": "भाषा",
+  "set.theme": "थीम",
+  "set.themeLight": "लाइट",
+  "set.themeDark": "डार्क",
+  "set.wallpaper": "पृष्ठभूमि",
+  "set.defaultWinSize": "डिफ़ॉल्ट विंडो आकार",
+  "set.width": "चौड़ाई",
+  "set.height": "ऊँचाई",
+  "set.saved": "सहेजा गया",
+  "set.org": "संगठन कोड",
+  "set.email": "ईमेल",
+  "set.role": "भूमिका",
+  "set.chooseLang": "प्रदर्शन भाषा चुनें",
+  "set.about": "जानकारी",
+  "set.buildDate": "बिल्ड तिथि",
+  "set.releaseNotes": "रिलीज़ नोट्स",
+
+  "idleTimeout.title": "सेशन टाइमआउट",
+  "idleTimeout.message": "निष्क्रियता के कारण आपका सेशन समाप्त हो गया है। लॉगिन पेज पर लौटने के लिए पुष्टि दबाएँ।",
+  "idleTimeout.confirm": "पुष्टि"
+}

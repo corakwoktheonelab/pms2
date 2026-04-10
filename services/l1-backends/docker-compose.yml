@@ -1,0 +1,42 @@
+services:
+  l1-central-backend:
+    build:
+      context: ./central
+      dockerfile: Dockerfile
+    container_name: l1-central-backend
+    ports:
+      - "${L1_CENTRAL_BACKEND_PORT:-20001}:20001"
+    environment:
+      - PORT=20001
+      - CENTRAL_DATABASE_URL=${CENTRAL_DATABASE_URL:-postgresql://postgres:postgres@host.docker.internal:5433/central_db?sslmode=disable}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:20001/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  l1-tenant-backend:
+    build:
+      context: ./tenant
+      dockerfile: Dockerfile
+    container_name: l1-tenant-backend
+    ports:
+      - "${L1_TENANT_BACKEND_PORT:-21001}:21001"
+    environment:
+      - PORT=21001
+      - TENANT_A_DATABASE_URL=${TENANT_A_DATABASE_URL:-postgresql://postgres:postgres@host.docker.internal:5434/tenant_a_db?sslmode=disable}
+      - TENANT_B_DATABASE_URL=${TENANT_B_DATABASE_URL:-postgresql://postgres:postgres@host.docker.internal:5435/tenant_b_db?sslmode=disable}
+      - TENANT_C_DATABASE_URL=${TENANT_C_DATABASE_URL:-postgresql://postgres:password@host.docker.internal:5436/tenant_c_db?sslmode=disable}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:21001/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s

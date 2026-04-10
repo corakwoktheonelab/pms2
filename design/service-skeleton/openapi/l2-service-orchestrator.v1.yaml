@@ -1,0 +1,244 @@
+openapi: 3.0.3
+info:
+  title: SERVICE_KEY L2 Orchestrator API
+  version: 1.0.0
+servers:
+  - url: https://<l2-host>
+paths:
+  /api/v1/SERVICE_KEY-orchestrator/auth/exchange:
+    post:
+      summary: Exchange one-time iframe bootstrap ticket for service session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuthExchangeRequest"
+      responses:
+        "204":
+          description: Session cookie issued
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/v1/SERVICE_KEY-orchestrator/session/context:
+    get:
+      summary: Get canonical session context for FE
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionContext"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/v1/SERVICE_KEY-orchestrator/RESOURCE:
+    get:
+      summary: List RESOURCE (via L2 orchestration)
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedResource"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+    post:
+      summary: Create RESOURCE (workflow entrypoint)
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateResourceRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Resource"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+  /api/v1/SERVICE_KEY-orchestrator/RESOURCE/{id}:
+    get:
+      summary: Get RESOURCE detail (L2 may aggregate multiple L1 calls)
+      security:
+        - sessionCookie: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Resource"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: svc_sid
+      description: Service session cookie issued after one-time ticket exchange.
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    BadGateway:
+      description: Upstream unavailable
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    AuthExchangeRequest:
+      type: object
+      required: [ticket]
+      properties:
+        ticket:
+          type: string
+          minLength: 16
+    SessionContext:
+      type: object
+      required: [contextVersion, user, role, ui, serviceContext]
+      properties:
+        contextVersion:
+          type: integer
+          minimum: 1
+        user:
+          type: object
+          required: [id, email, companyCode, accountType]
+          properties:
+            id:
+              type: string
+            email:
+              type: string
+            companyCode:
+              type: string
+            accountType:
+              type: string
+        role:
+          type: object
+          required: [displayRoleKey, tenantRoleName, permissions]
+          properties:
+            displayRoleKey:
+              type: string
+            tenantRoleName:
+              type: string
+            permissions:
+              type: array
+              items:
+                type: string
+        ui:
+          type: object
+          required: [locale, theme, timezone]
+          properties:
+            locale:
+              type: string
+            theme:
+              type: string
+              enum: [light, dark]
+            timezone:
+              type: string
+        serviceContext:
+          type: object
+          additionalProperties: true
+    Resource:
+      type: object
+      required: [id, name, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CreateResourceRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+    PaginatedResource:
+      type: object
+      required: [items, page, limit, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Resource"
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+    Error:
+      type: object
+      required: [message, statusCode]
+      properties:
+        message:
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
+        error:
+          type: string
+        statusCode:
+          type: integer

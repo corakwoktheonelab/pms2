@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Settings</title>
+<style>
+:root{
+  --brandNavy:#3E4065;
+  --brandTeal:#388083;
+  --brandRed:#CB295D;
+  --bg0:#f6f7fb;
+  --bg1:#ffffff;
+  --text:#171a25;
+  --muted:#6b7280;
+  --line:rgba(23,26,37,.14);
+  --focus:0 0 0 4px rgba(56,128,131,.18);
+  --font:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans TC","PingFang TC",Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--font);color:var(--text);background:var(--bg0);display:flex;height:100vh;overflow:hidden;}
+
+/* Sidebar */
+.sidebar{width:180px;min-width:180px;background:var(--bg1);border-right:1px solid var(--line);padding:14px 0;display:flex;flex-direction:column;gap:2px;}
+.sidebar a{display:flex;align-items:center;gap:10px;padding:10px 18px;font-size:13px;font-weight:600;color:var(--text);text-decoration:none;border-radius:0;transition:background .12s;}
+.sidebar a:hover{background:rgba(56,128,131,.06);}
+.sidebar a.active{background:rgba(56,128,131,.12);color:var(--brandTeal);font-weight:700;border-left:3px solid var(--brandTeal);padding-left:15px;}
+.sidebar svg{width:18px;height:18px;fill:currentColor;flex-shrink:0;}
+
+/* Main */
+.main{flex:1;padding:28px 32px;overflow-y:auto;}
+.main h1{font-size:22px;font-weight:700;margin-bottom:22px;}
+
+/* Card */
+.card{background:var(--bg1);border:1px solid var(--line);border-radius:14px;padding:20px 24px;margin-bottom:18px;}
+.card-head{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:14px;}
+.form-row{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+.form-label{font-size:13px;font-weight:700;min-width:90px;color:var(--text);}
+.form-input{padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg1);color:var(--text);font-size:13px;font-weight:700;width:120px;outline:none;transition:border-color .12s,box-shadow .12s;}
+.form-input:focus{border-color:var(--brandTeal);box-shadow:var(--focus);}
+.form-hint{font-size:11px;color:var(--muted);margin-left:4px;}
+
+/* Scale slider row */
+.scale-row{display:flex;align-items:center;gap:14px;margin-bottom:8px;}
+.scale-label{font-size:13px;font-weight:700;min-width:90px;}
+.scale-slider{-webkit-appearance:none;appearance:none;width:200px;height:6px;border-radius:3px;background:var(--line);outline:none;cursor:pointer;}
+.scale-slider::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:linear-gradient(135deg,var(--brandNavy),var(--brandTeal));cursor:pointer;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.18);}
+.scale-slider::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:linear-gradient(135deg,var(--brandNavy),var(--brandTeal));cursor:pointer;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.18);}
+.scale-value{font-size:15px;font-weight:800;color:var(--brandNavy);min-width:48px;text-align:center;}
+.scale-presets{display:flex;gap:6px;margin-top:6px;margin-bottom:4px;}
+.scale-preset{padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg1);font-size:11px;font-weight:700;cursor:pointer;color:var(--text);transition:all .12s;}
+.scale-preset:hover{border-color:var(--brandTeal);color:var(--brandTeal);}
+.scale-preset.active{background:rgba(56,128,131,.12);border-color:var(--brandTeal);color:var(--brandTeal);}
+.scale-hint{font-size:11px;color:var(--muted);margin-top:2px;}
+
+/* Button */
+.btn{margin-top:8px;padding:9px 20px;border-radius:12px;border:none;background:linear-gradient(135deg,var(--brandNavy),var(--brandTeal));color:#fff;font-size:13px;font-weight:800;cursor:pointer;transition:opacity .12s,transform .08s;}
+.btn:hover{opacity:.92;transform:translateY(-1px);}
+.btn:active{transform:translateY(0);}
+
+/* Section hidden by default */
+.section{display:none;}
+.section.active{display:block;}
+</style>
+</head>
+<body>
+
+<nav class="sidebar">
+  <a href="#" class="active" data-tab="display">
+    <svg viewBox="0 0 24 24"><path d="M21 2H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7l-2 3v1h8v-1l-2-3h7c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H3V4h18v12z"/></svg>
+    Display
+  </a>
+  <a href="#" data-tab="language">
+    <svg viewBox="0 0 24 24"><path d="M12.87 15.07l-2.54-2.51.03-.03c1.74-1.94 2.98-4.17 3.71-6.53H17V4h-7V2H8v2H1v1.99h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/></svg>
+    Language
+  </a>
+  <a href="#" data-tab="about">
+    <svg viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>
+    About
+  </a>
+</nav>
+
+<div class="main">
+
+  <!-- DISPLAY -->
+  <div class="section active" id="sec-display">
+    <h1>Display</h1>
+
+    <div class="card">
+      <div class="card-head">UI SCALE</div>
+      <div class="scale-hint" style="margin-bottom:10px;">變更桌面文字、應用程式與其他項目的大小</div>
+      <div class="scale-row">
+        <span class="scale-label">比例</span>
+        <input type="range" class="scale-slider" id="scaleSlider" min="70" max="120" step="5" value="100"/>
+        <span class="scale-value" id="scaleValue">100%</span>
+      </div>
+      <div class="scale-presets" id="scalePresets">
+        <button class="scale-preset" data-scale="80">80%</button>
+        <button class="scale-preset active" data-scale="100">100% (建議)</button>
+        <button class="scale-preset" data-scale="110">110%</button>
+        <button class="scale-preset" data-scale="120">120%</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">DEFAULT WINDOW SIZE</div>
+      <div class="form-row">
+        <label class="form-label">Width (px)</label>
+        <input class="form-input" id="setWinW" type="number" min="400" max="2400" value="780"/>
+      </div>
+      <div class="form-row">
+        <label class="form-label">Height (px)</label>
+        <input class="form-input" id="setWinH" type="number" min="300" max="1600" value="470"/>
+      </div>
+      <button class="btn" id="setWinSave">Save</button>
+    </div>
+  </div>
+
+  <!-- LANGUAGE -->
+  <div class="section" id="sec-language">
+    <h1>Language</h1>
+    <div class="card">
+      <div class="card-head">DISPLAY LANGUAGE</div>
+      <div id="langList"></div>
+    </div>
+  </div>
+
+  <!-- ABOUT -->
+  <div class="section" id="sec-about">
+    <h1>About</h1>
+    <div class="card">
+      <div class="card-head">SYSTEM INFO</div>
+      <p style="font-size:13px;line-height:1.8;">
+        <strong>THE ONE · LIMS Admin Desktop</strong><br/>
+        Version: V0.6.2<br/>
+        Build: 2026-04-07<br/>
+        Shell: login-service-frontend
+      </p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  // ── Tab navigation ──
+  document.querySelectorAll(".sidebar a").forEach(function(a){
+    a.addEventListener("click", function(e){
+      e.preventDefault();
+      document.querySelectorAll(".sidebar a").forEach(function(x){ x.classList.remove("active"); });
+      a.classList.add("active");
+      document.querySelectorAll(".section").forEach(function(s){ s.classList.remove("active"); });
+      var sec = document.getElementById("sec-" + a.dataset.tab);
+      if(sec) sec.classList.add("active");
+    });
+  });
+
+  // ── Helpers: read/write parent localStorage via postMessage ──
+  function getParentStorage(key, fallback){
+    try { return window.parent.localStorage.getItem(key) || fallback; } catch(_){ return fallback; }
+  }
+  function setParentStorage(key, val){
+    try { window.parent.localStorage.setItem(key, val); } catch(_){}
+  }
+
+  // ── Display: UI Scale ──
+  var slider    = document.getElementById("scaleSlider");
+  var valueSpan = document.getElementById("scaleValue");
+  var presets   = document.querySelectorAll(".scale-preset");
+
+  var currentScale = parseInt(getParentStorage("theone_ui_scale", "100"), 10) || 100;
+  slider.value = currentScale;
+  valueSpan.textContent = currentScale + "%";
+  syncPresetHighlight(currentScale);
+
+  slider.addEventListener("input", function(){
+    var v = parseInt(slider.value, 10) || 100;
+    valueSpan.textContent = v + "%";
+    syncPresetHighlight(v);
+    applyScale(v);
+  });
+
+  presets.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var v = parseInt(btn.dataset.scale, 10) || 100;
+      slider.value = v;
+      valueSpan.textContent = v + "%";
+      syncPresetHighlight(v);
+      applyScale(v);
+    });
+  });
+
+  function syncPresetHighlight(v){
+    presets.forEach(function(b){
+      b.classList.toggle("active", parseInt(b.dataset.scale,10) === v);
+    });
+  }
+
+  function applyScale(v){
+    setParentStorage("theone_ui_scale", String(v));
+    // Tell the parent Desktop shell to apply the scale
+    try {
+      window.parent.postMessage({ type:"theone:ui-scale", scale: v }, "*");
+    } catch(_){}
+    // Also try direct DOM access (same-origin)
+    try {
+      window.parent.document.documentElement.style.fontSize = v + "%";
+    } catch(_){}
+  }
+
+  // ── Display: Window Size ──
+  document.getElementById("setWinW").value = getParentStorage("theone_win_w", "780");
+  document.getElementById("setWinH").value = getParentStorage("theone_win_h", "470");
+
+  document.getElementById("setWinSave").addEventListener("click", function(){
+    var w = Math.max(400, Math.min(2400, parseInt(document.getElementById("setWinW").value,10) || 780));
+    var h = Math.max(300, Math.min(1600, parseInt(document.getElementById("setWinH").value,10) || 470));
+    setParentStorage("theone_win_w", String(w));
+    setParentStorage("theone_win_h", String(h));
+    document.getElementById("setWinW").value = w;
+    document.getElementById("setWinH").value = h;
+    try { window.parent.postMessage({ type:"theone:shell", action:"toast", payload:{ message:"已儲存" }}, "*"); } catch(_){}
+  });
+
+  // ── Language ──
+  var LANGS = [
+    { code:"zh-Hant", name:"繁體中文" },
+    { code:"en",      name:"English" },
+    { code:"ja",      name:"日本語" },
+    { code:"vi",      name:"Tiếng Việt" },
+    { code:"hi",      name:"हिन्दी" },
+  ];
+  var curLang = getParentStorage("lang", "zh-Hant");
+  var langList = document.getElementById("langList");
+  LANGS.forEach(function(l){
+    var btn = document.createElement("button");
+    btn.style.cssText = "display:block;width:100%;text-align:left;padding:10px 14px;border:none;background:"+(l.code===curLang?"rgba(56,128,131,.12)":"transparent")+";font-size:13px;font-weight:"+(l.code===curLang?"700":"500")+";color:"+(l.code===curLang?"var(--brandTeal)":"var(--text)")+";cursor:pointer;border-radius:8px;margin-bottom:2px;transition:background .12s;";
+    btn.textContent = l.name + (l.code===curLang ? " ✓" : "");
+    btn.addEventListener("click", function(){
+      setParentStorage("lang", l.code);
+      try { window.parent.postMessage({ type:"theone:lang", lang: l.code }, "*"); } catch(_){}
+      try { if(typeof window.parent.applyLang === "function") window.parent.applyLang(l.code); } catch(_){}
+      // re-render
+      curLang = l.code;
+      langList.innerHTML = "";
+      LANGS.forEach(arguments.callee.caller); // just reload page
+      location.reload();
+    });
+    langList.appendChild(btn);
+  });
+
+})();
+</script>
+</body>
+</html>

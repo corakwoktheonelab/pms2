@@ -1,0 +1,3038 @@
+<!doctype html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Service Installation</title>
+  <link rel="stylesheet" href="/theone-ui/tokens.css" />
+  <link rel="stylesheet" href="/theone-ui/components.css" />
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    .registry-layout {
+      display: grid;
+      grid-template-columns: minmax(420px, 1fr) minmax(420px, 1fr);
+      gap: var(--panel-gap);
+    }
+
+    .guide-grid {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    }
+
+    .guide-card {
+      border: 1px solid var(--border);
+      border-radius: var(--r-12);
+      background: var(--surface-2);
+      padding: 12px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .guide-card__title {
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .guide-card__body {
+      font-size: 12px;
+      color: var(--text-2);
+      line-height: 1.5;
+    }
+
+    .form-section {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .form-section__title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-2);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .to-textarea {
+      min-height: 88px;
+      resize: vertical;
+    }
+
+    .checkbox-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .checkbox-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: var(--r-10);
+      border: 1px solid var(--border);
+      background: var(--surface-1);
+      font-size: 12px;
+    }
+
+    .mini-hint {
+      font-size: 11px;
+      color: var(--text-2);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+
+    .status-pill.is-disabled {
+      color: var(--c-danger);
+      border-color: rgba(203,41,93,0.25);
+    }
+
+    .table-title {
+      display: grid;
+      gap: 2px;
+    }
+
+    .table-title__sub {
+      font-size: 11px;
+      color: var(--text-2);
+    }
+
+    .marketplace-layout {
+      display: grid;
+      grid-template-columns: minmax(420px, 1.3fr) minmax(360px, 0.9fr);
+      gap: var(--panel-gap);
+      margin-bottom: var(--panel-gap);
+    }
+
+    .catalog-toolbar {
+      display: grid;
+      gap: 12px;
+    }
+
+    .catalog-toolbar__row {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    }
+
+    .catalog-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .catalog-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .mono {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 11px;
+      word-break: break-all;
+    }
+
+    .manifest-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+
+    .manifest-pill.is-valid {
+      border-color: rgba(42, 126, 77, 0.22);
+      color: #206746;
+    }
+
+    .manifest-pill.is-missing,
+    .manifest-pill.is-invalid {
+      border-color: rgba(203, 41, 93, 0.25);
+      color: var(--c-danger);
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .small-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-2);
+    }
+
+    .advanced-workspace {
+      display: none;
+    }
+
+    .advanced-workspace.is-open {
+      display: block;
+    }
+
+    .catalog-service {
+      display: grid;
+      grid-template-columns: 48px 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .catalog-service__icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      object-fit: contain;
+      padding: 6px;
+    }
+
+    .catalog-service__fallback {
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      color: var(--text-2);
+      font-weight: 700;
+    }
+
+    .wizard-overlay[hidden] {
+      display: none !important;
+    }
+
+    .wizard-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: rgba(15, 23, 42, 0.44);
+      backdrop-filter: blur(6px);
+    }
+
+    .wizard-panel {
+      width: min(940px, 100%);
+      max-height: calc(100vh - 48px);
+      overflow: auto;
+      display: grid;
+      gap: 16px;
+      padding: 18px;
+      border-radius: var(--r-16);
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      background: #ffffff;
+      box-shadow: 0 24px 56px rgba(15, 23, 42, 0.18);
+    }
+
+    .wizard-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .wizard-header__title {
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .wizard-header__sub {
+      font-size: 12px;
+      color: var(--text-2);
+      line-height: 1.6;
+    }
+
+    .wizard-stepper {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .wizard-step {
+      display: grid;
+      gap: 2px;
+      padding: 10px 12px;
+      border-radius: var(--r-12);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      background: #ffffff;
+      font-size: 12px;
+      color: var(--text-2);
+    }
+
+    .wizard-step strong {
+      color: var(--text-1);
+    }
+
+    .wizard-step.is-active {
+      border-color: rgba(42, 126, 77, 0.32);
+      background: #ffffff;
+      box-shadow: inset 0 0 0 1px rgba(42, 126, 77, 0.1);
+    }
+
+    .wizard-pane {
+      display: none;
+      gap: 16px;
+    }
+
+    .wizard-pane.is-active {
+      display: grid;
+      padding: 16px;
+      border-radius: var(--r-14);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      background: #ffffff;
+    }
+
+    .wizard-grid {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    }
+
+    .wizard-preview {
+      display: grid;
+      grid-template-columns: 78px 1fr;
+      gap: 16px;
+      align-items: center;
+      padding: 16px;
+      border-radius: var(--r-14);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      background: #ffffff;
+    }
+
+    .wizard-preview__icon {
+      width: 78px;
+      height: 78px;
+      border-radius: 22px;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      background: #ffffff;
+      object-fit: contain;
+      padding: 10px;
+    }
+
+    .wizard-preview__title {
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .wizard-preview__sub {
+      font-size: 12px;
+      color: var(--text-2);
+      line-height: 1.6;
+    }
+
+    .wizard-kv {
+      display: grid;
+      gap: 8px;
+      padding: 14px 16px;
+      border-radius: var(--r-14);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      background: #ffffff;
+    }
+
+    .wizard-kv__item {
+      display: flex;
+      gap: 12px;
+      justify-content: space-between;
+      align-items: flex-start;
+      font-size: 12px;
+      border-bottom: 1px dashed var(--border);
+      padding-bottom: 8px;
+    }
+
+    .wizard-kv__item:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .wizard-kv__item strong {
+      color: var(--text-2);
+      font-weight: 700;
+    }
+
+    .wizard-note {
+      font-size: 12px;
+      color: var(--text-2);
+      line-height: 1.6;
+    }
+
+    .wizard-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .wizard-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .monitor-panel {
+      width: min(1040px, 100%);
+      background: #ffffff;
+    }
+
+    .monitor-progress {
+      display: grid;
+      gap: 12px;
+      padding: 16px;
+      border-radius: var(--r-14);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      background: #ffffff;
+    }
+
+    .monitor-progress__top {
+      display: flex;
+      gap: 12px;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+
+    .monitor-progress__meta {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-2);
+    }
+
+    .monitor-progress__percent {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-1);
+    }
+
+    .monitor-bar {
+      height: 12px;
+      width: 100%;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.18);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+    }
+
+    .monitor-bar__fill {
+      height: 100%;
+      width: 0;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #2a7e4d 0%, #6dc68c 100%);
+      transition: width 220ms ease;
+    }
+
+    .monitor-grid {
+      display: grid;
+      grid-template-columns: minmax(300px, 0.9fr) minmax(0, 1.5fr);
+      gap: 16px;
+    }
+
+    .monitor-card {
+      display: grid;
+      gap: 12px;
+      padding: 16px;
+      border-radius: var(--r-14);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      background: #ffffff;
+      min-height: 0;
+    }
+
+    .monitor-card__title {
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .monitor-step-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .monitor-step {
+      display: grid;
+      grid-template-columns: 26px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      padding: 10px 12px;
+      border-radius: var(--r-12);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      background: #ffffff;
+    }
+
+    .monitor-step__dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-2);
+      background: rgba(148, 163, 184, 0.1);
+    }
+
+    .monitor-step__title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-1);
+    }
+
+    .monitor-step__sub {
+      font-size: 11px;
+      color: var(--text-2);
+      margin-top: 4px;
+      line-height: 1.5;
+    }
+
+    .monitor-step.is-active {
+      border-color: rgba(42, 126, 77, 0.28);
+      box-shadow: inset 0 0 0 1px rgba(42, 126, 77, 0.08);
+    }
+
+    .monitor-step.is-active .monitor-step__dot {
+      color: #206746;
+      border-color: rgba(42, 126, 77, 0.28);
+      background: rgba(42, 126, 77, 0.14);
+    }
+
+    .monitor-step.is-complete .monitor-step__dot {
+      color: #ffffff;
+      border-color: #2a7e4d;
+      background: #2a7e4d;
+    }
+
+    .monitor-step.is-failed {
+      border-color: rgba(203, 41, 93, 0.26);
+      box-shadow: inset 0 0 0 1px rgba(203, 41, 93, 0.08);
+    }
+
+    .monitor-step.is-failed .monitor-step__dot {
+      color: #ffffff;
+      border-color: rgba(203, 41, 93, 0.4);
+      background: #cb295d;
+    }
+
+    .monitor-log {
+      min-height: 320px;
+      max-height: 420px;
+      overflow: auto;
+      padding: 12px;
+      border-radius: var(--r-12);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      background: #f8fafc;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 11px;
+      line-height: 1.6;
+      color: #0f172a;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .monitor-log__line {
+      padding: 0 0 8px;
+      border-bottom: 1px dashed rgba(15, 23, 42, 0.08);
+      margin-bottom: 8px;
+    }
+
+    .monitor-log__line:last-child {
+      border-bottom: 0;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .monitor-log__meta {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      color: #64748b;
+      margin-bottom: 4px;
+    }
+
+    .monitor-log__line.is-error {
+      color: #9f1239;
+    }
+
+    .monitor-log__line.is-warn {
+      color: #9a3412;
+    }
+
+    .monitor-empty {
+      color: var(--text-2);
+      font-size: 12px;
+    }
+
+    @media (max-width: 1180px) {
+      .monitor-grid,
+      .marketplace-layout,
+      .registry-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body class="to-ui" data-theme="light">
+  <div class="page">
+    <div class="to-card" data-elev="2">
+      <div class="to-card__header">
+        <div>
+          <div class="header-title" data-i18n="title">Service Installation</div>
+          <div class="subtext" id="authStatus">-</div>
+        </div>
+        <div class="toolbar">
+          <span class="badge-inline"><span data-i18n="badge.admin">ADMIN</span></span>
+          <button class="to-btn" data-variant="ghost" id="toggleAdvancedBtn" data-i18n="actions.advanced">Advanced</button>
+          <a class="to-btn" data-variant="ghost" href="/" data-i18n="actions.back">Back</a>
+          <button class="to-btn" data-variant="soft" id="refreshBtn" data-i18n="refresh">Refresh</button>
+        </div>
+      </div>
+      <div class="to-card__body">
+        <div id="alertBox" class="alert" style="display:none"></div>
+      </div>
+    </div>
+
+    <div class="to-card" data-elev="2">
+      <div class="to-card__header">
+          <div class="to-card__title" data-i18n="guide.title">Service Installation Guide</div>
+          <div class="to-card__sub" data-i18n="guide.subtitle">Registry, Gitea catalog sync, and draft install planning now share this workspace. The install worker will be the next phase.</div>
+      </div>
+      <div class="to-card__body">
+        <div class="guide-grid">
+          <div class="guide-card">
+            <div class="guide-card__title" data-i18n="guide.step1Title">1. Deploy service repo</div>
+            <div class="guide-card__body" data-i18n="guide.step1Body">Keep the microservice in its own repo and expose a stable launch URL.</div>
+          </div>
+          <div class="guide-card">
+            <div class="guide-card__title" data-i18n="guide.step2Title">2. Fill registry</div>
+            <div class="guide-card__body" data-i18n="guide.step2Body">Register appId, launchUrl, authMode, iconUrl, access policy, and zh-Hant/en labels.</div>
+          </div>
+          <div class="guide-card">
+            <div class="guide-card__title" data-i18n="guide.step3Title">3. Sync catalog</div>
+            <div class="guide-card__body" data-i18n="guide.step3Body">Sync Gitea releases to discover tagged services and validate their `theone-service.manifest.json`.</div>
+          </div>
+          <div class="guide-card">
+            <div class="guide-card__title" data-i18n="guide.step4Title">4. Draft install</div>
+            <div class="guide-card__body" data-i18n="guide.step4Body">Pick a release, create a draft installation plan, then use the same data to register the OS entry.</div>
+          </div>
+          <div class="guide-card">
+            <div class="guide-card__title" data-i18n="guide.step5Title">5. Refresh OS</div>
+            <div class="guide-card__body" data-i18n="guide.step5Body">This release still updates on refresh. Reload the OS dashboard after enabling a service entry.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="marketplace-layout">
+      <div class="to-card" data-elev="2">
+        <div class="to-card__header">
+          <div>
+            <div class="to-card__title" data-i18n="catalog.title">Marketplace Catalog</div>
+            <div class="to-card__sub" data-i18n="catalog.subtitle">Sync Gitea releases, validate manifests, then reuse the metadata for registry and install planning.</div>
+          </div>
+        </div>
+        <div class="to-card__body">
+          <div class="catalog-toolbar">
+            <div class="catalog-toolbar__row">
+              <div class="to-field">
+                <label class="to-label" data-i18n="catalog.owner">Repo Owner / Org</label>
+                <input class="to-input" id="catalogOwner" placeholder="THEONE-Microservices" />
+              </div>
+              <div class="to-field">
+                <label class="to-label" data-i18n="catalog.manifestPath">Manifest Path</label>
+                <input class="to-input" id="catalogManifestPath" placeholder="theone-service.manifest.json" />
+              </div>
+              <div class="to-field">
+                <label class="to-label" data-i18n="catalog.environment">Draft Environment</label>
+                <select class="to-select" id="installEnvironment">
+                  <option value="dev">dev</option>
+                  <option value="uat">uat</option>
+                  <option value="prod">prod</option>
+                </select>
+              </div>
+            </div>
+            <div class="to-field">
+              <label class="to-label" data-i18n="catalog.repoNames">Repo Names</label>
+              <textarea class="to-input to-textarea" id="catalogRepoNames" placeholder="cra-reporting&#10;system-monitor"></textarea>
+              <div class="mini-hint" data-i18n="catalog.repoNamesHint">Leave empty to sync the whole org. One repo per line or comma-separated.</div>
+            </div>
+          </div>
+
+          <div class="catalog-controls">
+            <div class="mini-hint" data-i18n="catalog.syncHint">Draft install only works on releases whose manifest status is valid.</div>
+            <div class="catalog-actions">
+              <button class="to-btn" data-variant="soft" type="button" id="syncCatalogBtn" data-i18n="catalog.sync">Sync Catalog</button>
+            </div>
+          </div>
+
+          <div class="to-table-wrap">
+            <table class="to-table" id="catalogTable">
+              <thead>
+                <tr>
+                  <th data-i18n="catalog.table.release">Release</th>
+                  <th data-i18n="catalog.table.manifest">Manifest</th>
+                  <th data-i18n="catalog.table.runtime">Runtime</th>
+                  <th data-i18n="catalog.table.published">Published</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="empty" id="catalogEmpty" data-i18n="empty">No data</div>
+        </div>
+      </div>
+
+      <div class="to-card" data-elev="2">
+        <div class="to-card__header">
+          <div>
+            <div class="to-card__title" data-i18n="installations.title">Draft / Installed Runtime</div>
+            <div class="to-card__sub" data-i18n="installations.subtitle">This is the first runtime record layer for Marketplace. Actual install/remove worker comes next.</div>
+          </div>
+        </div>
+        <div class="to-card__body">
+          <div class="to-table-wrap">
+            <table class="to-table" id="installationTable">
+              <thead>
+                <tr>
+                  <th data-i18n="installations.table.service">Service</th>
+                  <th data-i18n="installations.table.release">Release</th>
+                  <th data-i18n="installations.table.launch">Launch</th>
+                  <th data-i18n="installations.table.status">Status</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="empty" id="installationEmpty" data-i18n="empty">No data</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="to-card" data-elev="2">
+      <div class="to-card__header">
+        <div>
+          <div class="to-card__title" data-i18n="operations.title">Install Operations</div>
+          <div class="to-card__sub" data-i18n="operations.subtitle">Track progress, failure reason, recovery hints, and rollback readiness before the real installer worker lands.</div>
+        </div>
+      </div>
+      <div class="to-card__body">
+        <div class="to-table-wrap">
+          <table class="to-table" id="operationTable">
+            <thead>
+              <tr>
+                <th data-i18n="operations.table.service">Service</th>
+                <th data-i18n="operations.table.operation">Operation</th>
+                <th data-i18n="operations.table.progress">Progress</th>
+                <th data-i18n="operations.table.recovery">Recovery</th>
+                <th data-i18n="operations.table.error">Error Log</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="empty" id="operationEmpty" data-i18n="empty">No data</div>
+      </div>
+    </div>
+
+    <div class="advanced-workspace" id="advancedRegistryWorkspace">
+    <div class="registry-layout">
+      <div class="to-card" data-elev="2">
+        <div class="to-card__header">
+          <div>
+            <div class="to-card__title" data-i18n="list.title">Installed / Registered Services</div>
+            <div class="to-card__sub" data-i18n="list.subtitle">Manage the service entries the OS loads after login.</div>
+          </div>
+        </div>
+        <div class="to-card__body">
+          <div class="to-table-wrap">
+            <table class="to-table" id="registryTable">
+              <thead>
+                <tr>
+                  <th data-i18n="table.service">Service</th>
+                  <th data-i18n="table.authMode">Auth</th>
+                  <th data-i18n="table.order">Order</th>
+                  <th data-i18n="table.status">Status</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="empty" id="registryEmpty" data-i18n="empty">No data</div>
+        </div>
+      </div>
+
+      <div class="to-card" data-elev="2">
+        <div class="to-card__header">
+          <div>
+            <div class="to-card__title" data-i18n="form.title">Service Entry Detail</div>
+            <div class="to-card__sub" data-i18n="form.subtitle">appId is the stable OS identity. Create once, then update in place.</div>
+          </div>
+        </div>
+        <div class="to-card__body">
+          <form id="registryForm">
+            <input type="hidden" id="editingAppId" />
+            <input type="hidden" id="editingEnvironmentCode" />
+
+            <div class="form-section">
+              <div class="form-section__title" data-i18n="section.identity">Identity</div>
+              <div class="to-row">
+                <div class="to-field">
+                  <label class="to-label" data-i18n="field.appId">appId</label>
+                  <input class="to-input" id="appId" placeholder="cra-reporting" required />
+                  <div class="mini-hint" data-i18n="field.appIdHint">Stable desktop / manifest key. Avoid changing after go-live.</div>
+                </div>
+                <div class="to-field">
+                  <label class="to-label" data-i18n="field.serviceKey">serviceKey</label>
+                  <input class="to-input" id="serviceKey" placeholder="cra-reporting" />
+                  <div class="mini-hint" data-i18n="field.serviceKeyHint">Required only for sso-session-ticket services.</div>
+                </div>
+                <div class="to-field">
+                  <label class="to-label" data-i18n="field.environmentCode">environmentCode</label>
+                  <select class="to-select" id="registryEnvironmentCode"></select>
+                  <div class="mini-hint" data-i18n="field.environmentCodeHint">Use the current environment by default. Pick shared only when the same OS entry should be visible across every environment.</div>
+                </div>
+              </div>
+
+              <div class="to-row">
+                <div class="to-field">
+                  <label class="to-label" data-i18n="field.kind">kind</label>
+                  <select class="to-select" id="kind">
+                    <option value="micro">micro</option>
+                    <option value="legacy">legacy</option>
+                    <option value="external">external</option>
+                  </select>
+                </div>
+                <div class="to-field">
+                  <label class="to-label" data-i18n="field.authMode">authMode</label>
+                  <select class="to-select" id="authMode">
+                    <option value="none">none</option>
+                    <option value="sso-session-ticket">sso-session-ticket</option>
+                  </select>
+                </div>
+                <div class="to-field">
+                  <label class="to-label" data-i18n="field.sortOrder">sortOrder</label>
+                  <input class="to-input" id="sortOrder" type="number" value="1000" />
+                </div>
+              </div>
+
+              <div class="to-field">
+                <label class="to-label" data-i18n="field.launchUrl">launchUrl</label>
+                <input class="to-input" id="launchUrl" placeholder="http://{hostname}:41005/" required />
+              </div>
+              <div class="to-field">
+                <label class="to-label" data-i18n="field.iconUrl">iconUrl</label>
+                <input class="to-input" id="iconUrl" placeholder="icon.png or https://service/icon.png" />
+              </div>
+
+              <div class="checkbox-row">
+                <label class="checkbox-chip">
+                  <input type="checkbox" id="isEnabled" checked />
+                  <span data-i18n="field.isEnabled">Enabled in manifest</span>
+                </label>
+                <label class="checkbox-chip">
+                  <input type="checkbox" id="requiresCentralAdmin" />
+                  <span data-i18n="field.requiresCentralAdmin">Central admin only</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-section">
+              <div class="form-section__title" data-i18n="section.access">Access Policy</div>
+              <div class="to-row">
+                <div class="to-field">
+                  <label class="to-label" data-i18n="field.allowedCompanyCodes">allowedCompanyCodes</label>
+                  <textarea class="to-input to-textarea" id="allowedCompanyCodes" placeholder="ADMIN&#10;TENANT_A"></textarea>
+                </div>
+                <div class="to-field">
+                  <label class="to-label" data-i18n="field.allowedAccountTypes">allowedAccountTypes</label>
+                  <textarea class="to-input to-textarea" id="allowedAccountTypes" placeholder="central_admin&#10;tenant_user"></textarea>
+                </div>
+              </div>
+              <div class="to-row">
+                <div class="to-field">
+                  <label class="to-label" data-i18n="field.allowedDisplayRoleKeys">allowedDisplayRoleKeys</label>
+                  <textarea class="to-input to-textarea" id="allowedDisplayRoleKeys" placeholder="system_admin&#10;tenant_admin"></textarea>
+                </div>
+                <div class="to-field">
+                  <label class="to-label" data-i18n="field.allowedTenantRoleNames">allowedTenantRoleNames</label>
+                  <textarea class="to-input to-textarea" id="allowedTenantRoleNames" placeholder="lab_manager&#10;staff"></textarea>
+                </div>
+              </div>
+              <div class="to-field">
+                <label class="to-label" data-i18n="field.searchKeywords">base searchKeywords</label>
+                <textarea class="to-input to-textarea" id="searchKeywords" placeholder="cra&#10;reporting&#10;通報"></textarea>
+              </div>
+            </div>
+
+            <div class="form-section">
+              <div class="form-section__title" data-i18n="section.localeZh">zh-Hant</div>
+              <div class="to-row">
+                <div class="to-field">
+                  <label class="to-label" data-i18n="field.title">title</label>
+                  <input class="to-input" id="titleZh" placeholder="CRA 通報中心" required />
+                </div>
+                <div class="to-field">
+                  <label class="to-label" data-i18n="field.badge">badge</label>
+                  <input class="to-input" id="badgeZh" placeholder="CRA" />
+                </div>
+              </div>
+              <div class="to-field">
+                <label class="to-label" data-i18n="field.description">description</label>
+                <textarea class="to-input to-textarea" id="descriptionZh" placeholder="CRA Reporting 微服務"></textarea>
+              </div>
+              <div class="to-field">
+                <label class="to-label" data-i18n="field.localeSearchKeywords">localized searchKeywords</label>
+                <textarea class="to-input to-textarea" id="searchKeywordsZh" placeholder="cra&#10;通報"></textarea>
+              </div>
+            </div>
+
+            <div class="form-section">
+              <div class="form-section__title" data-i18n="section.localeEn">en</div>
+              <div class="to-row">
+                <div class="to-field">
+                  <label class="to-label" data-i18n="field.title">title</label>
+                  <input class="to-input" id="titleEn" placeholder="CRA Reporting" required />
+                </div>
+                <div class="to-field">
+                  <label class="to-label" data-i18n="field.badge">badge</label>
+                  <input class="to-input" id="badgeEn" placeholder="CRA" />
+                </div>
+              </div>
+              <div class="to-field">
+                <label class="to-label" data-i18n="field.description">description</label>
+                <textarea class="to-input to-textarea" id="descriptionEn" placeholder="CRA Reporting microservice"></textarea>
+              </div>
+              <div class="to-field">
+                <label class="to-label" data-i18n="field.localeSearchKeywords">localized searchKeywords</label>
+                <textarea class="to-input to-textarea" id="searchKeywordsEn" placeholder="cra&#10;reporting"></textarea>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button class="to-btn" data-variant="primary" type="submit" data-i18n="actions.save">Save</button>
+              <button class="to-btn" data-variant="ghost" type="button" id="resetBtn" data-i18n="actions.reset">Reset</button>
+              <button class="to-btn" data-variant="danger" type="button" id="deleteBtn" data-i18n="actions.delete">Delete</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+    </div>
+  </div>
+
+  <div class="wizard-overlay" id="installWizardModal" hidden>
+    <div class="wizard-panel">
+      <div class="wizard-header">
+        <div>
+          <div class="wizard-header__title" data-i18n="wizard.title">Install Wizard</div>
+          <div class="wizard-header__sub" data-i18n="wizard.subtitle">Follow the steps and the system will prepare the runtime draft and OS entry for you.</div>
+        </div>
+        <button class="to-btn" data-variant="ghost" type="button" id="wizardCloseBtn" data-i18n="actions.close">Close</button>
+      </div>
+
+      <div class="wizard-stepper" id="wizardStepper"></div>
+
+      <div class="wizard-pane" data-step="0">
+        <div class="wizard-preview">
+          <img class="wizard-preview__icon" id="wizardPreviewIcon" alt="service icon" />
+          <div>
+            <div class="wizard-preview__title" id="wizardPreviewTitle">-</div>
+            <div class="wizard-preview__sub" id="wizardPreviewSub">-</div>
+          </div>
+        </div>
+
+        <div class="wizard-grid">
+          <div class="to-field">
+            <label class="to-label" data-i18n="wizard.environment">Environment</label>
+            <select class="to-select" id="wizardEnvironment">
+              <option value="dev">dev</option>
+              <option value="uat">uat</option>
+              <option value="prod">prod</option>
+            </select>
+          </div>
+          <div class="to-field">
+            <label class="to-label" data-i18n="wizard.release">Release</label>
+            <input class="to-input" id="wizardReleaseLabel" disabled />
+          </div>
+        </div>
+
+        <div class="wizard-note" data-i18n="wizard.runtimeDraftNote">The installer will auto-generate launchUrl, serviceKey, iconUrl, runtime plan, and registry payload from the release manifest.</div>
+      </div>
+
+      <div class="wizard-pane" data-step="1">
+        <div class="wizard-grid">
+          <div class="to-field">
+            <label class="to-label" data-i18n="field.title">title</label>
+            <input class="to-input" id="wizardTitleZh" placeholder="CRA 通報中心" />
+          </div>
+          <div class="to-field">
+            <label class="to-label" data-i18n="field.title">title</label>
+            <input class="to-input" id="wizardTitleEn" placeholder="CRA Reporting" />
+          </div>
+        </div>
+        <div class="wizard-grid">
+          <div class="to-field">
+            <label class="to-label" data-i18n="field.badge">badge</label>
+            <input class="to-input" id="wizardBadgeZh" placeholder="CRA" />
+          </div>
+          <div class="to-field">
+            <label class="to-label" data-i18n="field.badge">badge</label>
+            <input class="to-input" id="wizardBadgeEn" placeholder="CRA" />
+          </div>
+        </div>
+        <label class="checkbox-chip">
+          <input type="checkbox" id="wizardRequiresCentralAdmin" />
+          <span data-i18n="wizard.centralAdminOnly">Central admin only</span>
+        </label>
+      </div>
+
+      <div class="wizard-pane" data-step="2">
+        <div class="wizard-kv" id="wizardSummary"></div>
+        <div class="wizard-note" data-i18n="wizard.summaryHint">No need to manually fill IP, launchUrl, iconUrl, or serviceKey. The wizard derives them from the release manifest and current environment.</div>
+      </div>
+
+      <div class="wizard-footer">
+        <div class="wizard-note" id="wizardFooterNote" data-i18n="wizard.installNote">Install will create a runtime draft record and register the service into OS in one go.</div>
+        <div class="wizard-actions">
+          <button class="to-btn" data-variant="ghost" type="button" id="wizardBackBtn" data-i18n="actions.previous">Previous</button>
+          <button class="to-btn" data-variant="soft" type="button" id="wizardNextBtn" data-i18n="actions.next">Next</button>
+          <button class="to-btn" data-variant="primary" type="button" id="wizardInstallBtn" data-i18n="actions.confirmInstall">Install</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wizard-overlay" id="operationMonitorModal" hidden>
+    <div class="wizard-panel monitor-panel">
+      <div class="wizard-header">
+        <div>
+          <div class="wizard-header__title" id="monitorTitle">Installer Progress</div>
+          <div class="wizard-header__sub" id="monitorSubtitle">Preparing installation status...</div>
+        </div>
+        <button class="to-btn" data-variant="ghost" type="button" id="monitorCloseBtn" data-i18n="actions.close">Close</button>
+      </div>
+
+      <div class="monitor-progress">
+        <div class="monitor-progress__top">
+          <div class="monitor-progress__meta">
+            <strong class="monitor-progress__percent" id="monitorProgressPercent">0%</strong>
+            <span id="monitorCurrentStep">-</span>
+          </div>
+          <span class="status-pill" id="monitorStatusPill">Pending</span>
+        </div>
+        <div class="monitor-bar">
+          <div class="monitor-bar__fill" id="monitorProgressFill"></div>
+        </div>
+        <div class="wizard-note" id="monitorStatusNote">Waiting for installer worker...</div>
+      </div>
+
+      <div class="monitor-grid">
+        <div class="monitor-card">
+          <div class="monitor-card__title" data-i18n="monitor.stepsTitle">Processing Checklist</div>
+          <div class="monitor-step-list" id="monitorStepList"></div>
+        </div>
+
+        <div class="monitor-card">
+          <div class="monitor-card__title" data-i18n="monitor.logTitle">Live Activity Log</div>
+          <div class="monitor-log" id="monitorLogConsole"></div>
+        </div>
+      </div>
+
+      <div class="wizard-footer">
+        <div class="wizard-note" id="monitorFooterNote">The installer is deploying the selected microservice in the background.</div>
+        <div class="wizard-actions">
+          <button class="to-btn" data-variant="soft" type="button" id="monitorRefreshBtn" data-i18n="refresh">Refresh</button>
+          <button class="to-btn" data-variant="primary" type="button" id="monitorDoneBtn" data-i18n="actions.close">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/runtime-config.js"></script>
+  <script>
+    const I18N = {
+      "zh-Hant": {
+        title: "服務安裝",
+        refresh: "重新整理",
+        empty: "目前沒有資料",
+        "badge.admin": "ADMIN",
+        "actions.back": "返回使用者管理",
+        "actions.save": "儲存",
+        "actions.reset": "清除",
+        "actions.delete": "刪除",
+        "actions.edit": "編輯",
+        "actions.recover": "Recover",
+        "actions.useInRegistry": "帶入 Registry",
+        "actions.install": "安裝",
+        "actions.advanced": "進階設定",
+        "actions.close": "關閉",
+        "actions.next": "下一步",
+        "actions.previous": "上一步",
+        "actions.confirmInstall": "確認安裝",
+        "actions.draftInstall": "建立草稿安裝",
+        "actions.rollbackLatest": "Rollback 最近草稿",
+        "guide.title": "服務安裝指引",
+        "guide.subtitle": "主流程而家係一鍵 Install Wizard。進階 registry editor 只留俾需要微調的人用。",
+        "guide.step1Title": "1. 部署服務 repo",
+        "guide.step1Body": "微服務保持獨立 repo，release 要帶埋 `theone-service.manifest.json`。",
+        "guide.step2Title": "2. Sync Catalog",
+        "guide.step2Body": "先同步 Gitea release，系統會驗證 manifest 同 runtime metadata。",
+        "guide.step3Title": "3. 同步 catalog",
+        "guide.step3Body": "喺 Catalog 撳 Install，就會打開逐步安裝精靈。",
+        "guide.step4Title": "4. 精靈設定",
+        "guide.step4Body": "只需要揀環境、檢查名稱同存取範圍；launchUrl、icon、serviceKey 會自動生成。",
+        "guide.step5Title": "5. Refresh OS",
+        "guide.step5Body": "完成安裝或卸載後，系統會自動 refresh OS manifest，同步 icon 同服務入口。",
+        "catalog.title": "Marketplace Catalog",
+        "catalog.subtitle": "同步 Gitea release 後，直接按 Install 啟動精靈。日常唔需要再手填 launchUrl 或 iconUrl。",
+        "catalog.owner": "Repo Owner / Org",
+        "catalog.manifestPath": "Manifest Path",
+        "catalog.environment": "草稿環境",
+        "catalog.repoNames": "Repo Names",
+        "catalog.repoNamesHint": "留空代表同步整個 org。可逐行或用逗號輸入。",
+        "catalog.syncHint": "只有 manifest 狀態 valid 嘅 release 可以建立 draft install。",
+        "catalog.sync": "同步 Catalog",
+        "catalog.table.release": "Release",
+        "catalog.table.manifest": "Manifest",
+        "catalog.table.runtime": "Runtime",
+        "catalog.table.published": "發佈時間",
+        "installations.title": "Draft / Installed Runtime",
+        "installations.subtitle": "呢層會顯示已安裝 runtime、host port、route binding 同部署狀態。",
+        "installations.table.service": "服務",
+        "installations.table.release": "Release",
+        "installations.table.launch": "Launch",
+        "installations.table.status": "狀態",
+        "operations.title": "安裝作業記錄",
+        "operations.subtitle": "安裝、卸載、rollback 都會喺度留下進度、錯誤、smoke test 同 recovery 記錄。",
+        "operations.table.service": "服務",
+        "operations.table.operation": "作業",
+        "operations.table.progress": "進度",
+        "operations.table.recovery": "Recovery / Rollback",
+        "operations.table.error": "Error Log",
+        "list.title": "已安裝 / 已註冊服務",
+        "list.subtitle": "OS 登入後會讀取呢份 manifest 清單；Wizard 會自動寫入呢度。",
+        "table.service": "服務",
+        "table.authMode": "認證",
+        "table.order": "排序",
+        "table.status": "狀態",
+        "form.title": "進階 Registry Editor",
+        "form.subtitle": "大部分情況唔需要手填呢區；Install Wizard 會自動建立或更新入口。",
+        "wizard.title": "安裝精靈",
+        "wizard.subtitle": "跟住步驟確認設定，系統會自動建立 runtime 草稿同 OS 入口。",
+        "wizard.stepRelease": "版本",
+        "wizard.stepSetup": "設定",
+        "wizard.stepConfirm": "確認",
+        "wizard.release": "Release",
+        "wizard.environment": "環境",
+        "wizard.centralAdminOnly": "只限中央管理員",
+        "wizard.runtimeDraftNote": "系統會由 release manifest 自動生成 launchUrl、serviceKey、iconUrl 同 runtime plan。",
+        "wizard.summaryHint": "唔使手填 IP、launchUrl、iconUrl 或 serviceKey；精靈會跟 release manifest 同當前環境自動帶出。",
+        "wizard.installNote": "按下安裝後會轉入即時監看畫面，逐步顯示 docker build、runtime start 同 smoke test 狀態。",
+        "monitor.stepsTitle": "處理清單",
+        "monitor.logTitle": "即時作業記錄",
+        "monitor.installTitle": "安裝進度",
+        "monitor.deleteTitle": "卸載進度",
+        "monitor.installSubtitle": "系統正在背景部署微服務 runtime、註冊入口，並執行 smoke test。",
+        "monitor.deleteSubtitle": "系統正在背景移除 runtime、清理 image，同步撤銷 OS 入口。",
+        "monitor.footer.running": "安裝器正在背景執行，請保持此視窗開啟以即時查看進度。",
+        "monitor.footer.completed": "作業已完成，你而家可以直接回到桌面使用或繼續管理其他服務。",
+        "monitor.footer.failed": "作業失敗，請根據下面 log、recovery hint 同 rollback 狀態處理。",
+        "monitor.pending": "等待作業開始...",
+        "monitor.step.prepare": "準備 release 與 runtime",
+        "monitor.step.build": "建立 Docker image",
+        "monitor.step.runtime": "啟動或替換 runtime",
+        "monitor.step.smoke": "執行 smoke test",
+        "monitor.step.publish": "發佈 OS 入口",
+        "monitor.step.cleanup": "清理 runtime 與 image",
+        "monitor.step.records": "移除 registry 與 records",
+        "wizard.summary.serviceSlug": "serviceSlug",
+        "wizard.summary.launchUrl": "launchUrl",
+        "wizard.summary.iconUrl": "iconUrl",
+        "wizard.summary.authMode": "authMode",
+        "wizard.summary.routeMode": "routeMode",
+        "section.identity": "基本識別",
+        "section.access": "存取政策",
+        "section.localeZh": "中文文案",
+        "section.localeEn": "英文文案",
+        "field.appId": "appId",
+        "field.appIdHint": "Desktop / manifest 主鍵。上線後避免改動。",
+        "field.serviceKey": "serviceKey",
+        "field.serviceKeyHint": "只喺 sso-session-ticket 服務需要。",
+        "field.environmentCode": "environmentCode",
+        "field.environmentCodeHint": "預設請用目前環境；只有真係要跨所有環境共用時先用 shared。",
+        "field.kind": "kind",
+        "field.authMode": "authMode",
+        "field.sortOrder": "sortOrder",
+        "field.launchUrl": "launchUrl",
+        "field.iconUrl": "iconUrl",
+        "field.isEnabled": "在 manifest 中啟用",
+        "field.requiresCentralAdmin": "僅限中央管理員",
+        "field.allowedCompanyCodes": "allowedCompanyCodes",
+        "field.allowedAccountTypes": "allowedAccountTypes",
+        "field.allowedDisplayRoleKeys": "allowedDisplayRoleKeys",
+        "field.allowedTenantRoleNames": "allowedTenantRoleNames",
+        "field.searchKeywords": "基礎 searchKeywords",
+        "field.title": "title",
+        "field.badge": "badge",
+        "field.description": "description",
+        "field.localeSearchKeywords": "localized searchKeywords",
+        "status.enabled": "啟用",
+        "status.disabled": "停用",
+        "status.valid": "有效",
+        "status.missing": "缺失",
+        "status.invalid": "無效",
+        "status.draft": "草稿",
+        "status.installed": "已安裝",
+        "status.available": "可安裝",
+        "status.running": "進行中",
+        "status.completed": "完成",
+        "status.failed": "失敗",
+        "message.requireAdmin": "此頁僅限系統管理員使用",
+        "message.created": "已建立 registry entry",
+        "message.saved": "已更新 registry entry",
+        "message.deleted": "已刪除 registry entry",
+        "message.catalogSynced": "Catalog 已同步",
+        "message.installDrafted": "已建立或更新草稿安裝",
+        "message.installCompleted": "已完成安裝，runtime 已部署並同步更新 OS 入口",
+        "message.prefilled": "已將 release 資料帶入 registry 表單",
+        "message.validManifestOnly": "只有 manifest 狀態為 valid 的 release 才可建立草稿安裝",
+        "message.rollbackCompleted": "已完成 rollback",
+        "message.installationDeleted": "已移除 runtime、安裝記錄，並同步清走 OS 入口"
+      },
+      "en": {
+        title: "Service Installation",
+        refresh: "Refresh",
+        empty: "No data",
+        "badge.admin": "ADMIN",
+        "actions.back": "Back to Admin Users",
+        "actions.save": "Save",
+        "actions.reset": "Reset",
+        "actions.delete": "Delete",
+        "actions.edit": "Edit",
+        "actions.recover": "Recover",
+        "actions.useInRegistry": "Use in Registry",
+        "actions.install": "Install",
+        "actions.advanced": "Advanced",
+        "actions.close": "Close",
+        "actions.next": "Next",
+        "actions.previous": "Previous",
+        "actions.confirmInstall": "Confirm Install",
+        "actions.draftInstall": "Draft Install",
+        "actions.rollbackLatest": "Rollback Latest Draft",
+        "guide.title": "Service Installation Guide",
+        "guide.subtitle": "The main flow is now the one-click Install Wizard. The advanced registry editor remains only for manual fine-tuning.",
+        "guide.step1Title": "1. Deploy service repo",
+        "guide.step1Body": "Keep the microservice in its own repo and publish releases with `theone-service.manifest.json`.",
+        "guide.step2Title": "2. Sync catalog",
+        "guide.step2Body": "Sync the Gitea release first so the system can validate the manifest and runtime metadata.",
+        "guide.step3Title": "3. Sync catalog",
+        "guide.step3Body": "Click Install from the catalog to open the step-by-step wizard.",
+        "guide.step4Title": "4. Wizard setup",
+        "guide.step4Body": "Only confirm the environment, labels, and access scope. launchUrl, icon, and serviceKey are auto-derived.",
+        "guide.step5Title": "5. Refresh OS",
+        "guide.step5Body": "The OS manifest now refreshes automatically after install or uninstall so the desktop stays in sync.",
+        "catalog.title": "Marketplace Catalog",
+        "catalog.subtitle": "Sync Gitea releases, then click Install to launch the wizard. You should not need to manually key in launchUrl or iconUrl anymore.",
+        "catalog.owner": "Repo Owner / Org",
+        "catalog.manifestPath": "Manifest Path",
+        "catalog.environment": "Draft Environment",
+        "catalog.repoNames": "Repo Names",
+        "catalog.repoNamesHint": "Leave empty to sync the whole org. One repo per line or comma-separated.",
+        "catalog.syncHint": "Only releases with a valid manifest can be drafted.",
+        "catalog.sync": "Sync Catalog",
+        "catalog.table.release": "Release",
+        "catalog.table.manifest": "Manifest",
+        "catalog.table.runtime": "Runtime",
+        "catalog.table.published": "Published",
+        "installations.title": "Draft / Installed Runtime",
+        "installations.subtitle": "This workspace shows installed runtime records, host ports, route bindings, and deployment status.",
+        "installations.table.service": "Service",
+        "installations.table.release": "Release",
+        "installations.table.launch": "Launch",
+        "installations.table.status": "Status",
+        "operations.title": "Install Operations",
+        "operations.subtitle": "Install, delete, and rollback all record progress, smoke test status, failure details, and recovery hints here.",
+        "operations.table.service": "Service",
+        "operations.table.operation": "Operation",
+        "operations.table.progress": "Progress",
+        "operations.table.recovery": "Recovery / Rollback",
+        "operations.table.error": "Error Log",
+        "list.title": "Installed / Registered Services",
+        "list.subtitle": "These are the service entries the OS loads after login. The wizard writes here automatically.",
+        "table.service": "Service",
+        "table.authMode": "Auth",
+        "table.order": "Order",
+        "table.status": "Status",
+        "form.title": "Advanced Registry Editor",
+        "form.subtitle": "Most installs should not need this section. The wizard will create or update the entry for you.",
+        "wizard.title": "Install Wizard",
+        "wizard.subtitle": "Walk through the steps and the system will prepare the runtime draft and OS entry for you.",
+        "wizard.stepRelease": "Release",
+        "wizard.stepSetup": "Setup",
+        "wizard.stepConfirm": "Confirm",
+        "wizard.release": "Release",
+        "wizard.environment": "Environment",
+        "wizard.centralAdminOnly": "Central admin only",
+        "wizard.runtimeDraftNote": "The system auto-generates launchUrl, serviceKey, iconUrl, and the runtime plan from the release manifest.",
+        "wizard.summaryHint": "No need to manually fill IP, launchUrl, iconUrl, or serviceKey. The wizard derives them from the release manifest and current environment.",
+        "wizard.installNote": "Install will switch into a live progress view that shows docker build, runtime start, and smoke test updates.",
+        "monitor.stepsTitle": "Processing Checklist",
+        "monitor.logTitle": "Live Activity Log",
+        "monitor.installTitle": "Installation Progress",
+        "monitor.deleteTitle": "Uninstall Progress",
+        "monitor.installSubtitle": "The installer is deploying the microservice runtime, publishing the OS entry, and running smoke tests in the background.",
+        "monitor.deleteSubtitle": "The installer is removing runtime containers, cleaning up images, and withdrawing the OS entry in the background.",
+        "monitor.footer.running": "The installer is still running in the background. Keep this window open to watch live progress.",
+        "monitor.footer.completed": "The operation is complete. You can go back to the desktop or continue managing services.",
+        "monitor.footer.failed": "The operation failed. Use the live log, recovery hint, and rollback status below to troubleshoot.",
+        "monitor.pending": "Waiting for worker status...",
+        "monitor.step.prepare": "Prepare release and runtime",
+        "monitor.step.build": "Build Docker images",
+        "monitor.step.runtime": "Start or replace runtime",
+        "monitor.step.smoke": "Run smoke tests",
+        "monitor.step.publish": "Publish OS entry",
+        "monitor.step.cleanup": "Remove runtime and images",
+        "monitor.step.records": "Remove registry and records",
+        "wizard.summary.serviceSlug": "serviceSlug",
+        "wizard.summary.launchUrl": "launchUrl",
+        "wizard.summary.iconUrl": "iconUrl",
+        "wizard.summary.authMode": "authMode",
+        "wizard.summary.routeMode": "routeMode",
+        "section.identity": "Identity",
+        "section.access": "Access Policy",
+        "section.localeZh": "zh-Hant Copy",
+        "section.localeEn": "English Copy",
+        "field.appId": "appId",
+        "field.appIdHint": "Stable desktop / manifest key. Avoid changing after go-live.",
+        "field.serviceKey": "serviceKey",
+        "field.serviceKeyHint": "Required only for sso-session-ticket services.",
+        "field.environmentCode": "environmentCode",
+        "field.environmentCodeHint": "Use the current environment by default. Pick shared only when the same OS entry should be visible across every environment.",
+        "field.kind": "kind",
+        "field.authMode": "authMode",
+        "field.sortOrder": "sortOrder",
+        "field.launchUrl": "launchUrl",
+        "field.iconUrl": "iconUrl",
+        "field.isEnabled": "Enabled in manifest",
+        "field.requiresCentralAdmin": "Central admin only",
+        "field.allowedCompanyCodes": "allowedCompanyCodes",
+        "field.allowedAccountTypes": "allowedAccountTypes",
+        "field.allowedDisplayRoleKeys": "allowedDisplayRoleKeys",
+        "field.allowedTenantRoleNames": "allowedTenantRoleNames",
+        "field.searchKeywords": "base searchKeywords",
+        "field.title": "title",
+        "field.badge": "badge",
+        "field.description": "description",
+        "field.localeSearchKeywords": "localized searchKeywords",
+        "status.enabled": "Enabled",
+        "status.disabled": "Disabled",
+        "status.valid": "Valid",
+        "status.missing": "Missing",
+        "status.invalid": "Invalid",
+        "status.draft": "Draft",
+        "status.installed": "Installed",
+        "status.available": "Available",
+        "status.running": "Running",
+        "status.completed": "Completed",
+        "status.failed": "Failed",
+        "message.requireAdmin": "This page is restricted to system administrators",
+        "message.created": "Registry entry created",
+        "message.saved": "Registry entry updated",
+        "message.deleted": "Registry entry deleted",
+        "message.catalogSynced": "Catalog synced",
+        "message.installDrafted": "Draft installation created or updated",
+        "message.installCompleted": "Installation completed, runtime deployed, and the OS entry has been updated",
+        "message.prefilled": "Release metadata has been loaded into the registry form",
+        "message.validManifestOnly": "Only releases with a valid manifest can be drafted",
+        "message.rollbackCompleted": "Rollback completed",
+        "message.installationDeleted": "Runtime removed, installation record deleted, and the OS entry has been removed"
+      }
+    };
+
+    const state = {
+      services: [],
+      catalogReleases: [],
+      installations: [],
+      operations: [],
+      registryContext: {
+        currentEnvironment: 'dev',
+        visibleEnvironments: ['shared', 'dev'],
+      },
+      marketplaceContext: {
+        allowedEnvironments: ['dev', 'uat'],
+        defaultEnvironment: 'dev',
+      },
+      wizard: {
+        open: false,
+        step: 0,
+        busy: false,
+        release: null,
+      },
+      monitor: {
+        open: false,
+        mode: 'install',
+        installationId: '',
+        releaseLabel: '',
+        requestPending: false,
+        requestError: '',
+        completionHandled: false,
+        operation: null,
+      },
+    };
+    let authReady = false;
+    let authContext = null;
+    let currentLang = 'zh-Hant';
+    let operationMonitorTimer = null;
+    const seenTickets = new Set();
+    const parentOrigin = (() => {
+      try {
+        return document.referrer ? new URL(document.referrer).origin : null;
+      } catch (_) {
+        return null;
+      }
+    })();
+
+    function t(key) {
+      return (I18N[currentLang] && I18N[currentLang][key]) || (I18N.en[key] || key);
+    }
+
+    function applyI18n() {
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        el.textContent = t(el.getAttribute('data-i18n'));
+      });
+    }
+
+    function escapeHtml(value) {
+      return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatDateTime(value) {
+      if (!value) return '-';
+      const parsed = new Date(value);
+      if (Number.isNaN(parsed.getTime())) return '-';
+      return parsed.toLocaleString(currentLang === 'zh-Hant' ? 'zh-HK' : 'en-US', {
+        hour12: false,
+      });
+    }
+
+    function setAlert(message, tone) {
+      const box = document.getElementById('alertBox');
+      if (!message) {
+        box.style.display = 'none';
+        box.textContent = '';
+        box.className = 'alert';
+        return;
+      }
+      box.style.display = 'block';
+      box.textContent = message;
+      box.className = `alert ${tone === 'error' ? 'is-error' : 'is-success'}`;
+    }
+
+    function sendToShell(action, payload) {
+      try {
+        window.parent?.postMessage({ type: 'theone:shell', action, payload: payload || {} }, parentOrigin || '*');
+      } catch (_) {}
+    }
+
+    function refreshShellServices(reason) {
+      sendToShell('manifest:refresh', { reason: reason || 'service-installation' });
+    }
+
+    function apiBase() {
+      const cfg = window.__ADMIN_USER_CONFIG__ || {};
+      return cfg.backendUrl || location.origin;
+    }
+
+    async function fetchJson(path, options = {}) {
+      const headers = Object.assign({}, options.headers || {});
+      const res = await fetch(`${apiBase()}${path}`, { ...options, headers, credentials: 'include' });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        const message = body.message || `${res.status} ${res.statusText}`;
+        throw new Error(message);
+      }
+      return res.json();
+    }
+
+    async function exchangeTicket(ticket) {
+      const payload = await fetchJson('/api/auth/exchange', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ticket }),
+      });
+      authContext = payload && payload.context ? payload.context : null;
+      authReady = true;
+      return payload;
+    }
+
+    async function resolveSessionAfterAuthExchange(ticket) {
+      if (!ticket || seenTickets.has(ticket)) return null;
+      seenTickets.add(ticket);
+
+      try {
+        await exchangeTicket(ticket);
+      } catch (exchangeErr) {
+        try {
+          await fetchJson('/api/session/context');
+        } catch (_) {
+          throw exchangeErr;
+        }
+      }
+
+      return fetchJson('/api/session/context');
+    }
+
+    function parseList(value) {
+      return String(value || '')
+        .split(/[\n,]/g)
+        .map((item) => item.trim())
+        .filter(Boolean);
+    }
+
+    function formatList(list) {
+      return Array.isArray(list) ? list.join('\n') : '';
+    }
+
+    function normalizeIdentity(value) {
+      return String(value || '').trim().toLowerCase();
+    }
+
+    function normalizeEnvironmentList(values) {
+      const raw = Array.isArray(values) ? values : [];
+      const normalized = raw
+        .map((item) => normalizeIdentity(item))
+        .filter(Boolean);
+      return Array.from(new Set(normalized));
+    }
+
+    function getMarketplaceAllowedEnvironments() {
+      const configured = normalizeEnvironmentList(state.marketplaceContext && state.marketplaceContext.allowedEnvironments);
+      return configured.length ? configured : ['dev', 'uat'];
+    }
+
+    function getMarketplaceDefaultEnvironment() {
+      const allowed = getMarketplaceAllowedEnvironments();
+      const configured = normalizeIdentity(state.marketplaceContext && state.marketplaceContext.defaultEnvironment);
+      return allowed.includes(configured) ? configured : (allowed[0] || 'dev');
+    }
+
+    function renderEnvironmentSelect(selectId) {
+      const select = document.getElementById(selectId);
+      if (!select) return;
+
+      const allowed = getMarketplaceAllowedEnvironments();
+      const current = normalizeIdentity(select.value);
+      const nextValue = allowed.includes(current) ? current : getMarketplaceDefaultEnvironment();
+      select.innerHTML = allowed
+        .map((environmentCode) => `<option value="${escapeHtml(environmentCode)}">${escapeHtml(environmentCode)}</option>`)
+        .join('');
+      select.value = nextValue;
+    }
+
+    function applyMarketplaceContext(context) {
+      const allowedEnvironments = normalizeEnvironmentList(context && context.allowedEnvironments);
+      const defaultEnvironment = normalizeIdentity(context && context.defaultEnvironment);
+      state.marketplaceContext = {
+        allowedEnvironments: allowedEnvironments.length ? allowedEnvironments : ['dev', 'uat'],
+        defaultEnvironment: defaultEnvironment || (allowedEnvironments[0] || 'dev'),
+      };
+      renderEnvironmentSelect('installEnvironment');
+      renderEnvironmentSelect('wizardEnvironment');
+    }
+
+    function getRegistryCurrentEnvironment() {
+      const configured = normalizeIdentity(state.registryContext && state.registryContext.currentEnvironment);
+      return configured && configured !== 'shared' ? configured : getMarketplaceDefaultEnvironment();
+    }
+
+    function registryEnvironmentRank(environmentCode, currentEnvironment = getRegistryCurrentEnvironment()) {
+      const normalized = normalizeIdentity(environmentCode);
+      if (normalized === normalizeIdentity(currentEnvironment)) return 0;
+      if (normalized === 'shared') return 1;
+      return 2;
+    }
+
+    function getRegistryVisibleEnvironments() {
+      const configured = normalizeEnvironmentList(state.registryContext && state.registryContext.visibleEnvironments);
+      const currentEnvironment = getRegistryCurrentEnvironment();
+      return Array.from(new Set([...configured, currentEnvironment, 'shared']))
+        .filter(Boolean)
+        .sort((left, right) => {
+          const rankDelta = registryEnvironmentRank(left, currentEnvironment) - registryEnvironmentRank(right, currentEnvironment);
+          return rankDelta !== 0 ? rankDelta : left.localeCompare(right);
+        });
+    }
+
+    function renderRegistryEnvironmentSelect(forceValue) {
+      const select = document.getElementById('registryEnvironmentCode');
+      if (!select) return;
+
+      const options = getRegistryVisibleEnvironments();
+      const currentValue = normalizeIdentity(forceValue || select.value);
+      const nextValue = options.includes(currentValue) ? currentValue : getRegistryCurrentEnvironment();
+      select.innerHTML = options
+        .map((environmentCode) => `<option value="${escapeHtml(environmentCode)}">${escapeHtml(environmentCode)}</option>`)
+        .join('');
+      select.value = nextValue;
+    }
+
+    function applyRegistryContext(context) {
+      const currentEnvironment = normalizeIdentity(context && context.currentEnvironment) || getMarketplaceDefaultEnvironment();
+      const visibleEnvironments = normalizeEnvironmentList(context && context.visibleEnvironments);
+      state.registryContext = {
+        currentEnvironment,
+        visibleEnvironments: visibleEnvironments.length
+          ? visibleEnvironments
+          : Array.from(new Set(['shared', currentEnvironment])),
+      };
+      renderRegistryEnvironmentSelect();
+    }
+
+    function pickPreferredServiceEntry(candidates, environmentOverride) {
+      if (!Array.isArray(candidates) || !candidates.length) {
+        return null;
+      }
+
+      const targetEnvironment = normalizeIdentity(environmentOverride || getRegistryCurrentEnvironment());
+      return [...candidates]
+        .sort((left, right) => {
+          const rankDelta = registryEnvironmentRank(left && left.environmentCode, targetEnvironment)
+            - registryEnvironmentRank(right && right.environmentCode, targetEnvironment);
+          if (rankDelta !== 0) return rankDelta;
+
+          const leftSort = Number(left && left.sortOrder || 0);
+          const rightSort = Number(right && right.sortOrder || 0);
+          if (leftSort !== rightSort) return leftSort - rightSort;
+
+          return String(left && left.appId || '').localeCompare(String(right && right.appId || ''));
+        })[0] || null;
+    }
+
+    function collectIdentityCandidates(source) {
+      return Array.from(
+        new Set(
+          [
+            source && source.appId,
+            source && source.serviceSlug,
+            source && source.serviceKey,
+            source && source.repoName,
+            source && source.routeSlug,
+          ]
+            .map(normalizeIdentity)
+            .filter(Boolean),
+        ),
+      );
+    }
+
+    function pickTranslation(row, locale) {
+      const items = Array.isArray(row && row.translations) ? row.translations : [];
+      return items.find((item) => item.locale === locale) || { locale, title: '', badge: '', description: '', searchKeywords: [] };
+    }
+
+    function manifestStatusLabel(status) {
+      if (status === 'valid') return t('status.valid');
+      if (status === 'missing') return t('status.missing');
+      return t('status.invalid');
+    }
+
+    function manifestStatusClass(status) {
+      if (status === 'valid') return 'is-valid';
+      if (status === 'missing') return 'is-missing';
+      return 'is-invalid';
+    }
+
+    function operationStatusLabel(status) {
+      if (status === 'running') return t('status.running');
+      if (status === 'completed') return t('status.completed');
+      if (status === 'failed') return t('status.failed');
+      return status || '-';
+    }
+
+    function humanizeStep(step) {
+      const lookup = {
+        'preparing-runtime': t('monitor.step.prepare'),
+        'resolving-release-source': t('monitor.step.prepare'),
+        'building-images': t('monitor.step.build'),
+        'building-backend-image': t('monitor.step.build'),
+        'building-frontend-image': t('monitor.step.build'),
+        'replacing-containers': t('monitor.step.runtime'),
+        'starting-runtime': t('monitor.step.runtime'),
+        'starting-backend-runtime': t('monitor.step.runtime'),
+        'starting-frontend-runtime': t('monitor.step.runtime'),
+        'health-checking': t('monitor.step.smoke'),
+        'smoke-testing-backend': t('monitor.step.smoke'),
+        'smoke-testing-frontend': t('monitor.step.smoke'),
+        'saving-installation': t('monitor.step.publish'),
+        'apply-complete': t('monitor.step.publish'),
+        'loading-installation': t('monitor.step.prepare'),
+        'removing-runtime': t('monitor.step.cleanup'),
+        'removing-images': t('monitor.step.cleanup'),
+        'removing-runtime-records': t('monitor.step.records'),
+        'delete-complete': t('monitor.step.records'),
+      };
+      if (lookup[step]) return lookup[step];
+      return String(step || '-')
+        .replace(/-/g, ' ')
+        .replace(/\b\w/g, (char) => char.toUpperCase());
+    }
+
+    function stopOperationMonitorPolling() {
+      if (operationMonitorTimer) {
+        clearTimeout(operationMonitorTimer);
+        operationMonitorTimer = null;
+      }
+    }
+
+    function scheduleOperationMonitorPolling(delayMs = 1000) {
+      stopOperationMonitorPolling();
+      if (!state.monitor.open) return;
+      operationMonitorTimer = setTimeout(() => {
+        pollOperationMonitor().catch((error) => {
+          state.monitor.requestError = error.message || 'Operation polling failed';
+          renderOperationMonitor();
+        });
+      }, delayMs);
+    }
+
+    function buildMonitorSteps(mode) {
+      if (mode === 'delete') {
+        return [
+          {
+            key: 'prepare',
+            title: t('monitor.step.prepare'),
+            stepNames: ['loading-installation'],
+            phases: ['load-installation'],
+          },
+          {
+            key: 'cleanup',
+            title: t('monitor.step.cleanup'),
+            stepNames: ['removing-runtime', 'removing-images'],
+            phases: ['remove-runtime'],
+          },
+          {
+            key: 'records',
+            title: t('monitor.step.records'),
+            stepNames: ['removing-runtime-records', 'delete-complete', 'delete-failed'],
+            phases: ['delete-complete', 'delete-installation'],
+          },
+        ];
+      }
+
+      return [
+        {
+          key: 'prepare',
+          title: t('monitor.step.prepare'),
+          stepNames: ['preparing-runtime', 'resolving-release-source'],
+          phases: ['load-installation', 'materialize-source', 'allocate-runtime'],
+        },
+        {
+          key: 'build',
+          title: t('monitor.step.build'),
+          stepNames: ['building-images', 'building-backend-image', 'building-frontend-image'],
+          phases: ['build-image', 'docker-build'],
+        },
+        {
+          key: 'runtime',
+          title: t('monitor.step.runtime'),
+          stepNames: ['replacing-containers', 'starting-runtime', 'starting-backend-runtime', 'starting-frontend-runtime'],
+          phases: ['start-container'],
+        },
+        {
+          key: 'smoke',
+          title: t('monitor.step.smoke'),
+          stepNames: ['health-checking', 'smoke-testing-backend', 'smoke-testing-frontend'],
+          phases: ['smoke-test', 'health-check'],
+        },
+        {
+          key: 'publish',
+          title: t('monitor.step.publish'),
+          stepNames: ['saving-installation', 'apply-complete', 'apply-failed'],
+          phases: ['publish-registry'],
+        },
+      ];
+    }
+
+    function resolveMonitorCurrentIndex(operation, mode) {
+      const steps = buildMonitorSteps(mode);
+      const currentStep = String(operation && operation.currentStep || '').trim();
+      const byStep = steps.findIndex((item) => item.stepNames.includes(currentStep));
+      if (byStep >= 0) return byStep;
+
+      const logs = Array.isArray(operation && operation.logs) ? operation.logs : [];
+      for (let index = steps.length - 1; index >= 0; index -= 1) {
+        if (logs.some((log) => steps[index].phases.includes(String(log.phase || '')))) {
+          return index;
+        }
+      }
+
+      return 0;
+    }
+
+    function buildMonitorStepItems(mode, operation) {
+      const definitions = buildMonitorSteps(mode);
+      const currentIndex = resolveMonitorCurrentIndex(operation, mode);
+      const logs = Array.isArray(operation && operation.logs) ? operation.logs : [];
+
+      return definitions.map((definition, index) => {
+        const latestLog = [...logs].reverse().find((log) => definition.phases.includes(String(log.phase || '')));
+        let status = 'pending';
+        if (operation && operation.status === 'completed') {
+          status = 'complete';
+        } else if (operation && operation.status === 'failed') {
+          status = index < currentIndex ? 'complete' : (index === currentIndex ? 'failed' : 'pending');
+        } else if (operation) {
+          status = index < currentIndex ? 'complete' : (index === currentIndex ? 'active' : 'pending');
+        } else if (state.monitor.requestPending && index === 0) {
+          status = 'active';
+        }
+
+        return {
+          title: definition.title,
+          status,
+          sub: latestLog ? latestLog.message : '',
+        };
+      });
+    }
+
+    function renderOperationMonitor() {
+      const modal = document.getElementById('operationMonitorModal');
+      modal.hidden = !state.monitor.open;
+      if (!state.monitor.open) {
+        return;
+      }
+
+      const operation = state.monitor.operation;
+      const mode = state.monitor.mode === 'delete' ? 'delete' : 'install';
+      const logs = Array.isArray(operation && operation.logs) ? operation.logs.slice(-120) : [];
+      const latestLog = logs.length ? logs[logs.length - 1] : null;
+      const progressPercent = Math.max(0, Math.min(100, Number(operation && operation.progressPercent || 0)));
+      const statusText = operation ? operationStatusLabel(operation.status) : t('status.running');
+      const subtitle = mode === 'delete' ? t('monitor.deleteSubtitle') : t('monitor.installSubtitle');
+      const footerText = operation && operation.status === 'completed'
+        ? t('monitor.footer.completed')
+        : (operation && operation.status === 'failed' ? t('monitor.footer.failed') : t('monitor.footer.running'));
+
+      document.getElementById('monitorTitle').textContent = mode === 'delete' ? t('monitor.deleteTitle') : t('monitor.installTitle');
+      document.getElementById('monitorSubtitle').textContent = state.monitor.releaseLabel
+        ? `${state.monitor.releaseLabel} / ${subtitle}`
+        : subtitle;
+      document.getElementById('monitorProgressPercent').textContent = `${progressPercent}%`;
+      document.getElementById('monitorCurrentStep').textContent = operation
+        ? humanizeStep(operation.currentStep)
+        : t('monitor.pending');
+      document.getElementById('monitorStatusPill').textContent = statusText;
+      document.getElementById('monitorProgressFill').style.width = `${progressPercent}%`;
+      document.getElementById('monitorStatusNote').textContent = state.monitor.requestError
+        || (latestLog && latestLog.message)
+        || (operation && (operation.errorMessage || operation.recoveryHint))
+        || t('monitor.pending');
+      document.getElementById('monitorFooterNote').textContent = footerText;
+
+      const stepList = document.getElementById('monitorStepList');
+      stepList.innerHTML = buildMonitorStepItems(mode, operation).map((item, index) => `
+        <div class="monitor-step ${item.status === 'active' ? 'is-active' : ''} ${item.status === 'complete' ? 'is-complete' : ''} ${item.status === 'failed' ? 'is-failed' : ''}">
+          <div class="monitor-step__dot">${escapeHtml(item.status === 'complete' ? '✓' : item.status === 'failed' ? '!' : String(index + 1))}</div>
+          <div>
+            <div class="monitor-step__title">${escapeHtml(item.title)}</div>
+            <div class="monitor-step__sub">${escapeHtml(item.sub || (item.status === 'active' ? t('status.running') : '-'))}</div>
+          </div>
+        </div>
+      `).join('');
+
+      const logConsole = document.getElementById('monitorLogConsole');
+      logConsole.innerHTML = logs.length
+        ? logs.map((log) => `
+            <div class="monitor-log__line ${String(log.level || '').toLowerCase() === 'error' ? 'is-error' : ''} ${String(log.level || '').toLowerCase() === 'warn' ? 'is-warn' : ''}">
+              <div class="monitor-log__meta">
+                <span>${escapeHtml(formatDateTime(log.occurredAt))}</span>
+                <span>${escapeHtml(log.phase || '-')}</span>
+                <span>${escapeHtml(String(log.level || 'info').toUpperCase())}</span>
+              </div>
+              <div>${escapeHtml(log.message || '-')}</div>
+            </div>
+          `).join('')
+        : `<div class="monitor-empty">${escapeHtml(state.monitor.requestPending ? t('monitor.pending') : '-')}</div>`;
+      if (state.monitor.requestPending || (operation && operation.status === 'running')) {
+        logConsole.scrollTop = logConsole.scrollHeight;
+      }
+
+      const closeBtn = document.getElementById('monitorDoneBtn');
+      const cornerCloseBtn = document.getElementById('monitorCloseBtn');
+      closeBtn.textContent = operation && operation.status === 'running' ? t('actions.close') : t('actions.close');
+      cornerCloseBtn.disabled = false;
+      document.getElementById('monitorRefreshBtn').disabled = false;
+    }
+
+    function openOperationMonitor(options) {
+      stopOperationMonitorPolling();
+      state.monitor.open = true;
+      state.monitor.mode = options && options.mode === 'delete' ? 'delete' : 'install';
+      state.monitor.installationId = String(options && options.installationId || '');
+      state.monitor.releaseLabel = String(options && options.releaseLabel || '');
+      state.monitor.requestPending = true;
+      state.monitor.requestError = '';
+      state.monitor.completionHandled = false;
+      state.monitor.operation = null;
+      renderOperationMonitor();
+    }
+
+    function closeOperationMonitor() {
+      stopOperationMonitorPolling();
+      state.monitor.open = false;
+      state.monitor.installationId = '';
+      state.monitor.releaseLabel = '';
+      state.monitor.requestPending = false;
+      state.monitor.requestError = '';
+      state.monitor.completionHandled = false;
+      state.monitor.operation = null;
+      renderOperationMonitor();
+    }
+
+    async function loadLatestOperation(installationId) {
+      const payload = await fetchJson(`/api/admin/service-marketplace/installations/${encodeURIComponent(installationId)}/latest-operation`);
+      return payload.item || payload.data || null;
+    }
+
+    async function finalizeOperationMonitor() {
+      if (state.monitor.completionHandled) return;
+      state.monitor.completionHandled = true;
+      state.monitor.requestPending = false;
+      stopOperationMonitorPolling();
+      try {
+        await Promise.all([loadServices(), loadCatalog(), loadInstallations(), loadOperations()]);
+      } catch (_) {}
+      if (state.monitor.operation && state.monitor.operation.status === 'completed') {
+        refreshShellServices(state.monitor.mode === 'delete' ? 'installation-deleted' : 'install-completed');
+        setAlert(
+          state.monitor.mode === 'delete' ? t('message.installationDeleted') : t('message.installCompleted'),
+          'success',
+        );
+      } else if (state.monitor.operation && state.monitor.operation.status === 'failed') {
+        setAlert(state.monitor.operation.errorMessage || state.monitor.requestError || t('monitor.footer.failed'), 'error');
+      }
+      renderOperationMonitor();
+    }
+
+    async function pollOperationMonitor() {
+      if (!state.monitor.open || !state.monitor.installationId) {
+        return;
+      }
+
+      try {
+        const operation = await loadLatestOperation(state.monitor.installationId);
+        if (operation) {
+          state.monitor.operation = operation;
+          if (operation.status !== 'running') {
+            await finalizeOperationMonitor();
+            return;
+          }
+        }
+        state.monitor.requestError = '';
+      } catch (error) {
+        const message = error && error.message ? error.message : 'Operation polling failed';
+        if (!state.monitor.requestPending || !/No operation found|404/i.test(message)) {
+          state.monitor.requestError = message;
+        }
+      }
+
+      renderOperationMonitor();
+      if (state.monitor.open && (state.monitor.requestPending || (state.monitor.operation && state.monitor.operation.status === 'running'))) {
+        scheduleOperationMonitorPolling(1000);
+      }
+    }
+
+    function monitorOperationRequest(requestPromise) {
+      Promise.resolve(requestPromise)
+        .then(() => {
+          state.monitor.requestPending = false;
+          renderOperationMonitor();
+          if (state.monitor.operation && state.monitor.operation.status !== 'running') {
+            void finalizeOperationMonitor();
+          }
+        })
+        .catch((error) => {
+          state.monitor.requestPending = false;
+          state.monitor.requestError = error && error.message ? error.message : 'Operation failed';
+          renderOperationMonitor();
+          if (state.monitor.operation && state.monitor.operation.status !== 'running') {
+            void finalizeOperationMonitor();
+            return;
+          }
+          scheduleOperationMonitorPolling(1000);
+        });
+    }
+
+    function selectedEnvironment(inputId = 'installEnvironment') {
+      const input = document.getElementById(inputId);
+      const allowed = getMarketplaceAllowedEnvironments();
+      const current = normalizeIdentity(input && input.value);
+      return allowed.includes(current) ? current : getMarketplaceDefaultEnvironment();
+    }
+
+    function deriveLaunchUrlFromCatalog(release, environmentOverride) {
+      const routeMode = String(release.routeMode || (release.frontendInternalPort ? 'port' : 'subdomain')).toLowerCase();
+      const slug = String(release.routeSlug || release.serviceSlug || release.repoName || '').trim();
+      const port = Number(release.frontendInternalPort || 0);
+      const environment = environmentOverride || selectedEnvironment();
+
+      if (routeMode === 'port' && port > 0) {
+        return `http://{hostname}:${port}/`;
+      }
+      if (routeMode === 'path') {
+        return `https://{public-domain-${environment}}/apps/${slug}/`;
+      }
+      return `https://${slug}.{public-domain-${environment}}/`;
+    }
+
+    function buildCatalogKeywords(release) {
+      return Array.from(
+        new Set(
+          [
+            release.serviceSlug,
+            release.serviceKey,
+            release.repoName,
+            release.releaseTag,
+            release.displayNameZh,
+            release.displayNameEn,
+          ]
+            .map((item) => String(item || '').trim())
+            .filter(Boolean),
+        ),
+      );
+    }
+
+    function resolveServiceIconUrl(iconUrl, launchUrl) {
+      const rawIconUrl = String(iconUrl || '').trim();
+      if (!rawIconUrl) return '';
+
+      if (
+        /^https?:\/\//i.test(rawIconUrl) ||
+        rawIconUrl.startsWith('//') ||
+        rawIconUrl.startsWith('data:') ||
+        rawIconUrl.startsWith('services/') ||
+        rawIconUrl.startsWith('icons/')
+      ) {
+        return rawIconUrl;
+      }
+
+      const baseLaunchUrl = String(launchUrl || '').trim();
+      if (!baseLaunchUrl) return rawIconUrl;
+
+      const originMatch = baseLaunchUrl.match(/^(https?:\/\/[^/]+)/i);
+      if (rawIconUrl.startsWith('/')) {
+        return originMatch ? `${originMatch[1]}${rawIconUrl}` : rawIconUrl;
+      }
+
+      const normalizedBase = baseLaunchUrl.endsWith('/') ? baseLaunchUrl : `${baseLaunchUrl}/`;
+      return `${normalizedBase}${rawIconUrl.replace(/^\.\//, '')}`;
+    }
+
+    function hydrateHostPlaceholders(value) {
+      return String(value || '').replace(/\{hostname\}/g, window.location.hostname);
+    }
+
+    function findServiceEntry(appId, environmentOverride) {
+      const candidates = state.services.filter(
+        (item) => String(item && item.appId || '') === String(appId || ''),
+      );
+      return pickPreferredServiceEntry(candidates, environmentOverride);
+    }
+
+    function findServiceEntryByRelease(release, environmentOverride) {
+      const releaseCandidates = collectIdentityCandidates(release);
+      if (!releaseCandidates.length) return null;
+
+      const candidates = state.services.filter((item) => {
+        const itemCandidates = collectIdentityCandidates(item);
+        return itemCandidates.some((candidate) => releaseCandidates.includes(candidate));
+      });
+
+      return pickPreferredServiceEntry(candidates, environmentOverride);
+    }
+
+    function findInstallationEntryByRelease(release, environmentOverride) {
+      const environmentCode = normalizeIdentity(environmentOverride || selectedEnvironment());
+      const releaseId = normalizeIdentity(release && release.id);
+      const releaseCandidates = collectIdentityCandidates(release);
+
+      return state.installations.find((item) => {
+        if (normalizeIdentity(item && item.environmentCode) !== environmentCode) {
+          return false;
+        }
+
+        const installationReleaseId = normalizeIdentity(item && item.catalogRelease && item.catalogRelease.id);
+        if (releaseId && installationReleaseId && installationReleaseId === releaseId) {
+          return true;
+        }
+
+        const itemCandidates = collectIdentityCandidates(item);
+        return itemCandidates.some((candidate) => releaseCandidates.includes(candidate));
+      }) || null;
+    }
+
+    function resolveCatalogAvailability(release, environmentOverride) {
+      const installation = findInstallationEntryByRelease(release, environmentOverride);
+      const service = installation
+        ? (
+            findServiceEntry(
+              installation.appId || installation.serviceSlug || '',
+              installation.environmentCode || environmentOverride,
+            ) || findServiceEntryByRelease(release, installation.environmentCode || environmentOverride)
+          )
+        : findServiceEntryByRelease(release, environmentOverride);
+
+      return {
+        installation,
+        service,
+        isInstalled: Boolean(installation || service),
+      };
+    }
+
+    function toggleAdvancedWorkspace(forceOpen) {
+      const wrapper = document.getElementById('advancedRegistryWorkspace');
+      const nextOpen = typeof forceOpen === 'boolean'
+        ? forceOpen
+        : !wrapper.classList.contains('is-open');
+      wrapper.classList.toggle('is-open', nextOpen);
+      updateAdvancedToggleLabel(nextOpen);
+      if (nextOpen) {
+        wrapper.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function updateAdvancedToggleLabel(isOpen) {
+      document.getElementById('toggleAdvancedBtn').textContent = isOpen ? t('actions.close') : t('actions.advanced');
+    }
+
+    function buildWizardModel() {
+      const release = state.wizard.release;
+      if (!release) return null;
+
+      const environmentCode = selectedEnvironment('wizardEnvironment');
+      const appId = release.serviceSlug || release.repoName || '';
+      const existing = findServiceEntry(appId, environmentCode);
+      const existingZh = existing ? pickTranslation(existing, 'zh-Hant') : null;
+      const existingEn = existing ? pickTranslation(existing, 'en') : null;
+      const launchUrl = deriveLaunchUrlFromCatalog(release, environmentCode);
+      const serviceKey = release.serviceKey || release.serviceSlug || release.repoName || null;
+      const routeMode = release.routeMode || (release.frontendInternalPort ? 'port' : 'subdomain');
+      const iconUrl = resolveServiceIconUrl(
+        existing && existing.iconUrl ? existing.iconUrl : release.iconUrl,
+        launchUrl,
+      ) || null;
+      const titleZh = document.getElementById('wizardTitleZh').value.trim() || (existingZh && existingZh.title) || release.displayNameZh || release.releaseName || appId;
+      const titleEn = document.getElementById('wizardTitleEn').value.trim() || (existingEn && existingEn.title) || release.displayNameEn || release.releaseName || appId;
+      const badgeZh = document.getElementById('wizardBadgeZh').value.trim() || (existingZh && existingZh.badge) || (appId || '').toUpperCase().slice(0, 6);
+      const badgeEn = document.getElementById('wizardBadgeEn').value.trim() || (existingEn && existingEn.badge) || (appId || '').toUpperCase().slice(0, 6);
+      const requiresCentralAdmin = document.getElementById('wizardRequiresCentralAdmin').checked;
+      const keywords = buildCatalogKeywords(release);
+
+      return {
+        release,
+        existing,
+        environmentCode,
+        appId,
+        serviceKey,
+        launchUrl,
+        routeMode,
+        iconUrl,
+        previewIconUrl: hydrateHostPlaceholders(iconUrl || ''),
+        titleZh,
+        titleEn,
+        badgeZh,
+        badgeEn,
+        requiresCentralAdmin,
+        registryPayload: {
+          environmentCode,
+          appId,
+          serviceKey,
+          kind: release.kind || 'micro',
+          authMode: release.authMode || 'none',
+          sortOrder: existing && existing.sortOrder ? Number(existing.sortOrder) : 1000,
+          launchUrl,
+          iconUrl,
+          isEnabled: true,
+          requiresCentralAdmin,
+          allowedCompanyCodes: requiresCentralAdmin ? ['ADMIN'] : (existing && Array.isArray(existing.allowedCompanyCodes) ? existing.allowedCompanyCodes : []),
+          allowedAccountTypes: requiresCentralAdmin ? ['central_admin'] : (existing && Array.isArray(existing.allowedAccountTypes) ? existing.allowedAccountTypes : []),
+          allowedDisplayRoleKeys: existing && Array.isArray(existing.allowedDisplayRoleKeys) ? existing.allowedDisplayRoleKeys : [],
+          allowedTenantRoleNames: existing && Array.isArray(existing.allowedTenantRoleNames) ? existing.allowedTenantRoleNames : [],
+          searchKeywords: keywords,
+          translations: [
+            {
+              locale: 'zh-Hant',
+              title: titleZh,
+              badge: badgeZh || null,
+              description: release.repoFullName ? `${release.repoFullName} @ ${release.releaseTag || '-'}` : null,
+              searchKeywords: keywords,
+            },
+            {
+              locale: 'en',
+              title: titleEn,
+              badge: badgeEn || null,
+              description: release.repoFullName ? `${release.repoFullName} @ ${release.releaseTag || '-'}` : null,
+              searchKeywords: keywords,
+            },
+          ],
+        },
+        installationPayload: {
+          catalogReleaseId: release.id,
+          environmentCode,
+          appId,
+          serviceKey,
+          routeMode,
+          plannedLaunchUrl: launchUrl,
+        },
+      };
+    }
+
+    function populateWizard(release) {
+      const environmentCode = selectedEnvironment();
+      const existing = findServiceEntry(release.serviceSlug || release.repoName || '', environmentCode);
+      const existingZh = existing ? pickTranslation(existing, 'zh-Hant') : null;
+      const existingEn = existing ? pickTranslation(existing, 'en') : null;
+      document.getElementById('wizardEnvironment').value = environmentCode;
+      document.getElementById('wizardReleaseLabel').value = `${release.repoFullName || '-'} @ ${release.releaseTag || '-'}`;
+      document.getElementById('wizardTitleZh').value = (existingZh && existingZh.title) || release.displayNameZh || release.releaseName || release.serviceSlug || '';
+      document.getElementById('wizardTitleEn').value = (existingEn && existingEn.title) || release.displayNameEn || release.releaseName || release.serviceSlug || '';
+      document.getElementById('wizardBadgeZh').value = (existingZh && existingZh.badge) || (release.serviceSlug || '').toUpperCase().slice(0, 6);
+      document.getElementById('wizardBadgeEn').value = (existingEn && existingEn.badge) || (release.serviceSlug || '').toUpperCase().slice(0, 6);
+      document.getElementById('wizardRequiresCentralAdmin').checked = !!(existing && existing.requiresCentralAdmin);
+    }
+
+    function renderWizard() {
+      const modal = document.getElementById('installWizardModal');
+      modal.hidden = !state.wizard.open;
+      if (!state.wizard.open) return;
+
+      const model = buildWizardModel();
+      const stepper = document.getElementById('wizardStepper');
+      const steps = [
+        { label: t('wizard.stepRelease'), sub: t('wizard.release') },
+        { label: t('wizard.stepSetup'), sub: t('section.identity') },
+        { label: t('wizard.stepConfirm'), sub: t('wizard.installNote') },
+      ];
+      stepper.innerHTML = steps
+        .map((step, index) => `
+          <div class="wizard-step ${index === state.wizard.step ? 'is-active' : ''}">
+            <strong>${escapeHtml(`${index + 1}. ${step.label}`)}</strong>
+            <span>${escapeHtml(step.sub)}</span>
+          </div>
+        `)
+        .join('');
+
+      document.querySelectorAll('.wizard-pane').forEach((pane) => {
+        pane.classList.toggle('is-active', Number(pane.dataset.step) === state.wizard.step);
+      });
+
+      const backBtn = document.getElementById('wizardBackBtn');
+      const nextBtn = document.getElementById('wizardNextBtn');
+      const installBtn = document.getElementById('wizardInstallBtn');
+      backBtn.style.display = state.wizard.step === 0 ? 'none' : 'inline-flex';
+      nextBtn.style.display = state.wizard.step >= 2 ? 'none' : 'inline-flex';
+      installBtn.style.display = state.wizard.step === 2 ? 'inline-flex' : 'none';
+      backBtn.disabled = state.wizard.busy;
+      nextBtn.disabled = state.wizard.busy;
+      installBtn.disabled = state.wizard.busy;
+
+      if (!model) return;
+
+      document.getElementById('wizardPreviewTitle').textContent = model.titleZh || model.titleEn || model.appId || '-';
+      document.getElementById('wizardPreviewSub').textContent = `${model.release.repoFullName || '-'} @ ${model.release.releaseTag || '-'} / ${model.environmentCode}`;
+      const previewIcon = document.getElementById('wizardPreviewIcon');
+      previewIcon.src = model.previewIconUrl || '';
+      previewIcon.alt = model.appId || 'service';
+      previewIcon.style.visibility = model.previewIconUrl ? 'visible' : 'hidden';
+
+      const summary = document.getElementById('wizardSummary');
+      summary.innerHTML = [
+        [t('wizard.summary.serviceSlug'), model.appId],
+        [t('wizard.summary.launchUrl'), model.launchUrl],
+        [t('wizard.summary.iconUrl'), model.iconUrl || '-'],
+        [t('wizard.summary.authMode'), model.registryPayload.authMode || '-'],
+        [t('wizard.summary.routeMode'), model.routeMode || '-'],
+      ].map(([label, value]) => `
+        <div class="wizard-kv__item">
+          <strong>${escapeHtml(label)}</strong>
+          <span class="mono">${escapeHtml(value)}</span>
+        </div>
+      `).join('');
+    }
+
+    function openInstallWizard(release) {
+      if (!release || release.manifestStatus !== 'valid') {
+        setAlert(t('message.validManifestOnly'), 'error');
+        return;
+      }
+      state.wizard.open = true;
+      state.wizard.step = 0;
+      state.wizard.busy = false;
+      state.wizard.release = release;
+      populateWizard(release);
+      renderWizard();
+    }
+
+    function closeInstallWizard() {
+      state.wizard.open = false;
+      state.wizard.step = 0;
+      state.wizard.busy = false;
+      state.wizard.release = null;
+      renderWizard();
+    }
+
+    function prefillFormFromCatalog(release) {
+      resetForm();
+      renderRegistryEnvironmentSelect(selectedEnvironment());
+      const keywords = buildCatalogKeywords(release);
+      const launchUrl = deriveLaunchUrlFromCatalog(release);
+      const descriptionZh = release.repoFullName
+        ? `${release.repoFullName} @ ${release.releaseTag || '-'}`
+        : `${release.releaseTag || '-'}`;
+      const descriptionEn = descriptionZh;
+
+      document.getElementById('appId').value = release.serviceSlug || release.repoName || '';
+      document.getElementById('serviceKey').value = release.serviceKey || release.serviceSlug || release.repoName || '';
+      document.getElementById('kind').value = release.kind || 'micro';
+      document.getElementById('authMode').value = release.authMode || 'none';
+      document.getElementById('sortOrder').value = '1000';
+      document.getElementById('launchUrl').value = launchUrl;
+      document.getElementById('iconUrl').value = resolveServiceIconUrl(release.iconUrl || '', launchUrl);
+      document.getElementById('searchKeywords').value = keywords.join('\n');
+      document.getElementById('titleZh').value = release.displayNameZh || release.releaseName || release.serviceSlug || '';
+      document.getElementById('badgeZh').value = (release.serviceSlug || '').toUpperCase().slice(0, 6);
+      document.getElementById('descriptionZh').value = descriptionZh;
+      document.getElementById('searchKeywordsZh').value = keywords.join('\n');
+      document.getElementById('titleEn').value = release.displayNameEn || release.releaseName || release.serviceSlug || '';
+      document.getElementById('badgeEn').value = (release.serviceSlug || '').toUpperCase().slice(0, 6);
+      document.getElementById('descriptionEn').value = descriptionEn;
+      document.getElementById('searchKeywordsEn').value = keywords.join('\n');
+      setAlert(t('message.prefilled'), 'success');
+    }
+
+    function setAuthStatus(ctx) {
+      const user = ctx && ctx.data && ctx.data.user ? ctx.data.user : {};
+      const companyCode = user.companyCode || '';
+      const accountType = user.accountType || '';
+      document.getElementById('authStatus').textContent = `${companyCode} / ${accountType}`;
+    }
+
+    function ensureCentralAdmin(ctx) {
+      const user = ctx && ctx.data && ctx.data.user ? ctx.data.user : {};
+      const companyCode = String(user.companyCode || '').toUpperCase();
+      const accountType = String(user.accountType || '').toLowerCase();
+      if (companyCode !== 'ADMIN' || accountType !== 'central_admin') {
+        throw new Error(t('message.requireAdmin'));
+      }
+    }
+
+    function renderRegistryTable() {
+      const tbody = document.querySelector('#registryTable tbody');
+      const emptyEl = document.getElementById('registryEmpty');
+      tbody.innerHTML = '';
+
+      if (!state.services.length) {
+        emptyEl.style.display = 'block';
+        return;
+      }
+
+      emptyEl.style.display = 'none';
+      state.services.forEach((row) => {
+        const zh = pickTranslation(row, 'zh-Hant');
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>
+            <div class="table-title">
+              <strong>${escapeHtml(zh.title || row.appId || '-')}</strong>
+              <div class="table-title__sub">${escapeHtml(row.environmentCode || '-')} / ${escapeHtml(row.appId || '-')} / ${escapeHtml(row.serviceKey || '-')}</div>
+            </div>
+          </td>
+          <td>${escapeHtml(row.authMode || '-')}</td>
+          <td>${escapeHtml(row.sortOrder || 0)}</td>
+          <td><span class="status-pill ${row.isEnabled ? '' : 'is-disabled'}">${row.isEnabled ? t('status.enabled') : t('status.disabled')}</span></td>
+          <td>
+            <div class="table-actions">
+              <button class="to-btn" data-variant="soft" type="button" data-action="edit">${t('actions.edit')}</button>
+              <button class="to-btn" data-variant="danger" type="button" data-action="delete">${t('actions.delete')}</button>
+            </div>
+          </td>
+        `;
+        tr.querySelector('[data-action="edit"]').addEventListener('click', () => fillForm(row));
+        tr.querySelector('[data-action="delete"]').addEventListener('click', () => handleDelete(row));
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderCatalogTable() {
+      const tbody = document.querySelector('#catalogTable tbody');
+      const emptyEl = document.getElementById('catalogEmpty');
+      tbody.innerHTML = '';
+
+      if (!state.catalogReleases.length) {
+        emptyEl.style.display = 'block';
+        return;
+      }
+
+      emptyEl.style.display = 'none';
+      state.catalogReleases.forEach((release) => {
+        const availability = resolveCatalogAvailability(release);
+        const availabilityScope = availability.installation
+          ? `${availability.installation.environmentCode || selectedEnvironment()} / ${availability.installation.installStatus || t('status.installed')}`
+          : (availability.service
+            ? `${availability.service.environmentCode || 'shared'} / registry`
+            : selectedEnvironment());
+        const runtimeBits = [
+          release.frontendInternalPort ? `FE:${release.frontendInternalPort}` : null,
+          release.backendInternalPort ? `BE:${release.backendInternalPort}` : null,
+          release.routeMode ? `Route:${release.routeMode}` : null,
+        ].filter(Boolean);
+        const previewLaunchUrl = deriveLaunchUrlFromCatalog(release);
+        const previewIconUrl = hydrateHostPlaceholders(resolveServiceIconUrl(release.iconUrl || '', previewLaunchUrl));
+        const previewInitial = escapeHtml(String(release.serviceSlug || release.repoName || 'app').slice(0, 3).toUpperCase());
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>
+            <div class="catalog-service">
+              ${previewIconUrl ? `<img class="catalog-service__icon" src="${escapeHtml(previewIconUrl)}" alt="${escapeHtml(release.serviceSlug || release.repoName || 'service')}">` : `<div class="catalog-service__icon catalog-service__fallback">${previewInitial}</div>`}
+              <div class="table-title">
+                <strong>${escapeHtml(release.displayNameZh || release.displayNameEn || release.repoName || '-')}</strong>
+                <div class="table-title__sub mono">${escapeHtml(release.repoFullName || '-')} @ ${escapeHtml(release.releaseTag || '-')}</div>
+                <div class="tag-row">
+                  ${release.isPrerelease ? '<span class="small-tag">pre-release</span>' : ''}
+                  ${release.isDraft ? '<span class="small-tag">draft</span>' : ''}
+                  <span class="small-tag">${escapeHtml(availability.isInstalled ? t('status.installed') : t('status.available'))}</span>
+                </div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <span class="manifest-pill ${manifestStatusClass(release.manifestStatus)}">${manifestStatusLabel(release.manifestStatus)}</span>
+            <div class="table-title__sub mono">${escapeHtml(release.manifestPath || '-')}</div>
+            <div class="table-title__sub">${escapeHtml(release.manifestError || '')}</div>
+          </td>
+          <td>
+            <div>${escapeHtml(runtimeBits.join(' / ') || '-')}</div>
+            <div class="table-title__sub mono">${escapeHtml(release.frontendImage || release.backendImage || '-')}</div>
+            <div class="table-title__sub">${escapeHtml(availabilityScope)}</div>
+          </td>
+          <td>${escapeHtml(formatDateTime(release.publishedAt || release.syncedAt))}</td>
+          <td>
+            <div class="table-actions">
+              ${availability.isInstalled
+                ? `
+                  <button class="to-btn" data-variant="soft" type="button" data-action="recover">${t('actions.recover')}</button>
+                  <button class="to-btn" data-variant="danger" type="button" data-action="delete-installation">${t('actions.delete')}</button>
+                `
+                : `
+                  <button class="to-btn" data-variant="primary" type="button" data-action="install">${t('actions.install')}</button>
+                `}
+            </div>
+          </td>
+        `;
+
+        if (availability.isInstalled) {
+          tr.querySelector('[data-action="recover"]').addEventListener('click', () => handleRecoverRelease(release, availability));
+          tr.querySelector('[data-action="delete-installation"]').addEventListener('click', () => handleDeleteInstalledRelease(release, availability));
+        } else {
+          tr.querySelector('[data-action="install"]').addEventListener('click', () => openInstallWizard(release));
+        }
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderInstallationTable() {
+      const tbody = document.querySelector('#installationTable tbody');
+      const emptyEl = document.getElementById('installationEmpty');
+      tbody.innerHTML = '';
+
+      if (!state.installations.length) {
+        emptyEl.style.display = 'block';
+        return;
+      }
+
+      emptyEl.style.display = 'none';
+      state.installations.forEach((item) => {
+        const releaseLabel = item.catalogRelease
+          ? `${item.catalogRelease.repoFullName || '-'} @ ${item.catalogRelease.releaseTag || '-'}`
+          : '-';
+        const latestOperation = item.latestOperation || null;
+        const runtimeBits = Array.isArray(item.runtimeAllocations)
+          ? item.runtimeAllocations
+              .map((runtime) => `${runtime.component}:${runtime.internalPort || '-'} (${runtime.healthStatus || '-'})`)
+              .join(' / ')
+          : '-';
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>
+            <div class="table-title">
+              <strong>${escapeHtml(item.serviceSlug || item.appId || '-')}</strong>
+              <div class="table-title__sub">${escapeHtml(item.environmentCode || '-')} / ${escapeHtml(item.appId || '-')}</div>
+            </div>
+          </td>
+          <td>
+            <div>${escapeHtml(releaseLabel)}</div>
+            <div class="table-title__sub">${escapeHtml(runtimeBits || '-')}</div>
+          </td>
+          <td class="mono">${escapeHtml(item.plannedLaunchUrl || '-')}</td>
+          <td>
+            <span class="status-pill">${escapeHtml(item.installStatus || '-')}</span>
+            ${latestOperation ? `<div class="table-title__sub">${escapeHtml(operationStatusLabel(latestOperation.status))} / ${escapeHtml(String(latestOperation.progressPercent || 0))}% / ${escapeHtml(latestOperation.currentStep || '-')}</div>` : ''}
+            <div class="table-title__sub">${escapeHtml(formatDateTime(item.updatedAt))}</div>
+          </td>
+          <td>
+            <div class="table-actions">
+              <button class="to-btn" data-variant="ghost" type="button" data-action="rollback" ${latestOperation && latestOperation.rollbackStatus === 'ready' ? '' : 'disabled'}>${t('actions.rollbackLatest')}</button>
+            </div>
+          </td>
+        `;
+        tr.querySelector('[data-action="rollback"]').addEventListener('click', () => handleRollbackInstallation(item));
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderOperationTable() {
+      const tbody = document.querySelector('#operationTable tbody');
+      const emptyEl = document.getElementById('operationEmpty');
+      tbody.innerHTML = '';
+
+      if (!state.operations.length) {
+        emptyEl.style.display = 'block';
+        return;
+      }
+
+      emptyEl.style.display = 'none';
+      state.operations.forEach((item) => {
+        const installation = item.installation || {};
+        const logs = Array.isArray(item.logs) ? item.logs : [];
+        const latestLog = logs.length ? logs[logs.length - 1] : null;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>
+            <div class="table-title">
+              <strong>${escapeHtml(installation.serviceSlug || installation.appId || item.installationId || '-')}</strong>
+              <div class="table-title__sub">${escapeHtml(installation.environmentCode || '-')} / ${escapeHtml(installation.appId || '-')}</div>
+            </div>
+          </td>
+          <td>
+            <div>${escapeHtml(item.operationType || '-')}</div>
+            <div class="table-title__sub">${escapeHtml(formatDateTime(item.startedAt || item.finishedAt || item.createdAt))}</div>
+          </td>
+          <td>
+            <span class="status-pill">${escapeHtml(operationStatusLabel(item.status))}</span>
+            <div class="table-title__sub">${escapeHtml(String(item.progressPercent || 0))}% / ${escapeHtml(item.currentStep || '-')}</div>
+          </td>
+          <td>
+            <div>${escapeHtml(item.rollbackStatus || '-')}</div>
+            <div class="table-title__sub">${escapeHtml(item.recoveryHint || '-')}</div>
+          </td>
+          <td>
+            <div>${escapeHtml(item.errorMessage || (latestLog ? latestLog.message : '-'))}</div>
+            <div class="table-title__sub">${escapeHtml(latestLog && latestLog.phase ? latestLog.phase : '-')}</div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function loadServices() {
+      const payload = await fetchJson('/api/admin/os-services');
+      applyRegistryContext(payload.context || null);
+      state.services = payload.items || payload.data || [];
+      renderRegistryTable();
+      renderCatalogTable();
+    }
+
+    async function loadCatalog() {
+      const payload = await fetchJson('/api/admin/service-marketplace/catalog/releases');
+      state.catalogReleases = payload.items || payload.data || [];
+      renderCatalogTable();
+    }
+
+    async function loadInstallations() {
+      const payload = await fetchJson('/api/admin/service-marketplace/installations');
+      applyMarketplaceContext(payload.context || null);
+      state.installations = payload.items || payload.data || [];
+      renderInstallationTable();
+      renderCatalogTable();
+    }
+
+    async function loadOperations() {
+      const payload = await fetchJson('/api/admin/service-marketplace/installations/operations');
+      state.operations = payload.items || payload.data || [];
+      renderOperationTable();
+    }
+
+    async function loadWorkspace() {
+      await Promise.all([loadServices(), loadCatalog(), loadInstallations(), loadOperations()]);
+    }
+
+    function setDefaultCatalogControls() {
+      applyMarketplaceContext(null);
+      applyRegistryContext(null);
+      if (!document.getElementById('catalogOwner').value) {
+        document.getElementById('catalogOwner').value = 'THEONE-Microservices';
+      }
+      if (!document.getElementById('catalogManifestPath').value) {
+        document.getElementById('catalogManifestPath').value = 'theone-service.manifest.json';
+      }
+    }
+
+    function resetForm() {
+      document.getElementById('editingAppId').value = '';
+      document.getElementById('editingEnvironmentCode').value = '';
+      document.getElementById('appId').value = '';
+      document.getElementById('appId').disabled = false;
+      renderRegistryEnvironmentSelect(getRegistryCurrentEnvironment());
+      document.getElementById('registryEnvironmentCode').disabled = false;
+      document.getElementById('serviceKey').value = '';
+      document.getElementById('kind').value = 'micro';
+      document.getElementById('authMode').value = 'none';
+      document.getElementById('sortOrder').value = '1000';
+      document.getElementById('launchUrl').value = '';
+      document.getElementById('iconUrl').value = '';
+      document.getElementById('isEnabled').checked = true;
+      document.getElementById('requiresCentralAdmin').checked = false;
+      document.getElementById('allowedCompanyCodes').value = '';
+      document.getElementById('allowedAccountTypes').value = '';
+      document.getElementById('allowedDisplayRoleKeys').value = '';
+      document.getElementById('allowedTenantRoleNames').value = '';
+      document.getElementById('searchKeywords').value = '';
+      document.getElementById('titleZh').value = '';
+      document.getElementById('badgeZh').value = '';
+      document.getElementById('descriptionZh').value = '';
+      document.getElementById('searchKeywordsZh').value = '';
+      document.getElementById('titleEn').value = '';
+      document.getElementById('badgeEn').value = '';
+      document.getElementById('descriptionEn').value = '';
+      document.getElementById('searchKeywordsEn').value = '';
+    }
+
+    function fillForm(row) {
+      const zh = pickTranslation(row, 'zh-Hant');
+      const en = pickTranslation(row, 'en');
+      document.getElementById('editingAppId').value = row.appId || '';
+      document.getElementById('editingEnvironmentCode').value = row.environmentCode || '';
+      document.getElementById('appId').value = row.appId || '';
+      document.getElementById('appId').disabled = true;
+      renderRegistryEnvironmentSelect(row.environmentCode || getRegistryCurrentEnvironment());
+      document.getElementById('registryEnvironmentCode').disabled = true;
+      document.getElementById('serviceKey').value = row.serviceKey || '';
+      document.getElementById('kind').value = row.kind || 'micro';
+      document.getElementById('authMode').value = row.authMode || 'none';
+      document.getElementById('sortOrder').value = String(row.sortOrder || 1000);
+      document.getElementById('launchUrl').value = row.launchUrl || '';
+      document.getElementById('iconUrl').value = row.iconUrl || '';
+      document.getElementById('isEnabled').checked = row.isEnabled !== false;
+      document.getElementById('requiresCentralAdmin').checked = !!row.requiresCentralAdmin;
+      document.getElementById('allowedCompanyCodes').value = formatList(row.allowedCompanyCodes);
+      document.getElementById('allowedAccountTypes').value = formatList(row.allowedAccountTypes);
+      document.getElementById('allowedDisplayRoleKeys').value = formatList(row.allowedDisplayRoleKeys);
+      document.getElementById('allowedTenantRoleNames').value = formatList(row.allowedTenantRoleNames);
+      document.getElementById('searchKeywords').value = formatList(row.searchKeywords);
+      document.getElementById('titleZh').value = zh.title || '';
+      document.getElementById('badgeZh').value = zh.badge || '';
+      document.getElementById('descriptionZh').value = zh.description || '';
+      document.getElementById('searchKeywordsZh').value = formatList(zh.searchKeywords);
+      document.getElementById('titleEn').value = en.title || '';
+      document.getElementById('badgeEn').value = en.badge || '';
+      document.getElementById('descriptionEn').value = en.description || '';
+      document.getElementById('searchKeywordsEn').value = formatList(en.searchKeywords);
+    }
+
+    function collectPayload() {
+      const launchUrl = document.getElementById('launchUrl').value.trim();
+      return {
+        environmentCode: normalizeIdentity(document.getElementById('registryEnvironmentCode').value) || getRegistryCurrentEnvironment(),
+        appId: document.getElementById('appId').value.trim(),
+        serviceKey: document.getElementById('serviceKey').value.trim() || null,
+        kind: document.getElementById('kind').value,
+        authMode: document.getElementById('authMode').value,
+        sortOrder: Number(document.getElementById('sortOrder').value || 1000),
+        launchUrl,
+        iconUrl: resolveServiceIconUrl(document.getElementById('iconUrl').value.trim(), launchUrl) || null,
+        isEnabled: document.getElementById('isEnabled').checked,
+        requiresCentralAdmin: document.getElementById('requiresCentralAdmin').checked,
+        allowedCompanyCodes: parseList(document.getElementById('allowedCompanyCodes').value).map((item) => item.toUpperCase()),
+        allowedAccountTypes: parseList(document.getElementById('allowedAccountTypes').value).map((item) => item.toLowerCase()),
+        allowedDisplayRoleKeys: parseList(document.getElementById('allowedDisplayRoleKeys').value).map((item) => item.toLowerCase()),
+        allowedTenantRoleNames: parseList(document.getElementById('allowedTenantRoleNames').value).map((item) => item.toLowerCase()),
+        searchKeywords: parseList(document.getElementById('searchKeywords').value),
+        translations: [
+          {
+            locale: 'zh-Hant',
+            title: document.getElementById('titleZh').value.trim(),
+            badge: document.getElementById('badgeZh').value.trim() || null,
+            description: document.getElementById('descriptionZh').value.trim() || null,
+            searchKeywords: parseList(document.getElementById('searchKeywordsZh').value),
+          },
+          {
+            locale: 'en',
+            title: document.getElementById('titleEn').value.trim(),
+            badge: document.getElementById('badgeEn').value.trim() || null,
+            description: document.getElementById('descriptionEn').value.trim() || null,
+            searchKeywords: parseList(document.getElementById('searchKeywordsEn').value),
+          },
+        ],
+      };
+    }
+
+    async function handleSubmit(event) {
+      event.preventDefault();
+      try {
+        const originalAppId = document.getElementById('editingAppId').value.trim();
+        const originalEnvironmentCode = normalizeIdentity(document.getElementById('editingEnvironmentCode').value);
+        const payload = collectPayload();
+        if (originalAppId) {
+          const query = new URLSearchParams();
+          if (originalEnvironmentCode) {
+            query.set('environmentCode', originalEnvironmentCode);
+          }
+          await fetchJson(`/api/admin/os-services/${encodeURIComponent(originalAppId)}${query.toString() ? `?${query.toString()}` : ''}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          setAlert(t('message.saved'), 'success');
+        } else {
+          await fetchJson('/api/admin/os-services', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          setAlert(t('message.created'), 'success');
+        }
+
+        resetForm();
+        await loadServices();
+        refreshShellServices(originalAppId ? 'registry-updated' : 'registry-created');
+      } catch (error) {
+        setAlert(error.message, 'error');
+      }
+    }
+
+    async function handleDelete(row) {
+      const originalAppId = row && row.appId ? row.appId : document.getElementById('editingAppId').value.trim();
+      const originalEnvironmentCode = normalizeIdentity(
+        row && row.environmentCode ? row.environmentCode : document.getElementById('editingEnvironmentCode').value,
+      );
+      if (!originalAppId) return;
+      if (!confirm(`${originalAppId} - ${t('actions.delete')}?`)) return;
+
+      try {
+        const query = new URLSearchParams();
+        if (originalEnvironmentCode) {
+          query.set('environmentCode', originalEnvironmentCode);
+        }
+        await fetchJson(`/api/admin/os-services/${encodeURIComponent(originalAppId)}${query.toString() ? `?${query.toString()}` : ''}`, {
+          method: 'DELETE',
+        });
+        setAlert(t('message.deleted'), 'success');
+        resetForm();
+        await loadServices();
+        refreshShellServices('registry-deleted');
+      } catch (error) {
+        setAlert(error.message, 'error');
+      }
+    }
+
+    async function handleSyncCatalog() {
+      const payload = {
+        repoOwner: document.getElementById('catalogOwner').value.trim() || null,
+        repoNames: parseList(document.getElementById('catalogRepoNames').value),
+        manifestPath: document.getElementById('catalogManifestPath').value.trim() || null,
+      };
+
+      const response = await fetchJson('/api/admin/service-marketplace/catalog/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      await Promise.all([loadCatalog(), loadInstallations(), loadOperations()]);
+      const report = response.report || {};
+      setAlert(`${t('message.catalogSynced')} (${report.syncedReleaseCount || 0})`, 'success');
+    }
+
+    async function handleDraftInstall(release) {
+      if (release.manifestStatus !== 'valid') {
+        setAlert(t('message.validManifestOnly'), 'error');
+        return;
+      }
+
+      await fetchJson('/api/admin/service-marketplace/installations/plan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          catalogReleaseId: release.id,
+          environmentCode: selectedEnvironment(),
+          appId: release.serviceSlug || release.repoName,
+          serviceKey: release.serviceKey || release.serviceSlug || release.repoName,
+          routeMode: release.routeMode || (release.frontendInternalPort ? 'port' : 'subdomain'),
+        }),
+      });
+
+      await Promise.all([loadInstallations(), loadOperations()]);
+      setAlert(t('message.installDrafted'), 'success');
+    }
+
+    function stepWizard(delta) {
+      state.wizard.step = Math.max(0, Math.min(2, state.wizard.step + delta));
+      renderWizard();
+    }
+
+    async function handleWizardInstall() {
+      const model = buildWizardModel();
+      if (!model) return;
+
+      state.wizard.busy = true;
+      renderWizard();
+
+      try {
+        document.getElementById('installEnvironment').value = model.environmentCode;
+
+        const draftResponse = await fetchJson('/api/admin/service-marketplace/installations/plan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(model.installationPayload),
+        });
+        const draftInstallationId = draftResponse && draftResponse.item && draftResponse.item.id
+          ? String(draftResponse.item.id)
+          : '';
+        if (!draftInstallationId) {
+          throw new Error('Draft installation id missing');
+        }
+
+        closeInstallWizard();
+        openOperationMonitor({
+          mode: 'install',
+          installationId: draftInstallationId,
+          releaseLabel: `${model.titleZh || model.titleEn || model.appId || '-'} / ${model.environmentCode}`,
+        });
+
+        const applyRequest = fetchJson(`/api/admin/service-marketplace/installations/${encodeURIComponent(draftInstallationId)}/apply`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            registryPayload: model.registryPayload,
+          }),
+        });
+        monitorOperationRequest(applyRequest);
+        scheduleOperationMonitorPolling(200);
+      } catch (error) {
+        setAlert(error.message, 'error');
+      } finally {
+        state.wizard.busy = false;
+        renderWizard();
+      }
+    }
+
+    async function handleRollbackInstallation(item) {
+      if (!item || !item.id) return;
+      if (!confirm(`${item.serviceSlug || item.appId || item.id} - ${t('actions.rollbackLatest')}?`)) return;
+
+      await fetchJson(`/api/admin/service-marketplace/installations/${encodeURIComponent(item.id)}/rollback-last`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+
+      await Promise.all([loadInstallations(), loadOperations()]);
+      setAlert(t('message.rollbackCompleted'), 'success');
+    }
+
+    function handleRecoverRelease(release, availability) {
+      if (availability && availability.installation && availability.installation.environmentCode) {
+        document.getElementById('installEnvironment').value = availability.installation.environmentCode;
+      }
+      openInstallWizard(release);
+    }
+
+    async function handleDeleteInstalledRelease(release, availability) {
+      const installation = availability && availability.installation ? availability.installation : null;
+      const service = availability && availability.service ? availability.service : null;
+      const label = (installation && (installation.appId || installation.serviceSlug))
+        || (service && service.appId)
+        || release.serviceSlug
+        || release.repoName
+        || release.id;
+
+      if (!confirm(`${label} - ${t('actions.delete')}?`)) return;
+
+      try {
+        if (installation && installation.id) {
+          openOperationMonitor({
+            mode: 'delete',
+            installationId: installation.id,
+            releaseLabel: `${label} / ${installation.environmentCode || selectedEnvironment()}`,
+          });
+          const deleteRequest = fetchJson(`/api/admin/service-marketplace/installations/${encodeURIComponent(installation.id)}`, {
+            method: 'DELETE',
+          });
+          monitorOperationRequest(deleteRequest);
+          scheduleOperationMonitorPolling(200);
+        } else if (service && service.appId) {
+          const query = new URLSearchParams();
+          if (service.environmentCode) {
+            query.set('environmentCode', service.environmentCode);
+          }
+          await fetchJson(`/api/admin/os-services/${encodeURIComponent(service.appId)}${query.toString() ? `?${query.toString()}` : ''}`, {
+            method: 'DELETE',
+          });
+          await Promise.all([loadServices(), loadCatalog(), loadInstallations(), loadOperations()]);
+          refreshShellServices('installation-deleted');
+          setAlert(t('message.installationDeleted'), 'success');
+        } else {
+          return;
+        }
+      } catch (error) {
+        setAlert(error.message, 'error');
+      }
+    }
+
+    async function bootstrapFromExistingSession() {
+      try {
+        const ctx = await fetchJson('/api/session/context');
+        setAuthStatus(ctx);
+        ensureCentralAdmin(ctx);
+        authReady = true;
+        authContext = ctx;
+        await loadWorkspace();
+      } catch (_) {}
+    }
+
+    document.getElementById('refreshBtn').addEventListener('click', async () => {
+      setAlert('', 'success');
+      if (!authReady) {
+        setAlert(t('message.requireAdmin'), 'error');
+        return;
+      }
+
+      try {
+        await loadWorkspace();
+      } catch (error) {
+        setAlert(error.message, 'error');
+      }
+    });
+
+    document.getElementById('syncCatalogBtn').addEventListener('click', async () => {
+      setAlert('', 'success');
+      try {
+        await handleSyncCatalog();
+      } catch (error) {
+        setAlert(error.message, 'error');
+      }
+    });
+    document.getElementById('installEnvironment').addEventListener('change', renderCatalogTable);
+
+    document.getElementById('registryForm').addEventListener('submit', handleSubmit);
+    document.getElementById('resetBtn').addEventListener('click', resetForm);
+    document.getElementById('deleteBtn').addEventListener('click', () => handleDelete(null));
+    document.getElementById('toggleAdvancedBtn').addEventListener('click', () => toggleAdvancedWorkspace());
+    document.getElementById('wizardCloseBtn').addEventListener('click', closeInstallWizard);
+    document.getElementById('wizardBackBtn').addEventListener('click', () => stepWizard(-1));
+    document.getElementById('wizardNextBtn').addEventListener('click', () => stepWizard(1));
+    document.getElementById('wizardInstallBtn').addEventListener('click', handleWizardInstall);
+    document.getElementById('monitorCloseBtn').addEventListener('click', closeOperationMonitor);
+    document.getElementById('monitorDoneBtn').addEventListener('click', closeOperationMonitor);
+    document.getElementById('monitorRefreshBtn').addEventListener('click', () => {
+      pollOperationMonitor().catch((error) => {
+        state.monitor.requestError = error.message || 'Operation polling failed';
+        renderOperationMonitor();
+      });
+    });
+    ['wizardEnvironment', 'wizardTitleZh', 'wizardTitleEn', 'wizardBadgeZh', 'wizardBadgeEn'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', () => {
+        if (id === 'wizardEnvironment') {
+          document.getElementById('installEnvironment').value = selectedEnvironment('wizardEnvironment');
+        }
+        renderWizard();
+      });
+      document.getElementById(id).addEventListener('change', () => {
+        if (id === 'wizardEnvironment') {
+          document.getElementById('installEnvironment').value = selectedEnvironment('wizardEnvironment');
+        }
+        renderWizard();
+      });
+    });
+    document.getElementById('wizardRequiresCentralAdmin').addEventListener('change', renderWizard);
+
+    window.addEventListener('message', (event) => {
+      if (parentOrigin && event.origin !== parentOrigin) return;
+      const data = event.data || {};
+
+      if (data.type === 'theone:service' && data.action === 'auth') {
+        const ticket = data.payload && data.payload.ticket ? String(data.payload.ticket) : '';
+        if (!ticket) return;
+
+        resolveSessionAfterAuthExchange(ticket)
+          .then((ctx) => {
+            if (!ctx) return;
+            setAuthStatus(ctx);
+            ensureCentralAdmin(ctx);
+            authReady = true;
+            authContext = ctx;
+            return loadWorkspace();
+          })
+          .catch((error) => {
+            setAlert(error.message || 'auth exchange failed', 'error');
+          });
+      }
+
+      if (data.type === 'theone:lang') {
+        currentLang = data.lang || currentLang;
+        applyI18n();
+        updateAdvancedToggleLabel(document.getElementById('advancedRegistryWorkspace').classList.contains('is-open'));
+        renderRegistryTable();
+        renderCatalogTable();
+        renderInstallationTable();
+        renderOperationTable();
+        renderWizard();
+      }
+
+      if (data.type === 'theone:theme') {
+        document.documentElement.setAttribute('data-theme', data.theme === 'theone-dark' ? 'dark' : 'light');
+        document.body.setAttribute('data-theme', data.theme === 'theone-dark' ? 'dark' : 'light');
+      }
+    });
+
+    applyI18n();
+    setDefaultCatalogControls();
+    resetForm();
+    updateAdvancedToggleLabel(false);
+    renderWizard();
+    bootstrapFromExistingSession();
+  </script>
+</body>
+</html>
