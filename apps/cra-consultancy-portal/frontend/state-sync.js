@@ -203,6 +203,96 @@
     });
   }
 
+  function bootstrapAuthViaRedis() {
+    // Extract bridgeId from URL query param
+    var url = new URL(window.location.href);
+    var bridgeId = String(url.searchParams.get('auth-bridge-id') || '').trim();
+    
+    if (!bridgeId) {
+      // Fallback for older links: ask shell for a short-lived ticket via postMessage.
+      try {
+        window.parent.postMessage({
+          type: 'theone:shell',
+          action: 'auth:request',
+          payload: { serviceKey: 'consultancy-portal' },
+        }, '*');
+      } catch (_) {}
+
+      var start = Date.now();
+      var maxWait = 3000;
+      var interval = 120;
+
+      return new Promise(function (resolve, reject) {
+        var check = function () {
+          ensureSessionContext()
+            .then(function () {
+              if (authReady) {
+                resolve();
+              } else if (Date.now() - start < maxWait) {
+                setTimeout(check, interval);
+              } else {
+                reject(new Error('Missing auth-bridge-id in URL'));
+              }
+            })
+            .catch(function () {
+              if (Date.now() - start < maxWait) {
+                setTimeout(check, interval);
+              } else {
+                reject(new Error('Missing auth-bridge-id in URL'));
+              }
+            });
+        };
+
+        check();
+      });
+    }
+
+    // Server-to-server SSO Token Bridge via Redis
+    // CRA backend will exchange bridgeId with central backend
+    return jsonFetch('/api/auth/bootstrap', {
+      method: 'POST',
+      body: JSON.stringify({ bridgeId: bridgeId }),
+    }).then(function () {
+      // Poll for session establishment (up to 2 seconds)
+      var startTime = Date.now();
+      var pollInterval = 100;
+      var maxWait = 2000;
+
+      return new Promise(function (resolve, reject) {
+        var checkSession = function () {
+          ensureSessionContext()
+            .then(function () {
+              if (authReady) {
+                resolve();
+              } else if (Date.now() - startTime < maxWait) {
+                setTimeout(checkSession, pollInterval);
+              } else {
+                reject(new Error('Session bootstrap timeout'));
+              }
+            })
+            .catch(function (err) {
+              if (Date.now() - startTime < maxWait) {
+                setTimeout(checkSession, pollInterval);
+              } else {
+                reject(err);
+              }
+            });
+        };
+
+        checkSession();
+      });
+    });
+  }
+
+  function hasBridgeIdInUrl() {
+    try {
+      var url = new URL(window.location.href);
+      return Boolean(String(url.searchParams.get('auth-bridge-id') || '').trim());
+    } catch (_) {
+      return false;
+    }
+  }
+
   function initMessageBridge() {
     var parentOrigin = null;
     try {
@@ -227,11 +317,33 @@
   function init() {
     bindFieldEvents();
     initMessageBridge();
+
+    if (hasBridgeIdInUrl()) {
+      bootstrapAuthViaRedis()
+        .then(function () { return loadState(); })
+        .catch(function (err) {
+          console.warn('[state-sync] Bridge-first bootstrap failed:', err && err.message ? err.message : err);
+        });
+      return;
+    }
+
     ensureSessionContext().then(function () {
       if (authReady) {
         loadState();
+      } else {
+        bootstrapAuthViaRedis()
+          .then(function () { return loadState(); })
+          .catch(function (err) {
+            console.warn('[state-sync] Redis bootstrap failed:', err && err.message ? err.message : err);
+          });
       }
-    }).catch(function () {});
+    }).catch(function () {
+      bootstrapAuthViaRedis()
+        .then(function () { return loadState(); })
+        .catch(function (err) {
+          console.warn('[state-sync] Redis bootstrap failed (catch):', err && err.message ? err.message : err);
+        });
+    });
   }
 
   if (document.readyState === 'loading') {

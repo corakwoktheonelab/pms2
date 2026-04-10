@@ -25,6 +25,16 @@ function verifyServiceSession(req, res, next) {
 
   try {
     const payload = jwt.verify(token, secret, { algorithms: ['HS256'] });
+    const userId = String(payload?.sub || payload?.id || '').trim();
+    const sid = String(payload?.sid || '').trim();
+    const companyCode = String(payload?.companyCode || '').trim();
+    const accountType = String(payload?.accountType || '').trim();
+
+    // Guard against partially-formed service tokens that cannot resolve tenant routing.
+    if (!userId || !sid || !companyCode || !accountType) {
+      return res.status(401).json({ success: false, message: 'Invalid service session payload' });
+    }
+
     req.auth = payload || {};
     req.token = token;
     return next();

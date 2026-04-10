@@ -68,6 +68,17 @@ window.ServicesConfig = [
     roles: ["central_admin"],
     color: "gray"
   },
+  {
+    id: "system-monitor",
+    nameZh: "系統監控",
+    nameEn: "System Monitor",
+    badge: "Monitor",
+    iconUrl: "icons/gear.svg",
+    entry: "http://localhost:4103/",
+    kind: "internal",
+    roles: ["central_admin"],
+    color: "teal"
+  },
 
   // Tenant Admin Services
   {
@@ -150,5 +161,38 @@ window.ServicesConfig = [
     kind: "external",
     roles: ["central_admin", "tenant_admin", "tenant_user"],
     color: "orange"
+  },
+  {
+    id: "cra-reporting",
+    nameZh: "CRA 通報中心",
+    nameEn: "CRA Reporting",
+    badge: "CRA",
+    iconUrl: "icons/report.svg",
+    entry: "http://localhost:41005/",
+    kind: "internal",
+    roles: ["central_admin", "tenant_admin", "tenant_user"],
+    color: "red"
+  },
+  {
+    id: "cra-consultancy-portal",
+    nameZh: "CRA 顧問入口",
+    nameEn: "CRA Consultancy Portal",
+    badge: "Portal",
+    iconUrl: "icons/folder.svg",
+    entry: "http://localhost:41006/",
+    kind: "internal",
+    roles: ["central_admin", "tenant_admin", "tenant_user"],
+    color: "navy"
+  },
+  {
+    id: "cra-consultancy-client",
+    nameZh: "CRA 客戶入口",
+    nameEn: "CRA Consultancy Client",
+    badge: "Client",
+    iconUrl: "icons/users.svg",
+    entry: "http://localhost:41016/",
+    kind: "internal",
+    roles: ["central_admin", "tenant_admin", "tenant_user"],
+    color: "teal"
   }
 ];

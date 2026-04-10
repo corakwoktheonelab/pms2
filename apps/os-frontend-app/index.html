@@ -244,17 +244,79 @@
           onUserActivity();
         }
 
+        function waitMs(ms){
+          return new Promise(function(resolve){ setTimeout(resolve, ms); });
+        }
+
+        function resolveBootstrapToken(){
+          var token = '';
+          try {
+            var url = new URL(window.location.href);
+            token = String(url.searchParams.get('token') || '').trim();
+            if (token) {
+              try { localStorage.setItem('authToken', token); } catch (e) {}
+              url.searchParams.delete('token');
+              url.searchParams.delete('ticket');
+              url.searchParams.delete('ticketServiceKey');
+              url.searchParams.delete('email');
+              url.searchParams.delete('companyCode');
+              url.searchParams.delete('loginFrontendPort');
+              url.searchParams.delete('loginBackendPort');
+              window.history.replaceState(null, '', url.toString());
+            }
+          } catch (e) {}
+
+          if (!token) {
+            try { token = String(localStorage.getItem('authToken') || '').trim(); } catch (e) {}
+          }
+          return token || null;
+        }
+
+        async function validateSessionWithRetry(){
+          var lastError = null;
+          var delays = [0, 250, 600, 1200];
+          var bootstrapToken = resolveBootstrapToken();
+
+          for (var i = 0; i < delays.length; i++) {
+            if (delays[i] > 0) {
+              await waitMs(delays[i]);
+            }
+
+            try {
+              var headers = {};
+              if (bootstrapToken) {
+                headers['Authorization'] = 'Bearer ' + bootstrapToken;
+              }
+
+              var res = await fetch(VALIDATE_URL, {
+                method: 'GET',
+                credentials: 'include',
+                headers: headers,
+              });
+              if (!res.ok) {
+                lastError = new Error('NOT_AUTHENTICATED:' + res.status);
+                continue;
+              }
+
+              var data = await res.json();
+              var user = data && data.user ? data.user : null;
+              if (!user) {
+                lastError = new Error('INVALID_SESSION');
+                continue;
+              }
+
+              return user;
+            } catch (err) {
+              lastError = err;
+            }
+          }
+
+          throw (lastError || new Error('NOT_AUTHENTICATED'));
+        }
+
         async function bootstrapAuth() {
           try {
-            var res = await fetch(VALIDATE_URL, { method: 'GET', credentials: 'include' });
-            if (!res.ok) {
-              throw new Error('NOT_AUTHENTICATED');
-            }
-            var data = await res.json();
-            var user = data && data.user ? data.user : null;
-            if (!user) {
-              throw new Error('INVALID_SESSION');
-            }
+            var user = await validateSessionWithRetry();
 
             var currentFp = String(user.companyCode || '').toUpperCase() + '|' + String(user.email || '').toLowerCase();
             var prevFp = '';

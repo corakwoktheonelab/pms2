@@ -1,10 +1,19 @@
 import { NextResponse } from 'next/server';
+import { extractBearerToken, getAuthCookieName, parseCookies, resolveAuthHeader } from '@/lib/auth-session-cookie';
 
 export async function GET(req: Request) {
   try {
     const url = new URL(req.url);
     const query = url.search || '';
-    const authHeader = req.headers.get('authorization');
+
+    // Prefer the server-set auth cookie over an explicit header.
+    // This prevents stale localStorage Bearer tokens from overriding the active login session.
+    const cookies = parseCookies(req.headers.get('cookie'));
+    const cookieToken = String(cookies[getAuthCookieName()] || '').trim();
+    const explicitBearer = extractBearerToken(req.headers.get('authorization'));
+    const authHeader = cookieToken
+      ? `Bearer ${cookieToken}`
+      : (explicitBearer ? `Bearer ${explicitBearer}` : resolveAuthHeader(req));
 
     const res = await fetch(`${process.env.BACKEND_URL}/api/services/login-history${query}`, {
       method: 'GET',

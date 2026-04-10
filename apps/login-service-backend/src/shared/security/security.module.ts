@@ -1,8 +1,8 @@
 /* security.module.ts */
 
 import { Module } from '@nestjs/common';
+import { AuthModule } from '@/central/auth/auth.module';
 import { CentralPrismaModule } from '@/lib/prisma/central.prisma.module';
-import { JwtAuthGuard } from '@/central/auth/guards/jwt-auth.guard';
 import { TenantIsolationGuard } from '@/shared/guards/tenant-isolation.guard';
 import { PermissionGuard } from '@/shared/guards/permission.guard';
 import { TenantConnectionService } from '@/shared/services/tenant-connection.service';
@@ -11,9 +11,8 @@ import { AuditInterceptor } from '@/shared/interceptors/audit.interceptor';
 import { TenantPrismaService } from '@/lib/prisma/tenant.prisma.service';
 
 @Module({
-  imports: [CentralPrismaModule],
+  imports: [CentralPrismaModule, AuthModule],
   providers: [
-    JwtAuthGuard,
     TenantIsolationGuard,
     PermissionGuard,
     TenantConnectionService,
@@ -22,7 +21,7 @@ import { TenantPrismaService } from '@/lib/prisma/tenant.prisma.service';
     AuditInterceptor,
   ],
   exports: [
-    JwtAuthGuard,
+    AuthModule,
     TenantIsolationGuard,
     PermissionGuard,
     TenantConnectionService,

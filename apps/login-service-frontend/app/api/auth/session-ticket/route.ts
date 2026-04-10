@@ -62,7 +62,7 @@ export async function POST(req: Request) {
       return withCors(req, NextResponse.json({ success: false, message: "serviceKey is required" }, { status: 400 }));
     }
 
-    const res = await fetch(`${process.env.BACKEND_URL}/api/auth/session-ticket`, {
+    const res = await fetch(`${process.env.BACKEND_URL}/api/auth/issue-ticket`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

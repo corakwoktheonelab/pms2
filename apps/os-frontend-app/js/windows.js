@@ -52,12 +52,27 @@ window.Windows = (function () {
     };
   }
 
+  function getBearerTokenHeader() {
+    try {
+      const token = String(localStorage.getItem("authToken") || "").trim();
+      if (token) {
+        return { Authorization: `Bearer ${token}` };
+      }
+    } catch (_) {
+      // ignore storage errors
+    }
+    return {};
+  }
+
   async function resolveValidatedAuthPayload() {
     const fallback = getAuthPayload();
     try {
       const response = await fetch(SESSION_VALIDATE_URL, {
         method: "GET",
         credentials: "include",
+        headers: {
+          ...getBearerTokenHeader(),
+        },
       });
       if (!response.ok) {
         return fallback;
@@ -101,6 +116,7 @@ window.Windows = (function () {
       credentials: "include",
       headers: {
         "Content-Type": "application/json",
+        ...getBearerTokenHeader(),
       },
       body: JSON.stringify({ serviceKey }),
     });
@@ -171,6 +187,41 @@ window.Windows = (function () {
       rh: 0,
     },
   };
+
+  let manifestReadyPromise = null;
+
+  async function ensureManifestReadyForOpen() {
+    try {
+      const source = (window.ServiceManifest && window.ServiceManifest.getSource)
+        ? String(window.ServiceManifest.getSource() || "")
+        : String(window.__SERVICE_LIST_SOURCE__ || "");
+
+      if (source === "manifest") {
+        return;
+      }
+
+      if (!manifestReadyPromise) {
+        manifestReadyPromise = (async () => {
+          if (window.__THEONE_AUTH_READY__ && typeof window.__THEONE_AUTH_READY__.then === "function") {
+            await window.__THEONE_AUTH_READY__.catch(() => {});
+          }
+          if (window.ServiceManifest && typeof window.ServiceManifest.load === "function") {
+            await window.ServiceManifest.load({ force: true }).catch(() => {});
+          }
+          window.AppRegistry?.rebuild?.();
+          window.DesktopIcons?.render?.();
+          window.StartMenu?.renderPinned?.();
+          window.StartMenu?.renderRightLists?.();
+        })().finally(() => {
+          manifestReadyPromise = null;
+        });
+      }
+
+      await manifestReadyPromise;
+    } catch (_) {
+      // Fall back to current registry if manifest refresh fails.
+    }
+  }
 
   function saveRecent() {
     window.StorageX.setJSON(window.StorageX.LS.RECENT, state.recent);
@@ -330,7 +381,9 @@ window.Windows = (function () {
   }
 
   // ===== Window actions =====
-  function open(appId) {
+  async function open(appId) {
+    await ensureManifestReadyForOpen();
+
     const app = apps[appId];
     if (!app) return;
     window.OsEventLog && window.OsEventLog.push('info', 'app-open',
@@ -555,7 +608,7 @@ window.Windows = (function () {
       void refreshShellServices(msg.payload?.reason || "service-request");
     }
 
-    if (msg.action === "auth:refresh") {
+    if (msg.action === "auth:refresh" || msg.action === "auth:request") {
       syncOpenServiceAuth(msg.payload?.appId || null);
     }
   });

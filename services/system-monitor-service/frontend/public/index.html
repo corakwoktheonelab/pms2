@@ -534,6 +534,7 @@
 
     async function fetchJson(url) {
       const res = await fetch(url, {
+        credentials: 'include',
         headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
       });
       if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);

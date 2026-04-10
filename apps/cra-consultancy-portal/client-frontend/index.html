@@ -218,6 +218,80 @@ body{margin:0;font-family:"Segoe UI","Microsoft JhengHei","Noto Sans TC",system-
     });
   }
 
+  function bootstrapAuthViaRedis(){
+    // Extract bridgeId from URL query param
+    var url = new URL(window.location.href);
+    var bridgeId = String(url.searchParams.get('auth-bridge-id') || '').trim();
+    
+    if (!bridgeId) {
+      try {
+        window.parent.postMessage({
+          type: 'theone:shell',
+          action: 'auth:request',
+          payload: { serviceKey: 'consultancy-portal' }
+        }, '*');
+      } catch (_) {}
+
+      var waitStart = Date.now();
+      var waitMax = 3000;
+      var waitInterval = 120;
+
+      return new Promise(function(resolve, reject){
+        var check = function(){
+          ensureSession().then(function(ok){
+            if(ok){
+              resolve();
+            } else if(Date.now() - waitStart < waitMax){
+              setTimeout(check, waitInterval);
+            } else {
+              reject(new Error('Missing auth-bridge-id in URL'));
+            }
+          }).catch(function(){
+            if(Date.now() - waitStart < waitMax){
+              setTimeout(check, waitInterval);
+            } else {
+              reject(new Error('Missing auth-bridge-id in URL'));
+            }
+          });
+        };
+        check();
+      });
+    }
+
+    // Server-to-server SSO Token Bridge via Redis
+    // CRA backend will exchange bridgeId with central backend
+    return jsonFetch('/api/auth/bootstrap', {
+      method: 'POST',
+      body: JSON.stringify({ bridgeId: bridgeId })
+    }).then(function(){
+      // Poll for session establishment (up to 2 seconds)
+      var startTime = Date.now();
+      var pollInterval = 100;
+      var maxWait = 2000;
+
+      return new Promise(function(resolve, reject){
+        var checkSession = function(){
+          ensureSession().then(function(ok){
+            if(ok){
+              resolve();
+            } else if(Date.now() - startTime < maxWait){
+              setTimeout(checkSession, pollInterval);
+            } else {
+              reject(new Error('Session bootstrap timeout'));
+            }
+          }).catch(function(err){
+            if(Date.now() - startTime < maxWait){
+              setTimeout(checkSession, pollInterval);
+            } else {
+              reject(err);
+            }
+          });
+        };
+        checkSession();
+      });
+    });
+  }
+
   window.addEventListener('message', function(event){
     var data = event.data || {};
     if(data.type === 'theone:service' && data.action === 'auth'){
@@ -226,14 +300,43 @@ body{margin:0;font-family:"Segoe UI","Microsoft JhengHei","Noto Sans TC",system-
     }
   });
 
+  function hasBridgeIdInUrl(){
+    try {
+      var url = new URL(window.location.href);
+      return Boolean(String(url.searchParams.get('auth-bridge-id') || '').trim());
+    } catch (_) {
+      return false;
+    }
+  }
+
+  if(hasBridgeIdInUrl()){
+    qs('metaText').textContent = 'Bootstrapping via Redis bridge...';
+    bootstrapAuthViaRedis()
+      .then(loadProgress)
+      .catch(function(err){
+        qs('metaText').textContent = 'Bootstrap failed: ' + (err && err.message ? err.message : err);
+      });
+    return;
+  }
+
   ensureSession().then(function(ok){
     if(ok){
       loadProgress();
     } else {
-      qs('metaText').textContent = 'Waiting auth ticket from OS shell...';
+      qs('metaText').textContent = 'Bootstrapping via Redis bridge...';
+      bootstrapAuthViaRedis()
+        .then(loadProgress)
+        .catch(function(err){
+          qs('metaText').textContent = 'Bootstrap failed: ' + (err && err.message ? err.message : err);
+        });
     }
   }).catch(function(){
-    qs('metaText').textContent = 'Waiting auth ticket from OS shell...';
+    qs('metaText').textContent = 'Bootstrapping via Redis bridge...';
+    bootstrapAuthViaRedis()
+      .then(loadProgress)
+      .catch(function(err){
+        qs('metaText').textContent = 'Bootstrap failed: ' + (err && err.message ? err.message : err);
+      });
   });
 })();
 </script>

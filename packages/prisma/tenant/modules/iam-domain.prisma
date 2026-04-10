@@ -122,6 +122,7 @@ model Personal {
   delegationsTo   Delegation[]    @relation("delegation_to")
   personalShifts  PersonalShift[] @relation("personal_personalshift")
   leaveRequests   LeaveRequest[]  @relation("personal_leaverequest")
+  osEventLogs     OsEventLog[]    @relation("personal_os_event_logs")
 
   @@map("personal")
 }

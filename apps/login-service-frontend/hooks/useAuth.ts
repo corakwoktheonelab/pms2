@@ -36,7 +36,7 @@ export function useAuth() {
           id: u.sub || u.id || "",
           email: u.email || "",
           displayName: u.displayName || u.email || "",
-          role: u.displayRoleKey || u.role || u.accountType || "tenant_user",
+          role: u.accountType || u.displayRoleKey || u.role || "tenant_user",
           companyCode: u.companyCode || "",
         });
         setIsAuthenticated(true);

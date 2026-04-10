@@ -254,6 +254,15 @@ export class ServiceMarketplacePreflightService implements OnModuleInit {
         warning: null as string | null,
       };
     } catch (error: any) {
+      if (this.isDockerCliUnavailable(error)) {
+        return {
+          ready: true,
+          summary: 'Marketplace docker network check skipped because Docker CLI is unavailable in this runtime.',
+          warning:
+            'Docker CLI is unavailable inside login-service-backend container; marketplace runtime network validation was skipped.',
+        };
+      }
+
       return {
         ready: false,
         summary: error?.message || 'Failed to inspect Docker network readiness for marketplace runtime.',
@@ -310,6 +319,12 @@ export class ServiceMarketplacePreflightService implements OnModuleInit {
     } catch (_) {
       return [] as string[];
     }
+  }
+
+  private isDockerCliUnavailable(error: unknown) {
+    const code = String((error as { code?: string } | null)?.code || '').trim();
+    const message = String((error as { message?: string } | null)?.message || '').trim();
+    return code === 'ENOENT' || message.includes('spawn docker ENOENT');
   }
 
   private logStatus(status: MarketplacePreflightStatus) {

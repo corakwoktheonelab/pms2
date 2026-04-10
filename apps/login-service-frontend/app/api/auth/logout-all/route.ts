@@ -1,17 +1,26 @@
 import { NextResponse } from "next/server";
+import { clearAuthSessionCookie, resolveAuthHeader } from "@/lib/auth-session-cookie";
 import { BackendUnavailableError, fetchBackend, parseJsonSafe } from "@/lib/backend-proxy";
 
 export async function POST(req: Request) {
   try {
-    const authHeader = req.headers.get("authorization");
+    const authHeader = resolveAuthHeader(req);
+    let status = 200;
+    let data: unknown = { success: true };
 
-    const res = await fetchBackend("/api/auth/logout-all", {
-      method: "POST",
-      headers: authHeader ? { Authorization: authHeader } : {},
-    });
+    if (authHeader) {
+      const res = await fetchBackend("/api/auth/logout-all", {
+        method: "POST",
+        headers: { Authorization: authHeader },
+      });
 
-    const data = await parseJsonSafe(res);
-    return NextResponse.json(data, { status: res.status });
+      status = res.status;
+      data = await parseJsonSafe(res);
+    }
+
+    const response = NextResponse.json(data, { status });
+    clearAuthSessionCookie(response, req);
+    return response;
   } catch (error) {
     if (error instanceof BackendUnavailableError) {
       return NextResponse.json(

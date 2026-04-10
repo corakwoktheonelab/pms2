@@ -6,6 +6,7 @@
 import { Injectable, Logger, UnauthorizedException, ForbiddenException, HttpException, HttpStatus } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { randomUUID } from 'crypto';
+import { RedisService } from '../../../shared/redis/redis.service';
 import { CentralPrismaService } from '../../../lib/prisma/central.prisma.service';
 import { TenantDbRoutingService } from '../../../lib/prisma/tenant-db-routing.service';
 import { TenantPrismaService } from '../../../lib/prisma/tenant.prisma.service';
@@ -20,7 +21,6 @@ import { LoginDto, VerifyMfaDto, ResendMfaDto, ForgotPasswordDto } from '../dto'
 import {
   AuthResponse,
   ExchangeTicketResponse,
-  JwtPayload,
   LoginResponse,
   ResendResponse,
   ServiceTicketResponse,
@@ -63,6 +63,7 @@ export class AuthService {
     private readonly mqOutboxPublisher: MqOutboxPublisherService,
     private readonly rabbitMQ: RabbitMQService,
     private readonly osRegistryService: OsRegistryService,
+    private readonly redisService: RedisService,
   ) {}
 
   /**
@@ -864,8 +865,14 @@ async exchangeTicket(
  return {
     success: true,
     sessionToken: this.jwtService.sign({
+      sub: ticketData.userId,
+      sid: ticketData.sid,
+      email: ticketData.email,
+      companyCode: ticketData.companyCode,
+      accountType: ticketData.accountType,
+      tenantId: ticketData.tenantId,
       serviceKey,
-      ticket, // 🔥 用原本 ticket，不要重新 generate
+      iat: Math.floor(Date.now() / 1000),
     }),
     expiresInSeconds: ttl,
     expiresAt: new Date(Date.now() + ttl * 1000).toISOString(),
@@ -873,6 +880,132 @@ async exchangeTicket(
   };
 }
 
+/**
+ * Store SSO Bridge in Redis
+ * Called by dashboard to store bridge data for CRA service to exchange
+ */
+async storeSsoBridge(
+  bridgeId: string,
+  data: any,
+  ttlSeconds: number = 60,
+): Promise<{ success: boolean; bridgeId?: string; message?: string }> {
+  if (!bridgeId) {
+    throw new UnauthorizedException('Missing bridgeId');
+  }
+
+  if (!data || typeof data !== 'object') {
+    throw new UnauthorizedException('Invalid bridge data');
+  }
+
+  const bridgeKey = `sso:bridge:${bridgeId}`;
+
+  try {
+    await this.redisService
+      .multi()
+      .set(bridgeKey, JSON.stringify(data), 'EX', Math.max(30, ttlSeconds))
+      .exec();
+
+    this.logger.debug(`[SSO Bridge Store] Stored ${bridgeId} with TTL ${ttlSeconds}s`);
+
+    return {
+      success: true,
+      bridgeId,
+    };
+  } catch (error) {
+    this.logger.error(`[SSO Bridge Store] Failed to store ${bridgeId}:`, error);
+    throw new UnauthorizedException('Failed to store bridge');
+  }
+}
+
+  /**
+   * Exchange SSO bridge (Redis-based) for service JWT
+   * Flow:
+   * 1. Lookup bridge in Redis (contains user context from central login)
+   * 2. GETDEL to prevent replay attacks
+   * 3. Validate bridge (TTL, targetService match)
+   * 4. Sign and return service JWT
+   * 5. CRA backend verifies JWT + creates local session
+   */
+async exchangeBridge(
+  bridgeId: string,
+  requestingServiceKey: string,
+): Promise<ExchangeTicketResponse> {
+  if (!bridgeId || !requestingServiceKey) {
+    throw new UnauthorizedException('Missing bridgeId or serviceKey');
+  }
+
+  const bridgeKey = `sso:bridge:${bridgeId}`;
+  
+  // GETDEL: atomic get + delete to prevent replay
+  const bridgeDataRaw = await this.redisService.getdel(bridgeKey);
+
+  if (!bridgeDataRaw) {
+    throw new UnauthorizedException('SSO bridge expired or already used');
+  }
+
+  let bridgeData;
+  try {
+    bridgeData = JSON.parse(bridgeDataRaw);
+  } catch {
+    throw new UnauthorizedException('Invalid bridge data');
+  }
+
+  // Validate bridge structure
+  const { userId, sid, email, companyCode, accountType, tenantId, targetService } = bridgeData;
+  if (!userId || !sid || !email || !companyCode) {
+    throw new UnauthorizedException('Bridge missing required user data');
+  }
+
+  // Validate target service matches (prevent service spoofing)
+  if (targetService && targetService !== requestingServiceKey) {
+    throw new ForbiddenException(`This bridge is for ${targetService}, not ${requestingServiceKey}`);
+  }
+
+  // Verify central session still valid
+  try {
+    await this.authSessionService.assertSession(sid, userId, companyCode);
+  } catch {
+    throw new UnauthorizedException('Central session no longer valid');
+  }
+
+  const ttl = 30 * 60; // 30分鐘
+  const serviceToken = this.jwtService.sign(
+    {
+      sub: userId,
+      sid,
+      email,
+      companyCode,
+      accountType,
+      tenantId,
+      serviceKey: requestingServiceKey,
+      iat: Math.floor(Date.now() / 1000),
+    },
+    { expiresIn: `${ttl}s` }
+  );
+
+  // Build context for service
+  const context = await this.buildServiceSessionContext({
+    serviceKey: requestingServiceKey,
+    sid,
+    userId,
+    email,
+    companyCode,
+    accountType,
+    tenantId,
+  });
+
+  this.logger.debug(
+    `[SSO Bridge] Exchanged ${bridgeId} for ${requestingServiceKey} (user: ${email})`,
+  );
+
+  return {
+    success: true,
+    sessionToken: serviceToken,
+    expiresInSeconds: ttl,
+    expiresAt: new Date(Date.now() + ttl * 1000).toISOString(),
+    context,
+  };
+}
 
   /**
    * Handle initial login request

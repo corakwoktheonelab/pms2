@@ -370,27 +370,32 @@
     let currentData = [];
     let isLoading = false;
 
-    // Get user role from parent window
-    let userRole = 'central_admin';
+    // Read role for badge display only. Authorization is enforced by backend.
+    let userRole = '';
     try {
-      if (window.parent && window.parent !== window) {
-        const parentAuth = window.parent.localStorage.getItem('userInfo');
-        if (parentAuth) {
-          const userInfo = JSON.parse(parentAuth);
-          userRole = userInfo.role || 'central_admin';
-        }
+      const ownAuth = localStorage.getItem('userInfo');
+      if (ownAuth) {
+        const userInfo = JSON.parse(ownAuth);
+        userRole = String(
+          userInfo.accountType ||
+          userInfo.role ||
+          userInfo.displayRoleKey ||
+          ''
+        ).trim().toLowerCase();
       }
-    } catch (e) {
-      console.log('Could not access parent window auth info');
+    } catch (_) {
+      userRole = '';
     }
 
-    // Update badge based on role
     const roleBadge = document.getElementById('roleBadge');
     if (userRole === 'central_admin') {
       roleBadge.textContent = 'Central Admin';
+    } else if (userRole === 'tenant_admin') {
+      roleBadge.textContent = 'Tenant Admin';
+    } else if (userRole === 'tenant_user') {
+      roleBadge.textContent = 'Tenant User';
     } else {
-      // Non-central admin users shouldn't access this service
-      showAccessDenied();
+      roleBadge.textContent = 'Authenticated User';
     }
 
     function showAccessDenied() {
@@ -410,12 +415,6 @@
       showLoading();
 
       try {
-        // Get auth token from parent window
-        const token = window.parent?.localStorage.getItem('authToken');
-        if (!token) {
-          throw new Error('Authentication token not found');
-        }
-
         // Build query parameters
         const queryParams = new URLSearchParams({
           page: currentPage.toString(),
@@ -423,16 +422,23 @@
           ...params
         });
 
-        const response = await fetch(`http://localhost:5001/api/services/login-history?${queryParams}`, {
+        const authToken = localStorage.getItem('authToken');
+        const headers = {
+          'Content-Type': 'application/json'
+        };
+        if (authToken && authToken.trim()) {
+          headers.Authorization = `Bearer ${authToken.trim()}`;
+        }
+
+        const response = await fetch(`/api/services/login-history?${queryParams}`, {
           method: 'GET',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          }
+          credentials: 'include',
+          headers
         });
 
         if (!response.ok) {
           if (response.status === 403) {
+            showAccessDenied();
             throw new Error('Access denied. Central admin privileges required.');
           } else if (response.status === 401) {
             throw new Error('Authentication failed. Please log in again.');
@@ -869,9 +875,7 @@
     }
 
     // Initialize
-    if (userRole === 'central_admin') {
-      fetchLoginHistory();
-    }
+    fetchLoginHistory();
   </script>
 </body>
 </html>
