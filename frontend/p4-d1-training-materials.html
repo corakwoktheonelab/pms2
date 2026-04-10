@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>P4-D1 CRA 內部教育訓練大綱</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Calibri","Microsoft JhengHei","Noto Sans TC",sans-serif;color:#1a1a1a;line-height:1.6;font-size:10pt;padding:18mm 15mm;max-width:210mm;margin:0 auto;background:#fff}
+h1{font-size:16pt;color:#0f2b5b;text-align:center;margin-bottom:2pt}
+h2{font-size:12pt;color:#0f2b5b;margin:16pt 0 5pt;padding-bottom:3pt;border-bottom:2pt solid #1e40af;page-break-after:avoid}
+h3{font-size:10.5pt;color:#1e40af;margin:10pt 0 4pt}
+h4{font-size:9.5pt;color:#333;margin:7pt 0 3pt}
+p{margin:2pt 0 5pt}
+table{border-collapse:collapse;width:100%;margin:5pt 0 8pt;font-size:9pt}
+th{background:#0f2b5b;color:#fff;padding:4pt 5pt;text-align:left;font-weight:600;border:1pt solid #0f2b5b}
+td{padding:4pt 5pt;border:1pt solid #bbb;vertical-align:top}
+tr:nth-child(even){background:#f5f7fa}
+.header{text-align:center;border-bottom:3pt solid #0f2b5b;padding-bottom:10pt;margin-bottom:12pt}
+.header .logos{font-size:8.5pt;color:#666;margin-bottom:5pt}
+.header .doc-id{font-size:7.5pt;color:#888;margin-top:5pt}
+.meta td{padding:3pt 5pt;border:1pt solid #ccc}
+.meta td:first-child{background:#f0f4f8;font-weight:bold;width:25%}
+input[type=text],input[type=email]{width:100%;padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+input:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+textarea{width:100%;min-height:35pt;padding:4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:8.5pt;font-family:inherit;background:#fffff0;resize:vertical}
+textarea:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+select{padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+.note{background:#fffbeb;border-left:3pt solid #f59e0b;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.warn{background:#fef2f2;border-left:3pt solid #ef4444;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.ref{background:#f0fdf4;border-left:3pt solid #22c55e;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt}
+.info{background:#eff6ff;border-left:3pt solid #3b82f6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.cra-ref{background:#faf5ff;border-left:3pt solid #8b5cf6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.toc div{margin:2pt 0;padding-left:8pt;font-size:9pt}
+.footer{text-align:center;font-size:7pt;color:#999;margin-top:16pt;border-top:1pt solid #ddd;padding-top:4pt}
+.print-btn{position:fixed;bottom:20px;right:20px;background:#0f2b5b;color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:100}
+@media print{
+.print-btn{display:none!important}
+input,textarea,select{border:none!important;background:transparent!important}
+}
+</style>
+</head>
+<body>
+
+<button class="print-btn" onclick="window.print()">&#128424; Print</button>
+
+<!-- COVER -->
+<div class="header">
+<div class="logos"><input type="text" value="歐恩壹檢測技術股份有限公司 TheONE" style="text-align:center;border:none;background:transparent;color:#666;font-size:8.5pt;width:48%"> &times; <input type="text" value="Wincomm Corporation 中美萬泰科技股份有限公司" style="text-align:center;border:none;background:transparent;color:#666;font-size:8.5pt;width:48%"></div>
+<h1>CRA 內部教育訓練大綱<br/>CRA Internal Education &amp; Training Outline</h1>
+<p style="font-size:10pt;color:#444">EU Cyber Resilience Act — 全員合規意識與實務能力培訓</p>
+<div class="doc-id">文件編號：P4-D1 ｜ 版本：1.0 ｜ 機密等級：限閱</div>
+</div>
+
+<table class="meta">
+<tr><td>文件編號</td><td><input type="text" value="THEONE-WINCOMM-CRA-P4-D1-v1.0"></td></tr>
+<tr><td>生效日期</td><td><input type="text" placeholder="2026 年　月　日"></td></tr>
+<tr><td>擁有者</td><td><input type="text" placeholder="HR 主管 / PSIRT 主管（共同擁有）"></td></tr>
+<tr><td>核准者</td><td><input type="text" placeholder="管理層核准者姓名 / 職稱"></td></tr>
+<tr><td>審查週期</td><td><input type="text" value="每年一次，或法規重大更新時"></td></tr>
+<tr><td>適用範圍</td><td><input type="text" value="全部門（RD、QA、PM、Sales、SCM、HR、Management）"></td></tr>
+<tr><td>法規依據</td><td><input type="text" value="CRA Art. 1-14, Art. 64, Annex I; prEN 40000-1-2:2025; EN IEC 62443-4-1:2018/prAA:2026"></td></tr>
+</table>
+
+<h3>版本歷程</h3>
+<table>
+<tr><th style="width:10%">版本</th><th style="width:14%">日期</th><th style="width:18%">修改者</th><th style="width:18%">審查者</th><th>修改說明</th></tr>
+<tr><td>1.0</td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" value="初版發行（TheONE 顧問協助建立）"></td></tr>
+<tr><td><input type="text" style="width:30pt"></td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text"></td></tr>
+</table>
+
+<!-- TOC -->
+<h2>目錄</h2>
+<div class="toc">
+<div>1. 訓練概述（Training Overview）</div>
+<div>2. Module 1 — CRA 法規架構（CRA Legal Framework）</div>
+<div>3. Module 2 — Wincomm CRA 適用範圍（CRA Scope）</div>
+<div>4. Module 3 — PSIRT 與漏洞處理（PSIRT &amp; Vulnerability Handling）</div>
+<div>5. Module 4 — 安全軟體開發生命週期（Secure SDLC）</div>
+<div>6. Module 5 — 實作演練（Hands-on Exercises）</div>
+<div>7. 訓練評量（Training Assessment）</div>
+<div>8. 訓練排程與後勤（Training Schedule &amp; Logistics）</div>
+</div>
+
+<!-- §1 -->
+<h2>1. 訓練概述（Training Overview）</h2>
+
+<table class="meta">
+<tr><td>訓練名稱</td><td><input type="text" value="EU Cyber Resilience Act (CRA) 內部合規教育訓練"></td></tr>
+<tr><td>訓練目標</td><td><textarea rows="3">1. 使全體同仁了解 CRA 法規對 Wincomm 產品之影響及合規義務
+2. 建立 PSIRT、漏洞處理及安全開發之基礎知識
+3. 透過實作演練驗證關鍵人員的緊急應變能力
+4. 達成 Phase 4 訓練完成率 ≥80% 之目標</textarea></td></tr>
+<tr><td>目標對象</td><td><input type="text" value="全部門：RD、QA、PM、Sales、SCM、HR、Management"></td></tr>
+<tr><td>訓練時數</td><td><input type="text" value="1 日（約 7 小時，含休息與實作演練）"></td></tr>
+<tr><td>先決條件</td><td><input type="text" value="無（本訓練為 CRA 合規基礎課程）"></td></tr>
+</table>
+
+<div class="info">
+<b>訓練目標對應：</b><br/>
+• <b>全員</b>：Module 1（法規概要）+ Module 2（產品範圍）— 約 2.5 小時<br/>
+• <b>RD / QA / PSIRT</b>：Module 3（PSIRT）+ Module 4（Secure SDLC）— 約 2.5 小時<br/>
+• <b>關鍵人員</b>：Module 5（實作演練）— 約 2 小時
+</div>
+
+<!-- §2 -->
+<h2>2. Module 1 — CRA 法規架構（CRA Legal Framework）</h2>
+
+<h3>2.1 CRA 簡介與立法背景</h3>
+<table>
+<tr><th style="width:25%">主題</th><th>內容大綱</th><th style="width:15%">時間</th></tr>
+<tr><td>CRA 立法目的</td><td><input type="text" value="數位產品安全之歐盟統一框架，Regulation (EU) 2024/2847"></td><td><input type="text" value="15 min"></td></tr>
+<tr><td>適用時程</td><td><input type="text" value="2026/9/11 通報義務生效；2027/12/11 全面適用"></td><td><input type="text" value="10 min"></td></tr>
+<tr><td>核心條文</td><td><input type="text" value="Art. 1-14（範圍、定義、義務）、Art. 64（罰則：最高 €15M 或 2.5% 全球營收）"></td><td><input type="text" value="20 min"></td></tr>
+<tr><td>Annex I 概述</td><td><input type="text" value="Part I — 安全需求（13項）；Part II — 漏洞處理需求（8項）"></td><td><input type="text" value="15 min"></td></tr>
+</table>
+
+<h3>2.2 CRA 關鍵時程圖</h3>
+<div class="note">
+<b>重要時程提醒：</b><br/>
+• <b>2026/9/11</b>：Art. 14 通報義務生效（AEV 24hr 早期預警 → 72hr 通報 → 14日最終報告）<br/>
+• <b>2027/12/11</b>：全面適用（所有 Annex I 要求、技術文件、CE 標示、DoC）<br/>
+• <b>罰則</b>：Art. 64 — 不合規最高 €15,000,000 或全球年營收 2.5%
+</div>
+
+<h3>2.3 合規架構總覽</h3>
+<table>
+<tr><th>層面</th><th>CRA 要求</th><th>Wincomm 對應文件</th></tr>
+<tr><td>產品安全需求</td><td><input type="text" value="Annex I Part I — 13 項安全基本要求"></td><td><input type="text" value="P1-D1 Gap Analysis, P3-D1 Secure SDLC"></td></tr>
+<tr><td>漏洞處理</td><td><input type="text" value="Annex I Part II — 8 項漏洞處理要求"></td><td><input type="text" value="P2-D1 PSIRT, P2-D2 Vuln Triage SOP"></td></tr>
+<tr><td>技術文件</td><td><input type="text" value="Annex VII — 技術文件（含風險評估、SBOM）"></td><td><input type="text" value="P3-D2 Risk Assessment, P3-D4 SBOM"></td></tr>
+<tr><td>使用者資訊</td><td><input type="text" value="Annex II — 使用者提供之安全資訊"></td><td><input type="text" value="P3-D5 Annex II User Info"></td></tr>
+<tr><td>符合性聲明</td><td><input type="text" value="Annex V — EU DoC（自我宣告 / Module A）"></td><td><input type="text" value="P3-D6 DoC Template"></td></tr>
+</table>
+
+<!-- §3 -->
+<h2>3. Module 2 — Wincomm CRA 適用範圍（CRA Scope）</h2>
+
+<h3>3.1 產品線分類（依 P0-D3 產品適用性分析）</h3>
+<table>
+<tr><th>產品代碼</th><th>產品線</th><th>CRA 分類</th><th>合規路徑</th><th>備註</th></tr>
+<tr><td><b>WMP</b></td><td><input type="text" value="醫療級平板電腦 Medical Panel PC"></td><td><select><option>Default (Annex I)</option><option>Important Class I</option><option>Important Class II</option><option>Critical</option><option>Excluded (MDR)</option></select></td><td><input type="text" value="Module A 自我評估（若不含 MDR 範疇則適用 CRA）"></td><td><input type="text" value="CRA Art. 2(2) — 若受 MDR 規範則排除"></td></tr>
+<tr><td><b>WPC</b></td><td><input type="text" value="平板電腦 Panel PC"></td><td><select><option selected>Default (Annex I)</option><option>Important Class I</option><option>Important Class II</option><option>Critical</option></select></td><td><input type="text" value="Module A 自我評估"></td><td><input type="text"></td></tr>
+<tr><td><b>WLP</b></td><td><input type="text" value="精簡型平板電腦 Slim Panel PC"></td><td><select><option selected>Default (Annex I)</option><option>Important Class I</option><option>Important Class II</option><option>Critical</option></select></td><td><input type="text" value="Module A 自我評估"></td><td><input type="text"></td></tr>
+<tr><td><b>WTP</b></td><td><input type="text" value="觸控顯示器 Touch Panel"></td><td><select><option selected>Default (Annex I)</option><option>Important Class I</option><option>Important Class II</option><option>Critical</option></select></td><td><input type="text" value="Module A 自我評估"></td><td><input type="text"></td></tr>
+<tr><td><b>WTPE</b></td><td><input type="text" value="觸控顯示器嵌入式 Touch Panel Embedded"></td><td><select><option selected>Default (Annex I)</option><option>Important Class I</option><option>Important Class II</option><option>Critical</option></select></td><td><input type="text" value="Module A 自我評估"></td><td><input type="text"></td></tr>
+<tr><td><b>WRDM</b></td><td><input type="text" value="遠端設備管理 Remote Device Management"></td><td><select><option>Default (Annex I)</option><option selected>Important Class I</option><option>Important Class II</option><option>Critical</option></select></td><td><input type="text" value="Module A + hEN / EUCC（視最終 Annex III/IV 判定）"></td><td><input type="text" value="遠端管理軟體可能屬 Annex III Class I"></td></tr>
+</table>
+
+<h3>3.2 CRA vs MDR 適用性判斷</h3>
+<div class="cra-ref">
+<b>CRA Art. 2(2)：</b>已受既有歐盟法規規範之產品（如 MDR 2017/745、IVDR 2017/746）不適用 CRA。<br/>
+Wincomm 醫療級產品（WMP）若已取得 MDR CE 標示，則該產品之網路安全需求應依 MDR 處理，而非 CRA。<br/>
+惟同一硬體平台之非醫療版本（如 WPC 系列），若不具醫療器材功能，仍需遵守 CRA。
+</div>
+
+<!-- §4 -->
+<h2>4. Module 3 — PSIRT 與漏洞處理（PSIRT &amp; Vulnerability Handling）</h2>
+
+<h3>4.1 PSIRT 組織與職責（P2-D1 概述）</h3>
+<table>
+<tr><th style="width:22%">角色</th><th>職責</th><th style="width:25%">CRA 依據</th></tr>
+<tr><td><input type="text" value="PSIRT Lead"></td><td><input type="text" value="統籌漏洞處理流程、對外聯繫窗口、協調跨部門應變"></td><td>Annex I Part II (1)(2)</td></tr>
+<tr><td><input type="text" value="漏洞分析師"></td><td><input type="text" value="CVE 分析、CVSS 評分、SBOM 交叉比對、修補建議"></td><td>Annex I Part II (3)(5)</td></tr>
+<tr><td><input type="text" value="安全工程師"></td><td><input type="text" value="修補開發、安全測試驗證、安全更新發佈"></td><td>Annex I Part II (4)(7)</td></tr>
+<tr><td><input type="text" value="法規/通報專員"></td><td><input type="text" value="Art. 14 通報至 ENISA / CSIRT、TLP 標記管理"></td><td>Art. 14, Annex I Part II (6)</td></tr>
+</table>
+
+<h3>4.2 漏洞協調揭露（CVD Policy — P2-D3 概述）</h3>
+<div class="info">
+<b>CVD 關鍵要素：</b><br/>
+• 揭露時程：預設 <b>90 天</b>協調期限<br/>
+• 聯繫管道：security@wincomm.com.tw + 安全公告頁面<br/>
+• 獎勵：Wincomm CVD 參與者致謝（Hall of Fame）<br/>
+• 參考標準：ISO/IEC 29147:2018, ISO/IEC 30111:2019
+</div>
+
+<h3>4.3 Art. 14 通報流程（P2-D4 概述）</h3>
+<table>
+<tr><th style="width:15%">階段</th><th style="width:15%">時限</th><th>通報內容</th><th style="width:20%">通報對象</th></tr>
+<tr><td>早期預警</td><td><input type="text" value="24 小時"></td><td><input type="text" value="AEV 基本描述、疑似惡意利用指標、跨境影響初判"></td><td><input type="text" value="ENISA 單一通報平台 → CSIRT (NCSC-NL)"></td></tr>
+<tr><td>漏洞通報</td><td><input type="text" value="72 小時"></td><td><input type="text" value="漏洞詳情、CVSS 評分、影響產品、修補狀態、TLP 標記"></td><td><input type="text" value="ENISA → CSIRT (NCSC-NL)"></td></tr>
+<tr><td>最終報告</td><td><input type="text" value="14 天"></td><td><input type="text" value="根因分析、修補措施、受影響產品清單、風險殘餘評估"></td><td><input type="text" value="ENISA → CSIRT (NCSC-NL)"></td></tr>
+<tr><td>使用者通報</td><td><input type="text" value="不當延遲"></td><td><input type="text" value="受影響產品、風險說明、建議應對措施、修補下載連結"></td><td><input type="text" value="使用者 / 客戶"></td></tr>
+</table>
+
+<h3>4.4 供應商評估（P2-D5 概述）</h3>
+<p>Wincomm 應就 CRA 適用產品之軟體/元件供應商進行網路安全能力評估，確保供應鏈之安全。評估涵蓋：漏洞揭露能力、安全更新承諾、SBOM 提供能力、CSAF/VEX 支援。</p>
+
+<!-- §5 -->
+<h2>5. Module 4 — 安全軟體開發生命週期（Secure SDLC）</h2>
+
+<h3>5.1 Secure SDLC 架構（P3-D1 概述）</h3>
+<table>
+<tr><th>階段</th><th>安全活動</th><th>輸出物</th><th>CRA 依據</th></tr>
+<tr><td><input type="text" value="需求分析"></td><td><input type="text" value="安全需求識別、Annex I Part I 適用性對應"></td><td><input type="text" value="安全需求規格書"></td><td>Annex I Part I</td></tr>
+<tr><td><input type="text" value="設計"></td><td><input type="text" value="威脅建模（STRIDE）、安全架構審查"></td><td><input type="text" value="威脅模型報告"></td><td>Art. 13(2), Annex I Part I (1)</td></tr>
+<tr><td><input type="text" value="實作"></td><td><input type="text" value="安全編碼規範、靜態分析（SAST）、程式碼審查"></td><td><input type="text" value="SAST 報告、Code Review 記錄"></td><td>Annex I Part I (3)</td></tr>
+<tr><td><input type="text" value="測試"></td><td><input type="text" value="動態測試（DAST）、滲透測試、模糊測試"></td><td><input type="text" value="安全測試報告"></td><td>Annex I Part I (3)</td></tr>
+<tr><td><input type="text" value="部署"></td><td><input type="text" value="SBOM 產生、安全組態確認、安全更新機制驗證"></td><td><input type="text" value="SBOM (CycloneDX/SPDX), 部署檢查表"></td><td>Art. 13(5), Annex I Part II (1)</td></tr>
+<tr><td><input type="text" value="維運"></td><td><input type="text" value="安全更新發佈、漏洞監控、PSIRT 運作"></td><td><input type="text" value="安全公告、修補記錄"></td><td>Annex I Part II (2)(4)(7)</td></tr>
+</table>
+
+<h3>5.2 威脅建模（Threat Modeling）</h3>
+<div class="info">
+<b>Wincomm 採用方法：</b> STRIDE per Element（針對 WMP/WPC/WLP/WTP/WTPE/WRDM 各產品線之架構元件逐一分析）<br/>
+• <b>S</b>poofing — 身分偽冒<br/>
+• <b>T</b>ampering — 資料竄改<br/>
+• <b>R</b>epudiation — 否認<br/>
+• <b>I</b>nformation Disclosure — 資訊洩露<br/>
+• <b>D</b>enial of Service — 阻斷服務<br/>
+• <b>E</b>levation of Privilege — 權限提升
+</div>
+
+<h3>5.3 SBOM 基礎知識</h3>
+<p>Software Bill of Materials（軟體物料清單）為 CRA Art. 13(5) 及 Annex VII 所要求之技術文件。Wincomm 採用 CycloneDX 1.6 及/或 SPDX 2.3 格式，涵蓋所有 CRA 適用產品（WMP/WPC/WLP/WTP/WTPE/WRDM）之軟體元件。</p>
+
+<!-- §6 -->
+<h2>6. Module 5 — 實作演練（Hands-on Exercises）</h2>
+
+<h3>6.1 演練一：AEV 情境模擬</h3>
+<table class="meta">
+<tr><td>演練名稱</td><td><input type="text" value="積極利用漏洞（AEV）緊急應變模擬"></td></tr>
+<tr><td>情境描述</td><td><textarea rows="3">假設：Wincomm WPC 系列產品使用之第三方元件被發現存在零日漏洞（CVE-2026-XXXX），已有野外利用報告。CVSS 3.1 Base Score: 9.8 (Critical)。PSIRT 需依 Art. 14 時限完成通報。</textarea></td></tr>
+<tr><td>演練目標</td><td><input type="text" value="驗證 Art. 14 通報流程之時效性與正確性"></td></tr>
+<tr><td>預期時間</td><td><input type="text" value="45 分鐘"></td></tr>
+</table>
+
+<h3>6.2 演練二：CVE 分類練習</h3>
+<table class="meta">
+<tr><td>演練名稱</td><td><input type="text" value="CVE 分類與 SBOM 交叉比對演練"></td></tr>
+<tr><td>情境描述</td><td><textarea rows="3">提供 5 個模擬 CVE，學員需：(1) 查閱 SBOM 確認受影響元件 (2) 計算 CVSS 評分 (3) 依 P2-D2 分類流程判斷優先級 (4) 提出修補建議</textarea></td></tr>
+<tr><td>預期時間</td><td><input type="text" value="30 分鐘"></td></tr>
+</table>
+
+<h3>6.3 演練三：Art. 14 通報演練</h3>
+<table class="meta">
+<tr><td>演練名稱</td><td><input type="text" value="Art. 14 通報表單填寫演練"></td></tr>
+<tr><td>情境描述</td><td><textarea rows="2">使用 P2-D4 通報模板，針對演練一之 AEV 情境，實際填寫 24hr 早期預警及 72hr 漏洞通報表單，並正確標記 TLP。</textarea></td></tr>
+<tr><td>預期時間</td><td><input type="text" value="20 分鐘"></td></tr>
+</table>
+
+<h3>6.4 演練四：SBOM 審查</h3>
+<table class="meta">
+<tr><td>演練名稱</td><td><input type="text" value="SBOM 完整性審查演練"></td></tr>
+<tr><td>情境描述</td><td><textarea rows="2">提供一份刻意包含錯誤的 SBOM（CycloneDX 格式），學員需識別：格式錯誤、缺失元件、授權不相容、已知 CVE 元件。</textarea></td></tr>
+<tr><td>預期時間</td><td><input type="text" value="25 分鐘"></td></tr>
+</table>
+
+<!-- §7 -->
+<h2>7. 訓練評量（Training Assessment）</h2>
+
+<div class="note">
+<b>通過標準：</b>測驗分數 ≥ 70 分（滿分 100 分）。未通過者需於 2 週內補訓並重測。
+</div>
+
+<h3>7.1 測驗題目</h3>
+<table>
+<tr><th style="width:6%">#</th><th style="width:50%">題目</th><th style="width:25%">答案選項</th><th style="width:8%">分數</th><th style="width:11%">正確答案</th></tr>
+<tr><td>Q1</td><td><textarea rows="2">CRA 全面適用日期為何？</textarea></td><td><input type="text" value="A) 2026/9/11 B) 2027/12/11 C) 2025/12/10 D) 2028/6/30"></td><td><input type="text" value="10" style="width:30pt"></td><td><input type="text" value="B" style="width:40pt"></td></tr>
+<tr><td>Q2</td><td><textarea rows="2">發現 AEV 後，早期預警需於多少小時內提交至 ENISA？</textarea></td><td><input type="text" value="A) 12hr B) 24hr C) 48hr D) 72hr"></td><td><input type="text" value="10" style="width:30pt"></td><td><input type="text" value="B" style="width:40pt"></td></tr>
+<tr><td>Q3</td><td><textarea rows="2">CRA 不合規之最高罰鍰為？</textarea></td><td><input type="text" value="A) €5M B) €10M C) €15M D) €20M"></td><td><input type="text" value="10" style="width:30pt"></td><td><input type="text" value="C" style="width:40pt"></td></tr>
+<tr><td>Q4</td><td><textarea rows="2">Wincomm WRDM 產品最可能屬於哪個 CRA 分類？</textarea></td><td><input type="text" value="A) Default B) Important Class I C) Important Class II D) Critical"></td><td><input type="text" value="10" style="width:30pt"></td><td><input type="text" value="B" style="width:40pt"></td></tr>
+<tr><td>Q5</td><td><textarea rows="2">SBOM 之全名為何？</textarea></td><td><input type="text" value="A) Software Build of Materials B) Software Bill of Materials C) System Bill of Materials D) Security Bill of Materials"></td><td><input type="text" value="10" style="width:30pt"></td><td><input type="text" value="B" style="width:40pt"></td></tr>
+<tr><td>Q6</td><td><textarea rows="2">Wincomm CRA 適用產品之 CSIRT 為何？</textarea></td><td><input type="text" value="A) BSI B) ANSSI C) NCSC-NL D) CERT-EU"></td><td><input type="text" value="10" style="width:30pt"></td><td><input type="text" value="C" style="width:40pt"></td></tr>
+<tr><td>Q7</td><td><textarea rows="2">CRA Art. 14 漏洞通報（第二階段）需於多少小時內完成？</textarea></td><td><input type="text" value="A) 24hr B) 48hr C) 72hr D) 96hr"></td><td><input type="text" value="10" style="width:30pt"></td><td><input type="text" value="C" style="width:40pt"></td></tr>
+<tr><td>Q8</td><td><textarea rows="2">STRIDE 威脅建模中，「T」代表？</textarea></td><td><input type="text" value="A) Theft B) Tampering C) Tracking D) Termination"></td><td><input type="text" value="10" style="width:30pt"></td><td><input type="text" value="B" style="width:40pt"></td></tr>
+<tr><td>Q9</td><td><textarea rows="2">受 MDR 規範之醫療器材是否同時適用 CRA？</textarea></td><td><input type="text" value="A) 是 B) 否 C) 視情況 D) 僅適用部分條文"></td><td><input type="text" value="10" style="width:30pt"></td><td><input type="text" value="B" style="width:40pt"></td></tr>
+<tr><td>Q10</td><td><textarea rows="2">CVD 預設協調期限為多少天？</textarea></td><td><input type="text" value="A) 30 B) 60 C) 90 D) 120"></td><td><input type="text" value="10" style="width:30pt"></td><td><input type="text" value="C" style="width:40pt"></td></tr>
+</table>
+
+<h3>7.2 訓練滿意度調查</h3>
+<table>
+<tr><th style="width:6%">#</th><th>評量項目</th><th style="width:25%">評分（1-5）</th></tr>
+<tr><td>E1</td><td>訓練內容與工作相關性</td><td><select><option></option><option>1 — 非常不滿意</option><option>2 — 不滿意</option><option>3 — 普通</option><option>4 — 滿意</option><option>5 — 非常滿意</option></select></td></tr>
+<tr><td>E2</td><td>講師表達清晰度</td><td><select><option></option><option>1 — 非常不滿意</option><option>2 — 不滿意</option><option>3 — 普通</option><option>4 — 滿意</option><option>5 — 非常滿意</option></select></td></tr>
+<tr><td>E3</td><td>教材品質</td><td><select><option></option><option>1 — 非常不滿意</option><option>2 — 不滿意</option><option>3 — 普通</option><option>4 — 滿意</option><option>5 — 非常滿意</option></select></td></tr>
+<tr><td>E4</td><td>實作演練實用性</td><td><select><option></option><option>1 — 非常不滿意</option><option>2 — 不滿意</option><option>3 — 普通</option><option>4 — 滿意</option><option>5 — 非常滿意</option></select></td></tr>
+<tr><td>E5</td><td>整體滿意度</td><td><select><option></option><option>1 — 非常不滿意</option><option>2 — 不滿意</option><option>3 — 普通</option><option>4 — 滿意</option><option>5 — 非常滿意</option></select></td></tr>
+</table>
+<p><b>建議與回饋：</b></p>
+<textarea rows="3" placeholder="請填寫對本次訓練之建議或回饋意見..."></textarea>
+
+<!-- §8 -->
+<h2>8. 訓練排程與後勤（Training Schedule &amp; Logistics）</h2>
+
+<table class="meta">
+<tr><td>訓練日期</td><td><input type="text" placeholder="2026 年　月　日"></td></tr>
+<tr><td>訓練地點</td><td><input type="text" placeholder="Wincomm 會議室 / 線上會議連結"></td></tr>
+<tr><td>授課講師</td><td><input type="text" placeholder="TheONE 顧問 / Wincomm 內部講師"></td></tr>
+<tr><td>協辦人員</td><td><input type="text" placeholder="HR / PM"></td></tr>
+</table>
+
+<h3>8.1 課程時間表</h3>
+<table>
+<tr><th style="width:18%">時間</th><th>內容</th><th style="width:18%">講師</th><th style="width:15%">對象</th></tr>
+<tr><td><input type="text" value="09:00 - 09:15"></td><td><input type="text" value="開場與訓練目標說明"></td><td><input type="text" placeholder=""></td><td>全員</td></tr>
+<tr><td><input type="text" value="09:15 - 10:15"></td><td><input type="text" value="Module 1 — CRA 法規架構"></td><td><input type="text" placeholder=""></td><td>全員</td></tr>
+<tr><td><input type="text" value="10:15 - 10:30"></td><td><input type="text" value="休息"></td><td>—</td><td>—</td></tr>
+<tr><td><input type="text" value="10:30 - 11:45"></td><td><input type="text" value="Module 2 — Wincomm CRA 適用範圍"></td><td><input type="text" placeholder=""></td><td>全員</td></tr>
+<tr><td><input type="text" value="11:45 - 13:00"></td><td><input type="text" value="午餐"></td><td>—</td><td>—</td></tr>
+<tr><td><input type="text" value="13:00 - 14:15"></td><td><input type="text" value="Module 3 — PSIRT 與漏洞處理"></td><td><input type="text" placeholder=""></td><td>RD/QA/PSIRT</td></tr>
+<tr><td><input type="text" value="14:15 - 14:30"></td><td><input type="text" value="休息"></td><td>—</td><td>—</td></tr>
+<tr><td><input type="text" value="14:30 - 15:30"></td><td><input type="text" value="Module 4 — Secure SDLC"></td><td><input type="text" placeholder=""></td><td>RD/QA/PSIRT</td></tr>
+<tr><td><input type="text" value="15:30 - 15:45"></td><td><input type="text" value="休息"></td><td>—</td><td>—</td></tr>
+<tr><td><input type="text" value="15:45 - 17:00"></td><td><input type="text" value="Module 5 — 實作演練（AEV / CVE / Art.14 / SBOM）"></td><td><input type="text" placeholder=""></td><td>關鍵人員</td></tr>
+<tr><td><input type="text" value="17:00 - 17:30"></td><td><input type="text" value="測驗 + 滿意度調查 + Q&A"></td><td><input type="text" placeholder=""></td><td>全員</td></tr>
+</table>
+
+<h3>8.2 所需教材與設備</h3>
+<table>
+<tr><th style="width:6%">#</th><th>項目</th><th style="width:20%">負責</th><th style="width:20%">狀態</th></tr>
+<tr><td>1</td><td><input type="text" value="訓練簡報 (PPT)"></td><td><input type="text" placeholder=""></td><td><select><option>待準備</option><option>準備中</option><option>已完成</option></select></td></tr>
+<tr><td>2</td><td><input type="text" value="P2-D4 Art. 14 通報模板（列印版）"></td><td><input type="text" placeholder=""></td><td><select><option>待準備</option><option>準備中</option><option>已完成</option></select></td></tr>
+<tr><td>3</td><td><input type="text" value="模擬 SBOM 樣本（CycloneDX 格式）"></td><td><input type="text" placeholder=""></td><td><select><option>待準備</option><option>準備中</option><option>已完成</option></select></td></tr>
+<tr><td>4</td><td><input type="text" value="模擬 CVE 情境卡（5 張）"></td><td><input type="text" placeholder=""></td><td><select><option>待準備</option><option>準備中</option><option>已完成</option></select></td></tr>
+<tr><td>5</td><td><input type="text" value="測驗卷（列印版 or 線上）"></td><td><input type="text" placeholder=""></td><td><select><option>待準備</option><option>準備中</option><option>已完成</option></select></td></tr>
+<tr><td>6</td><td><input type="text" value="投影設備 / 視訊會議設備"></td><td><input type="text" placeholder=""></td><td><select><option>待準備</option><option>準備中</option><option>已完成</option></select></td></tr>
+</table>
+
+<!-- FOOTER -->
+<div class="footer">
+<input type="text" value="歐恩壹檢測技術股份有限公司" style="text-align:center;border:none;background:transparent;color:#999;font-size:7pt;width:45%"> — EU CRA Compliance Consulting Service<br/>
+P4-D1 CRA 內部教育訓練大綱 v1.0 ｜ 機密等級：限閱（Confidential）｜ 未經授權不得複製或散佈
+</div>
+
+  <script src="home-fab.js"></script>
+  <script src="state-sync.js"></script>
+</body>
+</html>

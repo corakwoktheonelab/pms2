@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Progress Planning</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;background:#f1f5f9;color:#0f172a}
+.wrap{max-width:1260px;margin:0 auto;padding:20px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 2px 10px rgba(2,6,23,.05);margin-bottom:12px}
+.toolbar{padding:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+label{font-size:13px;color:#334155}input,select{padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff}
+button{padding:8px 12px;border:0;border-radius:8px;background:#1d4ed8;color:#fff;font-weight:700;cursor:pointer}
+button:disabled{opacity:.6;cursor:not-allowed}
+.meta{font-size:12px;color:#64748b}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:980px}
+th,td{padding:9px 10px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:13px}
+th{background:#f8fafc;color:#334155}
+td input{width:100%}
+.notice{padding:10px 12px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;font-size:13px}
+.notice.warn{background:#fff7ed;border-color:#fdba74;color:#9a3412}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h2 style="margin:0">Progress Planning (Engineer/Consultant)</h2>
+    <a href="index.html">Back to Workspace</a>
+  </div>
+
+  <div id="roleNotice" class="notice" style="margin-bottom:12px">Loading session...</div>
+
+  <div class="card">
+    <div class="toolbar">
+      <label>Project Name <input id="projectName" placeholder="Consultancy CRA Program"></label>
+      <label>Start Date <input id="projectStartDate" type="date"></label>
+      <label>Planned End <input id="plannedEndDate" type="date"></label>
+      <label>Timezone <input id="timezone" placeholder="Asia/Hong_Kong"></label>
+      <button id="saveProfileBtn" type="button">Save Project Profile</button>
+      <span id="profileStatus" class="meta"></span>
+    </div>
+  </div>
+
+  <div class="card table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:90px">Code</th>
+          <th style="width:230px">Deliverable</th>
+          <th style="width:130px">Planned Week</th>
+          <th style="width:160px">Planned Due Date</th>
+          <th style="width:190px">Owner</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody id="planBody"></tbody>
+    </table>
+    <div class="toolbar">
+      <button id="savePlansBtn" type="button">Save Deliverable Plans</button>
+      <span id="plansStatus" class="meta"></span>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var API_BASE = 'http://' + window.location.hostname + ':31006';
+  var session = null;
+  var plans = [];
+
+  function qs(id){ return document.getElementById(id); }
+
+  function readOnlySession(){
+    var p = session || {};
+    var accountType = String(p.accountType || '').toLowerCase();
+    var roleKey = String(p.displayRoleKey || '').toLowerCase();
+    var tenantRole = String(p.tenantRoleName || '').toLowerCase();
+    return (
+      accountType === 'tenant_user' ||
+      accountType === 'tenant_client' ||
+      roleKey.indexOf('customer') >= 0 ||
+      roleKey.indexOf('viewer') >= 0 ||
+      tenantRole.indexOf('customer') >= 0 ||
+      tenantRole.indexOf('viewer') >= 0
+    );
+  }
+
+  function jsonFetch(path, options){
+    return fetch(API_BASE + path, Object.assign({
+      credentials:'include',
+      headers:{'Content-Type':'application/json'}
+    }, options || {})).then(function(res){
+      return res.json().catch(function(){ return {}; }).then(function(body){
+        if(!res.ok){
+          var err = new Error((body && body.message) || ('HTTP ' + res.status));
+          err.status = res.status;
+          throw err;
+        }
+        return body;
+      });
+    });
+  }
+
+  function setNotice(){
+    var msg = 'Signed in as: ' + (session && session.email ? session.email : '-') + ' | role: ' + (session && session.accountType ? session.accountType : '-');
+    if(readOnlySession()){
+      qs('roleNotice').className = 'notice warn';
+      qs('roleNotice').textContent = msg + ' | Read-only account: cannot save planning data.';
+      qs('saveProfileBtn').disabled = true;
+      qs('savePlansBtn').disabled = true;
+    } else {
+      qs('roleNotice').className = 'notice';
+      qs('roleNotice').textContent = msg + ' | Write access enabled.';
+    }
+  }
+
+  function loadSession(){
+    return jsonFetch('/api/session/context').then(function(resp){
+      var u = resp && resp.data && resp.data.user ? resp.data.user : {};
+      var r = resp && resp.data && resp.data.role ? resp.data.role : {};
+      session = {
+        email: u.email || '',
+        accountType: u.accountType || '',
+        displayRoleKey: r.displayRoleKey || '',
+        tenantRoleName: r.tenantRoleName || ''
+      };
+      setNotice();
+    });
+  }
+
+  function loadProfile(){
+    qs('profileStatus').textContent = 'Loading...';
+    return jsonFetch('/api/progress/project-profile').then(function(resp){
+      var p = resp && resp.data ? resp.data : {};
+      qs('projectName').value = p.project_name || '';
+      qs('projectStartDate').value = p.project_start_date ? String(p.project_start_date).slice(0,10) : '';
+      qs('plannedEndDate').value = p.planned_end_date ? String(p.planned_end_date).slice(0,10) : '';
+      qs('timezone').value = p.timezone || 'Asia/Hong_Kong';
+      qs('profileStatus').textContent = 'Loaded';
+    }).catch(function(err){
+      qs('profileStatus').textContent = 'Failed: ' + (err.message || err);
+    });
+  }
+
+  function renderPlans(){
+    qs('planBody').innerHTML = plans.map(function(p){
+      return '<tr data-code="' + p.deliverable_code + '">' +
+        '<td>' + p.deliverable_code + '</td>' +
+        '<td>' + (p.name || p.deliverable_code) + '</td>' +
+        '<td><input data-field="planned_week" value="' + (p.planned_week || '') + '"></td>' +
+        '<td><input type="date" data-field="planned_due_date" value="' + (p.planned_due_date ? String(p.planned_due_date).slice(0,10) : '') + '"></td>' +
+        '<td><input data-field="owner_display" value="' + (p.owner_display || '') + '"></td>' +
+        '<td><input data-field="notes" value="' + (p.notes || '') + '"></td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  function loadPlans(){
+    qs('plansStatus').textContent = 'Loading...';
+    return Promise.all([
+      jsonFetch('/api/progress/deliverable-plans'),
+      jsonFetch('/api/progress/client-view')
+    ]).then(function(results){
+      var planRows = results[0] && results[0].data ? results[0].data : [];
+      var infoRows = results[1] && results[1].data && Array.isArray(results[1].data.deliverables)
+        ? results[1].data.deliverables
+        : [];
+      var nameMap = new Map(infoRows.map(function(x){ return [String(x.id || '').toUpperCase(), x.name || '']; }));
+      plans = (Array.isArray(planRows) ? planRows : []).map(function(r){
+        var code = String(r.deliverable_code || '').toUpperCase();
+        return Object.assign({}, r, { name: nameMap.get(code) || code });
+      });
+      renderPlans();
+      qs('plansStatus').textContent = 'Loaded';
+    }).catch(function(err){
+      qs('plansStatus').textContent = 'Failed: ' + (err.message || err);
+    });
+  }
+
+  function readPlanInputs(){
+    var rows = Array.prototype.slice.call(document.querySelectorAll('#planBody tr[data-code]'));
+    return rows.map(function(row){
+      var code = row.getAttribute('data-code') || '';
+      var out = { deliverableCode: code };
+      Array.prototype.slice.call(row.querySelectorAll('input[data-field]')).forEach(function(input){
+        var key = input.getAttribute('data-field');
+        out[key === 'planned_week' ? 'plannedWeek' : key === 'planned_due_date' ? 'plannedDueDate' : key === 'owner_display' ? 'ownerDisplay' : 'notes'] = input.value || '';
+      });
+      return out;
+    });
+  }
+
+  function saveProfile(){
+    qs('profileStatus').textContent = 'Saving...';
+    return jsonFetch('/api/progress/project-profile', {
+      method:'PUT',
+      body: JSON.stringify({
+        projectName: qs('projectName').value,
+        projectStartDate: qs('projectStartDate').value,
+        plannedEndDate: qs('plannedEndDate').value,
+        timezone: qs('timezone').value
+      })
+    }).then(function(){
+      qs('profileStatus').textContent = 'Saved';
+    }).catch(function(err){
+      qs('profileStatus').textContent = 'Failed: ' + (err.message || err);
+    });
+  }
+
+  function savePlans(){
+    qs('plansStatus').textContent = 'Saving...';
+    return jsonFetch('/api/progress/deliverable-plans', {
+      method:'PUT',
+      body: JSON.stringify({ items: readPlanInputs() })
+    }).then(function(){
+      qs('plansStatus').textContent = 'Saved';
+      return loadPlans();
+    }).catch(function(err){
+      qs('plansStatus').textContent = 'Failed: ' + (err.message || err);
+    });
+  }
+
+  qs('saveProfileBtn').addEventListener('click', saveProfile);
+  qs('savePlansBtn').addEventListener('click', savePlans);
+
+  loadSession().then(function(){
+    return Promise.all([loadProfile(), loadPlans()]);
+  }).catch(function(){
+    qs('roleNotice').className = 'notice warn';
+    qs('roleNotice').textContent = 'Cannot load session. Open this page from OS shell service iframe.';
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>P1-D2 風險優先順序改善建議 — Wincomm 中美萬泰</title>
+<style>
+@page{size:A4;margin:18mm 15mm}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Calibri","Microsoft JhengHei","Noto Sans TC",sans-serif;color:#1a1a1a;line-height:1.6;font-size:10pt;padding:18mm 15mm;max-width:210mm;margin:0 auto;background:#fff}
+h1{font-size:16pt;color:#0f2b5b;text-align:center;margin-bottom:2pt}
+h2{font-size:12pt;color:#0f2b5b;margin:16pt 0 5pt;padding-bottom:3pt;border-bottom:2pt solid #1e40af;page-break-after:avoid}
+h3{font-size:10.5pt;color:#1e40af;margin:10pt 0 4pt;page-break-after:avoid}
+p{margin:2pt 0 5pt}
+table{border-collapse:collapse;width:100%;margin:5pt 0 8pt;font-size:9pt}
+th{background:#0f2b5b;color:#fff;padding:4pt 5pt;text-align:left;font-weight:600;border:1pt solid #0f2b5b}
+td{padding:4pt 5pt;border:1pt solid #bbb;vertical-align:top}
+tr:nth-child(even){background:#f5f7fa}
+.header{text-align:center;border-bottom:3pt solid #0f2b5b;padding-bottom:10pt;margin-bottom:12pt}
+.header .logos{font-size:8.5pt;color:#666;margin-bottom:5pt}
+.header .doc-id{font-size:7.5pt;color:#888;margin-top:5pt}
+.meta td{padding:3pt 5pt;border:1pt solid #ccc}
+.meta td:first-child{background:#f0f4f8;font-weight:bold;width:25%}
+input[type=text],input[type=email]{width:100%;padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+input:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+textarea{width:100%;min-height:35pt;padding:4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:8.5pt;font-family:inherit;background:#fffff0;resize:vertical}
+textarea:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+select{padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+.note{background:#fffbeb;border-left:3pt solid #f59e0b;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.warn{background:#fef2f2;border-left:3pt solid #ef4444;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.ref{background:#f0fdf4;border-left:3pt solid #22c55e;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt}
+.info{background:#eff6ff;border-left:3pt solid #3b82f6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+
+/* Priority Styling */
+.p1{color:#dc2626;font-weight:700}
+.p2{color:#f59e0b;font-weight:700}
+.p3{color:#3b82f6;font-weight:700}
+.p4{color:#22c55e;font-weight:700}
+.tag{display:inline-block;padding:1pt 7pt;border-radius:8pt;font-size:7.5pt;font-weight:700}
+.tag-p1{background:#fecaca;color:#991b1b}
+.tag-p2{background:#fed7aa;color:#9a3412}
+.tag-p3{background:#dbeafe;color:#1e40af}
+.tag-p4{background:#dcfce7;color:#166534}
+.tag-qw{background:#fce7f3;color:#9d174d}
+
+/* Section cards */
+.priority-section{border:2pt solid #e2e8f0;border-radius:8pt;margin:10pt 0;overflow:hidden;page-break-inside:avoid}
+.priority-section .sec-head{padding:8pt 12pt;font-weight:700;font-size:11pt;color:#fff}
+.sec-head.p1-head{background:linear-gradient(135deg,#dc2626,#ef4444)}
+.sec-head.p2-head{background:linear-gradient(135deg,#d97706,#f59e0b)}
+.sec-head.p3-head{background:linear-gradient(135deg,#2563eb,#3b82f6)}
+.sec-head.p4-head{background:linear-gradient(135deg,#16a34a,#22c55e)}
+.sec-head.qw-head{background:linear-gradient(135deg,#db2777,#ec4899)}
+.priority-section .sec-body{padding:10pt 12pt}
+
+/* Recommendation cards */
+.rec{border:1pt solid #e2e8f0;border-radius:6pt;padding:10pt;margin:6pt 0;page-break-inside:avoid}
+.rec .rec-title{font-weight:700;font-size:10pt;color:#0f2b5b;margin-bottom:4pt;display:flex;justify-content:space-between;align-items:center}
+.rec .rec-body{font-size:9pt}
+.rec-grid{display:grid;grid-template-columns:1fr 1fr;gap:6pt;margin-top:6pt}
+.rec-field{font-size:8.5pt}
+.rec-field .label{font-weight:600;color:#555;font-size:8pt}
+
+/* Risk matrix */
+.matrix{border-collapse:collapse;width:auto;margin:8pt auto;font-size:8.5pt}
+.matrix th,.matrix td{border:1pt solid #bbb;padding:4pt 8pt;text-align:center;width:60pt}
+.matrix th{background:#f1f5f9;color:#333;font-size:8pt}
+.matrix .cell-h{background:#fecaca;color:#991b1b;font-weight:700}
+.matrix .cell-m{background:#fed7aa;color:#9a3412;font-weight:700}
+.matrix .cell-l{background:#dcfce7;color:#166534}
+.matrix .cell-vl{background:#f1f5f9;color:#666}
+
+.toc div{margin:2pt 0;padding-left:8pt;font-size:9pt}
+.footer{text-align:center;font-size:7pt;color:#999;margin-top:16pt;border-top:1pt solid #ddd;padding-top:4pt}
+.print-btn{position:fixed;bottom:20px;right:20px;background:#0f2b5b;color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:100}
+.dash{display:flex;gap:8pt;margin:8pt 0;flex-wrap:wrap}
+.dash .card{flex:1;min-width:80pt;border-radius:6pt;padding:8pt;text-align:center}
+.dash .card .num{font-size:22pt;font-weight:700}
+.dash .card .label{font-size:8pt;opacity:.8}
+
+@media print{.print-btn{display:none!important}input,textarea,select{border:none!important;background:transparent!important}.priority-section{page-break-inside:avoid}.rec{page-break-inside:avoid}}
+</style>
+</head>
+<body>
+
+<button class="print-btn" onclick="window.print()">🖨️ 列印 / 另存 PDF</button>
+
+<!-- COVER -->
+<div class="header">
+<div class="logos"><input type="text" value="歐恩壹檢測技術股份有限公司 TheONE" style="width:48%;text-align:center;font-size:8.5pt;color:#666"> × <input type="text" value="Wincomm Corporation 中美萬泰科技股份有限公司" style="width:48%;text-align:center;font-size:8.5pt;color:#666"></div>
+<h1>風險優先順序改善建議<br/>Risk-Prioritised Improvement Recommendations</h1>
+<p style="font-size:10pt;color:#444">EU Cyber Resilience Act — Regulation (EU) 2024/2847</p>
+<div class="doc-id">文件編號：<input type="text" value="P1-D2" style="width:60pt;font-size:7.5pt;text-align:center;color:#888"> ｜ 版本：<input type="text" value="1.0" style="width:30pt;font-size:7.5pt;text-align:center;color:#888"> ｜ 機密等級：<input type="text" value="限閱" style="width:40pt;font-size:7.5pt;text-align:center;color:#888"></div>
+</div>
+
+<table class="meta">
+<tr><td>文件編號</td><td><input type="text" value="THEONE-WINCOMM-CRA-P1-D2-v1.0"></td></tr>
+<tr><td>制定日期</td><td><input type="text" value="2026 年　　月　　日"></td></tr>
+<tr><td>客戶</td><td><input type="text" value="Wincomm Corporation 中美萬泰科技股份有限公司"></td></tr>
+<tr><td>輸入依據</td><td><input type="text" value="P1-D1 CRA 條文對照差距分析報告 v1.0"></td></tr>
+<tr><td>制定人員</td><td><input type="text" value=""></td></tr>
+</table>
+
+<!-- TOC -->
+<h2>目錄</h2>
+<div class="toc">
+<div><b>1.</b> 文件目的與使用方式</div>
+<div><b>2.</b> 優先等級定義與風險矩陣</div>
+<div><b>3.</b> 改善建議總覽（儀表板）</div>
+<div><b>4.</b> P1-Critical：2026/9/11 前必須完成</div>
+<div><b>5.</b> P2-High：2027/12/11 前必須完成</div>
+<div><b>6.</b> P3-Medium：12 個月內優化</div>
+<div><b>7.</b> P4-Low：最佳實踐建議</div>
+<div><b>8.</b> Quick Wins（快速致勝項目）</div>
+<div><b>9.</b> 改善依賴關係圖</div>
+<div><b>10.</b> 資源需求彙總</div>
+<div><b>11.</b> 改善追蹤表</div>
+</div>
+
+<!-- 1. 目的 -->
+<h2>1. 文件目的與使用方式</h2>
+
+<p>本文件依據 P1-D1 差距分析報告所識別的合規差距，按<b>法規風險 × 改善成本</b>進行優先排序，產出具體可執行的改善路線圖。</p>
+
+<div class="info">
+<b>如何使用本文件：</b><br/>
+• <b>管理層</b>：閱讀 §3 儀表板 + §4 P1-Critical → 理解最急迫的投資項目與資源需求<br/>
+• <b>各部門主管</b>：查看自己部門負責的改善項目（每項標有負責部門）<br/>
+• <b>專案經理</b>：使用 §11 改善追蹤表管理進度<br/>
+• <b>Phase 2–3 顧問工作</b>：本文件的改善建議直接指導 Phase 2（PSIRT）和 Phase 3（SDLC）的工作內容
+</div>
+
+<!-- 2. 優先等級 -->
+<h2>2. 優先等級定義與風險矩陣</h2>
+
+<h3>2.1 四級優先等級定義</h3>
+<table>
+<tr><th style="width:12%">優先等級</th><th style="width:22%">法規截止日</th><th style="width:33%">定義</th><th style="width:18%">CRA 罰則風險</th><th style="width:15%">對應 Phase</th></tr>
+<tr>
+<td><span class="tag tag-p1">P1-Critical</span></td>
+<td style="color:#dc2626;font-weight:700">2026 年 9 月 11 日前</td>
+<td>Art. 14 通報義務生效前必須具備的能力。若未就緒，法規生效當天即可能違規。</td>
+<td>最高 1,500 萬歐元<br/>或全球營收 2.5%<br/>（Art. 64(2)）</td>
+<td>Phase 2</td>
+</tr>
+<tr>
+<td><span class="tag tag-p2">P2-High</span></td>
+<td style="color:#d97706;font-weight:700">2027 年 12 月 11 日前</td>
+<td>CRA 全面施行前必須滿足的 Annex I 基本安全要求。產品上市前必備。</td>
+<td>最高 1,500 萬歐元<br/>或全球營收 2.5%<br/>（Art. 64(2)）</td>
+<td>Phase 3 +<br/>後續服務</td>
+</tr>
+<tr>
+<td><span class="tag tag-p3">P3-Medium</span></td>
+<td>12 個月內</td>
+<td>流程效率提升與制度強化。非法規強制，但顯著降低合規風險與營運風險。</td>
+<td>間接風險</td>
+<td>後續持續改善</td>
+</tr>
+<tr>
+<td><span class="tag tag-p4">P4-Low</span></td>
+<td>適時導入</td>
+<td>產業最佳實踐。提升競爭力但非當前急迫。</td>
+<td>—</td>
+<td>長期規劃</td>
+</tr>
+</table>
+
+<h3>2.2 風險優先順序矩陣</h3>
+<p style="font-size:9pt;color:#666">改善建議的優先順序以「法規風險」和「改善複雜度」兩個維度綜合判定：</p>
+<table class="matrix">
+<tr><th></th><th>低複雜度<br/>(Quick Win)</th><th>中複雜度</th><th>高複雜度</th></tr>
+<tr><th>法規風險 — 高<br/>(Art.14 通報 / Annex I)</th><td class="cell-h">P1 + QW<br/>立即行動</td><td class="cell-h">P1<br/>最高優先</td><td class="cell-h">P1/P2<br/>分階段推進</td></tr>
+<tr><th>法規風險 — 中<br/>(Annex I 間接)</th><td class="cell-m">QW<br/>快速致勝</td><td class="cell-m">P2<br/>計畫推進</td><td class="cell-m">P2/P3<br/>Phase 3 處理</td></tr>
+<tr><th>法規風險 — 低<br/>(最佳實踐)</th><td class="cell-l">P3/QW</td><td class="cell-l">P3</td><td class="cell-vl">P4</td></tr>
+</table>
+
+<!-- 3. 儀表板 -->
+<h2>3. 改善建議總覽（儀表板）</h2>
+
+<div class="dash">
+<div class="card" style="background:#fecaca"><div class="num p1"><input type="text" value="—" style="width:50pt;text-align:center;font-size:22pt;font-weight:700;color:#dc2626;background:transparent;border:1pt dashed #cbd5e1"></div><div class="label">P1-Critical<br/>2026/9 前</div></div>
+<div class="card" style="background:#fed7aa"><div class="num p2"><input type="text" value="—" style="width:50pt;text-align:center;font-size:22pt;font-weight:700;color:#d97706;background:transparent;border:1pt dashed #cbd5e1"></div><div class="label">P2-High<br/>2027/12 前</div></div>
+<div class="card" style="background:#dbeafe"><div class="num p3"><input type="text" value="—" style="width:50pt;text-align:center;font-size:22pt;font-weight:700;color:#2563eb;background:transparent;border:1pt dashed #cbd5e1"></div><div class="label">P3-Medium<br/>12 個月內</div></div>
+<div class="card" style="background:#dcfce7"><div class="num p4"><input type="text" value="—" style="width:50pt;text-align:center;font-size:22pt;font-weight:700;color:#16a34a;background:transparent;border:1pt dashed #cbd5e1"></div><div class="label">P4-Low<br/>適時</div></div>
+<div class="card" style="background:#fce7f3"><div class="num" style="color:#db2777"><input type="text" value="—" style="width:50pt;text-align:center;font-size:22pt;font-weight:700;color:#db2777;background:transparent;border:1pt dashed #cbd5e1"></div><div class="label">Quick Wins<br/>⚡ 短期可達</div></div>
+</div>
+
+<p style="font-size:9pt;color:#666">（以上數據依 P1-D1 差距分析結果填入。以下為改善建議的完整框架，各項目的「Wincomm 現況」欄位需依訪談結果填入。）</p>
+
+<!-- 4. P1-Critical -->
+<h2>4. <span class="p1">P1-Critical</span> — 2026/9/11 前必須完成</h2>
+
+<div class="warn">
+<b>⚠️ 以下項目直接對應 CRA Art. 14 通報義務。2026/9/11 起生效，不合規即構成違法。罰則：最高 1,500 萬歐元或全球營收 2.5%（Art. 64(2)）。</b><br/>
+這些項目是 Phase 2（PSIRT 與治理架構建立, W3–W6）的核心工作內容。
+</div>
+
+<div class="priority-section"><div class="sec-head p1-head">P1-C01：建立產品安全事件應變團隊（PSIRT）</div><div class="sec-body">
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#f8fafc">差距來源</td><td>P1-D1 §6 Art. 14 準備度評估 — PSIRT 未建立</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">CRA 要求</td><td>Art. 14：製造商須在發現 AEV 後 24hr 內通報 ENISA。需要有組織化的團隊來偵測、評估與通報漏洞。</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">Wincomm 現況</td><td><textarea rows="3">（依 P1-D1 訪談結果填入。典型現況可能：無專責 PSIRT、漏洞由 RD 臨時處理、無 on-call 機制、無 ENISA 通報能力。）</textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">改善目標</td><td>建立虛擬 PSIRT 團隊（核心成員 3–5 人），具備 7×24 值班輪值、漏洞生命週期管理、AEV 判定與 ENISA 通報能力。<br/><br/><b>📌 附註：</b>PSIRT 組織應依 ISO/IEC 30111:2019 &sect;6.5 設計，PSIRT 與 CSIRT 角色分離（BSI TR-03183-3 &sect;4.3）。</td></tr>
+</table>
+<div class="rec-grid">
+<div class="rec-field"><div class="label">負責部門</div>SEC（資安/IT）主導<br/>+ RD-FW + RD-HW + SUP 參與</div>
+<div class="rec-field"><div class="label">建議時程</div>Phase 2, W3–W6（4 週）</div>
+<div class="rec-field"><div class="label">預估投入</div>人力：SEC 主管 50% + 各部門兼職成員<br/>工具：漏洞追蹤系統（可使用現有 Jira/Redmine）<br/>預算：on-call 津貼</div>
+<div class="rec-field"><div class="label">交付物對應</div>P2-D1 PSIRT 作業程序文件<br/>P2-D2 漏洞受理與分級 SOP</div>
+</div>
+</div></div>
+
+<div class="priority-section"><div class="sec-head p1-head">P1-C02：建立 ENISA Art. 14 三階段通報機制</div><div class="sec-body">
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#f8fafc">差距來源</td><td>P1-D1 §6 — 無 ENISA 通報範本、無授權人員、無通報流程</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">CRA 要求</td><td>Art. 14(2)：(a) 24hr 早期預警 → (b) 72hr 漏洞通知 → (c) 14day 最終報告。須向 ENISA 及受影響會員國 CSIRT 通報。</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">Wincomm 現況</td><td><textarea rows="2">（依訪談填入）</textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">改善目標</td><td>完成三階段通報範本（英文）、指定至少 3 名通報授權人員（含歐盟端窗口，透過 European Portwell Technology B.V.（荷蘭））、建立通報前核對清單與升級鏈。</td></tr>
+</table>
+<div class="rec-grid">
+<div class="rec-field"><div class="label">負責部門</div>SEC 主導 + MGT（指定授權人員）</div>
+<div class="rec-field"><div class="label">建議時程</div>Phase 2, W4（1 週）</div>
+<div class="rec-field"><div class="label">預估投入</div>人力：SEC 1 人全職 1 週<br/>需管理層核准通報授權人員</div>
+<div class="rec-field"><div class="label">交付物對應</div>P2-D4 Article 14 通報範本</div>
+</div>
+</div></div>
+
+<div class="priority-section"><div class="sec-head p1-head">P1-C03：建立協調式漏洞揭露政策（CVD）並公開</div><div class="sec-body">
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#f8fafc">差距來源</td><td>P1-D1 §5 Part II (7) — 無 CVD 政策、無 security@ 信箱、無 security.txt</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">CRA 要求</td><td>Annex I Part II (7)：製造商須建立並執行協調式漏洞揭露政策。</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">Wincomm 現況</td><td><textarea rows="3">（依訪談填入。典型現況：wincommusa.com 上無安全聯絡資訊、無 CVD 政策、無 security@ 信箱。）</textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">改善目標</td><td>撰寫英文版 CVD 政策（含 Safe Harbor 條款）、建立 security@wincomm.com 信箱、建立 security.txt 檔案（RFC 9116）、公開於 wincommusa.com。</td></tr>
+</table>
+<div class="rec-grid">
+<div class="rec-field"><div class="label">負責部門</div>SEC 撰寫 + RA/法務 審閱 + MKT 網站刊登</div>
+<div class="rec-field"><div class="label">建議時程</div>Phase 2, W4–W5（2 週）</div>
+<div class="rec-field"><div class="label">預估投入</div>人力：SEC 1 人 × 3 天撰寫<br/>RA/法務 Safe Harbor 審閱 2 天<br/>MKT 網站更新 0.5 天</div>
+<div class="rec-field"><div class="label">交付物對應</div>P2-D3 CVD 政策文件</div>
+</div>
+</div></div>
+
+<div class="priority-section"><div class="sec-head p1-head">P1-C04：建立 CVE 漏洞監控機制</div><div class="sec-body">
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#f8fafc">差距來源</td><td>P1-D1 §5 Part II (1) — 無每日 CVE 監控、無法快速確認受影響產品</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">CRA 要求</td><td>Annex I Part II (1)：識別與記錄產品中的漏洞和元件。Art. 14 通報的前提是「知道有漏洞」。</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">Wincomm 現況</td><td><textarea rows="3">（依訪談填入。Wincomm 是否有訂閱 Intel PSIRT 通告？是否有監控 NVD/CVE 的機制？）</textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">改善目標</td><td>建立每日 CVE/NVD 監控機制（至少涵蓋 Wincomm 產品（WMP/WPC/WLP/WTP/WTPE/WRDM）使用的關鍵元件：Intel CPU 平台、嵌入式 OS 核心元件、網路堆疊）。即使 SBOM 尚未完成（Phase 3），也應先建立關鍵元件的監控清單。</td></tr>
+</table>
+<div class="rec-grid">
+<div class="rec-field"><div class="label">負責部門</div>SEC 主導 + RD-FW 提供元件清單</div>
+<div class="rec-field"><div class="label">建議時程</div>Phase 2, W3–W4（即刻啟動）</div>
+<div class="rec-field"><div class="label">預估投入</div>人力：SEC 1 人每日 30 分鐘<br/>工具：NVD RSS / OpenCVE / 商用 SCA（Phase 3 導入）<br/>短期可先以手動關鍵字監控啟動</div>
+<div class="rec-field"><div class="label">前置條件</div>RD-FW 需提供各產品線使用的關鍵元件清單（Intel CPU 型號、OS 版本、主要開源套件）— 即「非正式 SBOM」</div>
+</div>
+</div></div>
+
+<div class="priority-section"><div class="sec-head p1-head">P1-C05：建立供應商漏洞通知接收機制</div><div class="sec-body">
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#f8fafc">差距來源</td><td>P1-D1 §5 Part II (1) — 無系統性的供應商安全通告接收與追蹤</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">CRA 要求</td><td>Art. 13(5)：對第三方元件進行盡職調查。Art. 14 通報的前提之一是接收到供應商的漏洞通知。</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">Wincomm 現況</td><td><textarea rows="3">（依訪談填入。Wincomm 是否已註冊 Intel PSIRT 安全通告？觸控面板/Wi-Fi 模組供應商是否有安全通告機制？）</textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">改善目標</td><td>註冊所有關鍵供應商的安全通告服務、建立供應商安全評估問卷與合約條款、定義供應商漏洞通知的內部處理流程。</td></tr>
+</table>
+<div class="rec-grid">
+<div class="rec-field"><div class="label">負責部門</div>SCM（採購）+ SEC + RD-FW</div>
+<div class="rec-field"><div class="label">建議時程</div>Phase 2, W5（1 週）</div>
+<div class="rec-field"><div class="label">預估投入</div>SCM：供應商清單盤點 1 天<br/>SEC：流程設計 2 天<br/>Intel PSIRT 註冊：0.5 天</div>
+<div class="rec-field"><div class="label">交付物對應</div>P2-D5 供應商安全評估範本</div>
+</div>
+</div></div>
+
+<div class="priority-section"><div class="sec-head p1-head">P1-C06：建立漏洞通報單一聯繫窗口（Single Point of Contact）</div><div class="sec-body">
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#f8fafc">差距來源</td><td>P1-D1 §5 — 無專屬安全聯繫窗口、使用者無法直接通報漏洞</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">CRA 要求</td><td>Art. 13(17) — 製造商應指定一個單一聯繫窗口，使用者得以直接且迅速聯繫，包括漏洞通報。該窗口須易於識別、納入 Annex II 使用者資訊、允許多種通訊方式。</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">Wincomm 現況</td><td><textarea rows="3">（依 P1-D1 訪談結果填入。）</textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">改善目標</td><td>建立 security@ 信箱、官網安全頁面、security.txt (RFC 9116)，並納入所有產品文件及 Annex II 使用者資訊。</td></tr>
+</table>
+<div class="rec-grid">
+<div class="rec-field"><div class="label">負責部門</div>SEC/PSIRT + MKT + IT</div>
+<div class="rec-field"><div class="label">建議時程</div>Phase 2（W3–W6）</div>
+<div class="rec-field"><div class="label">交付物對應</div>P2-D3 CVD 政策</div>
+</div>
+</div></div>
+
+<!-- 5. P2-High -->
+<h2>5. <span class="p2">P2-High</span> — 2027/12/11 前必須完成</h2>
+
+<div class="note">
+<b>以下項目對應 CRA Annex I 的基本安全要求。2027/12/11 全面施行後，不合規的產品不得在歐盟上市（透過 European Portwell Technology B.V.（荷蘭）進口）。罰則：最高 1,500 萬歐元或全球營收 2.5%（Art. 64(2)）。</b><br/>
+這些項目主要在 Phase 3（安全開發流程, W7–W12）中建立制度框架，但實際產品層級的合規需後續服務完成。
+</div>
+
+<div class="priority-section"><div class="sec-head p2-head">P2-H01：建立安全開發生命週期（Secure SDLC）</div><div class="sec-body">
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#f8fafc">差距來源</td><td>P1-D1 §4 (a)–(m) 多項 — Wincomm 現有開發流程缺乏系統性的安全活動</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">CRA 要求</td><td>Art. 13(1)：確保產品在設計、開發與生產過程中符合基本安全要求。Annex VII 2(a)：技術文件需描述開發流程。</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">Wincomm 現況</td><td><textarea rows="3">（填入：現有 ISO 13485 Design Control 流程是否包含安全活動？是否有威脅建模？安全編碼指引？安全閘門？）</textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">改善目標</td><td>在 Wincomm 現有 ISO 13485 Design Control 流程中嵌入安全活動：安全需求（Design Input）→ 威脅建模（Design Review）→ 安全測試（Verification）→ 發布簽核（Transfer）。不另建平行系統。</td></tr>
+</table>
+<div class="rec-grid">
+<div class="rec-field"><div class="label">負責部門</div>RD-FW + QA 主導<br/>SEC 安全需求指導</div>
+<div class="rec-field"><div class="label">建議時程</div>Phase 3, W7–W12（6 週）</div>
+<div class="rec-field"><div class="label">預估投入</div>RD-FW 主管 30% × 6 週<br/>QA（ISO 13485 管理代表）20% × 6 週<br/>SEC 20% × 6 週</div>
+<div class="rec-field"><div class="label">交付物對應</div>P3-D1 Secure SDLC 文件</div>
+</div>
+</div></div>
+
+<div class="priority-section"><div class="sec-head p2-head">P2-H02：建立 SBOM 管理制度</div><div class="sec-body">
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#f8fafc">差距來源</td><td>P1-D1 §5 Part II (1)(8) — 無 SBOM、不清楚產品中的開源元件</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">CRA 要求</td><td>Annex I Part II (1)：以機器可讀格式編製 SBOM。Annex VII 2(b)：技術文件包含 SBOM。</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">Wincomm 現況</td><td><textarea rows="3">（填入：是否使用 SCA 工具？是否知道產品中有哪些開源套件？嵌入式 OS 的建置系統為何？）</textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">改善目標</td><td>建立 SBOM 管理程序（格式：CycloneDX/SPDX）、選型 SCA 工具並整合進建置流程（Yocto/Buildroot 或 Windows IoT）、定義 SBOM 與產品版本對應機制。<br/><br/><b>📌 附註：</b>SBOM 應符合 BSI TR-03183-2 v2.1.0 要求：CycloneDX &ge; 1.6 或 SPDX &ge; 3.0.1 格式、Delivery item 深度、SHA-512 雜湊、SPDX 授權識別碼。</td></tr>
+</table>
+<div class="rec-grid">
+<div class="rec-field"><div class="label">負責部門</div>RD-FW 主導（韌體 SBOM）<br/>SEC 監控整合</div>
+<div class="rec-field"><div class="label">建議時程</div>Phase 3, W9–W11（3 週制度建立）<br/>+ 後續服務（實際產品 SBOM 產生）</div>
+<div class="rec-field"><div class="label">預估投入</div>RD-FW：SCA 工具評估 1 週 + 整合 2 週<br/>工具預算：商用 SCA 年費或開源工具部署<br/>⚠️ 注意：Intel BSP/觸控驅動等二進位元件可能需二進位分析工具</div>
+<div class="rec-field"><div class="label">交付物對應</div>P3-D4 SBOM/HBOM 管理程序</div>
+</div>
+</div></div>
+
+<div class="priority-section"><div class="sec-head p2-head">P2-H03：建立產品風險評估方法與範本</div><div class="sec-body">
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#f8fafc">差距來源</td><td>P1-D1 §4 — 無系統性的產品網路安全風險評估</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">CRA 要求</td><td>Art. 13(2)：基於風險評估確保產品安全。Annex VII 3：技術文件包含風險評估。</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">Wincomm 現況</td><td><textarea rows="3">（填入：現有 ISO 13485 §7.1 是否涵蓋網路安全風險？MDR Annex I §17.1 風險評估是否已執行？）</textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">改善目標</td><td>建立統一的產品網路安全風險評估方法論（ISO 27005 + STRIDE），可同時滿足 CRA Annex VII §3 與 MDR Annex I §17.1（若適用）。建立可填寫的風險登錄範本。</td></tr>
+</table>
+<div class="rec-grid">
+<div class="rec-field"><div class="label">負責部門</div>SEC 主導 + RD-FW/RD-HW + RA</div>
+<div class="rec-field"><div class="label">建議時程</div>Phase 3, W8–W10（3 週）</div>
+<div class="rec-field"><div class="label">交付物對應</div>P3-D2 風險評估方法文件<br/>P3-D3 產品風險登錄範本</div>
+</div>
+</div></div>
+
+<div class="priority-section"><div class="sec-head p2-head">P2-H04：建立安全更新機制</div><div class="sec-body">
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#f8fafc">差距來源</td><td>P1-D1 §4 (c) — 安全更新機制不完善或不存在</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">CRA 要求</td><td>Annex I Part I (c)：產品須確保漏洞可透過安全更新解決。Part II (5)：安全更新免費提供。Part II (8)：安全分發機制。</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">Wincomm 現況</td><td><textarea rows="3">（填入：面板電腦的韌體更新方式？是否有 OTA？更新檔是否有簽章？更新失敗的回復機制？使用者如何得知有更新？）</textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">改善目標</td><td>設計安全的韌體更新架構：簽章驗證 + 加密傳輸 + 回復機制（dual partition）+ 使用者通知。定義安全更新的開發→測試→發布 SOP。</td></tr>
+</table>
+<div class="rec-grid">
+<div class="rec-field"><div class="label">負責部門</div>RD-FW 主導（架構設計）<br/>QA（測試驗證）</div>
+<div class="rec-field"><div class="label">建議時程</div>Phase 3 建立 SOP（W7–W12）<br/>產品層級實作：後續服務（可能需 3–6 個月工程開發）</div>
+<div class="rec-field"><div class="label">預估投入</div>⚠️ <b>這是最大的工程投入項目。</b>安全更新機制可能需要韌體架構層級的變更（Secure Boot、dual partition、OTA client）。<br/>Phase 3 先建立 SOP 與架構設計；實際工程開發需 Wincomm 自行投入或另案安排。</div>
+<div class="rec-field"><div class="label">依賴關係</div>需先完成 P2-H01（SDLC）中的安全架構設計</div>
+</div>
+</div></div>
+
+<div class="priority-section"><div class="sec-head p2-head">P2-H05：建立安全測試制度</div><div class="sec-body">
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#f8fafc">差距來源</td><td>P1-D1 §5 Part II (3) — 無系統性的產品安全測試</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">CRA 要求</td><td>Annex I Part II (3)：定期有效地進行安全測試與審查。Annex VII 6：技術文件包含測試報告。</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">Wincomm 現況</td><td><textarea rows="3">（填入：是否有安全測試？SAST/DAST/Fuzzing/滲透測試？整合在 CI/CD 中嗎？）</textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">改善目標</td><td>在 Secure SDLC 的驗證階段（Design Verification）中納入安全測試要求：SAST（靜態分析）、DAST（動態分析）、Fuzzing、滲透測試。定義測試通過準則（例如 Critical/High 全數修復）。</td></tr>
+</table>
+<div class="rec-grid">
+<div class="rec-field"><div class="label">負責部門</div>QA 主導 + SEC 指導 + RD-FW 配合</div>
+<div class="rec-field"><div class="label">建議時程</div>Phase 3 建立制度（W7–W12）<br/>實際產品測試：Stage A #1（後續服務）</div>
+<div class="rec-field"><div class="label">預估投入</div>工具：SAST 工具（可先用開源 Semgrep/Cppcheck）<br/>DAST：Burp Suite / OWASP ZAP<br/>Fuzzing：AFL / libFuzzer<br/>滲透測試：建議外部第三方執行</div>
+<div class="rec-field"><div class="label">交付物對應</div>P3-D1 Secure SDLC 文件（驗證階段）<br/>P3-D5 發布安全簽核範本</div>
+</div>
+</div></div>
+
+<div class="priority-section"><div class="sec-head p2-head">P2-H06：建立發布安全簽核機制</div><div class="sec-body">
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#f8fafc">差距來源</td><td>P1-D1 §4 — 現有發布流程無安全檢核閘門</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">CRA 要求</td><td>Art. 13(1)：確保產品上市時符合安全要求。不合規產品上市後可能面臨召回（Art. 13(9)）。</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">Wincomm 現況</td><td><textarea rows="2">（填入：現有 QC Release 流程是否包含安全檢查？）</textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">改善目標</td><td>在現有 ISO 13485 Design Transfer 流程中加入安全簽核項目：CRA Annex I 達成確認、安全測試結果、SBOM 驗證、殘餘風險接受。</td></tr>
+</table>
+<div class="rec-grid">
+<div class="rec-field"><div class="label">負責部門</div>QA + SEC + PDM</div>
+<div class="rec-field"><div class="label">建議時程</div>Phase 3, W11（1 週）</div>
+<div class="rec-field"><div class="label">交付物對應</div>P3-D5 發布安全簽核範本</div>
+</div>
+</div></div>
+
+<div class="priority-section"><div class="sec-head p2-head">P2-H07：定義產品安全更新支援期間（Support Period）</div><div class="sec-body">
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#f8fafc">差距來源</td><td>P1-D1 §4 — 無明確定義產品安全更新支援期間</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">CRA 要求</td><td>Art. 13(8) — 支援期間至少 5 年。製造商應考慮產品預期使用壽命、整合元件之支援期間。支援期間結束日須明確標示於產品上（Art. 13(19)）。</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">Wincomm 現況</td><td><textarea rows="3">（依 P1-D1 訪談結果填入。）</textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">改善目標</td><td>為每條產品線（WMP/WPC/WLP/WTP/WTPE/WRDM）定義支援期間（≥5年），納入產品規格、包裝、使用手冊。</td></tr>
+</table>
+<div class="rec-grid">
+<div class="rec-field"><div class="label">負責部門</div>PDM + RA + MGT</div>
+<div class="rec-field"><div class="label">建議時程</div>Phase 3</div>
+<div class="rec-field"><div class="label">交付物對應</div>P3-D1 Secure SDLC / P0-D3 產品清單</div>
+</div>
+</div></div>
+
+<div class="priority-section"><div class="sec-head p2-head">P2-H08：建立 CRA Annex II 使用者資訊</div><div class="sec-body">
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#f8fafc">差距來源</td><td>P1-D1 §5 — 產品文件未涵蓋 Annex II 所有必要資訊</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">CRA 要求</td><td>Annex II — 產品須隨附使用者資訊（製造商聯繫方式、漏洞通報窗口、CVD 政策位置、支援期間結束日、安全更新安裝方式等）。Art. 13(18) 要求以易於理解之語言提供。</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">Wincomm 現況</td><td><textarea rows="3">（依 P1-D1 訪談結果填入。）</textarea></td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">改善目標</td><td>更新所有產品的使用手冊、快速安裝指南、包裝文件，加入 Annex II 所有必要資訊。</td></tr>
+</table>
+<div class="rec-grid">
+<div class="rec-field"><div class="label">負責部門</div>PDM + MKT + RA</div>
+<div class="rec-field"><div class="label">建議時程</div>Phase 3 + 後續</div>
+<div class="rec-field"><div class="label">交付物對應</div>P3-D6 CRA 合規檢核清單</div>
+</div>
+</div></div>
+
+<!-- 6. P3-Medium -->
+<h2>6. <span class="p3">P3-Medium</span> — 12 個月內優化</h2>
+
+<div class="priority-section"><div class="sec-head p3-head">P3-M01：安全編碼指引與程式碼審查制度</div><div class="sec-body">
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#f8fafc">CRA 關聯</td><td>Art. 13(1)、Annex I Part I (a)(k) — 降低產品中的漏洞數量</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">改善目標</td><td>建立 C/C++ 嵌入式安全編碼指引（參照 CERT C / MISRA C）、定義強制性程式碼審查流程（含安全檢查項目）。</td></tr>
+</table>
+<div class="rec-grid">
+<div class="rec-field"><div class="label">負責部門</div>RD-FW 主導</div>
+<div class="rec-field"><div class="label">建議時程</div>Phase 3 建立指引（W10）+ 後續持續執行</div>
+</div>
+</div></div>
+
+<div class="priority-section"><div class="sec-head p3-head">P3-M02：產品存取控制與認證強化</div><div class="sec-body">
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#f8fafc">CRA 關聯</td><td>Annex I Part I (d) — 存取控制與認證保護</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">改善目標</td><td>評估並強化所有面板電腦型號的認證機制：密碼複雜度要求、帳戶鎖定、遠端管理介面保護、Debug 介面禁用。</td></tr>
+</table>
+<div class="rec-grid">
+<div class="rec-field"><div class="label">負責部門</div>RD-FW + RD-HW</div>
+<div class="rec-field"><div class="label">建議時程</div>後續服務（產品層級工程改善）</div>
+</div>
+</div></div>
+
+<div class="priority-section"><div class="sec-head p3-head">P3-M03：加密與完整性保護強化</div><div class="sec-body">
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#f8fafc">CRA 關聯</td><td>Annex I Part I (e)(f) — 機密性與完整性保護</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">改善目標</td><td>評估 Secure Boot 導入可行性、韌體簽章機制、TLS 配置強化、金鑰管理改善（消除 hard-coded 金鑰）。</td></tr>
+</table>
+<div class="rec-grid">
+<div class="rec-field"><div class="label">負責部門</div>RD-FW + RD-HW</div>
+<div class="rec-field"><div class="label">建議時程</div>後續服務（可能需硬體/韌體架構變更）</div>
+<div class="rec-field"><div class="label">依賴關係</div>需評估 Intel 平台的 Secure Boot 支援狀態</div>
+</div>
+</div></div>
+
+<div class="priority-section"><div class="sec-head p3-head">P3-M04：安全日誌與監控機制</div><div class="sec-body">
+<table>
+<tr><td style="width:18%;font-weight:bold;background:#f8fafc">CRA 關聯</td><td>Annex I Part I (l) — 安全監控與日誌</td></tr>
+<tr><td style="font-weight:bold;background:#f8fafc">改善目標</td><td>定義產品應記錄的安全事件類型、日誌格式（syslog 相容）、儲存與保護機制、SIEM 整合能力。</td></tr>
+</table>
+<div class="rec-grid">
+<div class="rec-field"><div class="label">負責部門</div>RD-FW</div>
+<div class="rec-field"><div class="label">建議時程</div>後續產品工程改善</div>
+</div>
+</div></div>
+
+<!-- 7. P4-Low -->
+<h2>7. <span class="p4">P4-Low</span> — 最佳實踐建議</h2>
+
+<div class="priority-section"><div class="sec-head p4-head">P4-L01：建立安全指標 KPI 儀表板</div><div class="sec-body">
+<p>建立可量化的安全指標（平均漏洞修補時間 MTTR、SBOM 覆蓋率、安全測試覆蓋率等），用於管理層定期審查。</p>
+<div class="rec-grid">
+<div class="rec-field"><div class="label">負責部門</div>SEC + PM</div>
+<div class="rec-field"><div class="label">建議時程</div>制度運行穩定後（約 6 個月後）</div>
+</div>
+</div></div>
+
+<div class="priority-section"><div class="sec-head p4-head">P4-L02：導入自動化安全測試（CI/CD 整合）</div><div class="sec-body">
+<p>將 SAST、SBOM 產生、CVE 掃描整合進 CI/CD pipeline，實現每次 build 自動執行安全檢查。</p>
+<div class="rec-grid">
+<div class="rec-field"><div class="label">負責部門</div>RD-FW + DevOps</div>
+<div class="rec-field"><div class="label">建議時程</div>SBOM 工具選型完成後（Phase 3 之後）</div>
+</div>
+</div></div>
+
+<div class="priority-section"><div class="sec-head p4-head">P4-L03：IEC 62443-4-1 認證規劃</div><div class="sec-body">
+<p>在 CRA 合規制度穩定運行後，可考慮追求 IEC 62443-4-1（安全開發流程）認證，作為歐盟工業客戶（透過 European Portwell Technology B.V.（荷蘭）通路）的市場差異化。</p>
+<div class="rec-grid">
+<div class="rec-field"><div class="label">負責部門</div>QA + SEC</div>
+<div class="rec-field"><div class="label">建議時程</div>CRA 合規穩定後（12–18 個月）</div>
+</div>
+</div></div>
+
+<!-- 8. Quick Wins -->
+<h2>8. <span style="color:#db2777;font-weight:700">Quick Wins</span> — 快速致勝項目</h2>
+
+<div class="info">
+<b>Quick Wins 是可在 1–2 週內完成、投入低但效果顯著的改善項目。</b>建議在 Phase 2 啟動時同步推動，無需等待完整制度建置。
+</div>
+
+<div class="priority-section"><div class="sec-head qw-head">Quick Wins 清單</div><div class="sec-body">
+<table>
+<tr><th style="width:5%">#</th><th style="width:28%">Quick Win 項目</th><th style="width:15%">負責</th><th style="width:10%">預估時間</th><th style="width:22%">效果</th><th style="width:20%">狀態</th></tr>
+<tr><td>QW1</td><td><b>建立 security@wincomm.com 信箱</b></td><td>SEC + IT</td><td>0.5 天</td><td>外部研究員可通報漏洞（CRA Part II (7) 基本要求）</td><td><select><option value="未開始">☐ 未開始</option><option value="進行中">☐ 進行中</option><option value="已完成">☑ 已完成</option></select></td></tr>
+<tr><td>QW2</td><td><b>在 wincommusa.com 新增安全聯絡頁面</b></td><td>MKT + SEC</td><td>1 天</td><td>向外部展示安全通報管道</td><td><select><option value="未開始">☐ 未開始</option><option value="進行中">☐ 進行中</option><option value="已完成">☑ 已完成</option></select></td></tr>
+<tr><td>QW3</td><td><b>建立 security.txt 檔案</b>（RFC 9116）</td><td>SEC + RD-FW</td><td>0.5 天</td><td>機器可讀安全聯絡資訊</td><td><select><option value="未開始">☐ 未開始</option><option value="進行中">☐ 進行中</option><option value="已完成">☑ 已完成</option></select></td></tr>
+<tr><td>QW4</td><td><b>註冊 Intel PSIRT 安全通告訂閱</b></td><td>SCM + SEC</td><td>0.5 天</td><td>即時接收 Intel CPU 安全通告</td><td><select><option value="未開始">☐ 未開始</option><option value="進行中">☐ 進行中</option><option value="已完成">☑ 已完成</option></select></td></tr>
+<tr><td>QW5</td><td><b>盤點各產品線的關鍵元件清單</b>（非正式 SBOM）</td><td>RD-FW</td><td>2–3 天</td><td>CVE 監控的基礎；Phase 3 SBOM 的起點</td><td><select><option value="未開始">☐ 未開始</option><option value="進行中">☐ 進行中</option><option value="已完成">☑ 已完成</option></select></td></tr>
+<tr><td>QW6</td><td><b>清查產品預設密碼策略</b></td><td>RD-FW</td><td>1 天</td><td>識別最急迫的安全預設問題</td><td><select><option value="未開始">☐ 未開始</option><option value="進行中">☐ 進行中</option><option value="已完成">☑ 已完成</option></select></td></tr>
+<tr><td>QW7</td><td><b>清查產品預設開啟的服務/埠</b></td><td>RD-FW</td><td>1 天</td><td>識別不必要的攻擊面</td><td><select><option value="未開始">☐ 未開始</option><option value="進行中">☐ 進行中</option><option value="已完成">☑ 已完成</option></select></td></tr>
+<tr><td>QW8</td><td><b>確認 Debug 介面在量產版本的狀態</b></td><td>RD-HW + RD-FW</td><td>0.5 天</td><td>如果 Serial/JTAG 開放可能是嚴重漏洞</td><td><select><option value="未開始">☐ 未開始</option><option value="進行中">☐ 進行中</option><option value="已完成">☑ 已完成</option></select></td></tr>
+</table>
+</div></div>
+
+<!-- 9. 依賴關係 -->
+<h2>9. 改善項目依賴關係圖</h2>
+
+<div style="background:#f8fafc;border:1pt solid #e2e8f0;border-radius:6pt;padding:10pt;margin:6pt 0;font-family:monospace;font-size:8.5pt;line-height:1.8;white-space:pre-wrap">
+Phase 2（W3–W6）                          Phase 3（W7–W12）                 後續服務
+═══════════════                          ═══════════════                 ═══════════
+                                         
+P1-C04 CVE 監控 ──────────────────────→ P2-H02 SBOM 管理 ────────→ 產品 SBOM 產生
+  ↓                                        ↓
+P1-C01 PSIRT 建立 ───→ P1-C02 通報機制    P2-H01 Secure SDLC ──────→ 產品安全設計
+  ↓                      ↓                  ↓
+P1-C03 CVD 政策      Art.14 演練          P2-H05 安全測試制度 ────→ 產品安全測試
+  ↓                                        ↓
+P1-C05 供應商管理    P1-C06 單一窗口      P2-H06 發布簽核 ─────────→ 產品上市
+                                           ↓
+                                         P2-H03 風險評估 ─────────→ 產品風險評估
+                                           ↓
+                                         P2-H04 安全更新機制 ────→ 產品 OTA 工程開發
+                                                                      ⚠️ 最大工程投入
+                                         P2-H07 支援期間定義
+                                         P2-H08 Annex II 使用者資訊
+                                         
+Quick Wins（可與 Phase 2 平行推動）
+QW1–QW8
+</div>
+
+<!-- 10. 資源需求 -->
+<h2>10. 資源需求彙總</h2>
+
+<h3>10.1 各部門投入預估</h3>
+<table>
+<tr><th style="width:14%">部門</th><th style="width:10%">Phase 2<br/>(4 週)</th><th style="width:10%">Phase 3<br/>(6 週)</th><th style="width:10%">Phase 4<br/>(1 週)</th><th style="width:10%">後續<br/>持續</th><th style="width:46%">主要工作說明</th></tr>
+<tr><td><b>SEC 資安</b></td><td style="text-align:center;color:#dc2626;font-weight:700">50%</td><td style="text-align:center">20%</td><td style="text-align:center">100%*</td><td style="text-align:center">持續</td><td>PSIRT 建立主導、CVE 監控、通報機制、演練<br/>*Phase 4 為訓練週全程</td></tr>
+<tr><td><b>RD-FW</b></td><td style="text-align:center">20%</td><td style="text-align:center;color:#d97706;font-weight:700">30%</td><td style="text-align:center">100%*</td><td style="text-align:center">持續</td><td>SDLC 設計、SBOM 工具整合、安全更新架構</td></tr>
+<tr><td><b>RD-HW</b></td><td style="text-align:center">5%</td><td style="text-align:center">10%</td><td style="text-align:center">100%*</td><td style="text-align:center">—</td><td>Debug 介面管控、Secure Boot 評估</td></tr>
+<tr><td><b>QA</b></td><td style="text-align:center">5%</td><td style="text-align:center;color:#d97706;font-weight:700">20%</td><td style="text-align:center">100%*</td><td style="text-align:center">持續</td><td>ISO 13485 整合、安全測試、發布簽核</td></tr>
+<tr><td><b>RA 法規</b></td><td style="text-align:center">15%</td><td style="text-align:center">5%</td><td style="text-align:center">100%*</td><td style="text-align:center">—</td><td>CVD 審閱、CRA/MDR 法規面確認</td></tr>
+<tr><td><b>SCM 採購</b></td><td style="text-align:center">10%</td><td style="text-align:center">5%</td><td style="text-align:center">100%*</td><td style="text-align:center">年度</td><td>供應商安全評估、Intel PSIRT 對口</td></tr>
+<tr><td><b>MGT 管理層</b></td><td style="text-align:center">5%</td><td style="text-align:center">2%</td><td style="text-align:center">D3</td><td style="text-align:center">每季</td><td>決策核准、通報授權、結案會議</td></tr>
+</table>
+
+<h3>10.2 工具與預算需求</h3>
+<table>
+<tr><th style="width:25%">工具/項目</th><th style="width:12%">急迫性</th><th style="width:15%">預估年費</th><th style="width:48%">說明與替代方案</th></tr>
+<tr><td>漏洞追蹤系統</td><td><span class="tag tag-p1">P1</span></td><td>$0（現有）</td><td>可使用現有 Jira/Redmine，新增 PSIRT 專用 project</td></tr>
+<tr><td>CVE 監控工具</td><td><span class="tag tag-p1">P1</span></td><td>$0 – $5K</td><td>開源：OpenCVE / NVD RSS。商用：Snyk / Mend 等</td></tr>
+<tr><td>SCA / SBOM 工具</td><td><span class="tag tag-p2">P2</span></td><td>$5K – $30K</td><td>開源：Syft + Grype。商用：Black Duck / Mend / FOSSA</td></tr>
+<tr><td>SAST 工具</td><td><span class="tag tag-p2">P2</span></td><td>$0 – $20K</td><td>開源：Semgrep / Cppcheck / CodeQL。商用：Coverity / Checkmarx</td></tr>
+<tr><td>滲透測試（外部）</td><td><span class="tag tag-p2">P2</span></td><td><input type="text" value="每產品 $10K–$30K"></td><td>建議至少對 1–2 款代表產品進行外部滲透測試</td></tr>
+<tr><td>安全更新機制工程</td><td><span class="tag tag-p2">P2</span></td><td><input type="text" value="（內部工程成本）"></td><td>⚠️ 最大投入項目：Secure Boot + dual partition + OTA 架構。需 RD-FW 評估工時。</td></tr>
+</table>
+
+<!-- 11. 追蹤表 -->
+<h2>11. 改善追蹤表</h2>
+
+<div class="note">
+<b>使用方式：</b>本表用於追蹤各項改善建議的執行進度。建議在每週專案週會中更新狀態。
+</div>
+
+<table>
+<tr>
+<th style="width:7%">ID</th>
+<th style="width:20%">改善項目</th>
+<th style="width:7%">優先</th>
+<th style="width:10%">負責</th>
+<th style="width:10%">計畫<br/>開始日</th>
+<th style="width:10%">計畫<br/>完成日</th>
+<th style="width:10%">實際<br/>完成日</th>
+<th style="width:10%">狀態</th>
+<th style="width:16%">備註</th>
+</tr>
+<tr><td>P1-C01</td><td>建立 PSIRT</td><td><span class="tag tag-p1">P1</span></td><td>SEC</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="未開始">☐ 未開始</option><option value="進行中">☐ 進行中</option><option value="已完成">☑ 已完成</option></select></td><td><input type="text" value=""></td></tr>
+<tr><td>P1-C02</td><td>Art. 14 通報機制</td><td><span class="tag tag-p1">P1</span></td><td>SEC</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="未開始">☐ 未開始</option><option value="進行中">☐ 進行中</option><option value="已完成">☑ 已完成</option></select></td><td><input type="text" value=""></td></tr>
+<tr><td>P1-C03</td><td>CVD 政策公開</td><td><span class="tag tag-p1">P1</span></td><td>SEC</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="未開始">☐ 未開始</option><option value="進行中">☐ 進行中</option><option value="已完成">☑ 已完成</option></select></td><td><input type="text" value=""></td></tr>
+<tr><td>P1-C04</td><td>CVE 監控機制</td><td><span class="tag tag-p1">P1</span></td><td>SEC</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="未開始">☐ 未開始</option><option value="進行中">☐ 進行中</option><option value="已完成">☑ 已完成</option></select></td><td><input type="text" value=""></td></tr>
+<tr><td>P1-C05</td><td>供應商漏洞通知</td><td><span class="tag tag-p1">P1</span></td><td>SCM</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="未開始">☐ 未開始</option><option value="進行中">☐ 進行中</option><option value="已完成">☑ 已完成</option></select></td><td><input type="text" value=""></td></tr>
+<tr><td>P1-C06</td><td>單一聯繫窗口</td><td><span class="tag tag-p1">P1</span></td><td>SEC</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="未開始">☐ 未開始</option><option value="進行中">☐ 進行中</option><option value="已完成">☑ 已完成</option></select></td><td><input type="text" value=""></td></tr>
+<tr><td>P2-H01</td><td>Secure SDLC</td><td><span class="tag tag-p2">P2</span></td><td>RD-FW</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="未開始">☐ 未開始</option><option value="進行中">☐ 進行中</option><option value="已完成">☑ 已完成</option></select></td><td><input type="text" value=""></td></tr>
+<tr><td>P2-H02</td><td>SBOM 管理</td><td><span class="tag tag-p2">P2</span></td><td>RD-FW</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="未開始">☐ 未開始</option><option value="進行中">☐ 進行中</option><option value="已完成">☑ 已完成</option></select></td><td><input type="text" value=""></td></tr>
+<tr><td>P2-H03</td><td>風險評估方法</td><td><span class="tag tag-p2">P2</span></td><td>SEC</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="未開始">☐ 未開始</option><option value="進行中">☐ 進行中</option><option value="已完成">☑ 已完成</option></select></td><td><input type="text" value=""></td></tr>
+<tr><td>P2-H04</td><td>安全更新機制</td><td><span class="tag tag-p2">P2</span></td><td>RD-FW</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="未開始">☐ 未開始</option><option value="進行中">☐ 進行中</option><option value="已完成">☑ 已完成</option></select></td><td><input type="text" value=""></td></tr>
+<tr><td>P2-H05</td><td>安全測試制度</td><td><span class="tag tag-p2">P2</span></td><td>QA</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="未開始">☐ 未開始</option><option value="進行中">☐ 進行中</option><option value="已完成">☑ 已完成</option></select></td><td><input type="text" value=""></td></tr>
+<tr><td>P2-H06</td><td>發布安全簽核</td><td><span class="tag tag-p2">P2</span></td><td>QA</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="未開始">☐ 未開始</option><option value="進行中">☐ 進行中</option><option value="已完成">☑ 已完成</option></select></td><td><input type="text" value=""></td></tr>
+<tr><td>P2-H07</td><td>支援期間定義</td><td><span class="tag tag-p2">P2</span></td><td>PDM</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="未開始">☐ 未開始</option><option value="進行中">☐ 進行中</option><option value="已完成">☑ 已完成</option></select></td><td><input type="text" value=""></td></tr>
+<tr><td>P2-H08</td><td>Annex II 使用者資訊</td><td><span class="tag tag-p2">P2</span></td><td>PDM</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="未開始">☐ 未開始</option><option value="進行中">☐ 進行中</option><option value="已完成">☑ 已完成</option></select></td><td><input type="text" value=""></td></tr>
+<tr><td>P3-M01</td><td>安全編碼指引</td><td><span class="tag tag-p3">P3</span></td><td>RD-FW</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="未開始">☐ 未開始</option><option value="進行中">☐ 進行中</option><option value="已完成">☑ 已完成</option></select></td><td><input type="text" value=""></td></tr>
+<tr><td>P3-M02</td><td>存取控制強化</td><td><span class="tag tag-p3">P3</span></td><td>RD-FW</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="未開始">☐ 未開始</option><option value="進行中">☐ 進行中</option><option value="已完成">☑ 已完成</option></select></td><td><input type="text" value=""></td></tr>
+<tr><td>P3-M03</td><td>加密/完整性強化</td><td><span class="tag tag-p3">P3</span></td><td>RD-FW</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="未開始">☐ 未開始</option><option value="進行中">☐ 進行中</option><option value="已完成">☑ 已完成</option></select></td><td><input type="text" value=""></td></tr>
+<tr><td>P3-M04</td><td>安全日誌機制</td><td><span class="tag tag-p3">P3</span></td><td>RD-FW</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="未開始">☐ 未開始</option><option value="進行中">☐ 進行中</option><option value="已完成">☑ 已完成</option></select></td><td><input type="text" value=""></td></tr>
+<tr><td>QW1–8</td><td>Quick Wins（8 項）</td><td><span class="tag tag-qw">QW</span></td><td>各</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><input type="text" value=""></td><td><select><option value="未開始">☐ 未開始</option><option value="進行中">☐ 進行中</option><option value="已完成">☑ 已完成</option></select></td><td><input type="text" value="見 §8 清單"></td></tr>
+</table>
+
+<!-- Signatures -->
+<h2>簽核</h2>
+<p style="font-size:9pt">茲確認本改善建議之優先排序、資源估算與時程建議。Wincomm 管理層已審閱並同意據此分配資源推動改善。</p>
+
+<table style="border:none;margin-top:10pt">
+<tr>
+<td style="border:none;width:47%;padding-right:10pt;vertical-align:top">
+<p><b>顧問方（<input type="text" value="TheONE" style="width:100pt;font-size:8.5pt">）</b></p>
+<div style="border-top:1pt solid #333;margin-top:45pt;padding-top:4pt;font-size:8.5pt">
+姓名：<input type="text" value="" style="width:120pt;font-size:8.5pt"><br/>職稱：<input type="text" value="" style="width:120pt;font-size:8.5pt"><br/>日期：<input type="text" value="" style="width:120pt;font-size:8.5pt">
+</div>
+</td>
+<td style="border:none;width:6%"></td>
+<td style="border:none;width:47%;padding-left:10pt;vertical-align:top">
+<p><b>客戶（<input type="text" value="Wincomm 中美萬泰" style="width:140pt;font-size:8.5pt">）</b></p>
+<div style="border-top:1pt solid #333;margin-top:45pt;padding-top:4pt;font-size:8.5pt">
+姓名：<input type="text" value="" style="width:120pt;font-size:8.5pt"><br/>職稱：<input type="text" value="" style="width:120pt;font-size:8.5pt"><br/>日期：<input type="text" value="" style="width:120pt;font-size:8.5pt">
+</div>
+</td>
+</tr>
+</table>
+
+<div class="footer">
+文件編號：<input type="text" value="THEONE-WINCOMM-CRA-P1-D2-v1.0" style="width:180pt;font-size:7pt;text-align:center;color:#999;border:none;background:transparent"> ｜ 機密等級：限閱<br/>
+© <input type="text" value="歐恩壹檢測技術股份有限公司" style="width:150pt;font-size:7pt;text-align:center;color:#999;border:none;background:transparent"> — 未經授權不得複製或散佈
+</div>
+
+  <script src="home-fab.js"></script>
+  <script src="state-sync.js"></script>
+</body>
+</html>

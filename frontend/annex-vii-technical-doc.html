@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CRA Annex VII — Technical Documentation Template</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Calibri","Microsoft JhengHei","Noto Sans TC",sans-serif;color:#1a1a1a;line-height:1.6;font-size:10pt;padding:18mm 15mm;max-width:210mm;margin:0 auto;background:#fff}
+h1{font-size:16pt;color:#0f2b5b;text-align:center;margin-bottom:2pt}
+h2{font-size:12pt;color:#0f2b5b;margin:16pt 0 5pt;padding-bottom:3pt;border-bottom:2pt solid #1e40af;page-break-after:avoid}
+h3{font-size:10.5pt;color:#1e40af;margin:10pt 0 4pt}
+h4{font-size:9.5pt;color:#333;margin:7pt 0 3pt}
+p{margin:2pt 0 5pt}
+table{border-collapse:collapse;width:100%;margin:5pt 0 8pt;font-size:9pt}
+th{background:#0f2b5b;color:#fff;padding:4pt 5pt;text-align:left;font-weight:600;border:1pt solid #0f2b5b}
+td{padding:4pt 5pt;border:1pt solid #bbb;vertical-align:top}
+tr:nth-child(even){background:#f5f7fa}
+.header{text-align:center;border-bottom:3pt solid #0f2b5b;padding-bottom:10pt;margin-bottom:12pt}
+.header .logos{font-size:8.5pt;color:#666;margin-bottom:5pt}
+.header .doc-id{font-size:7.5pt;color:#888;margin-top:5pt}
+.meta td{padding:3pt 5pt;border:1pt solid #ccc}
+.meta td:first-child{background:#f0f4f8;font-weight:bold;width:25%}
+input[type=text],input[type=date],input[type=email],input[type=url]{width:100%;padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+input:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+textarea{width:100%;min-height:35pt;padding:4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:8.5pt;font-family:inherit;background:#fffff0;resize:vertical}
+textarea:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+select{padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+.note{background:#fffbeb;border-left:3pt solid #f59e0b;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.warn{background:#fef2f2;border-left:3pt solid #ef4444;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.ref{background:#f0fdf4;border-left:3pt solid #22c55e;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt}
+.info{background:#eff6ff;border-left:3pt solid #3b82f6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.cra-ref{background:#faf5ff;border-left:3pt solid #8b5cf6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.toc div{margin:2pt 0;padding-left:8pt;font-size:9pt}
+.footer{text-align:center;font-size:7pt;color:#999;margin-top:16pt;border-top:1pt solid #ddd;padding-top:4pt}
+.print-btn{position:fixed;bottom:20px;right:20px;background:#0f2b5b;color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:100}
+@media print{
+.print-btn{display:none!important}
+input,textarea,select{border:none!important;background:transparent!important}
+}
+</style>
+</head>
+<body>
+
+<button class="print-btn" onclick="window.print()">&#128424; Print</button>
+
+<!-- COVER -->
+<div class="header">
+<div class="logos"><input type="text" value="TheONE Testing Technology" style="text-align:center;border:none;background:transparent;color:#666;font-size:8.5pt;width:48%"> &times; <input type="text" value="Wincomm Corporation" style="text-align:center;border:none;background:transparent;color:#666;font-size:8.5pt;width:48%"></div>
+<h1>CRA Annex VII &mdash; Technical Documentation Template<br/>CRA 附件七 &mdash; 技術文件範本</h1>
+<p style="font-size:10pt;color:#444">Regulation (EU) 2024/2847 &mdash; Art. 31, Annex VII; Art. 13(13) Retention: 10 years</p>
+<div class="doc-id">THEONE-WINCOMM-CRA-ANNEX-VII-v1.0 ｜ Confidential</div>
+</div>
+
+<!-- §1 DOCUMENT CONTROL -->
+<h2>1. Document Control 文件控制</h2>
+
+<table class="meta">
+<tr><td>Document ID</td><td><input type="text" value="THEONE-WINCOMM-CRA-ANNEX-VII-v1.0"></td></tr>
+<tr><td>Product Name</td><td><input type="text" placeholder="e.g., WMP-24G-PIS"></td></tr>
+<tr><td>Product Version</td><td><input type="text" placeholder="e.g., FW v2.1.0 / HW Rev B"></td></tr>
+<tr><td>Effective Date</td><td><input type="date"></td></tr>
+<tr><td>Author</td><td><input type="text" placeholder="Author name / title"></td></tr>
+<tr><td>Reviewer</td><td><input type="text" placeholder="Reviewer name / title"></td></tr>
+<tr><td>Approved By</td><td><input type="text" placeholder="Approver name / title"></td></tr>
+<tr><td>Retention Period</td><td><input type="text" value="10 years from product placement on market (CRA Art. 13(13))"></td></tr>
+<tr><td>Classification</td><td><input type="text" value="Confidential"></td></tr>
+</table>
+
+<h3>Revision History 版本歷程</h3>
+<table>
+<tr><th style="width:10%">Version</th><th style="width:14%">Date</th><th style="width:18%">Author</th><th style="width:18%">Reviewer</th><th>Change Description</th></tr>
+<tr><td>1.0</td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" value="Initial release (TheONE consultant assisted)"></td></tr>
+<tr><td><input type="text" style="width:30pt"></td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text"></td></tr>
+</table>
+
+<!-- TOC -->
+<h2>Table of Contents 目錄</h2>
+<div class="toc">
+<div><b>1.</b> Document Control 文件控制</div>
+<div><b>2.</b> General Description of the Product 產品概述</div>
+<div><b>3.</b> Cybersecurity Risk Assessment 網路安全風險評估</div>
+<div><b>4.</b> Design and Development Information 設計與開發資訊</div>
+<div><b>5.</b> Security Testing Results 安全測試結果</div>
+<div><b>6.</b> Software Bill of Materials (SBOM) 軟體物料清單</div>
+<div><b>7.</b> Vulnerability Handling Process 弱點處理流程</div>
+<div><b>8.</b> Applied Standards and Specifications 適用標準與規範</div>
+<div><b>9.</b> Conformity Assessment 符合性評估</div>
+<div><b>10.</b> User Information (Annex II) 使用者資訊</div>
+<div><b>11.</b> Document References 文件參照</div>
+<div><b>12.</b> Approval 核准</div>
+</div>
+
+<div class="cra-ref">
+<b>Legal basis:</b> CRA Art. 31 requires manufacturers to draw up technical documentation before product is placed on the market. The documentation shall contain all relevant data and details of the means used by the manufacturer to ensure the product meets essential requirements (Annex I). Per Art. 13(13), documentation must be kept for 10 years or the support period, whichever is longer.
+</div>
+
+<!-- §2 GENERAL DESCRIPTION -->
+<h2>2. General Description of the Product 產品概述</h2>
+
+<div class="info"><b>Annex VII element:</b> A general description of the product with digital elements, including its intended purpose, and of its hardware, software and remote data processing.</div>
+
+<table class="meta">
+<tr><td>Product Name</td><td><input type="text" placeholder="Full product name"></td></tr>
+<tr><td>Model / Type</td><td><input type="text" placeholder="e.g., WMP-24G-PIS-A10"></td></tr>
+<tr><td>Product Family</td><td>
+<select style="width:100%">
+<option value="">-- Select --</option>
+<option value="WMP">WMP (Medical Panel PC)</option>
+<option value="WPC">WPC (Panel PC)</option>
+<option value="WLP">WLP (Stainless Panel PC)</option>
+<option value="WTP">WTP (Panel PC)</option>
+<option value="WTPE">WTPE (Panel PC)</option>
+<option value="WRDM">WRDM (Remote Display Module)</option>
+<option value="other">Other</option>
+</select>
+</td></tr>
+<tr><td>Hardware Version</td><td><input type="text" placeholder="e.g., Rev B"></td></tr>
+<tr><td>Firmware / Software Version</td><td><input type="text" placeholder="e.g., FW v2.1.0, BIOS v1.3"></td></tr>
+</table>
+
+<h3>2.1 Intended Purpose and Reasonably Foreseeable Use</h3>
+<textarea style="min-height:50pt" placeholder="Describe the intended purpose, target environments, user profiles, and any reasonably foreseeable misuse scenarios. Include operating conditions and deployment context (e.g., industrial HMI, medical bedside terminal, point-of-information kiosk)."></textarea>
+
+<h3>2.2 Product Architecture Overview</h3>
+<textarea style="min-height:60pt" placeholder="High-level architecture description: main processing unit, OS, key software stack, network connectivity, peripheral interfaces, remote data processing components (cloud/edge). Attach or reference architecture diagram."></textarea>
+
+<h3>2.3 Software and Hardware Components</h3>
+<p style="font-size:8.5pt;color:#555">Brief summary; reference full SBOM (P3-D4) and HBOM for complete listing.</p>
+<textarea style="min-height:40pt" placeholder="Key software components (OS, middleware, application layer) and hardware components (SoC, TPM, NIC, storage). Reference: SBOM document P3-D4, HBOM section of P3-D4."></textarea>
+
+<h3>2.4 Interfaces and Connectivity</h3>
+<table>
+<tr><th style="width:25%">Interface</th><th style="width:20%">Type</th><th style="width:20%">Protocol</th><th style="width:35%">Description / Notes</th></tr>
+<tr><td><input type="text" placeholder="e.g., Ethernet (RJ45)"></td><td><input type="text" placeholder="e.g., Physical"></td><td><input type="text" placeholder="e.g., TCP/IP"></td><td><input type="text" placeholder="LAN connectivity"></td></tr>
+<tr><td><input type="text" placeholder="e.g., Wi-Fi"></td><td><input type="text" placeholder="e.g., Wireless"></td><td><input type="text" placeholder="e.g., 802.11ac"></td><td><input type="text"></td></tr>
+<tr><td><input type="text" placeholder="e.g., USB"></td><td><input type="text" placeholder="e.g., Physical"></td><td><input type="text" placeholder="e.g., USB 3.0"></td><td><input type="text"></td></tr>
+<tr><td><input type="text" placeholder="e.g., Bluetooth"></td><td><input type="text" placeholder="e.g., Wireless"></td><td><input type="text" placeholder="e.g., BLE 5.0"></td><td><input type="text"></td></tr>
+<tr><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td></tr>
+</table>
+
+<h3>2.5 Product Security Context Category</h3>
+<table class="meta">
+<tr><td>Security Context (Annex B)</td><td>
+<select style="width:100%">
+<option value="">-- Select applicable context(s) --</option>
+<option value="persons">Persons (safety of individuals)</option>
+<option value="physical">Physical (physical environment)</option>
+<option value="communication">Communication (network/data)</option>
+<option value="persons-physical">Persons + Physical</option>
+<option value="persons-communication">Persons + Communication</option>
+<option value="all">Persons + Physical + Communication</option>
+</select>
+</td></tr>
+<tr><td>CRA Product Classification</td><td>
+<select style="width:100%">
+<option value="">-- Select --</option>
+<option value="default">Default (self-assessment, Module A)</option>
+<option value="important-1">Important Class I (Art. 7, Annex III)</option>
+<option value="important-2">Important Class II (Art. 7, Annex III)</option>
+<option value="critical">Critical (Art. 8, Annex IV)</option>
+</select>
+</td></tr>
+<tr><td>Support Period</td><td><input type="text" placeholder="e.g., 5 years from date of placing on market"></td></tr>
+<tr><td>Support Period End Date</td><td><input type="date"></td></tr>
+<tr><td>Justification for Support Period</td><td><input type="text" placeholder="Per Art. 13(19): reflects expected product use time and user expectations"></td></tr>
+</table>
+
+<!-- §3 CYBERSECURITY RISK ASSESSMENT -->
+<h2>3. Cybersecurity Risk Assessment 網路安全風險評估</h2>
+
+<div class="cra-ref"><b>CRA Art. 13(2)(3)(4):</b> This section demonstrates that the manufacturer has carried out a cybersecurity risk assessment, considered the results in the planning/design/development/production phases, and minimised the attack surface. Full risk assessment is documented in P3-D2/D3.</div>
+
+<table class="meta">
+<tr><td>Risk Assessment Methodology</td><td><input type="text" value="Per P3-D2 Risk Assessment SOP (based on IEC 62443-4-1 SRM-1~7, STRIDE threat modelling)"></td></tr>
+<tr><td>Risk Assessment Date</td><td><input type="date"></td></tr>
+<tr><td>Risk Assessment Version</td><td><input type="text" placeholder="e.g., RA-WMP24G-v2.0"></td></tr>
+</table>
+
+<h3>3.1 Product Security Context Summary</h3>
+<textarea placeholder="Summarise the security context from the risk assessment: deployment environment, threat actors, trust boundaries, data sensitivity, safety implications."></textarea>
+
+<h3>3.2 Threat Model Summary</h3>
+<textarea style="min-height:45pt" placeholder="Key threats identified (STRIDE categories): e.g., network-based remote exploitation, physical tampering, supply chain compromise, firmware rollback attacks. Reference full threat model in P3-D2."></textarea>
+
+<h3>3.3 Risk Evaluation Results Summary</h3>
+<table>
+<tr><th>Risk Level</th><th>Count</th><th>Treated</th><th>Residual</th></tr>
+<tr><td style="background:#991b1b;color:#fff;font-weight:700">Critical</td><td><input type="text" placeholder="0" style="width:50pt"></td><td><input type="text" placeholder="0" style="width:50pt"></td><td><input type="text" placeholder="0" style="width:50pt"></td></tr>
+<tr><td style="background:#dc2626;color:#fff;font-weight:700">High</td><td><input type="text" placeholder="0" style="width:50pt"></td><td><input type="text" placeholder="0" style="width:50pt"></td><td><input type="text" placeholder="0" style="width:50pt"></td></tr>
+<tr><td style="background:#f59e0b;color:#000;font-weight:700">Medium</td><td><input type="text" placeholder="0" style="width:50pt"></td><td><input type="text" placeholder="0" style="width:50pt"></td><td><input type="text" placeholder="0" style="width:50pt"></td></tr>
+<tr><td style="background:#22c55e;color:#000;font-weight:700">Low</td><td><input type="text" placeholder="0" style="width:50pt"></td><td><input type="text" placeholder="0" style="width:50pt"></td><td><input type="text" placeholder="0" style="width:50pt"></td></tr>
+</table>
+
+<h3>3.4 Risk Treatment Decisions and Residual Risks</h3>
+<textarea style="min-height:40pt" placeholder="Summarise key risk treatment decisions: mitigations applied, risks accepted with justification, risks transferred. Note any residual risks and their acceptance rationale."></textarea>
+
+<h3>3.5 Full Risk Register Reference</h3>
+<table class="meta">
+<tr><td>Risk Register Document</td><td><input type="text" value="P3-D3 Risk Register"></td></tr>
+<tr><td>Risk Register Version</td><td><input type="text" placeholder="e.g., v2.0"></td></tr>
+<tr><td>Risk Register Location</td><td><input type="text" placeholder="File path or URI"></td></tr>
+</table>
+
+<!-- §4 DESIGN AND DEVELOPMENT -->
+<h2>4. Design and Development Information 設計與開發資訊</h2>
+
+<div class="ref"><b>Reference:</b> P3-D1 Secure SDLC SOP, SDLC-SOP (sdlc-sop.html). This section provides evidence of secure design and development per CRA Art. 13(1), Annex VII.</div>
+
+<h3>4.1 Secure SDLC Process Applied</h3>
+<table class="meta">
+<tr><td>SDLC Standard</td><td><input type="text" value="IEC 62443-4-1:2018/prAA:2026 (Security for Industrial Automation — Secure Product Development Lifecycle)"></td></tr>
+<tr><td>SDLC SOP Reference</td><td><input type="text" value="P3-D1 Secure SDLC SOP; sdlc-sop.html"></td></tr>
+</table>
+<textarea placeholder="Describe how the secure SDLC was applied to this product: phases followed, security activities at each phase, tools and methods used."></textarea>
+
+<h3>4.2 Security Requirements Specification</h3>
+<textarea placeholder="Summary of security requirements derived from risk assessment, CRA Annex I essential requirements, applicable standards, and customer requirements. Reference full requirements document."></textarea>
+
+<h3>4.3 Secure Design Decisions and Rationale</h3>
+<textarea style="min-height:45pt" placeholder="Key security design decisions: defence-in-depth strategy, least privilege, secure communication channels, authentication mechanisms, data protection approach, update mechanisms, logging/monitoring. Provide rationale for each."></textarea>
+
+<h3>4.4 Security Architecture Documentation</h3>
+<textarea placeholder="Reference or summarise the security architecture: trust zones, security boundaries, key security components (TPM, secure boot chain, encrypted storage, TLS endpoints). Attach or reference architecture diagrams."></textarea>
+
+<h3>4.5 Secure-by-Default Configuration Baseline</h3>
+<div class="note"><b>CRA Annex I Part I(1):</b> Products shall be delivered with a secure-by-default configuration, including the possibility to reset to original state.</div>
+<textarea placeholder="Describe the secure-by-default configuration: disabled unnecessary services/ports, no default passwords, minimal attack surface, privacy-preserving defaults. Reference SDLC SOP Tab 3 for configuration baseline checklist."></textarea>
+
+<h3>4.6 Cryptographic Mechanisms Used</h3>
+<table>
+<tr><th style="width:25%">Use Case</th><th style="width:20%">Algorithm</th><th style="width:15%">Key Size</th><th style="width:40%">Justification / Notes</th></tr>
+<tr><td><input type="text" placeholder="e.g., Firmware signing"></td><td><input type="text" placeholder="e.g., RSA-PSS"></td><td><input type="text" placeholder="e.g., 4096-bit"></td><td><input type="text" placeholder="Code integrity verification"></td></tr>
+<tr><td><input type="text" placeholder="e.g., TLS communication"></td><td><input type="text" placeholder="e.g., AES-256-GCM"></td><td><input type="text" placeholder="e.g., 256-bit"></td><td><input type="text" placeholder="Network data confidentiality"></td></tr>
+<tr><td><input type="text" placeholder="e.g., Secure Boot"></td><td><input type="text" placeholder="e.g., SHA-384"></td><td><input type="text" placeholder="e.g., N/A"></td><td><input type="text" placeholder="Boot chain integrity"></td></tr>
+<tr><td><input type="text" placeholder="e.g., Data at rest"></td><td><input type="text" placeholder="e.g., AES-256-XTS"></td><td><input type="text" placeholder="e.g., 256-bit"></td><td><input type="text" placeholder="Storage encryption"></td></tr>
+<tr><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td></tr>
+</table>
+
+<h3>4.7 Third-Party Component Due Diligence</h3>
+<table class="meta">
+<tr><td>Supplier Assessment Reference</td><td><input type="text" value="P2-D5 Supplier Security Assessment"></td></tr>
+<tr><td>Component Selection Criteria</td><td><input type="text" placeholder="Security evaluation criteria for third-party components"></td></tr>
+</table>
+<textarea placeholder="Summary of due diligence performed on third-party components: supplier security assessments, known vulnerability checks, license compliance, ongoing monitoring commitments. Reference P2-D5 for full supplier assessment records."></textarea>
+
+<!-- §5 SECURITY TESTING RESULTS -->
+<h2>5. Security Testing Results 安全測試結果</h2>
+
+<div class="ref"><b>Reference:</b> P3-D5 Release Security Signoff. CRA Annex I Part I(2)(a): product shall be delivered without known exploitable vulnerabilities.</div>
+
+<h3>5.1 Security Test Plan Summary</h3>
+<textarea placeholder="Overview of the security test plan: scope, objectives, test levels (unit, integration, system), entry/exit criteria, environments used."></textarea>
+
+<h3>5.2 Test Types Performed</h3>
+<table>
+<tr><th style="width:22%">Test Type</th><th style="width:14%">Performed</th><th style="width:16%">Date</th><th style="width:22%">Tool(s)</th><th style="width:26%">Report Reference</th></tr>
+<tr><td>SAST (Static Analysis)</td>
+<td><select><option>-- Select --</option><option>Yes</option><option>No</option><option>N/A</option></select></td>
+<td><input type="date"></td><td><input type="text" placeholder="e.g., Coverity, SonarQube"></td><td><input type="text" placeholder="Report ID/link"></td></tr>
+<tr><td>DAST (Dynamic Analysis)</td>
+<td><select><option>-- Select --</option><option>Yes</option><option>No</option><option>N/A</option></select></td>
+<td><input type="date"></td><td><input type="text" placeholder="e.g., OWASP ZAP, Burp"></td><td><input type="text" placeholder="Report ID/link"></td></tr>
+<tr><td>Fuzz Testing</td>
+<td><select><option>-- Select --</option><option>Yes</option><option>No</option><option>N/A</option></select></td>
+<td><input type="date"></td><td><input type="text" placeholder="e.g., AFL, libFuzzer"></td><td><input type="text" placeholder="Report ID/link"></td></tr>
+<tr><td>Penetration Testing</td>
+<td><select><option>-- Select --</option><option>Yes</option><option>No</option><option>N/A</option></select></td>
+<td><input type="date"></td><td><input type="text" placeholder="e.g., Manual / Firm name"></td><td><input type="text" placeholder="Report ID/link"></td></tr>
+<tr><td>SBOM / CVE Scan</td>
+<td><select><option>-- Select --</option><option>Yes</option><option>No</option><option>N/A</option></select></td>
+<td><input type="date"></td><td><input type="text" placeholder="e.g., Trivy, Grype"></td><td><input type="text" placeholder="Report ID/link"></td></tr>
+<tr><td>Robustness / Stress Testing</td>
+<td><select><option>-- Select --</option><option>Yes</option><option>No</option><option>N/A</option></select></td>
+<td><input type="date"></td><td><input type="text" placeholder="Tools used"></td><td><input type="text" placeholder="Report ID/link"></td></tr>
+</table>
+
+<h3>5.3 Test Results Summary</h3>
+<table>
+<tr><th>Severity</th><th>Found</th><th>Fixed</th><th>Accepted</th><th>Open</th></tr>
+<tr><td style="font-weight:700">Critical</td><td><input type="text" style="width:50pt" placeholder="0"></td><td><input type="text" style="width:50pt" placeholder="0"></td><td><input type="text" style="width:50pt" placeholder="0"></td><td><input type="text" style="width:50pt" placeholder="0"></td></tr>
+<tr><td style="font-weight:700">High</td><td><input type="text" style="width:50pt" placeholder="0"></td><td><input type="text" style="width:50pt" placeholder="0"></td><td><input type="text" style="width:50pt" placeholder="0"></td><td><input type="text" style="width:50pt" placeholder="0"></td></tr>
+<tr><td style="font-weight:700">Medium</td><td><input type="text" style="width:50pt" placeholder="0"></td><td><input type="text" style="width:50pt" placeholder="0"></td><td><input type="text" style="width:50pt" placeholder="0"></td><td><input type="text" style="width:50pt" placeholder="0"></td></tr>
+<tr><td style="font-weight:700">Low</td><td><input type="text" style="width:50pt" placeholder="0"></td><td><input type="text" style="width:50pt" placeholder="0"></td><td><input type="text" style="width:50pt" placeholder="0"></td><td><input type="text" style="width:50pt" placeholder="0"></td></tr>
+</table>
+
+<h3>5.4 Penetration Test Report Reference</h3>
+<table class="meta">
+<tr><td>Pentest Firm / Tester</td><td><input type="text" placeholder="Name of firm or internal team"></td></tr>
+<tr><td>Report Reference</td><td><input type="text" placeholder="Report ID and location"></td></tr>
+<tr><td>Test Date Range</td><td><input type="text" placeholder="e.g., 2026-03-01 to 2026-03-15"></td></tr>
+</table>
+
+<div class="warn"><b>Annex I Part I(2)(a) Statement:</b> At the time of release, this product is delivered without known exploitable vulnerabilities. All identified vulnerabilities have been remediated or documented with accepted residual risk justification. See P3-D5 Release Security Signoff for gate approval.</div>
+
+<!-- §6 SBOM -->
+<h2>6. Software Bill of Materials (SBOM) 軟體物料清單</h2>
+
+<div class="cra-ref"><b>CRA Art. 13(5):</b> Manufacturers shall identify and document vulnerabilities and components contained in the product, including by drawing up an SBOM.</div>
+
+<table class="meta">
+<tr><td>SBOM Format</td><td>
+<select style="width:100%">
+<option value="">-- Select --</option>
+<option value="cyclonedx">CycloneDX</option>
+<option value="spdx">SPDX</option>
+</select>
+</td></tr>
+<tr><td>SBOM Specification Version</td><td><input type="text" placeholder="e.g., CycloneDX 1.5 / SPDX 2.3"></td></tr>
+<tr><td>Generation Date</td><td><input type="date"></td></tr>
+<tr><td>Generation Tool</td><td><input type="text" placeholder="e.g., Syft, cdxgen, SBOM Tool"></td></tr>
+<tr><td>Total Component Count</td><td><input type="text" placeholder="e.g., 347 components"></td></tr>
+<tr><td>SBOM File Reference / URI</td><td><input type="text" placeholder="e.g., sbom-wmp24g-v2.1.0.cdx.json"></td></tr>
+<tr><td>SBOM Document Reference</td><td><input type="text" value="P3-D4 SBOM/HBOM Template"></td></tr>
+</table>
+
+<div class="info"><b>Compliance note:</b> SBOM generated per BSI TR-03183-2 v2.1.0 requirements. SBOM covers all software components including OS, firmware, middleware, libraries, and application code. SBOM is machine-readable and available for market surveillance authorities upon request.</div>
+
+<!-- §7 VULNERABILITY HANDLING -->
+<h2>7. Vulnerability Handling Process 弱點處理流程</h2>
+
+<div class="ref"><b>Reference:</b> P2-D1 PSIRT Charter, P2-D2 Vulnerability Triage SOP, P2-D3 CVD Policy, P2-D4 Art. 14 Notification Template, P2-D5 Supplier Assessment.</div>
+
+<table class="meta">
+<tr><td>PSIRT Capability</td><td><input type="text" value="Wincomm PSIRT established per P2-D1; operates per ISO 30111 / ISO 29147"></td></tr>
+<tr><td>CVD Policy Reference</td><td><input type="text" value="P2-D3 Coordinated Vulnerability Disclosure Policy"></td></tr>
+<tr><td>CVD Policy Public URL</td><td><input type="url" placeholder="e.g., https://www.wincomm.com.tw/security/cvd-policy"></td></tr>
+<tr><td>Vulnerability Monitoring</td><td><input type="text" value="Continuous SBOM-based CVE monitoring via automated scanning; manual triage per P2-D2 SOP"></td></tr>
+<tr><td>Security Update Mechanism</td><td><input type="text" placeholder="Describe update delivery: firmware OTA, manual download portal, USB update, etc."></td></tr>
+<tr><td>Art. 14 Notification Readiness</td><td><input type="text" value="Per P2-D4: ENISA early warning within 24h, vulnerability notification within 72h, final report within 14 days"></td></tr>
+<tr><td>Security Contact</td><td><input type="email" placeholder="e.g., security@wincomm.com.tw"></td></tr>
+<tr><td>Support Period Commitment</td><td><input type="text" placeholder="e.g., Security updates provided for 5 years from date of market placement"></td></tr>
+</table>
+
+<!-- §8 APPLIED STANDARDS -->
+<h2>8. Applied Standards and Specifications 適用標準與規範</h2>
+
+<table>
+<tr><th style="width:18%">Standard</th><th style="width:32%">Title</th><th style="width:20%">Clauses Applied</th><th style="width:30%">Scope of Application</th></tr>
+<tr><td><input type="text" value="IEC 62443-4-1 prAA"></td><td><input type="text" value="Security for Industrial Automation — Secure Product Development Lifecycle Requirements"></td><td><input type="text" value="All (SM, SR, SD, SI, SVV, SRM, SUM, SG, DM)"></td><td><input type="text" value="Secure SDLC process framework"></td></tr>
+<tr><td><input type="text" value="IEC 62443-4-2 prAA"></td><td><input type="text" value="Security for Industrial Automation — Technical Security Requirements for IACS Components"></td><td><input type="text" value="CR 1~7, SAR 1~4"></td><td><input type="text" value="Product technical security capabilities"></td></tr>
+<tr><td><input type="text" value="prEN 40000-1-2"></td><td><input type="text" value="Cybersecurity Requirements for Products with Digital Elements — Part 1-2"></td><td><input type="text" value="All applicable clauses"></td><td><input type="text" value="CRA harmonised standard (process)"></td></tr>
+<tr><td><input type="text" value="prEN 40000-1-3"></td><td><input type="text" value="Cybersecurity Requirements for Products with Digital Elements — Part 1-3"></td><td><input type="text" value="All applicable clauses"></td><td><input type="text" value="CRA harmonised standard (vulnerability handling)"></td></tr>
+<tr><td><input type="text" value="BSI TR-03183-1"></td><td><input type="text" value="Cyber Resilience Requirements — General Requirements"></td><td><input type="text" value="All"></td><td><input type="text" value="CRA implementation guidance"></td></tr>
+<tr><td><input type="text" value="BSI TR-03183-2 v2.1.0"></td><td><input type="text" value="Cyber Resilience Requirements — SBOM"></td><td><input type="text" value="All"></td><td><input type="text" value="SBOM generation requirements"></td></tr>
+<tr><td><input type="text" value="BSI TR-03183-3"></td><td><input type="text" value="Cyber Resilience Requirements — Vulnerability Handling"></td><td><input type="text" value="All"></td><td><input type="text" value="Vulnerability management guidance"></td></tr>
+<tr><td><input type="text" value="ISO 30111"></td><td><input type="text" value="Vulnerability Handling Processes"></td><td><input type="text" value="All"></td><td><input type="text" value="PSIRT vulnerability handling"></td></tr>
+<tr><td><input type="text" value="ISO 29147"></td><td><input type="text" value="Vulnerability Disclosure"></td><td><input type="text" value="All"></td><td><input type="text" value="Coordinated vulnerability disclosure"></td></tr>
+<tr><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td></tr>
+</table>
+
+<!-- §9 CONFORMITY ASSESSMENT -->
+<h2>9. Conformity Assessment 符合性評估</h2>
+
+<table class="meta">
+<tr><td>Assessment Procedure</td><td>
+<select style="width:100%">
+<option value="">-- Select --</option>
+<option value="module-a">Module A — Internal production control (self-assessment, CRA Art. 32(1))</option>
+<option value="module-b-c">Module B + C — EU-type examination + Conformity to type (CRA Art. 32(2))</option>
+<option value="module-h">Module H — Full quality assurance (CRA Art. 32(3))</option>
+</select>
+</td></tr>
+<tr><td>Notified Body (if applicable)</td><td><input type="text" placeholder="Name and NB number, or N/A for Module A self-assessment"></td></tr>
+<tr><td>Certificate Reference</td><td><input type="text" placeholder="Certificate number, or N/A"></td></tr>
+<tr><td>Assessment Date</td><td><input type="date"></td></tr>
+<tr><td>EU Declaration of Conformity Ref</td><td><input type="text" placeholder="e.g., THEONE-WINCOMM-CRA-DoC-v1.0 (doc-template.html)"></td></tr>
+<tr><td>CE Marking Applied</td><td>
+<select><option>-- Select --</option><option>Yes</option><option>No</option><option>Pending</option></select>
+</td></tr>
+</table>
+
+<!-- §10 USER INFORMATION (ANNEX II) -->
+<h2>10. User Information (Annex II) 使用者資訊</h2>
+
+<div class="note"><b>CRA Annex II:</b> Information and instructions to the user. The following 9 items must be provided to users with the product.</div>
+
+<table>
+<tr><th style="width:5%">#</th><th style="width:40%">Annex II Item</th><th style="width:25%">Where Provided</th><th style="width:15%">Status</th><th style="width:15%">Notes</th></tr>
+<tr><td>1</td><td>Name, registered trade name/trademark, postal address, and email/URL of manufacturer</td>
+<td><select><option>-- Select --</option><option>Product label</option><option>Manual</option><option>Packaging</option><option>Website</option><option>Multiple</option></select></td>
+<td><select><option>-- Select --</option><option>Complete</option><option>In progress</option><option>Not started</option></select></td>
+<td><input type="text"></td></tr>
+<tr><td>2</td><td>Single point of contact for vulnerability reporting</td>
+<td><select><option>-- Select --</option><option>Product label</option><option>Manual</option><option>Packaging</option><option>Website</option><option>Multiple</option></select></td>
+<td><select><option>-- Select --</option><option>Complete</option><option>In progress</option><option>Not started</option></select></td>
+<td><input type="text"></td></tr>
+<tr><td>3</td><td>Product name, type, version/batch/serial identification</td>
+<td><select><option>-- Select --</option><option>Product label</option><option>Manual</option><option>Packaging</option><option>Website</option><option>Multiple</option></select></td>
+<td><select><option>-- Select --</option><option>Complete</option><option>In progress</option><option>Not started</option></select></td>
+<td><input type="text"></td></tr>
+<tr><td>4</td><td>Intended purpose including security environment</td>
+<td><select><option>-- Select --</option><option>Manual</option><option>Packaging</option><option>Website</option><option>Multiple</option></select></td>
+<td><select><option>-- Select --</option><option>Complete</option><option>In progress</option><option>Not started</option></select></td>
+<td><input type="text"></td></tr>
+<tr><td>5</td><td>Secure installation, operation, and maintenance instructions</td>
+<td><select><option>-- Select --</option><option>Manual</option><option>Website</option><option>Multiple</option></select></td>
+<td><select><option>-- Select --</option><option>Complete</option><option>In progress</option><option>Not started</option></select></td>
+<td><input type="text"></td></tr>
+<tr><td>6</td><td>Support period end date</td>
+<td><select><option>-- Select --</option><option>Product label</option><option>Manual</option><option>Packaging</option><option>Website</option><option>Multiple</option></select></td>
+<td><select><option>-- Select --</option><option>Complete</option><option>In progress</option><option>Not started</option></select></td>
+<td><input type="text"></td></tr>
+<tr><td>7</td><td>EU Declaration of Conformity or link thereto</td>
+<td><select><option>-- Select --</option><option>Manual</option><option>Packaging</option><option>Website</option><option>Multiple</option></select></td>
+<td><select><option>-- Select --</option><option>Complete</option><option>In progress</option><option>Not started</option></select></td>
+<td><input type="text"></td></tr>
+<tr><td>8</td><td>Security update information and instructions for installation</td>
+<td><select><option>-- Select --</option><option>Manual</option><option>Website</option><option>Multiple</option></select></td>
+<td><select><option>-- Select --</option><option>Complete</option><option>In progress</option><option>Not started</option></select></td>
+<td><input type="text"></td></tr>
+<tr><td>9</td><td>SBOM availability (machine-readable, upon request)</td>
+<td><select><option>-- Select --</option><option>Website</option><option>On request</option><option>Multiple</option></select></td>
+<td><select><option>-- Select --</option><option>Complete</option><option>In progress</option><option>Not started</option></select></td>
+<td><input type="text"></td></tr>
+</table>
+
+<!-- §11 DOCUMENT REFERENCES -->
+<h2>11. Document References 文件參照</h2>
+
+<table>
+<tr><th style="width:12%">Doc ID</th><th style="width:38%">Title</th><th style="width:12%">Version</th><th style="width:14%">Date</th><th style="width:24%">Notes</th></tr>
+<tr><td>P0-D1</td><td>Project Charter</td><td><input type="text" style="width:60pt" placeholder="v1.0"></td><td><input type="text" style="width:80pt"></td><td><input type="text"></td></tr>
+<tr><td>P0-D2</td><td>RACI Matrix</td><td><input type="text" style="width:60pt" placeholder="v1.0"></td><td><input type="text" style="width:80pt"></td><td><input type="text"></td></tr>
+<tr><td>P0-D3</td><td>Product Applicability Assessment</td><td><input type="text" style="width:60pt" placeholder="v1.0"></td><td><input type="text" style="width:80pt"></td><td><input type="text"></td></tr>
+<tr><td>P0-D4</td><td>Master Timeline</td><td><input type="text" style="width:60pt" placeholder="v1.0"></td><td><input type="text" style="width:80pt"></td><td><input type="text"></td></tr>
+<tr><td>P1-D1</td><td>Gap Analysis Report</td><td><input type="text" style="width:60pt" placeholder="v1.0"></td><td><input type="text" style="width:80pt"></td><td><input type="text"></td></tr>
+<tr><td>P1-D2</td><td>Remediation Recommendations</td><td><input type="text" style="width:60pt" placeholder="v1.0"></td><td><input type="text" style="width:80pt"></td><td><input type="text"></td></tr>
+<tr><td>P1-D3</td><td>Maturity Assessment</td><td><input type="text" style="width:60pt" placeholder="v1.0"></td><td><input type="text" style="width:80pt"></td><td><input type="text"></td></tr>
+<tr><td>P2-D1</td><td>PSIRT Charter</td><td><input type="text" style="width:60pt" placeholder="v1.0"></td><td><input type="text" style="width:80pt"></td><td><input type="text"></td></tr>
+<tr><td>P2-D2</td><td>Vulnerability Triage SOP</td><td><input type="text" style="width:60pt" placeholder="v1.0"></td><td><input type="text" style="width:80pt"></td><td><input type="text"></td></tr>
+<tr><td>P2-D3</td><td>Coordinated Vulnerability Disclosure Policy</td><td><input type="text" style="width:60pt" placeholder="v1.0"></td><td><input type="text" style="width:80pt"></td><td><input type="text"></td></tr>
+<tr><td>P2-D4</td><td>Art. 14 Notification Template</td><td><input type="text" style="width:60pt" placeholder="v1.0"></td><td><input type="text" style="width:80pt"></td><td><input type="text"></td></tr>
+<tr><td>P2-D5</td><td>Supplier Security Assessment</td><td><input type="text" style="width:60pt" placeholder="v1.0"></td><td><input type="text" style="width:80pt"></td><td><input type="text"></td></tr>
+<tr><td>P3-D1</td><td>Secure SDLC SOP</td><td><input type="text" style="width:60pt" placeholder="v1.0"></td><td><input type="text" style="width:80pt"></td><td><input type="text"></td></tr>
+<tr><td>P3-D2</td><td>Risk Assessment SOP</td><td><input type="text" style="width:60pt" placeholder="v1.0"></td><td><input type="text" style="width:80pt"></td><td><input type="text"></td></tr>
+<tr><td>P3-D3</td><td>Risk Register</td><td><input type="text" style="width:60pt" placeholder="v1.0"></td><td><input type="text" style="width:80pt"></td><td><input type="text"></td></tr>
+<tr><td>P3-D4</td><td>SBOM / HBOM Template</td><td><input type="text" style="width:60pt" placeholder="v1.0"></td><td><input type="text" style="width:80pt"></td><td><input type="text"></td></tr>
+<tr><td>P3-D5</td><td>Release Security Signoff</td><td><input type="text" style="width:60pt" placeholder="v1.0"></td><td><input type="text" style="width:80pt"></td><td><input type="text"></td></tr>
+<tr><td>P3-D6</td><td>CRA Compliance Checklist</td><td><input type="text" style="width:60pt" placeholder="v1.0"></td><td><input type="text" style="width:80pt"></td><td><input type="text"></td></tr>
+<tr><td>P4-D1</td><td>Training Materials</td><td><input type="text" style="width:60pt" placeholder="v1.0"></td><td><input type="text" style="width:80pt"></td><td><input type="text"></td></tr>
+<tr><td>P4-D2</td><td>Attendance Records</td><td><input type="text" style="width:60pt" placeholder="v1.0"></td><td><input type="text" style="width:80pt"></td><td><input type="text"></td></tr>
+<tr><td>P4-D3</td><td>Drill / Verification Records</td><td><input type="text" style="width:60pt" placeholder="v1.0"></td><td><input type="text" style="width:80pt"></td><td><input type="text"></td></tr>
+<tr><td>P4-D4</td><td>Compliance Confirmation</td><td><input type="text" style="width:60pt" placeholder="v1.0"></td><td><input type="text" style="width:80pt"></td><td><input type="text"></td></tr>
+</table>
+
+<!-- §12 APPROVAL -->
+<h2>12. Approval 核准</h2>
+
+<table>
+<tr><th style="width:18%">Role</th><th style="width:22%">Name</th><th style="width:18%">Title</th><th style="width:14%">Date</th><th style="width:28%">Signature</th></tr>
+<tr>
+<td style="font-weight:700">Prepared by</td>
+<td><input type="text" placeholder="Author name"></td>
+<td><input type="text" placeholder="Title"></td>
+<td><input type="date"></td>
+<td><input type="text" placeholder="Signature"></td>
+</tr>
+<tr>
+<td style="font-weight:700">Reviewed by</td>
+<td><input type="text" placeholder="Reviewer name"></td>
+<td><input type="text" placeholder="Title"></td>
+<td><input type="date"></td>
+<td><input type="text" placeholder="Signature"></td>
+</tr>
+<tr>
+<td style="font-weight:700">Approved by</td>
+<td><input type="text" placeholder="Approver name"></td>
+<td><input type="text" placeholder="Title"></td>
+<td><input type="date"></td>
+<td><input type="text" placeholder="Signature"></td>
+</tr>
+</table>
+
+<!-- FOOTER -->
+<div class="footer">
+<input type="text" value="TheONE Testing Technology Co., Ltd." style="text-align:center;border:none;background:transparent;color:#999;font-size:7pt;width:45%"> — EU CRA Compliance Consulting Service<br/>
+Annex VII Technical Documentation v1.0 ｜ Confidential ｜ Retain for 10 years per CRA Art. 13(13) ｜ Unauthorised reproduction prohibited
+</div>
+
+  <script src="home-fab.js"></script>
+  <script src="state-sync.js"></script>
+</body>
+</html>

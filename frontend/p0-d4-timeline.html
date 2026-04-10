@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>P0-D4 專案時程確認紀錄 — Wincomm 中美萬泰</title>
+<style>
+@page{size:A4;margin:17mm 15mm}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Calibri","Microsoft JhengHei","Noto Sans TC",sans-serif;color:#1a1a1a;line-height:1.55;font-size:10pt;padding:17mm 15mm;max-width:210mm;margin:0 auto;background:#fff}
+h1{font-size:16pt;color:#0f2b5b;text-align:center;margin-bottom:2pt}
+h2{font-size:12pt;color:#0f2b5b;margin:16pt 0 5pt;padding-bottom:3pt;border-bottom:2pt solid #1e40af;page-break-after:avoid}
+h3{font-size:10.5pt;color:#1e40af;margin:10pt 0 4pt;page-break-after:avoid}
+p{margin:2pt 0 5pt}
+table{border-collapse:collapse;width:100%;margin:5pt 0 8pt;font-size:9pt}
+th{background:#0f2b5b;color:#fff;padding:3pt 5pt;text-align:left;font-weight:600;border:1pt solid #0f2b5b;font-size:8.5pt}
+td{padding:3pt 5pt;border:1pt solid #bbb;vertical-align:top}
+tr:nth-child(even){background:#f5f7fa}
+.header{text-align:center;border-bottom:3pt solid #0f2b5b;padding-bottom:10pt;margin-bottom:12pt}
+.header .logos{font-size:8.5pt;color:#666;margin-bottom:5pt}
+.header .doc-id{font-size:7.5pt;color:#888;margin-top:5pt}
+.meta td{padding:3pt 5pt;border:1pt solid #ccc}
+.meta td:first-child{background:#f0f4f8;font-weight:bold;width:25%}
+input[type=text],input[type=email]{width:100%;padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+input:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+textarea{width:100%;min-height:35pt;padding:4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:8.5pt;font-family:inherit;background:#fffff0;resize:vertical}
+textarea:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+select{padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+.note{background:#fffbeb;border-left:3pt solid #f59e0b;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.warn{background:#fef2f2;border-left:3pt solid #ef4444;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.ref{background:#f0fdf4;border-left:3pt solid #22c55e;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt}
+.info{background:#eff6ff;border-left:3pt solid #3b82f6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.critical{background:#faf5ff;border-left:3pt solid #8b5cf6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.gantt th{padding:2pt 3pt;font-size:7.5pt;text-align:center}
+.gantt td{padding:2pt 3pt;text-align:center;font-size:8pt}
+.gantt td:first-child{text-align:left;font-weight:600;font-size:8pt}
+.bar{height:14pt;border-radius:2pt;display:block}
+.b0{background:#3b82f6}.b1{background:#10b981}.b2{background:#f59e0b}.b3{background:#f97316}.b4{background:#8b5cf6}
+.phase-hdr td{background:#e8edf5!important;font-weight:700;font-size:9pt;text-align:left;color:#0f2b5b;border-top:2pt solid #1e40af}
+.risk-tag{display:inline-block;padding:1pt 5pt;border-radius:6pt;font-size:7pt;font-weight:700;color:#fff}
+.rh{background:#dc2626}.rm{background:#f59e0b}.rl{background:#22c55e}
+.countdown{background:#0f2b5b;color:#fff;border-radius:6pt;padding:8pt 12pt;margin:8pt 0;text-align:center}
+.countdown .big{font-size:20pt;font-weight:700;color:#fbbf24}
+.countdown .label{font-size:8.5pt;opacity:.8}
+.footer{text-align:center;font-size:7pt;color:#999;margin-top:16pt;border-top:1pt solid #ddd;padding-top:4pt}
+.print-btn{position:fixed;bottom:20px;right:20px;background:#0f2b5b;color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:100}
+@media print{.print-btn{display:none!important}input,textarea,select{border:none!important;background:transparent!important}body{font-size:9pt}table{font-size:8pt}th{font-size:7.5pt}}
+</style>
+</head>
+<body>
+
+<button class="print-btn" onclick="window.print()">🖨️ 列印 / 另存 PDF</button>
+
+<div class="header">
+<div class="logos"><input type="text" value="歐恩壹檢測技術股份有限公司" style="width:40%;text-align:center;font-size:8.5pt;color:#666"> × <input type="text" value="Wincomm Corporation 中美萬泰科技股份有限公司" style="width:50%;text-align:center;font-size:8.5pt;color:#666"></div>
+<h1>專案時程確認紀錄<br/>Project Timeline Confirmation Record</h1>
+<p style="font-size:10pt;color:#444">EU Cyber Resilience Act (CRA) 組織合規制度建置</p>
+<div class="doc-id">文件編號：<input type="text" value="P0-D4" style="width:50pt;font-size:7.5pt;color:#888;text-align:center"> ｜ 版本：<input type="text" value="1.0" style="width:30pt;font-size:7.5pt;color:#888;text-align:center"> ｜ 機密等級：<input type="text" value="限閱" style="width:40pt;font-size:7.5pt;color:#888;text-align:center"></div>
+</div>
+
+<table class="meta">
+<tr><td>文件編號</td><td><input type="text" value="THEONE-WINCOMM-CRA-P0-D4-v1.0"></td></tr>
+<tr><td>制定日期</td><td><input type="text" value="2026 年　　月　　日"></td></tr>
+<tr><td>客戶</td><td><input type="text" value="Wincomm Corporation 中美萬泰科技股份有限公司"></td></tr>
+<tr><td>專案啟動日</td><td><input type="text" value="2026 年　　月　　日（星期　）"></td></tr>
+<tr><td>專案預計結束日</td><td><input type="text" value="2026 年　　月　　日（啟動後 13 週）"></td></tr>
+</table>
+
+<!-- 1. 法規對齊 -->
+<h2>1. CRA 法規時程與專案對齊</h2>
+
+<div class="countdown">
+<div class="label">CRA Art. 14 通報義務生效倒數 — <input type="text" value="Wincomm" style="width:100pt;text-align:center;background:transparent;color:#fff;border:1pt solid rgba(255,255,255,.4);font-size:8.5pt"> PSIRT 須在此日前就緒</div>
+<div class="big"><input type="text" value="2026 年 9 月 11 日" style="width:200pt;text-align:center;font-size:20pt;font-weight:700;color:#fbbf24;background:transparent;border:1pt solid rgba(255,255,255,.3)"></div>
+<div class="label">Phase 2（PSIRT 建立）必須在此日期前完成 ｜ 最晚啟動日：倒推 6 週 = <input type="text" value="2026 年 7 月底" style="width:100pt;text-align:center;background:transparent;color:#fff;border:1pt solid rgba(255,255,255,.4);font-size:8.5pt"></div>
+</div>
+
+<table>
+<tr><th style="width:16%">法規日期</th><th style="width:25%">事件</th><th style="width:30%"><input type="text" value="Wincomm" style="width:70pt;background:transparent;color:#fff;border:1pt solid rgba(255,255,255,.4);font-size:8.5pt"> 必須具備的能力</th><th style="width:12%">對應 Phase</th><th style="width:17%">專案最晚完成日</th></tr>
+<tr>
+<td style="color:#dc2626;font-weight:700">2026/9/11</td>
+<td>CRA Art. 14 通報義務生效</td>
+<td>• PSIRT 運作中（7×24 值班）<br/>• 24hr ENISA 通報能力<br/>• CVE 監控上線<br/>• CVD 政策公開<br/>• security@ 信箱啟用<br/>• 供應商漏洞通知機制</td>
+<td style="font-weight:700;color:#f59e0b">Phase 2</td>
+<td style="color:#dc2626;font-weight:700"><input type="text" value="" style="color:#dc2626;font-weight:700"></td>
+</tr>
+<tr>
+<td style="color:#22c55e;font-weight:700">2021/5/26<br/><span style="font-size:7pt;color:#666">（已生效）</span></td>
+<td>MDR Art. 87/89 安全矯正措施通報（已生效）</td>
+<td>⚕️ MDR Art. 87/89 安全矯正措施通報（已生效）— 若醫療產品受 MDR 管轄，相關通報義務自 2021 年 5 月起已生效。2026/9/11 後新增 CRA Art. 14 ENISA 通報管道。</td>
+<td style="font-weight:700;color:#f59e0b">Phase 2</td>
+<td>已生效；<br/>CRA 通報自 2026/9/11</td>
+</tr>
+<tr>
+<td style="color:#dc2626;font-weight:700">2027/12/11</td>
+<td>CRA 全面施行</td>
+<td>• Secure SDLC 整合 ISO 13485<br/>• SBOM 管理（硬體+WRDM）<br/>• 風險評估完成<br/>• Annex VII 技術文件就緒<br/>• DoC + CE 標示</td>
+<td style="font-weight:700;color:#f97316">Phase 3 +<br/>後續服務</td>
+<td>2027/12/11 前</td>
+</tr>
+</table>
+
+<div class="warn" style="background:#faf5ff;border-left:4pt solid #7c3aed;padding:8pt 10pt;margin:8pt 0;font-size:9pt;line-height:1.6">
+<b style="color:#7c3aed;font-size:10pt">⚠️ 重要：CRA Art. 69(3) 過渡條款 — 現有已上市產品亦適用 Art. 14 通報義務</b><br/><br/>
+<b>原文：</b>"By way of derogation from paragraph 2 of this Article, the obligations laid down in Article 14 shall apply to all products with digital elements that fall within the scope of this Regulation that have been placed on the market before 11 December 2027."<br/><br/>
+<b>中文說明：</b>CRA Art. 69(3) 規定：Art. 14 通報義務適用於所有已上市的含數位元素產品，即使該產品在 2027/12/11 前已上市。這意味著 2026/9/11 起，公司現有已銷售至歐盟市場的所有產品，均須受 Art. 14 通報義務規範。<br/><br/>
+<b style="color:#dc2626">對 Wincomm 的重大影響：</b>PSIRT 自 2026/9/11 起，必須監控<b>全部現有產品組合</b>（WMP/WPC/WLP/WTP/WTPE/WRDM）的漏洞，而非僅限於新上市產品。這代表 Phase 2 建立的 CVE 監控與 SBOM 盤點範圍，必須涵蓋所有已銷售至歐盟市場的既有產品線。
+</div>
+
+<div class="warn">
+<b>⚠️ <input type="text" value="Wincomm" style="width:80pt;font-weight:700"> 特有的時程壓力：</b><br/>
+(1) <b>CRA/MDR 管轄判定</b>必須在 W1 完成——需要 RA（法規事務）部門在啟動前即準備好醫療產品的 MDR 認證資料<br/>
+(2) <b>WRDM 軟體</b>若被判定為 Class I，可能需要更長的符合性評估時間<br/>
+(3) <b>ISO 13485 整合</b>使 Phase 3 的 SDLC 設計比一般客戶更複雜，6 週時程需充分利用
+</div>
+
+<!-- 2. 整體時程 -->
+<h2>2. 整體專案時程</h2>
+
+<table>
+<tr><th style="width:10%">階段</th><th style="width:20%">名稱</th><th style="width:7%">期間</th><th style="width:7%">週次</th><th style="width:12%">開始日</th><th style="width:12%">結束日</th><th style="width:7%">交付物</th><th style="width:25%">里程碑 / 關鍵產出</th></tr>
+<tr><td style="color:#3b82f6;font-weight:700">Phase 0</td><td>專案啟動</td><td>1 週</td><td>W1</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td style="text-align:center">4</td><td>M0 啟動 / M1 CRA-MDR 管轄判定完成</td></tr>
+<tr><td style="color:#10b981;font-weight:700">Phase 1</td><td>差距分析</td><td>1 週</td><td>W2</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td style="text-align:center">3</td><td>M2 差距分析完成（含 WRDM 評估）</td></tr>
+<tr><td style="color:#f59e0b;font-weight:700">Phase 2</td><td>PSIRT 與治理架構</td><td>4 週</td><td>W3–6</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td style="text-align:center">5</td><td>M3 PSIRT 完成 ← <span style="color:#dc2626;font-weight:700">法規關鍵</span></td></tr>
+<tr><td style="color:#f97316;font-weight:700">Phase 3</td><td>安全開發流程建立</td><td>6 週</td><td>W7–12</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td style="text-align:center">6</td><td>M4 SDLC (整合 ISO 13485) + SBOM 完成</td></tr>
+<tr><td style="color:#8b5cf6;font-weight:700">Phase 4</td><td>訓練與驗證</td><td>1 週</td><td>W13</td><td><input type="text" value=""></td><td><input type="text" value=""></td><td style="text-align:center">4</td><td>M5 訓練 / M6 結案</td></tr>
+<tr style="background:#e8edf5"><td colspan="3"><b>合計</b></td><td><b>13 週</b></td><td></td><td></td><td style="text-align:center;font-weight:700;font-size:13pt;color:#1e40af">22</td><td></td></tr>
+</table>
+
+<h3>2.1 甘特圖</h3>
+<table class="gantt">
+<tr><th style="width:15%;text-align:left">階段</th><th>W1</th><th>W2</th><th>W3</th><th>W4</th><th>W5</th><th>W6</th><th>W7</th><th>W8</th><th>W9</th><th>W10</th><th>W11</th><th>W12</th><th>W13</th></tr>
+<tr><td><b>P0</b> 啟動+CRA/MDR判定</td><td><span class="bar b0">&nbsp;</span></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td><b>P1</b> 差距分析</td><td></td><td><span class="bar b1">&nbsp;</span></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td><b>P2</b> PSIRT 建立</td><td></td><td></td><td><span class="bar b2">&nbsp;</span></td><td><span class="bar b2">&nbsp;</span></td><td><span class="bar b2">&nbsp;</span></td><td><span class="bar b2">&nbsp;</span></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td><b>P3</b> SDLC+ISO13485整合</td><td></td><td></td><td></td><td></td><td></td><td></td><td><span class="bar b3">&nbsp;</span></td><td><span class="bar b3">&nbsp;</span></td><td><span class="bar b3">&nbsp;</span></td><td><span class="bar b3">&nbsp;</span></td><td><span class="bar b3">&nbsp;</span></td><td><span class="bar b3">&nbsp;</span></td><td></td></tr>
+<tr><td><b>P4</b> 訓練與驗證</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td><span class="bar b4">&nbsp;</span></td></tr>
+<tr><td colspan="14" style="border-top:2pt solid #dc2626;padding:3pt;text-align:center;font-size:7pt;color:#dc2626;font-weight:700">
+▲ M1(W1) CRA/MDR 判定 &emsp; ▲ M3(W6) PSIRT 就緒 — 須在 2026/9/11 前 &emsp; ▲ M6(W13) 結案
+</td></tr>
+</table>
+
+<div style="padding:6pt;margin:5pt 0;font-size:9pt;background:#fffff0;border:1pt solid #cbd5e1;border-radius:3pt">
+<b><input type="text" value="Wincomm" style="width:100pt;font-weight:700"> 特殊日期確認：</b><br/>
+☐ 農曆新年假期：<input type="text" value="" placeholder="開始日期" style="width:80pt"> 至 <input type="text" value="" placeholder="結束日期" style="width:80pt"><br/>
+☐ Computex / MEDICA / 其他展覽：<input type="text" value="" placeholder="日期或期間" style="width:150pt">（團隊可能無法配合的期間）<br/>
+☐ ISO 13485 外部稽核排定日期：<input type="text" value="" placeholder="日期" style="width:120pt">（若與 Phase 3 重疊需協調）<br/>
+☐ 其他不可用時段：<input type="text" value="" placeholder="說明" style="width:150pt"><br/>
+☐ 以上均已納入時程考量
+</div>
+
+<!-- 3. 里程碑 -->
+<h2>3. 里程碑定義與驗收準則</h2>
+
+<table>
+<tr><th style="width:5%">ID</th><th style="width:18%">里程碑</th><th style="width:7%">週次</th><th style="width:35%">驗收準則</th><th style="width:15%">交付物</th><th style="width:20%">狀態</th></tr>
+<tr><td><b>M0</b></td><td>專案啟動</td><td>W1</td><td>啟動會議完成、章程簽署</td><td>P0-D1</td><td>☐ 未開始　☐ 已達成<br/>日期：＿＿</td></tr>
+<tr><td><b>M1</b></td><td>CRA/MDR 管轄判定完成</td><td>W1</td><td>• 醫療產品 MDR/CRA 歸屬已判定<br/>• WRDM 軟體分類已判定<br/>• RACI 各部門確認（含 RA）<br/>• 時程雙方確認</td><td>P0-D2~D4</td><td>☐ 未開始　☐ 已達成<br/>日期：＿＿</td></tr>
+<tr><td><b>M2</b></td><td>差距分析完成</td><td>W2</td><td>• Annex I 全 21 項逐條評估<br/>• 含 WRDM 軟體的安全現況評估<br/>• ISO 13485 現有流程盤點<br/>• 成熟度基線建立</td><td>P1-D1~D3</td><td>☐ 未開始　☐ 已達成<br/>日期：＿＿</td></tr>
+<tr style="background:#fff3cd"><td><b>M3</b></td><td style="color:#dc2626;font-weight:700">PSIRT 就緒<br/>(法規關鍵截止)</td><td style="color:#dc2626;font-weight:700">W6</td><td>• PSIRT 核心成員指定 + on-call 上線<br/>• Art. 14 三階段通報範本完成<br/>• CVD 政策可公開<br/>• <input type="text" value="security@wincomm.com" style="width:150pt"> 啟用<br/>• 供應商評估範本（含 Intel）完成<br/>• ⚕️ 若醫療產品受 MDR：MDR Art. 87 通報機制同步建立<br/>• <b>24hr ENISA 通報能力具備</b></td><td>P2-D1~D5</td><td>☐ 未開始　☐ 已達成<br/>日期：＿＿</td></tr>
+<tr><td><b>M4</b></td><td>SDLC / SBOM 制度完成</td><td>W12</td><td>• Secure SDLC 整合 ISO 13485 Design Control<br/>• 風險評估方法可同時滿足 CRA/MDR<br/>• SBOM 程序涵蓋硬體韌體 + WRDM<br/>• 發布簽核範本已整合<br/>• CRA 合規檢核清單完成</td><td>P3-D1~D6</td><td>☐ 未開始　☐ 已達成<br/>日期：＿＿</td></tr>
+<tr><td><b>M5</b></td><td>訓練與演練完成</td><td>W13</td><td>• 出席率 ≥ 80%（含 WRDM 團隊）<br/>• AEV 通報模擬演練完成<br/>• CVE 分級演練完成<br/>• 發布簽核模擬演練完成</td><td>P4-D1~D3</td><td>☐ 未開始　☐ 已達成<br/>日期：＿＿</td></tr>
+<tr><td><b>M6</b></td><td>專案結案</td><td>W13</td><td>• 22 份交付物全數簽收<br/>• 成熟度較 M2 基線提升<br/>• 後續行動計畫獲管理層確認</td><td>P4-D4</td><td>☐ 未開始　☐ 已達成<br/>日期：＿＿</td></tr>
+</table>
+
+<!-- 4. 逐週計畫 -->
+<h2>4. 逐週詳細工作計畫</h2>
+
+<!-- W1 -->
+<table>
+<tr class="phase-hdr"><td colspan="6">Week 1 — Phase 0：專案啟動 &amp; CRA/MDR 管轄判定</td></tr>
+<tr><th style="width:6%">日</th><th style="width:28%">活動</th><th style="width:20%">TheONE 工作</th><th style="width:22%"><input type="text" value="Wincomm" style="width:70pt;background:transparent;color:#fff;border:1pt solid rgba(255,255,255,.4);font-size:8.5pt"> 配合</th><th style="width:10%">交付物</th><th style="width:14%">備註</th></tr>
+<tr><td>W1 前</td><td style="color:#dc2626"><b>前置作業（啟動前須完成）</b></td><td>提供預讀資料、產品問卷</td><td><b>RA 部門</b>準備醫療產品 MDR CE 證書、EU DoC、EUDAMED 紀錄<br/><b>PDM</b> 準備產品型號清單</td><td></td><td style="color:#dc2626">啟動前 1 週</td></tr>
+<tr><td>D1<br/>上午</td><td><b>啟動會議</b>（2.5 小時）</td><td>主持、CRA 簡報、MDR 管轄議題說明</td><td>MGT + PM + RA + RD-FW + QA + PDM + SEC 出席</td><td></td><td>地點：<input type="text" value="SBIP" style="width:60pt"></td></tr>
+<tr><td>D1<br/>下午</td><td><b>⚕️ CRA/MDR 管轄判定工作會議</b></td><td>引導判定決策樹（P0-D3 §2）</td><td><b>RA 部門</b>提供 MDR 認證資料<br/><b>PDM</b> 確認每產品線的預期用途</td><td></td><td>此會議結果決定全專案方向</td></tr>
+<tr><td>D2</td><td>產品組合盤點 & CRA 分類判定</td><td>逐產品線 Annex III/IV 分類</td><td>PDM + RD-HW/FW 確認技術細節</td><td>P0-D3 草稿</td><td></td></tr>
+<tr><td>D2</td><td>WRDM 軟體 CRA 分析</td><td>評估 WRDM 功能與 Annex III 觸及</td><td><b>RD-SW</b> 說明 WRDM 架構與功能</td><td></td><td></td></tr>
+<tr><td>D3</td><td>RACI 矩陣建立</td><td>草擬（含 14 部門：RD-HW/FW/SW、RA、EPT）</td><td>各部門確認角色與窗口</td><td>P0-D2 草稿</td><td></td></tr>
+<tr><td>D3</td><td><input type="text" value="European Portwell Technology B.V.（荷蘭）" style="width:220pt"> 角色討論</td><td>CRA 進口商/授權代表角色分析</td><td>MGT + MKT：與 European Portwell Technology B.V.（荷蘭）初步溝通</td><td></td><td>可線上會議</td></tr>
+<tr><td>D4</td><td>專案章程定稿</td><td>定稿章程（含 CRA/MDR 管轄結果）</td><td>PM + MGT 審閱</td><td>P0-D1 定稿</td><td></td></tr>
+<tr><td>D5</td><td>時程確認 & Phase 0 驗收</td><td>時程定稿、Phase 0 全部文件提交</td><td>PM + MGT 簽收</td><td>P0-D4 定稿</td><td><b>M0 + M1</b></td></tr>
+</table>
+
+<div class="critical">
+<b>⚕️ W1 的 CRA/MDR 判定是整個專案的分水嶺：</b><br/>
+• 若醫療產品確認為 MDR 管轄（情境 A）→ Phase 1–4 聚焦在工業產品線 + WRDM 軟體的 CRA 合規<br/>
+• 若醫療產品確認為 CRA 管轄（情境 B/C）→ Phase 1–4 需同時涵蓋醫療+工業全產品線，工作量增加<br/>
+• 無論哪種結果，Phase 3 的 SDLC 都將設計為 CRA + MDR §17 雙軌相容架構
+</div>
+
+<!-- W2 -->
+<table>
+<tr class="phase-hdr"><td colspan="6">Week 2 — Phase 1：差距分析</td></tr>
+<tr><th style="width:6%">日</th><th style="width:28%">活動</th><th style="width:20%">TheONE 工作</th><th style="width:22%"><input type="text" value="Wincomm" style="width:70pt;background:transparent;color:#fff;border:1pt solid rgba(255,255,255,.4);font-size:8.5pt"> 配合</th><th style="width:10%">交付物</th><th style="width:14%">備註</th></tr>
+<tr><td>D1</td><td><b>研發部訪談</b><br/>— RD-HW：硬體安全設計現況<br/>— RD-FW：韌體開發流程、BIOS/BSP 安全</td><td>執行訪談、文件審閱</td><td>RD-HW 主管（1.5hr）<br/>RD-FW 主管 + 資深工程師（2hr）</td><td></td><td></td></tr>
+<tr><td>D1</td><td><b>WRDM 軟體團隊訪談</b></td><td>RD-SW 開發流程、架構、安全實務</td><td>RD-SW 主管 + 開發負責人（1.5hr）</td><td></td><td>WRDM 為獨立CRA產品</td></tr>
+<tr><td>D2</td><td><b>QA 部門訪談</b><br/>— ISO 13485 Design Control 現況<br/>— 安全測試現況</td><td>執行訪談、審閱 QMS 文件</td><td>QA 主管 / ISO 13485 管理代表（2hr）</td><td></td><td>重點：現有Design Review流程</td></tr>
+<tr><td>D2</td><td><b>RA 法規事務訪談</b><br/>— MDR 網路安全合規現況<br/>— MDCG 2019-16 遵循程度</td><td>評估 MDR §17 合規現況</td><td>RA 主管（1hr）</td><td></td><td>⚕️ 雙軌合規基線</td></tr>
+<tr><td>D3</td><td><b>SEC/IT 訪談</b>（漏洞處理現況）</td><td>執行訪談</td><td>SEC/IT 主管（1hr）</td><td></td><td></td></tr>
+<tr><td>D3</td><td><b>SCM 採購訪談</b>（供應商管理）</td><td>Intel/模組供應商管理現況</td><td>SCM 主管（1hr）</td><td></td><td>重點：Intel安全通告處理</td></tr>
+<tr><td>D3</td><td>現有文件審閱</td><td>ISO 13485 QMS 文件、SBOM 工具、開發流程</td><td>提供：Design Control SOP、CAPA SOP、版本管理規範</td><td></td><td></td></tr>
+<tr><td>D4–5</td><td>差距分析報告撰寫</td><td>Annex I 逐條分析、成熟度評分</td><td>—</td><td>P1-D1~D3</td><td><b>M2</b></td></tr>
+</table>
+
+<div class="note">
+<b>Phase 1 的 <input type="text" value="Wincomm" style="width:80pt;font-weight:700"> 特殊重點：</b><br/>
+(1) ISO 13485 Design Control 現有流程是什麼？安全活動在哪裡可以嵌入？<br/>
+(2) WRDM 軟體的安全現況如何？有無 SAST/DAST？有無 SBOM？<br/>
+(3) Intel CPU 安全通告的接收與處理現況？（有無對口 Intel PSIRT？）<br/>
+(4) 嵌入式 OS（Windows IoT / Linux）的安全更新管道為何？
+</div>
+
+<!-- W3–W6 -->
+<table>
+<tr class="phase-hdr"><td colspan="6">Week 3–6 — Phase 2：PSIRT 與治理架構建立</td></tr>
+<tr><th style="width:6%">週</th><th style="width:28%">活動</th><th style="width:20%">TheONE 工作</th><th style="width:22%"><input type="text" value="Wincomm" style="width:70pt;background:transparent;color:#fff;border:1pt solid rgba(255,255,255,.4);font-size:8.5pt"> 配合</th><th style="width:10%">交付物</th><th style="width:14%">備註</th></tr>
+<tr><td>W3</td><td>PSIRT 架構設計</td><td>設計組織、角色、On-call 機制</td><td>SEC：決定歸屬、指定主管<br/>MGT：核准 on-call 預算/津貼</td><td></td><td></td></tr>
+<tr><td>W3</td><td>漏洞處理流程設計<br/>(含硬體韌體+WRDM 雙軌)</td><td>設計完整生命週期流程</td><td>RD-FW + RD-SW：確認技術可行</td><td></td><td>WRDM 漏洞需獨立追蹤</td></tr>
+<tr><td>W4</td><td>AEV 升級機制 & Art. 14 通報設計</td><td>設計升級鏈與通報範本</td><td>MGT：指定通報授權人<br/>EPT：確認歐盟端通報窗口</td><td>P2-D4 草稿</td><td>含台灣+荷蘭雙時區</td></tr>
+<tr><td>W4</td><td>CVD 政策撰寫</td><td>英文版 CVD + security.txt</td><td>RA：審閱法規面<br/>MKT：確認官網刊登位置</td><td>P2-D3 草稿</td><td></td></tr>
+<tr><td>W4</td><td>⚕️ MDR 通報機制設計（若適用）</td><td>設計 MDR Art. 87+89 通報與 CRA 的協調機制</td><td>RA：確認 MDR 通報要求</td><td></td><td>雙軌通報設計</td></tr>
+<tr><td>W5</td><td>供應商安全管理設計</td><td>設計評估問卷+合約條款</td><td>SCM：提供 Intel/觸控/Wi-Fi 供應商清單與合約</td><td>P2-D5 草稿</td><td>含 Intel PSIRT 對口</td></tr>
+<tr><td>W5–6</td><td>PSIRT SOP & 分級 SOP 撰寫</td><td>完整程序文件</td><td>SEC + RD-FW + RD-SW：審閱回饋</td><td>P2-D1~D2 草稿</td><td></td></tr>
+<tr><td>W6</td><td><b>Phase 2 驗收</b></td><td>依回饋修訂定稿</td><td>PM + SEC + MGT：簽收</td><td>P2-D1~D5 定稿</td><td style="color:#dc2626;font-weight:700"><b>M3</b></td></tr>
+</table>
+
+<div class="warn">
+<b>⚠️ M3 達成後的立即行動（不等 Phase 3）：</b><br/>
+☐ 公開 CVD 政策於 <input type="text" value="wincommusa.com" style="width:120pt"><br/>
+☐ 啟用 <input type="text" value="security@wincomm.com" style="width:150pt"> 信箱<br/>
+☐ PSIRT on-call 輪值正式上線<br/>
+☐ 開始監控已知產品中的關鍵元件 CVE（Intel CPU、OpenSSL、Linux Kernel 等）<br/>
+☐ 通知 <input type="text" value="European Portwell Technology B.V.（荷蘭）" style="width:220pt">：ENISA 通報機制已就緒<br/>
+☐ 若醫療產品受 MDR：同步啟動 MDR 通報機制
+</div>
+
+<!-- W7–W12 -->
+<table>
+<tr class="phase-hdr"><td colspan="6">Week 7–12 — Phase 3：安全開發流程建立（整合 ISO 13485）</td></tr>
+<tr><th style="width:6%">週</th><th style="width:28%">活動</th><th style="width:20%">TheONE 工作</th><th style="width:22%"><input type="text" value="Wincomm" style="width:70pt;background:transparent;color:#fff;border:1pt solid rgba(255,255,255,.4);font-size:8.5pt"> 配合</th><th style="width:10%">交付物</th><th style="width:14%">備註</th></tr>
+<tr><td>W7</td><td><b>ISO 13485 Design Control 深度分析</b><br/>— 現有 §7.3 設計管制流程盤點<br/>— 安全活動嵌入點識別</td><td>分析 Design Input/Output/Review/Verification/Validation/Transfer 各階段的安全整合機會</td><td>QA（ISO 13485 管理代表）：提供完整 Design Control SOP 與記錄範例</td><td></td><td>Phase 3 最關鍵的起步</td></tr>
+<tr><td>W7–8</td><td>Secure SDLC 設計<br/>— 安全閘門融入 Design Review<br/>— 威脅建模時機設計<br/>— 安全測試要求</td><td>設計 CRA + MDR §17 雙軌 SDLC</td><td>RD-FW + RD-SW + QA：確認技術可行、工具整合</td><td></td><td></td></tr>
+<tr><td>W8–9</td><td>風險評估方法論建立<br/>— ISO 27005 + ETSI TVRA 基礎<br/>— MDR Annex I §17.1 相容設計</td><td>設計可同時產出 CRA Annex VII §3 與 MDR 風險評估的統一方法</td><td>RD + SEC：提供產品架構圖<br/>RA：確認 MDR 風險評估需求</td><td>P3-D2, D3 草稿</td><td>⚕️ 雙軌設計</td></tr>
+<tr><td>W9–10</td><td>SBOM 管理程序設計<br/>— 韌體 SBOM（Yocto/BSP）<br/>— WRDM 軟體 SBOM</td><td>設計雙軌 SBOM 流程、工具選型</td><td>RD-FW：提供 build 系統資訊<br/>RD-SW：提供 WRDM 技術堆疊</td><td>P3-D4 草稿</td><td>韌體+軟體雙SBOM</td></tr>
+<tr><td>W10</td><td>威脅建模範本 & 安全編碼指引</td><td>STRIDE 範本（面板電腦 WMP/WPC/WLP/WTP/WTPE 專用）<br/>C/C++ 嵌入式安全編碼指引</td><td>RD-FW：確認開發語言/框架</td><td></td><td></td></tr>
+<tr><td>W11</td><td>發布簽核範本 & 合規檢核清單</td><td>設計含 CRA+MDR 雙軌的簽核流程</td><td>QA + PDM：確認現有發布流程</td><td>P3-D5, D6 草稿</td><td></td></tr>
+<tr><td>W11–12</td><td>Secure SDLC 文件撰寫定稿</td><td>完整 SDLC 文件（含 ISO 13485 整合說明）</td><td>RD + QA + SEC：審閱回饋</td><td>P3-D1 草稿</td><td></td></tr>
+<tr><td>W12</td><td><b>Phase 3 驗收</b></td><td>全部修訂定稿</td><td>PM + RD + QA + RA + SEC：簽收</td><td>P3-D1~D6 定稿</td><td><b>M4</b></td></tr>
+</table>
+
+<div class="info">
+<b>Phase 3 的 ISO 13485 整合策略：</b><br/>
+不是「另建一套 Secure SDLC」，而是在現有 ISO 13485 Design Control 流程中<b>嵌入安全活動</b>：<br/>
+• Design Input (§7.3.3) → 加入 CRA Annex I 安全需求<br/>
+• Design Review (§7.3.5) → 加入安全設計審查（威脅建模結果、安全架構審查）<br/>
+• Design Verification (§7.3.6) → 加入安全測試（SAST/DAST/Fuzzing/滲透測試）<br/>
+• Design Validation (§7.3.7) → 加入安全驗證（CRA 合規功能測試）<br/>
+• Design Transfer (§7.3.8) → 加入發布安全簽核（SBOM 驗證、殘餘風險接受）<br/>
+• Design Changes (§7.3.9) → 加入安全更新變更管理<br/><br/>
+這樣的設計確保 <input type="text" value="Wincomm" style="width:80pt"> 不需維護兩套平行的 QMS，一次 Design Review 同時滿足 ISO 13485 + CRA + MDR §17。
+</div>
+
+<!-- W13 -->
+<table>
+<tr class="phase-hdr"><td colspan="6">Week 13 — Phase 4：教育訓練與內部驗證</td></tr>
+<tr><th style="width:6%">日</th><th style="width:28%">活動</th><th style="width:20%">TheONE 工作</th><th style="width:22%"><input type="text" value="Wincomm" style="width:70pt;background:transparent;color:#fff;border:1pt solid rgba(255,255,255,.4);font-size:8.5pt"> 配合</th><th style="width:10%">交付物</th><th style="width:14%">備註</th></tr>
+<tr><td>D1 AM</td><td>CRA/MDR 法規 & PSIRT 訓練<br/>(Module 1–2)</td><td>CRA 總覽 + MDR §17 對照 + PSIRT 實務</td><td>15–25 人：RD-HW/FW/SW + QA + RA + PDM + SEC + SCM + MFG + SUP</td><td></td><td>09:00–12:00</td></tr>
+<tr><td>D1 PM</td><td>Art. 14 通報 & SDLC/SBOM 訓練<br/>(Module 3–5)</td><td>通報實務 + 安全閘門操作 + SBOM 工具</td><td>同上</td><td>P4-D1, D2</td><td>13:30–17:00</td></tr>
+<tr><td>D2 AM</td><td><b>AEV 通報模擬演練</b></td><td>設計情境（含 Intel CPU 漏洞同時影響醫療+工業產品的跨產品線情境）</td><td>指派 PSIRT 各角色 + RA（雙軌通報）</td><td></td><td>09:00–12:00</td></tr>
+<tr><td>D2 PM</td><td>CVE 分級 & 發布簽核模擬</td><td>提供案例、引導演練</td><td>RD-FW + RD-SW + QA + SEC</td><td>P4-D3</td><td>13:30–16:00</td></tr>
+<tr><td>D3</td><td><b>演練檢討 + 結案會議</b></td><td>結果報告、成熟度更新、後續規劃</td><td>MGT 出席結案會議</td><td>P4-D4</td><td><b>M5 + M6</b></td></tr>
+</table>
+
+<div class="note">
+<b>Phase 4 演練情境建議（<input type="text" value="Wincomm" style="width:80pt;font-weight:700"> 專屬）：</b><br/>
+<b>演練 1 — Intel CPU 漏洞情境：</b>「Intel 發布安全通告 SA-00xxx，影響 12th Gen Core 處理器的一個 Side-channel 漏洞，已有公開 PoC。<input type="text" value="Wincomm" style="width:80pt"> 使用此 CPU 的產品橫跨醫療面板電腦（WMP）、工業面板電腦（WLP/WTP/WTPE）與戶外 PPC（WPC），共 15 個型號。」→ 測試 PSIRT 能否在 24hr 內完成 SBOM 比對、受影響產品清單、AEV 判定、ENISA 通報範本填寫，以及 MDR 通報評估。<br/><br/>
+<b>演練 2 — WRDM 軟體漏洞：</b>「安全研究員透過 security@ 通報 WRDM 存在一個未經認證的遠端命令執行漏洞（RCE），影響所有透過 WRDM 管理的終端設備。」→ 測試 CVD 流程、CVSS 分級、通報時效。
+</div>
+
+<!-- 5. 交付物時程 -->
+<h2>5. 交付物交付與審閱排程</h2>
+
+<table>
+<tr><th style="width:7%">編號</th><th style="width:22%">交付物</th><th style="width:8%">草稿</th><th style="width:10%"><input type="text" value="Wincomm" style="width:65pt;background:transparent;color:#fff;border:1pt solid rgba(255,255,255,.4);font-size:8.5pt"> 審閱<br/><span style="font-weight:400;font-size:7pt">(5 工作天)</span></th><th style="width:8%">TheONE 修改<br/><span style="font-weight:400;font-size:7pt">(3 天)</span></th><th style="width:7%">定稿</th><th style="width:6%">簽收</th><th style="width:18%">審閱者</th><th style="width:14%"><input type="text" value="Wincomm" style="width:65pt;background:transparent;color:#fff;border:1pt solid rgba(255,255,255,.4);font-size:8.5pt"> 特殊注意</th></tr>
+<tr><td>P0-D1</td><td>專案章程</td><td>W1 D3</td><td>W1 D3–4</td><td>W1 D5</td><td>W1</td><td>☐</td><td>PM + MGT</td><td></td></tr>
+<tr><td>P0-D2</td><td>RACI 矩陣</td><td>W1 D3</td><td>W1 D3–4</td><td>W1 D5</td><td>W1</td><td>☐</td><td>PM + 各部門</td><td>含 RA + EPT 確認</td></tr>
+<tr><td>P0-D3</td><td>CRA 適用產品確認</td><td>W1 D2</td><td>W1 D2–4</td><td>W1 D5</td><td>W1</td><td>☐</td><td>RA + PDM</td><td style="color:#dc2626">⚕️ MDR判定關鍵</td></tr>
+<tr><td>P0-D4</td><td>專案時程確認</td><td>W1 D4</td><td>W1 D4–5</td><td>W1 D5</td><td>W1</td><td>☐</td><td>PM + MGT</td><td></td></tr>
+<tr style="background:#f0fdf4"><td colspan="9" style="text-align:center;font-weight:700;color:#166534">▲ M0 + M1（W1）— Phase 0 全部 4 份</td></tr>
+<tr><td>P1-D1</td><td>差距分析報告</td><td>W2 D4</td><td>W2 D5–W3 D2</td><td>W3 D3</td><td>W3</td><td>☐</td><td>PM + SEC + RD-FW</td><td>含 WRDM 評估</td></tr>
+<tr><td>P1-D2</td><td>改善建議</td><td>W2 D4</td><td>W2 D5–W3 D2</td><td>W3 D3</td><td>W3</td><td>☐</td><td>PM + MGT</td><td></td></tr>
+<tr><td>P1-D3</td><td>成熟度矩陣</td><td>W2 D5</td><td>W3 D1–3</td><td>W3 D4</td><td>W3</td><td>☐</td><td>PM + SEC</td><td></td></tr>
+<tr style="background:#f0fdf4"><td colspan="9" style="text-align:center;font-weight:700;color:#166534">▲ M2（W2–W3）— Phase 1 全部 3 份</td></tr>
+<tr><td>P2-D1</td><td>PSIRT 作業程序</td><td>W5</td><td>W5–6</td><td>W6</td><td>W6</td><td>☐</td><td>SEC + RD-FW + RD-SW</td><td></td></tr>
+<tr><td>P2-D2</td><td>漏洞分級 SOP</td><td>W5</td><td>W5–6</td><td>W6</td><td>W6</td><td>☐</td><td>SEC + RD-FW</td><td></td></tr>
+<tr><td>P2-D3</td><td>CVD 政策</td><td>W4</td><td>W4–5</td><td>W5</td><td>W6</td><td>☐</td><td>SEC + RA</td><td>英文版 + 法規審閱</td></tr>
+<tr><td>P2-D4</td><td>Art.14 通報範本</td><td>W4</td><td>W4–5</td><td>W5</td><td>W6</td><td>☐</td><td>SEC + PM + EPT</td><td>含 EPT 歐盟端確認</td></tr>
+<tr><td>P2-D5</td><td>供應商評估範本</td><td>W5</td><td>W5–6</td><td>W6</td><td>W6</td><td>☐</td><td>SCM + SEC</td><td>含 Intel PSIRT 對口</td></tr>
+<tr style="background:#fff3cd"><td colspan="9" style="text-align:center;font-weight:700;color:#854d0e">▲ M3（W6）— Phase 2 全部 5 份 ← 法規關鍵截止</td></tr>
+<tr><td>P3-D1</td><td>Secure SDLC</td><td>W11</td><td>W11–12</td><td>W12</td><td>W12</td><td>☐</td><td>RD-FW + RD-SW + QA + SEC</td><td>⚕️ 含 ISO 13485 整合</td></tr>
+<tr><td>P3-D2</td><td>風險評估方法</td><td>W9</td><td>W9–10</td><td>W10</td><td>W12</td><td>☐</td><td>SEC + RA</td><td>CRA + MDR 雙軌</td></tr>
+<tr><td>P3-D3</td><td>風險登錄範本</td><td>W9</td><td>W9–10</td><td>W10</td><td>W12</td><td>☐</td><td>SEC</td><td></td></tr>
+<tr><td>P3-D4</td><td>SBOM 管理程序</td><td>W10</td><td>W10–11</td><td>W11</td><td>W12</td><td>☐</td><td>RD-FW + RD-SW + SEC</td><td>韌體+WRDM 雙軌</td></tr>
+<tr><td>P3-D5</td><td>發布簽核範本</td><td>W11</td><td>W11–12</td><td>W12</td><td>W12</td><td>☐</td><td>QA + PDM</td><td></td></tr>
+<tr><td>P3-D6</td><td>CRA 合規檢核清單</td><td>W11</td><td>W11–12</td><td>W12</td><td>W12</td><td>☐</td><td>SEC + RA</td><td></td></tr>
+<tr style="background:#f0fdf4"><td colspan="9" style="text-align:center;font-weight:700;color:#166534">▲ M4（W12）— Phase 3 全部 6 份</td></tr>
+<tr><td>P4-D1</td><td>訓練教材</td><td>W12</td><td>W12–13</td><td>W13 D1</td><td>W13</td><td>☐</td><td>PM</td><td>含 MDR §17 內容</td></tr>
+<tr><td>P4-D2</td><td>出席紀錄</td><td>—</td><td>—</td><td>—</td><td>W13</td><td>☐</td><td>PM</td><td></td></tr>
+<tr><td>P4-D3</td><td>演練驗證清單</td><td>—</td><td>—</td><td>—</td><td>W13</td><td>☐</td><td>SEC + PM</td><td></td></tr>
+<tr><td>P4-D4</td><td>合規確認紀錄</td><td>W13 D3</td><td>W13 D3</td><td>—</td><td>W13</td><td>☐</td><td>PM + MGT</td><td></td></tr>
+<tr style="background:#f0fdf4"><td colspan="9" style="text-align:center;font-weight:700;color:#166534">▲ M5 + M6（W13）— Phase 4 全部 4 份 + 結案</td></tr>
+</table>
+
+<!-- 6. 會議排程 -->
+<h2>6. 定期會議排程</h2>
+<table>
+<tr><th style="width:18%">會議</th><th style="width:8%">頻率</th><th style="width:16%">時段</th><th style="width:16%">參與者</th><th style="width:8%">方式</th><th style="width:34%">議程</th></tr>
+<tr><td>專案週會</td><td>每週</td><td><input type="text" value="" placeholder="每週（星期＿）" style="width:100%"><br/><input type="text" value="" placeholder="＿：＿ – ＿：＿" style="width:100%"></td><td><input type="text" value="Wincomm" style="width:70pt"> PM + TheONE PM</td><td>線上</td><td>進度、風險、交付物審閱狀態、下週計畫</td></tr>
+<tr><td>里程碑審查會</td><td>6 次</td><td>M0–M6 時</td><td>雙方 PM + MGT</td><td>實體</td><td>交付物審閱、驗收確認</td></tr>
+<tr><td>技術工作會議</td><td>視需要</td><td><input type="text" value="依需要" style="width:100%"></td><td>TheONE + 相關部門</td><td>實體/線上</td><td>訪談、設計討論、文件審閱</td></tr>
+<tr><td>進度報告</td><td>每兩週</td><td>—</td><td>TheONE → <input type="text" value="Wincomm" style="width:70pt"> PM</td><td>Email</td><td>書面進度、風險紀錄</td></tr>
+<tr><td>European Portwell Technology B.V.（荷蘭）/ EPT 同步</td><td>視需要</td><td><input type="text" value="依需要" style="width:100%"></td><td><input type="text" value="Wincomm" style="width:70pt"> MGT + EPT</td><td>線上</td><td>歐盟角色、集團策略</td></tr>
+</table>
+
+<!-- 7. 時程風險 -->
+<h2>7. 時程風險管理</h2>
+<table>
+<tr><th style="width:4%">ID</th><th style="width:24%">風險描述</th><th style="width:7%">等級</th><th style="width:10%">影響Phase</th><th style="width:8%">延遲</th><th style="width:27%">緩解措施</th><th style="width:20%">負責</th></tr>
+<tr><td>TR1</td><td><b>醫療產品 MDR 認證資料無法在 W1 提供</b>，CRA/MDR 管轄判定延遲</td><td><span class="risk-tag rh">高</span></td><td>Phase 0</td><td>+1 週</td><td>啟動前 1 週即請 RA 準備。若無法提供，暫以「假設適用 CRA」推進</td><td>RA</td></tr>
+<tr><td>TR2</td><td>訪談人員時間衝突（W2 訪談密集：6 部門）</td><td><span class="risk-tag rh">高</span></td><td>Phase 1</td><td>+1 週</td><td>W1 結束前確認所有訪談時段。必要時改線上。RD-HW/FW/SW 可合併為半天</td><td>PM</td></tr>
+<tr><td>TR3</td><td><b>ISO 13485 整合複雜度高</b>，Phase 3 SDLC 設計超時</td><td><span class="risk-tag rh">高</span></td><td>Phase 3</td><td>+1–2 週</td><td>W7 第一週專注於 Design Control 分析。優先建立安全閘門，詳細指引後續迭代</td><td>TheONE + QA</td></tr>
+<tr><td>TR4</td><td>WRDM 軟體的 SBOM/安全分析範圍超出預期（含雲端元件）</td><td><span class="risk-tag rm">中</span></td><td>Phase 3</td><td>+1 週</td><td>Phase 3 先建立 SBOM 框架；WRDM 具體 SBOM 產生列後續行動</td><td>RD-SW</td></tr>
+<tr><td>TR5</td><td>CVD 政策法規審閱耗時（RA/法務）</td><td><span class="risk-tag rm">中</span></td><td>Phase 2</td><td>+1 週</td><td>W3 即提交草稿給 RA，預留 2 週審閱</td><td>RA</td></tr>
+<tr><td>TR6</td><td><input type="text" value="European Portwell Technology B.V.（荷蘭）" style="width:220pt"> 荷蘭端溝通延遲（時區+組織距離）</td><td><span class="risk-tag rm">中</span></td><td>Phase 0, 2</td><td>+0.5 週</td><td>W1 啟動會議即邀 EPT 線上參與。非關鍵路徑，可平行處理</td><td>MKT + MGT</td></tr>
+<tr><td>TR7</td><td>交付物審閱回覆延遲（>5 工作天）</td><td><span class="risk-tag rh">高</span></td><td>所有</td><td>累積</td><td>每份交付物指定審閱者+截止日（見 §5）。週會追蹤</td><td>PM</td></tr>
+</table>
+
+<h3>7.1 延遲處理機制</h3>
+<table>
+<tr><th style="width:14%">延遲程度</th><th style="width:22%">觸發條件</th><th style="width:38%">處理方式</th><th style="width:26%">決策者</th></tr>
+<tr><td style="color:#22c55e;font-weight:700">輕微（≤3天）</td><td>單一活動延遲，不影響里程碑</td><td>PM 自行調整，週會報告</td><td>雙方 PM</td></tr>
+<tr><td style="color:#f59e0b;font-weight:700">中度（3–7天）</td><td>影響單一里程碑但不影響 M3 法規截止</td><td>提出調整方案（壓縮/平行），里程碑審查會決議</td><td>雙方 PM + MGT</td></tr>
+<tr><td style="color:#dc2626;font-weight:700">嚴重（>7天）</td><td>M3 可能錯過 2026/9/11</td><td><b>立即</b>指導委員會：(1) 縮減範圍（優先 Art. 14 通報能力）；(2) 增加資源；(3) 評估是否請 <input type="text" value="European Portwell Technology B.V.（荷蘭）" style="width:220pt"> 協助歐盟端通報</td><td>指導委員會</td></tr>
+</table>
+
+<!-- 8. 後續規劃 -->
+<h2>8. 專案結案後的後續時程建議</h2>
+
+<table>
+<tr><th style="width:4%">#</th><th style="width:22%">後續工作</th><th style="width:14%">建議開始</th><th style="width:10%">預估期間</th><th style="width:12%">服務包</th><th style="width:38%"><input type="text" value="Wincomm" style="width:65pt;background:transparent;color:#fff;border:1pt solid rgba(255,255,255,.4);font-size:8.5pt"> 特殊考量</th></tr>
+<tr><td>1</td><td>制度試運行</td><td>Phase 4 後</td><td>2 個月</td><td>#6</td><td>在 ISO 13485 既有 Design Review 中實際執行安全活動，產出證據</td></tr>
+<tr><td>2</td><td><b>工業產品安全測試</b><br/>(Industrial PPC WLP/WTP/WTPE 優先)</td><td>Phase 4 後 1 月</td><td>4–6 週/產品</td><td>#1</td><td>選擇最具代表性的 1–2 款工業面板電腦（WLP/WTP/WTPE）進行滲透測試+SBOM 產生</td></tr>
+<tr><td>3</td><td><b>WRDM 軟體安全測試</b></td><td>Phase 4 後 1 月</td><td>4–6 週</td><td>#1</td><td>WRDM 作為獨立 CRA 產品需獨立測試。含 API 安全測試、SBOM</td></tr>
+<tr><td>4</td><td>⚕️ 醫療產品安全測試<br/>(若 CRA 管轄)</td><td>Phase 4 後 2 月</td><td>4–6 週/產品</td><td>#1</td><td>若醫療產品判定為 CRA 管轄（情境 B/C），需獨立測試</td></tr>
+<tr><td>5</td><td>內部稽核</td><td>試運行後</td><td>2 週</td><td>#7</td><td>稽核範圍含 ISO 13485 整合的安全活動</td></tr>
+<tr><td>6</td><td>產品修復</td><td>測試後</td><td>4–8 週</td><td>#8</td><td>修復漏洞、更新 SBOM/VEX</td></tr>
+<tr><td>7</td><td>Annex VII 技術文件</td><td>修復後</td><td>6–8 週/產品</td><td>#10</td><td>每個 CRA 產品需獨立技術文件。WRDM 需獨立一份</td></tr>
+<tr><td>8</td><td>產品評估+認證</td><td>技術文件後</td><td>4–6 週/產品</td><td>#11+12</td><td>Default 產品可 Module A 自評。WRDM 若 Class I 可能需 Notified Body</td></tr>
+<tr style="background:#fef2f2"><td></td><td colspan="5" style="font-weight:700;color:#dc2626">全部完成目標：2027 年 12 月 11 日前（CRA 全面施行）</td></tr>
+</table>
+
+<div class="ref">
+<b><input type="text" value="Wincomm" style="width:80pt;font-weight:700"> 後續工作優先順序建議：</b><br/>
+<b>第 1 優先：</b>WRDM 軟體 — 獨立 CRA 產品，可能為 Class I，合規路徑最複雜<br/>
+<b>第 2 優先：</b>Industrial Panel PC（WLP/WTP/WTPE）— 銷量最大的 CRA 產品線<br/>
+<b>第 3 優先：</b>Stainless Steel / Outdoor PPC（WPC）— Default 分類，合規路徑較簡單<br/>
+<b>第 4 優先：</b>Medical Panel PC / Box PC（WMP）— 依 CRA/MDR 管轄判定結果決定
+</div>
+
+<!-- 9. 簽核 -->
+<h2>9. 簽核</h2>
+<p>茲確認本專案時程紀錄所載之各階段日期、里程碑、驗收準則、會議排程與風險管理機制。</p>
+
+<table style="border:none;margin-top:10pt">
+<tr>
+<td style="border:none;width:47%;padding-right:10pt;vertical-align:top">
+<p><b>服務提供方（TheONE）</b></p>
+<div style="border-top:1pt solid #333;margin-top:45pt;padding-top:4pt;font-size:8.5pt">
+姓名：<input type="text" value="" style="width:140pt"><br/>職稱：<input type="text" value="" style="width:140pt"><br/>日期：<input type="text" value="" style="width:140pt">
+</div>
+</td>
+<td style="border:none;width:6%"></td>
+<td style="border:none;width:47%;padding-left:10pt;vertical-align:top">
+<p><b>客戶（<input type="text" value="Wincomm 中美萬泰" style="width:140pt">）</b></p>
+<div style="border-top:1pt solid #333;margin-top:45pt;padding-top:4pt;font-size:8.5pt">
+姓名：<input type="text" value="" style="width:140pt"><br/>職稱：<input type="text" value="" style="width:140pt"><br/>日期：<input type="text" value="" style="width:140pt">
+</div>
+</td>
+</tr>
+</table>
+
+<div class="footer">
+文件編號：<input type="text" value="THEONE-WINCOMM-CRA-P0-D4-v1.0" style="width:180pt;font-size:7pt;color:#999;text-align:center"> ｜ 機密等級：<input type="text" value="限閱" style="width:40pt;font-size:7pt;color:#999;text-align:center"><br/>
+© <input type="text" value="歐恩壹檢測技術股份有限公司" style="width:160pt;font-size:7pt;color:#999;text-align:center"> — 未經授權不得複製或散佈
+</div>
+
+  <script src="home-fab.js"></script>
+  <script src="state-sync.js"></script>
+</body>
+</html>

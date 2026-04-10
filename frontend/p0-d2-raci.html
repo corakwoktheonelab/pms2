@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>P0-D2 RACI 責任分工矩陣</title>
+<style>
+@page{size:A4 landscape;margin:14mm 10mm}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Calibri","Microsoft JhengHei","Noto Sans TC",sans-serif;color:#1a1a1a;line-height:1.5;font-size:9.5pt;padding:14mm 10mm;max-width:297mm;margin:0 auto;background:#fff}
+h1{font-size:16pt;color:#0f2b5b;text-align:center;margin-bottom:2pt}
+h2{font-size:11.5pt;color:#0f2b5b;margin:16pt 0 5pt;padding-bottom:3pt;border-bottom:2pt solid #1e40af;page-break-after:avoid}
+h3{font-size:10.5pt;color:#1e40af;margin:10pt 0 4pt;page-break-after:avoid}
+p{margin:2pt 0 5pt;font-size:9.5pt}
+table{border-collapse:collapse;width:100%;margin:5pt 0 8pt;font-size:8.5pt}
+th{background:#0f2b5b;color:#fff;padding:3pt 4pt;text-align:center;font-weight:600;border:1pt solid #0f2b5b;font-size:7.5pt}
+td{padding:3pt 4pt;border:1pt solid #bbb;vertical-align:middle;text-align:center}
+td:first-child,td:nth-child(2),td:nth-child(3){text-align:left}
+tr:nth-child(even){background:#f5f7fa}
+.header{text-align:center;border-bottom:3pt solid #0f2b5b;padding-bottom:10pt;margin-bottom:12pt}
+.header .logos{font-size:8.5pt;color:#666;margin-bottom:5pt}
+.header .doc-id{font-size:7.5pt;color:#888;margin-top:5pt}
+.meta{width:65%;margin:6pt auto;font-size:8.5pt}
+.meta td{padding:3pt 5pt;border:1pt solid #ccc;text-align:left}
+.meta td:first-child{background:#f0f4f8;font-weight:bold;width:26%}
+.R{background:#dc2626;color:#fff;font-weight:700;font-size:10pt}
+.A{background:#f59e0b;color:#fff;font-weight:700;font-size:10pt}
+.C{background:#3b82f6;color:#fff;font-weight:700;font-size:10pt}
+.I{background:#94a3b8;color:#fff;font-weight:700;font-size:10pt}
+.cat td{background:#e8edf5!important;font-weight:700;font-size:8.5pt;text-align:left;color:#0f2b5b;border-top:2pt solid #1e40af}
+.note{background:#fffbeb;border-left:3pt solid #f59e0b;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.warn{background:#fef2f2;border-left:3pt solid #ef4444;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.info{background:#eff6ff;border-left:3pt solid #3b82f6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.critical{background:#faf5ff;border-left:3pt solid #8b5cf6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+input[type=text],input[type=email]{width:100%;padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+input:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+textarea{width:100%;min-height:35pt;padding:4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:8.5pt;font-family:inherit;background:#fffff0;resize:vertical}
+textarea:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+select{padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+.legend{display:flex;gap:10pt;flex-wrap:wrap;margin:6pt 0;font-size:8.5pt}
+.legend-item{display:flex;align-items:center;gap:3pt}
+.legend-dot{width:18pt;height:14pt;border-radius:2pt;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:8pt;color:#fff}
+.footer{text-align:center;font-size:7pt;color:#999;margin-top:14pt;border-top:1pt solid #ddd;padding-top:4pt}
+.print-btn{position:fixed;bottom:20px;right:20px;background:#0f2b5b;color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:100}
+.esc{font-size:8pt;line-height:1.7}
+.dual{display:flex;gap:8pt;margin:6pt 0}
+.dual .box{flex:1;border:1pt solid #e2e8f0;border-radius:4pt;padding:6pt 8pt;font-size:8.5pt}
+@media print{
+.print-btn{display:none!important}
+input,textarea,select{border:none!important;background:transparent!important}
+body{padding:8mm 6mm;font-size:8.5pt}
+table{font-size:7.5pt}
+th{font-size:7pt;padding:2pt 3pt}
+td{padding:2pt 3pt}
+}
+</style>
+</head>
+<body>
+
+<button class="print-btn" onclick="window.print()">🖨️ 列印 / 另存 PDF</button>
+
+<!-- COVER -->
+<div class="header">
+<div class="logos"><input type="text" value="歐恩壹檢測技術股份有限公司" style="width:42%;text-align:center;font-size:8.5pt;color:#666"> × <input type="text" value="Wincomm Corporation 中美萬泰科技股份有限公司" style="width:52%;text-align:center;font-size:8.5pt;color:#666"></div>
+<h1>責任分工矩陣 RACI Matrix</h1>
+<p style="font-size:10pt;color:#444">EU Cyber Resilience Act (CRA) 組織合規制度建置</p>
+<div class="doc-id">文件編號：<input type="text" value="P0-D2" style="width:50pt;text-align:center;font-size:7.5pt;color:#888"> ｜ 版本：<input type="text" value="1.0" style="width:30pt;text-align:center;font-size:7.5pt;color:#888"> ｜ 機密等級：<input type="text" value="限閱" style="width:40pt;text-align:center;font-size:7.5pt;color:#888"></div>
+</div>
+
+<table class="meta">
+<tr><td>文件編號</td><td><input type="text" value="THEONE-WINCOMM-CRA-P0-D2-v1.0"></td></tr>
+<tr><td>制定日期</td><td><input type="text" value="2026 年　　月　　日"></td></tr>
+<tr><td>客戶</td><td><input type="text" value="Wincomm Corporation 中美萬泰科技股份有限公司"></td></tr>
+<tr><td>下次排定審查</td><td><input type="text" value="（建議：每季審查一次）"></td></tr>
+</table>
+
+<h3>版本歷程</h3>
+<table>
+<tr><th style="width:10%">版本</th><th style="width:14%">日期</th><th style="width:18%">修改者</th><th style="width:18%">審查者</th><th>修改說明</th></tr>
+<tr><td>1.0</td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" value="初版發行"></td></tr>
+</table>
+
+<h3>目錄</h3>
+<div class="toc" style="margin:6pt 0;font-size:9pt">
+<div><b>1.</b> RACI 定義</div>
+<div><b>2.</b> Wincomm 部門代碼與對口窗口</div>
+<div><b>3.</b> CRA 合規活動 RACI 矩陣</div>
+<div><b>4.</b> Art. 14 AEV 通報升級鏈</div>
+<div><b>5.</b> Wincomm 自有品牌 vs. OEM/ODM/DMS — 責任劃分</div>
+<div><b>6.</b> 權責衝突處理機制</div>
+<div><b>7.</b> RACI 矩陣審查與更新機制</div>
+<div><b>8.</b> 簽核</div>
+</div>
+
+<!-- 1. RACI 定義 -->
+<h2>1. RACI 定義</h2>
+<div class="legend">
+<div class="legend-item"><div class="legend-dot" style="background:#dc2626">R</div><b>Responsible（負責）</b>— 實際執行工作</div>
+<div class="legend-item"><div class="legend-dot" style="background:#f59e0b">A</div><b>Accountable（當責）</b>— 最終負責結果（每項僅一個 A）</div>
+<div class="legend-item"><div class="legend-dot" style="background:#3b82f6">C</div><b>Consulted（諮詢）</b>— 執行前徵詢意見（雙向）</div>
+<div class="legend-item"><div class="legend-dot" style="background:#94a3b8">I</div><b>Informed（告知）</b>— 執行後通知結果（單向）</div>
+</div>
+
+<!-- 2. 部門代碼 -->
+<h2>2. <input type="text" value="Wincomm" style="width:80pt;font-size:11.5pt;font-weight:700;color:#0f2b5b;border:none;border-bottom:1pt dashed #cbd5e1;background:transparent"> 部門代碼與對口窗口</h2>
+
+<table>
+<tr><th style="width:5%">代碼</th><th style="width:16%">部門</th><th style="width:16%">對口窗口</th><th style="width:12%">職稱</th><th style="width:12%">Email</th><th style="width:39%">與 CRA 的關聯說明</th></tr>
+<tr><td><b>MGT</b></td><td><input type="text" value="管理層"></td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="email" placeholder="email"></td><td><textarea placeholder="CRA 關聯說明">專案發起人、資源核准、風險接受決策、DoC 簽署授權</textarea></td></tr>
+<tr><td><b>PM</b></td><td><input type="text" value="CRA 專案負責人"></td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="email" placeholder="email"></td><td><textarea placeholder="CRA 關聯說明">日常對口、跨部門協調、驗收窗口</textarea></td></tr>
+<tr><td><b>RD-HW</b></td><td><input type="text" value="硬體研發"></td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="email" placeholder="email"></td><td><textarea placeholder="CRA 關聯說明">面板電腦硬體設計（WMP/WPC/WLP/WTP/WTPE 系列）、散熱模組、IP 防護、介面設計</textarea></td></tr>
+<tr><td><b>RD-FW</b></td><td><input type="text" value="韌體/嵌入式軟體研發"></td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="email" placeholder="email"></td><td><textarea placeholder="CRA 關聯說明">BIOS/UEFI、驅動程式、BSP、嵌入式 OS 客製化、Secure Boot</textarea></td></tr>
+<tr><td><b>RD-SW</b></td><td><input type="text" value="WRDM 軟體研發"></td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="email" placeholder="email"></td><td><textarea placeholder="CRA 關聯說明">WRDM 遠端管理軟體開發（WRDM 遠端管理軟體）、IoT 平台、雲端服務</textarea></td></tr>
+<tr><td><b>QA</b></td><td><input type="text" value="品保 / 測試"></td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="email" placeholder="email"></td><td><textarea placeholder="CRA 關聯說明">安全測試、發布簽核、ISO 9001 + ISO 13485 管理代表</textarea></td></tr>
+<tr><td><b>RA</b></td><td><input type="text" value="法規事務 (Regulatory Affairs)"></td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="email" placeholder="email"></td><td><textarea placeholder="CRA 關聯說明">關鍵角色：MDR 認證管理、CRA/MDR 管轄判定、CE 標示管理、DoC 管理</textarea></td></tr>
+<tr><td><b>PDM</b></td><td><input type="text" value="產品管理"></td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="email" placeholder="email"></td><td><textarea placeholder="CRA 關聯說明">產品規格（WMP/WPC/WLP/WTP/WTPE/WRDM）、用途定義（影響分類）、支援期限決定、EOL 規劃</textarea></td></tr>
+<tr><td><b>SEC</b></td><td><input type="text" value="資安 / IT"></td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="email" placeholder="email"></td><td><textarea placeholder="CRA 關聯說明">PSIRT 運作、漏洞監控、安全基礎設施（若無獨立部門，由 RD-FW 或 IT 兼任）</textarea></td></tr>
+<tr><td><b>SCM</b></td><td><input type="text" value="採購 / 供應鏈"></td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="email" placeholder="email"></td><td><textarea placeholder="CRA 關聯說明">Intel CPU、觸控面板模組、Wi-Fi/BT 模組、BIOS 供應商（AMI / Insyde / Phoenix）、嵌入式 OS 授權等供應商管理</textarea></td></tr>
+<tr><td><b>MFG</b></td><td><input type="text" value="製造 / 生產"></td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="email" placeholder="email"></td><td><textarea placeholder="CRA 關聯說明">生產線韌體燒錄安全、出廠驗證、SBIP 工廠管理</textarea></td></tr>
+<tr><td><b>MKT</b></td><td><input type="text" value="業務 / 行銷"></td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="email" placeholder="email"></td><td><textarea placeholder="CRA 關聯說明">歐盟客戶溝通、OEM/ODM 合約 CRA 條款、產品用途行銷定位（影響分類）</textarea></td></tr>
+<tr><td><b>SUP</b></td><td><input type="text" value="客服 / 技術支援"></td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="email" placeholder="email"></td><td><textarea placeholder="CRA 關聯說明">客戶漏洞回報接收、安全公告發布、安全更新客戶通知</textarea></td></tr>
+<tr><td><b>EPT</b></td><td><input type="text" value="European Portwell Technology（荷蘭）"></td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="email" placeholder="email"></td><td><textarea placeholder="CRA 關聯說明">歐盟進口商/授權代表角色、歐盟市場監管機關對口、歐盟端 ENISA 通報窗口</textarea></td></tr>
+</table>
+
+<div class="critical">
+<b>⚕️ Wincomm 特有的部門說明：</b><br/>
+• <b>RA（法規事務）</b>：中美萬泰通過 ISO 13485 認證，必然有法規事務功能。此部門在 CRA 專案中扮演<b>關鍵角色</b>——負責 MDR/CRA 管轄邊界判定。<br/>
+• <b>RD 拆分為三個子部門</b>：RD-HW（硬體）、RD-FW（韌體/嵌入式）、RD-SW（WRDM 軟體），因為 CRA 的安全開發要求在這三個層面有不同的活動與工具。<br/>
+• <b>EPT（European Portwell）</b>：作為歐盟端的法人實體，在 CRA 的進口商/授權代表義務上有獨特角色。
+</div>
+
+<!-- 3. RACI 主表 -->
+<h2>3. CRA 合規活動 RACI 矩陣</h2>
+<p style="font-size:7.5pt;color:#666">MGT=管理層 | PM=專案管理 | RD-HW=硬體研發 | RD-FW=韌體研發 | RD-SW=WRDM軟體 | QA=品保 | RA=法規事務 | PDM=產品管理 | SEC=資安 | SCM=採購 | MFG=製造 | MKT=業務 | SUP=客服 | EPT=歐洲Portwell</p>
+
+<table>
+<thead>
+<tr>
+<th style="width:3%">ID</th>
+<th style="width:13%;text-align:left">CRA 合規活動</th>
+<th style="width:7%;text-align:left">CRA 條文</th>
+<th style="width:4%">MGT</th><th style="width:4%">PM</th>
+<th style="width:4%">RD<br/>HW</th><th style="width:4%">RD<br/>FW</th><th style="width:4%">RD<br/>SW</th>
+<th style="width:4%">QA</th><th style="width:4%">RA</th><th style="width:4%">PDM</th>
+<th style="width:4%">SEC</th><th style="width:4%">SCM</th><th style="width:4%">MFG</th>
+<th style="width:4%">MKT</th><th style="width:4%">SUP</th><th style="width:4%">EPT</th>
+<th style="width:8%;text-align:left;font-size:7pt">頻率</th>
+</tr>
+</thead>
+<tbody>
+
+<!-- A. 法規管轄與產品分類 -->
+<tr class="cat"><td colspan="18">A. 法規管轄判定與產品分類（Wincomm 特有：CRA vs. MDR 雙軌）　<span style="font-weight:400;font-size:7.5pt;color:#666">→ 對應交付物：P0-D3</span></td></tr>
+<tr><td>A1</td><td style="text-align:left"><b>醫療產品 MDR/CRA 管轄判定</b></td><td style="text-align:left">CRA Art.2(2)<br/>MDR 2017/745</td>
+<td class="I">I</td><td class="R">R</td><td></td><td class="C">C</td><td></td><td class="C">C</td><td class="A">A</td><td class="C">C</td><td></td><td></td><td></td><td class="C">C</td><td></td><td class="C">C</td><td style="text-align:left">新醫療產品上市前</td></tr>
+
+<tr><td>A2</td><td style="text-align:left">工業產品 CRA 適用性判定</td><td style="text-align:left">CRA Art.3,6,7</td>
+<td class="I">I</td><td class="R">R</td><td class="C">C</td><td class="C">C</td><td></td><td></td><td class="A">A</td><td class="C">C</td><td></td><td></td><td></td><td class="I">I</td><td></td><td></td><td style="text-align:left">新產品上市前</td></tr>
+
+<tr><td>A3</td><td style="text-align:left">CRA 產品分類（Default/C1/C2）</td><td style="text-align:left">Annex III/IV</td>
+<td class="I">I</td><td class="R">R</td><td class="C">C</td><td class="C">C</td><td></td><td></td><td class="A">A</td><td class="C">C</td><td></td><td></td><td></td><td class="C">C</td><td></td><td></td><td style="text-align:left">新產品上市前</td></tr>
+
+<tr><td>A4</td><td style="text-align:left"><b>WRDM 軟體 CRA 分類判定</b></td><td style="text-align:left">CRA Art.3<br/>Annex III</td>
+<td class="I">I</td><td class="C">C</td><td></td><td></td><td class="R">R</td><td></td><td class="A">A</td><td class="C">C</td><td></td><td></td><td></td><td></td><td></td><td></td><td style="text-align:left">WRDM 版本更新時</td></tr>
+
+<tr><td>A5</td><td style="text-align:left">符合性評估路徑選擇（Module A/B+C/H）</td><td style="text-align:left">Art.32–35</td>
+<td class="A">A</td><td class="R">R</td><td></td><td></td><td></td><td class="C">C</td><td class="C">C</td><td class="C">C</td><td></td><td></td><td></td><td></td><td></td><td></td><td style="text-align:left">依分類決定</td></tr>
+
+<tr><td>A6</td><td style="text-align:left">支援期限（Support Period）設定</td><td style="text-align:left">Art.13(8)</td>
+<td class="A">A</td><td class="I">I</td><td class="C">C</td><td class="C">C</td><td class="C">C</td><td></td><td></td><td class="R">R</td><td></td><td class="C">C</td><td></td><td class="C">C</td><td></td><td></td><td style="text-align:left">每產品上市前</td></tr>
+
+<tr><td>A7</td><td style="text-align:left">CRA 合規狀態定期審查</td><td style="text-align:left">Art.13</td>
+<td class="I">I</td><td class="R">R</td><td></td><td class="C">C</td><td class="C">C</td><td class="C">C</td><td class="A">A</td><td></td><td class="C">C</td><td></td><td></td><td></td><td></td><td></td><td style="text-align:left">每季</td></tr>
+
+<tr><td>A8</td><td style="text-align:left">OEM/ODM/VAR 客戶 CRA 責任協調</td><td style="text-align:left">Art.13,15,16</td>
+<td class="I">I</td><td class="C">C</td><td></td><td></td><td></td><td></td><td class="R">R</td><td class="C">C</td><td></td><td></td><td></td><td class="A">A</td><td></td><td class="C">C</td><td style="text-align:left">每個 OEM 專案</td></tr>
+
+<tr><td>A9</td><td style="text-align:left"><b>European Portwell 歐盟角色定義</b><br/>(進口商/授權代表)</td><td style="text-align:left">Art.15,16</td>
+<td class="A">A</td><td class="R">R</td><td></td><td></td><td></td><td></td><td class="C">C</td><td></td><td></td><td></td><td></td><td class="C">C</td><td></td><td class="R">R</td><td style="text-align:left">一次性 + 年度審查</td></tr>
+
+<!-- B. 漏洞管理與 ENISA 通報 -->
+<tr class="cat"><td colspan="18">B. 漏洞管理與 ENISA 通報（PSIRT）　<span style="font-weight:400;font-size:7.5pt;color:#666">→ 對應交付物：P2-D1~D5</span></td></tr>
+<tr><td>B1</td><td style="text-align:left">漏洞情資每日監控（CVE/NVD）</td><td style="text-align:left">Annex I<br/>Annex I, Part II (1)</td>
+<td></td><td></td><td></td><td class="C">C</td><td class="C">C</td><td></td><td></td><td></td><td class="A">A</td><td></td><td></td><td></td><td></td><td></td><td style="text-align:left;color:#dc2626"><b>每日</b></td></tr>
+
+<tr><td>B2</td><td style="text-align:left">外部漏洞通報接收<br/>(security@ 信箱)</td><td style="text-align:left">Annex I<br/>Annex I, Part II (7)</td>
+<td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="A">A</td><td></td><td></td><td></td><td class="R">R</td><td></td><td style="text-align:left;color:#dc2626"><b>持續(48hr確認)</b></td></tr>
+
+<tr><td>B3</td><td style="text-align:left">漏洞受理、CVSS 分級與 AEV 判定</td><td style="text-align:left">Art.14<br/>Annex I, Part II (2)</td>
+<td></td><td></td><td></td><td class="R">R</td><td class="R">R</td><td></td><td></td><td></td><td class="A">A</td><td></td><td></td><td></td><td></td><td></td><td style="text-align:left;color:#dc2626"><b>每筆(24hr內)</b></td></tr>
+
+<tr><td>B4</td><td style="text-align:left"><b>ENISA 24hr 早期預警通報</b></td><td style="text-align:left">Art.14(2)(a)</td>
+<td class="I">I</td><td class="I">I</td><td></td><td class="C">C</td><td class="C">C</td><td></td><td class="C">C</td><td></td><td class="R">R</td><td></td><td></td><td></td><td></td><td class="R">R</td><td style="text-align:left;color:#dc2626"><b>AEV後24hr</b></td></tr>
+
+<tr><td>B5</td><td style="text-align:left">ENISA 72hr 漏洞通知</td><td style="text-align:left">Art.14(2)(b)</td>
+<td class="I">I</td><td class="I">I</td><td></td><td class="R">R</td><td class="R">R</td><td></td><td></td><td></td><td class="A">A</td><td></td><td></td><td></td><td></td><td class="I">I</td><td style="text-align:left">AEV後72hr</td></tr>
+
+<tr><td>B6</td><td style="text-align:left">ENISA 14天最終報告</td><td style="text-align:left">Art.14(2)(c)</td>
+<td class="I">I</td><td class="I">I</td><td></td><td class="R">R</td><td class="R">R</td><td class="C">C</td><td></td><td></td><td class="A">A</td><td></td><td></td><td></td><td></td><td class="I">I</td><td style="text-align:left">AEV後14天</td></tr>
+
+<tr><td>B7</td><td style="text-align:left">安全修補開發（韌體+WRDM）</td><td style="text-align:left">Annex I, Part II (2)(4)</td>
+<td></td><td></td><td class="C">C</td><td class="R">R</td><td class="R">R</td><td class="R">R</td><td></td><td class="I">I</td><td class="A">A</td><td></td><td></td><td></td><td></td><td></td><td style="text-align:left">每個漏洞修補</td></tr>
+
+<tr><td>B8</td><td style="text-align:left">安全更新免費發布</td><td style="text-align:left">Annex I, Part II (5)</td>
+<td></td><td></td><td></td><td class="R">R</td><td class="R">R</td><td class="C">C</td><td></td><td class="A">A</td><td class="C">C</td><td></td><td></td><td></td><td class="I">I</td><td></td><td style="text-align:left">每個安全更新</td></tr>
+
+<tr><td>B9</td><td style="text-align:left">使用者安全公告發布</td><td style="text-align:left">Annex I, Part II (4)(6)</td>
+<td></td><td></td><td></td><td class="C">C</td><td class="C">C</td><td></td><td></td><td class="C">C</td><td class="A">A</td><td></td><td></td><td class="R">R</td><td class="R">R</td><td class="R">R</td><td style="text-align:left">修補發布時</td></tr>
+
+<tr><td>B10</td><td style="text-align:left">Intel/供應商安全通告接收與處理</td><td style="text-align:left">Art.13(5)(6)</td>
+<td></td><td></td><td class="C">C</td><td class="R">R</td><td></td><td></td><td></td><td></td><td class="A">A</td><td class="R">R</td><td></td><td></td><td></td><td></td><td style="text-align:left">持續</td></tr>
+
+<tr><td>B11</td><td style="text-align:left">向 OEM 品牌商客戶通知漏洞</td><td style="text-align:left">Art.13(6)</td>
+<td></td><td></td><td></td><td class="C">C</td><td class="C">C</td><td></td><td></td><td class="C">C</td><td class="A">A</td><td></td><td></td><td class="R">R</td><td></td><td></td><td style="text-align:left">漏洞確認後</td></tr>
+
+<tr><td>B12</td><td style="text-align:left">CVD 政策維護與公開</td><td style="text-align:left">Annex I, Part II (7)</td>
+<td></td><td></td><td></td><td class="C">C</td><td></td><td></td><td class="C">C</td><td></td><td class="A">A</td><td></td><td></td><td class="R">R</td><td></td><td></td><td style="text-align:left">年度審查</td></tr>
+
+<tr><td>B13</td><td style="text-align:left">PSIRT on-call 值班管理</td><td style="text-align:left">Art.14</td>
+<td></td><td></td><td></td><td class="R">R</td><td class="R">R</td><td></td><td></td><td></td><td class="A">A</td><td></td><td></td><td></td><td class="R">R</td><td></td><td style="text-align:left;color:#dc2626"><b>7×24</b></td></tr>
+
+<!-- C. 安全開發 -->
+<tr class="cat"><td colspan="18">C. 安全開發生命週期（Secure SDLC — 整合 ISO 13485 設計管制）　<span style="font-weight:400;font-size:7.5pt;color:#666">→ 對應交付物：P3-D1~D6</span></td></tr>
+<tr><td>C1</td><td style="text-align:left">產品安全需求定義<br/>(CRA Annex I + MDR §17 雙軌)</td><td style="text-align:left">Art.13(1)<br/>MDR §17.2</td>
+<td></td><td></td><td class="R">R</td><td class="R">R</td><td class="R">R</td><td class="C">C</td><td class="C">C</td><td class="A">A</td><td class="C">C</td><td></td><td></td><td></td><td></td><td></td><td style="text-align:left">每個產品專案</td></tr>
+
+<tr><td>C2</td><td style="text-align:left">安全架構設計與設計審查<br/>(整合 ISO 13485 Design Review)</td><td style="text-align:left">Annex I, Part I (j)<br/>ISO 13485 §7.3</td>
+<td></td><td></td><td class="R">R</td><td class="R">R</td><td class="R">R</td><td class="C">C</td><td></td><td></td><td class="A">A</td><td></td><td></td><td></td><td></td><td></td><td style="text-align:left">設計階段</td></tr>
+
+<tr><td>C3</td><td style="text-align:left">威脅建模（STRIDE）</td><td style="text-align:left">Annex VII 3</td>
+<td></td><td></td><td class="C">C</td><td class="R">R</td><td class="R">R</td><td></td><td></td><td></td><td class="A">A</td><td></td><td></td><td></td><td></td><td></td><td style="text-align:left">設計階段</td></tr>
+
+<tr><td>C4</td><td style="text-align:left">安全編碼實踐（C/C++ 為主）</td><td style="text-align:left">Art.13(1)</td>
+<td></td><td></td><td></td><td class="R">R</td><td class="R">R</td><td></td><td></td><td></td><td class="A">A</td><td></td><td></td><td></td><td></td><td></td><td style="text-align:left">持續</td></tr>
+
+<tr><td>C5</td><td style="text-align:left">安全程式碼審查</td><td style="text-align:left">Art.13(1)</td>
+<td></td><td></td><td></td><td class="R">R</td><td class="R">R</td><td></td><td></td><td></td><td class="A">A</td><td></td><td></td><td></td><td></td><td></td><td style="text-align:left">每次 commit</td></tr>
+
+<tr><td>C6</td><td style="text-align:left">安全測試（SAST/DAST/Fuzzing）</td><td style="text-align:left">Annex I, Part II (3)</td>
+<td></td><td></td><td></td><td class="C">C</td><td class="C">C</td><td class="R">R</td><td></td><td></td><td class="A">A</td><td></td><td></td><td></td><td></td><td></td><td style="text-align:left">驗證階段</td></tr>
+
+<tr><td>C7</td><td style="text-align:left">滲透測試</td><td style="text-align:left">Annex I, Part II (3)</td>
+<td></td><td></td><td></td><td class="C">C</td><td class="C">C</td><td class="R">R</td><td></td><td></td><td class="A">A</td><td></td><td></td><td></td><td></td><td></td><td style="text-align:left">發布前/年度</td></tr>
+
+<tr><td>C8</td><td style="text-align:left">產品發布安全簽核<br/>(整合 ISO 13485 Design Transfer)</td><td style="text-align:left">Art.13(1)<br/>ISO 13485 §7.3.7</td>
+<td></td><td></td><td class="R">R</td><td class="R">R</td><td class="R">R</td><td class="R">R</td><td class="C">C</td><td class="C">C</td><td class="A">A</td><td></td><td class="I">I</td><td></td><td></td><td></td><td style="text-align:left">每次發布</td></tr>
+
+<tr><td>C9</td><td style="text-align:left">安全更新開發（韌體 OTA / WRDM patch）</td><td style="text-align:left">Annex I, Part I (c)</td>
+<td></td><td></td><td></td><td class="R">R</td><td class="R">R</td><td class="R">R</td><td></td><td class="I">I</td><td class="A">A</td><td></td><td></td><td></td><td class="I">I</td><td></td><td style="text-align:left">每個更新</td></tr>
+
+<tr><td>C10</td><td style="text-align:left">SDLC 程序文件維護</td><td style="text-align:left">Annex VII 2(a)</td>
+<td></td><td class="I">I</td><td></td><td class="R">R</td><td class="R">R</td><td class="C">C</td><td></td><td></td><td class="A">A</td><td></td><td></td><td></td><td></td><td></td><td style="text-align:left">年度/變更時</td></tr>
+
+<!-- D. SBOM -->
+<tr class="cat"><td colspan="18">D. SBOM 與元件管理</td></tr>
+<tr><td>D1</td><td style="text-align:left">韌體 SBOM 產生（每個產品版本）</td><td style="text-align:left">Annex I, Part II (1)(8)</td>
+<td></td><td></td><td></td><td class="R">R</td><td></td><td class="C">C</td><td></td><td></td><td class="A">A</td><td></td><td></td><td></td><td></td><td></td><td style="text-align:left">每個 build</td></tr>
+
+<tr><td>D2</td><td style="text-align:left"><b>WRDM 軟體 SBOM 產生</b></td><td style="text-align:left">Annex I, Part II (1)(8)</td>
+<td></td><td></td><td></td><td></td><td class="R">R</td><td class="C">C</td><td></td><td></td><td class="A">A</td><td></td><td></td><td></td><td></td><td></td><td style="text-align:left">每個 release</td></tr>
+
+<tr><td>D3</td><td style="text-align:left">SBOM 品質驗證</td><td style="text-align:left">BSI TR-03183-2</td>
+<td></td><td></td><td></td><td class="C">C</td><td class="C">C</td><td class="R">R</td><td></td><td></td><td class="A">A</td><td></td><td></td><td></td><td></td><td></td><td style="text-align:left">SBOM 產生後</td></tr>
+
+<tr><td>D4</td><td style="text-align:left">SBOM 元件 CVE 持續監控</td><td style="text-align:left">Annex I, Part II (1)</td>
+<td></td><td></td><td></td><td class="C">C</td><td class="C">C</td><td></td><td></td><td></td><td class="R">R</td><td></td><td></td><td></td><td></td><td></td><td style="text-align:left;color:#dc2626"><b>每日(自動)</b></td></tr>
+
+<tr><td>D5</td><td style="text-align:left">VEX 文件維護</td><td style="text-align:left">Annex VII 2(b)</td>
+<td></td><td></td><td></td><td class="R">R</td><td class="R">R</td><td></td><td></td><td></td><td class="A">A</td><td></td><td></td><td></td><td></td><td></td><td style="text-align:left">新 CVE 時</td></tr>
+
+<tr><td>D6</td><td style="text-align:left">第三方元件引入審核<br/>(Intel SDK、觸控驅動、Wi-Fi 模組)</td><td style="text-align:left">Art.13(5)</td>
+<td></td><td></td><td class="C">C</td><td class="R">R</td><td class="R">R</td><td></td><td></td><td></td><td class="A">A</td><td class="C">C</td><td></td><td></td><td></td><td></td><td style="text-align:left">引入新元件時</td></tr>
+
+<tr><td>D7</td><td style="text-align:left">元件 EOL 監控與替代規劃</td><td style="text-align:left">Art.13(8)</td>
+<td></td><td></td><td class="C">C</td><td class="R">R</td><td></td><td></td><td></td><td class="A">A</td><td class="C">C</td><td class="C">C</td><td></td><td></td><td></td><td></td><td style="text-align:left">每季</td></tr>
+
+<tr><td>D8</td><td style="text-align:left">SBOM 對外提供（應主管機關要求）</td><td style="text-align:left">Annex VII 8</td>
+<td class="I">I</td><td class="R">R</td><td></td><td class="C">C</td><td class="C">C</td><td></td><td class="C">C</td><td></td><td class="A">A</td><td></td><td></td><td></td><td></td><td class="R">R</td><td style="text-align:left">應要求時</td></tr>
+
+<!-- E. 風險評估 -->
+<tr class="cat"><td colspan="18">E. 產品網路安全風險評估（CRA + MDR 雙軌設計）</td></tr>
+<tr><td>E1</td><td style="text-align:left">產品資產清單建立<br/>(HW/FW/SW/Data/Interfaces)</td><td style="text-align:left">Annex VII 3</td>
+<td></td><td></td><td class="R">R</td><td class="R">R</td><td class="R">R</td><td></td><td></td><td class="C">C</td><td class="A">A</td><td></td><td></td><td></td><td></td><td></td><td style="text-align:left">每產品專案</td></tr>
+
+<tr><td>E2</td><td style="text-align:left">威脅識別與攻擊面分析</td><td style="text-align:left">Annex VII 3</td>
+<td></td><td></td><td class="C">C</td><td class="R">R</td><td class="R">R</td><td></td><td></td><td></td><td class="A">A</td><td></td><td></td><td></td><td></td><td></td><td style="text-align:left">設計階段</td></tr>
+
+<tr><td>E3</td><td style="text-align:left">風險評估與風險登錄</td><td style="text-align:left">Annex VII 3<br/>MDR §17.1</td>
+<td></td><td></td><td class="C">C</td><td class="R">R</td><td class="R">R</td><td class="C">C</td><td class="C">C</td><td></td><td class="A">A</td><td></td><td></td><td></td><td></td><td></td><td style="text-align:left">設計+年度</td></tr>
+
+<tr><td>E4</td><td style="text-align:left">殘餘風險接受決策</td><td style="text-align:left">Art.13(2)</td>
+<td class="C">C</td><td></td><td></td><td class="C">C</td><td class="C">C</td><td></td><td class="C">C</td><td class="A">A</td><td class="R">R</td><td></td><td></td><td></td><td></td><td></td><td style="text-align:left">風險評估後</td></tr>
+
+<!-- F. 供應鏈 -->
+<tr class="cat"><td colspan="18">F. 供應鏈安全管理</td></tr>
+<tr><td>F1</td><td style="text-align:left">關鍵供應商安全評估<br/>(Intel CPU、觸控模組、Wi-Fi/BT模組、BIOS 供應商（AMI / Insyde / Phoenix）、OS授權)</td><td style="text-align:left">Art.13(5)</td>
+<td></td><td></td><td class="C">C</td><td class="C">C</td><td></td><td></td><td></td><td></td><td class="A">A</td><td class="R">R</td><td></td><td></td><td></td><td></td><td style="text-align:left">新供應商引入前</td></tr>
+
+<tr><td>F2</td><td style="text-align:left">供應商年度安全重評</td><td style="text-align:left">Art.13(5)</td>
+<td></td><td></td><td></td><td class="C">C</td><td></td><td></td><td></td><td></td><td class="A">A</td><td class="R">R</td><td></td><td></td><td></td><td></td><td style="text-align:left">年度</td></tr>
+
+<tr><td>F3</td><td style="text-align:left">供應商合約 CRA 條款納入</td><td style="text-align:left">Art.13(5)</td>
+<td></td><td></td><td></td><td></td><td></td><td></td><td class="A">A</td><td></td><td class="C">C</td><td class="R">R</td><td></td><td></td><td></td><td></td><td style="text-align:left">合約簽訂/續約時</td></tr>
+
+<tr><td>F4</td><td style="text-align:left">Intel PSIRT 安全通告處理</td><td style="text-align:left">Art.13(5)(6)</td>
+<td></td><td></td><td class="C">C</td><td class="R">R</td><td></td><td></td><td></td><td></td><td class="A">A</td><td class="C">C</td><td></td><td></td><td></td><td></td><td style="text-align:left">持續</td></tr>
+
+<!-- G. 技術文件與 CE -->
+<tr class="cat"><td colspan="18">G. 技術文件、DoC 與 CE 標示</td></tr>
+<tr><td>G1</td><td style="text-align:left">CRA Annex VII 技術文件撰寫</td><td style="text-align:left">Art.31<br/>Annex VII</td>
+<td></td><td class="R">R</td><td class="R">R</td><td class="R">R</td><td class="R">R</td><td class="C">C</td><td class="C">C</td><td class="C">C</td><td class="A">A</td><td></td><td></td><td></td><td></td><td></td><td style="text-align:left">產品上市前</td></tr>
+
+<tr><td>G2</td><td style="text-align:left">EU DoC 簽署（CRA 產品）</td><td style="text-align:left">Art.13(12)<br/>Annex V</td>
+<td class="A">A</td><td class="R">R</td><td></td><td></td><td></td><td></td><td class="C">C</td><td></td><td class="C">C</td><td></td><td></td><td></td><td></td><td class="I">I</td><td style="text-align:left">產品上市前</td></tr>
+
+<tr><td>G3</td><td style="text-align:left">CE 標示管理（CRA + MDR 整合）</td><td style="text-align:left">Art.13(13)</td>
+<td></td><td class="I">I</td><td></td><td></td><td></td><td class="R">R</td><td class="A">A</td><td class="C">C</td><td></td><td></td><td class="R">R</td><td></td><td></td><td></td><td style="text-align:left">產品上市前</td></tr>
+
+<tr><td>G4</td><td style="text-align:left">技術文件保存（10 年）</td><td style="text-align:left">Art.13(7)</td>
+<td></td><td class="A">A</td><td></td><td></td><td></td><td class="R">R</td><td class="C">C</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td style="text-align:left">持續</td></tr>
+
+<tr><td>G5</td><td style="text-align:left">使用者安全資訊提供（Annex II）</td><td style="text-align:left">Annex II</td>
+<td></td><td></td><td></td><td class="C">C</td><td class="C">C</td><td></td><td class="C">C</td><td class="A">A</td><td></td><td></td><td></td><td class="R">R</td><td class="R">R</td><td></td><td style="text-align:left">產品上市時</td></tr>
+
+<!-- H. 生產與上市後 -->
+<tr class="cat"><td colspan="18">H. 生產安全與上市後監控</td></tr>
+<tr><td>H1</td><td style="text-align:left">SBIP 工廠韌體燒錄安全控制</td><td style="text-align:left">Annex VII 2(c)</td>
+<td></td><td></td><td class="C">C</td><td class="C">C</td><td></td><td class="C">C</td><td></td><td></td><td class="A">A</td><td></td><td class="R">R</td><td></td><td></td><td></td><td style="text-align:left">每批生產</td></tr>
+
+<tr><td>H2</td><td style="text-align:left">出廠安全功能驗證</td><td style="text-align:left">Annex VII 2(c)</td>
+<td></td><td></td><td></td><td class="C">C</td><td></td><td class="R">R</td><td></td><td></td><td class="A">A</td><td></td><td class="R">R</td><td></td><td></td><td></td><td style="text-align:left">每批生產</td></tr>
+
+<tr><td>H3</td><td style="text-align:left">上市後合規監控</td><td style="text-align:left">Art.13(9)</td>
+<td class="I">I</td><td class="R">R</td><td></td><td class="C">C</td><td class="C">C</td><td></td><td class="C">C</td><td class="C">C</td><td class="A">A</td><td></td><td></td><td></td><td></td><td class="C">C</td><td style="text-align:left">持續</td></tr>
+
+<tr><td>H4</td><td style="text-align:left">產品不合規矯正/召回</td><td style="text-align:left">Art.13(9)(10)</td>
+<td class="A">A</td><td class="R">R</td><td class="R">R</td><td class="R">R</td><td class="R">R</td><td class="C">C</td><td class="R">R</td><td class="C">C</td><td class="C">C</td><td></td><td class="R">R</td><td class="R">R</td><td class="R">R</td><td class="R">R</td><td style="text-align:left">事件發生時</td></tr>
+
+<tr><td>H5</td><td style="text-align:left">歐盟市場監管機關回應</td><td style="text-align:left">Art.52</td>
+<td class="A">A</td><td class="R">R</td><td></td><td class="C">C</td><td class="C">C</td><td class="C">C</td><td class="R">R</td><td></td><td class="C">C</td><td></td><td></td><td></td><td></td><td class="R">R</td><td style="text-align:left">應要求時</td></tr>
+
+<!-- I. 訓練 -->
+<tr class="cat"><td colspan="18">I. 教育訓練與持續改善</td></tr>
+<tr><td>I1</td><td style="text-align:left">CRA/MDR 安全意識訓練</td><td style="text-align:left">IEC 62443-4-1<br/>SM-4</td>
+<td class="I">I</td><td class="A">A</td><td class="R">R</td><td class="R">R</td><td class="R">R</td><td class="R">R</td><td class="R">R</td><td class="R">R</td><td class="R">R</td><td class="R">R</td><td class="R">R</td><td></td><td class="R">R</td><td></td><td style="text-align:left">年度+新人</td></tr>
+
+<tr><td>I2</td><td style="text-align:left">Art.14 通報模擬演練</td><td style="text-align:left">Art.14</td>
+<td class="I">I</td><td class="A">A</td><td></td><td class="R">R</td><td class="R">R</td><td></td><td></td><td></td><td class="R">R</td><td></td><td></td><td></td><td class="R">R</td><td class="R">R</td><td style="text-align:left">半年度</td></tr>
+
+<tr><td>I3</td><td style="text-align:left">流程有效性審查與持續改善</td><td style="text-align:left">Art.13<br/>ISO 13485 §8</td>
+<td class="I">I</td><td class="A">A</td><td></td><td class="C">C</td><td class="C">C</td><td class="C">C</td><td class="C">C</td><td></td><td class="R">R</td><td></td><td></td><td></td><td></td><td></td><td style="text-align:left">年度</td></tr>
+
+</tbody>
+</table>
+
+<!-- 4. Art.14 升級通報鏈 -->
+<h2>4. Art. 14 AEV 通報升級鏈（24 小時內完成）</h2>
+
+<div style="background:#fff;border:2pt solid #dc2626;border-radius:6pt;padding:10pt;margin:8pt 0">
+<div class="esc">
+<div><b>T+0h</b> → <b>發現/接獲漏洞</b>（CVE 監控 / security@ / Intel PSIRT 通告 / 客戶回報）</div>
+<div style="padding-left:40pt">接收：<b>SEC</b>（PSIRT 值班）或 <b>SUP</b>（客服）→ 立即轉 SEC</div>
+
+<div style="margin-top:5pt"><b>T+1h</b> → <b>初步評估</b>：影響哪些產品？是否為 AEV？</div>
+<div style="padding-left:40pt">執行：<b>SEC</b> + <b>RD-FW</b>（韌體產品）/ <b>RD-SW</b>（WRDM）</div>
+<div style="padding-left:40pt">工具：SBOM 交叉比對（韌體 SBOM + WRDM SBOM）</div>
+
+<div style="margin-top:5pt"><b>T+2h</b> → <b>AEV 確認</b> → 啟動 Art. 14 通報</div>
+<div style="padding-left:40pt">決策：<b>SEC（PSIRT 主管）</b></div>
+<div style="padding-left:40pt">通知：<b>MGT</b> + <b>PM</b> + <b>RA</b>（法規）+ <b>EPT</b>（歐盟端）</div>
+
+<div style="margin-top:5pt"><b>T+4h</b> → <b>受影響產品清單</b>（含醫療/工業產品線、OEM 客戶產品）</div>
+<div style="padding-left:40pt">執行：<b>SEC</b> + <b>RD-FW</b> + <b>PDM</b></div>
+<div style="padding-left:40pt">⚕️ 若影響醫療產品：<b>RA</b> 同步評估是否觸發 MDR 安全矯正措施通報</div>
+<div style="padding-left:40pt">若影響 OEM 客戶產品：<b>MKT</b> 同步通知品牌商</div>
+
+<div style="margin-top:5pt"><b>T+8h</b> → <b>填寫 ENISA 24hr 早期預警範本</b></div>
+<div style="padding-left:40pt">執行：<b>SEC</b>　審核：<b>SEC（PSIRT 主管）</b></div>
+
+<div style="margin-top:5pt;color:#dc2626;font-weight:700"><b>T+24h</b> → <b>提交 ENISA 早期預警（Art. 14(2)(a) 截止）</b></div>
+<div style="padding-left:40pt">提交：<b>SEC</b> 或 <b>EPT</b>（若由歐盟端提交）</div>
+</div>
+</div>
+
+<div class="warn">
+<b>⚕️ 醫療產品雙軌通報注意事項：</b>若同一漏洞同時影響 CRA 管轄產品（工業系列）與 MDR 管轄產品（醫療系列），需同時啟動兩條通報鏈：<br/>
+• <b>CRA Art. 14</b> → ENISA 通報（24hr/72hr/14day）— 針對工業產品<br/>
+• <b>MDR Art. 87+89</b> → 安全矯正措施現場安全通告（FSCA/FSN）— 針對醫療產品，通報對象為各國 Competent Authority<br/>
+RA（法規事務）部門在此情境下扮演雙軌通報的協調角色。
+</div>
+
+<h3>4.1 ENISA 通報授權人員</h3>
+<table>
+<tr><th style="width:5%">順位</th><th style="width:18%">姓名</th><th style="width:15%">職稱</th><th style="width:10%">所在地</th><th style="width:17%">手機</th><th style="width:17%">Email</th><th style="width:18%">備註</th></tr>
+<tr><td>1</td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="text" value="台灣"></td><td><input type="text" placeholder="手機"></td><td><input type="email" placeholder="email"></td><td><input type="text" value="SEC/PSIRT 主管"></td></tr>
+<tr><td>2</td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="text" value="台灣"></td><td><input type="text" placeholder="手機"></td><td><input type="email" placeholder="email"></td><td><input type="text" value="SEC/PSIRT 副主管"></td></tr>
+<tr><td>3</td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="text" value="荷蘭"></td><td><input type="text" placeholder="手機"></td><td><input type="email" placeholder="email"></td><td><input type="text" value="EPT 歐洲端窗口"></td></tr>
+</table>
+<p style="font-size:8pt;color:#666">建議台灣+荷蘭至少各 1 人，覆蓋不同時區以確保 24hr 可達性。</p>
+
+<!-- 5. 自有品牌 vs OEM -->
+<h2>5. <input type="text" value="Wincomm" style="width:80pt;font-size:11.5pt;font-weight:700;color:#0f2b5b;border:none;border-bottom:1pt dashed #cbd5e1;background:transparent"> 自有品牌 vs. OEM/ODM/DMS — 責任劃分</h2>
+
+<table>
+<tr><th style="width:22%">CRA 義務</th><th style="width:12%">條文</th><th style="width:28%">Wincomm 自有品牌<br/><span style="font-weight:400;font-size:7.5pt">（Wincomm 為製造商）</span></th><th style="width:28%">DMS/ODM 代工<br/><span style="font-weight:400;font-size:7.5pt">（SI/VAR 品牌商為製造商）</span></th><th style="width:10%">醫療產品<br/><span style="font-weight:400;font-size:7.5pt">（若 MDR 管轄）</span></th></tr>
+<tr><td>DoC 簽署</td><td>Art.13(12)</td><td style="background:#fef2f2"><b>Wincomm</b> 簽署</td><td><b>品牌商</b>簽署</td><td>依 <b>MDR</b> 簽署</td></tr>
+<tr><td>CE 標示</td><td>Art.13(13)</td><td style="background:#fef2f2"><b>Wincomm</b></td><td><b>品牌商</b></td><td>依 <b>MDR</b></td></tr>
+<tr><td>技術文件</td><td>Art.31</td><td style="background:#fef2f2"><b>Wincomm</b></td><td><b>品牌商</b>彙整；Wincomm 提供 §2/§3/§6/§8</td><td>依 <b>MDR</b></td></tr>
+<tr><td>ENISA 通報</td><td>Art.14</td><td style="background:#fef2f2"><b>Wincomm</b>（透過 SEC+EPT）</td><td><b>品牌商</b>通報；Wincomm 提供技術分析並同步通知</td><td>MDR Art.87+89<br/>安全矯正措施通報</td></tr>
+<tr><td>安全更新</td><td>Annex I, Part II (5)</td><td style="background:#fef2f2"><b>Wincomm</b></td><td>Wincomm <b>開發</b>修補；品牌商發布</td><td>依合約</td></tr>
+<tr><td>SBOM 維護</td><td>Annex I, Part II (1)(8)</td><td style="background:#fef2f2"><b>Wincomm</b></td><td>Wincomm <b>產生</b>SBOM 提供品牌商</td><td>依合約</td></tr>
+<tr><td>CVD 政策</td><td>Annex I, Part II (7)</td><td style="background:#fef2f2"><b>Wincomm</b> 公開</td><td><b>品牌商</b>公開；Wincomm 建立內部接收</td><td>建議也建立</td></tr>
+<tr><td>支援期限</td><td>Art.13(8)</td><td style="background:#fef2f2"><b>Wincomm</b> 宣告</td><td><b>品牌商</b>宣告；Wincomm 確認技術可行</td><td>依 MDR</td></tr>
+</table>
+
+<div class="note">
+<b>DMS 商業模式的 CRA 影響：</b>Wincomm 定位為 DMS（Design and Manufacturing Service），意味著大部分產品可能以 SI/VAR 品牌商的名義在歐盟上市。在此模式下，品牌商是 CRA 的「製造商」，但品牌商會高度依賴 Wincomm 提供安全開發證據、SBOM、漏洞修補等技術內容。<b>Wincomm 建立的 CRA 合規制度，不僅服務自有品牌，更是 DMS 商業模式的核心競爭力。</b>
+</div>
+
+<!-- 6. 權責衝突 -->
+<h2>6. 權責衝突處理機制</h2>
+<table>
+<tr><th style="width:8%">層級</th><th style="width:30%">衝突類型</th><th style="width:30%">處理方式</th><th style="width:17%">決策者</th><th style="width:15%">時限</th></tr>
+<tr><td><b>L1</b></td><td>R 和 C 意見不一致</td><td>由 A（當責者）裁決</td><td>A 角色</td><td>2 工作天</td></tr>
+<tr><td><b>L2</b></td><td>部門間對「誰是 R」有爭議</td><td>PM 協調；必要時提報指導委員會</td><td>PM / 指導委員會</td><td>5 工作天</td></tr>
+<tr><td><b>L3</b></td><td>Art. 14 通報時限壓力下的緊急決策</td><td>SEC（PSIRT 主管）有權逕行決策</td><td>SEC</td><td>即時</td></tr>
+<tr><td><b>L4</b></td><td>CRA vs. MDR 管轄爭議（同一產品兩法規重疊）</td><td>RA + SEC + PDM 共同協商</td><td>RA</td><td>5 工作天</td></tr>
+<tr><td><b>L5</b></td><td>OEM 客戶與 Wincomm 的責任歸屬爭議</td><td>MKT + RA 共同協商；必要時提報 MGT</td><td>MGT</td><td>10 工作天</td></tr>
+<tr><td><b>L6</b></td><td>台灣總部與 European Portwell 的執行權限爭議</td><td>PM 協調；重大事項提報 MGT + 瑞傳科技</td><td>MGT</td><td>5 工作天</td></tr>
+</table>
+
+<!-- 7. 審查 -->
+<h2>7. RACI 矩陣審查與更新機制</h2>
+<table>
+<tr><th style="width:22%">觸發條件</th><th style="width:33%">說明</th><th style="width:18%">負責人</th><th style="width:27%">處理方式</th></tr>
+<tr><td>定期審查</td><td>每季審查 RACI 適切性</td><td>PM + SEC</td><td>審查會議 → 更新文件</td></tr>
+<tr><td>組織變更</td><td>部門新增/合併、主管異動</td><td>PM</td><td>5 工作天內更新</td></tr>
+<tr><td>新產品線</td><td>新增產品類別或進入新的 CRA 分類</td><td>RA + SEC</td><td>評估是否調整 RACI</td></tr>
+<tr><td>法規更新</td><td>CRA 修訂、MDR 網路安全指引更新、新調和標準</td><td>RA + SEC</td><td>評估新增/修改活動</td></tr>
+<tr><td>事件驅動</td><td>漏洞處理中發現權責不清</td><td>SEC</td><td>事後檢討 → 更新</td></tr>
+<tr><td>MDR 變更</td><td>醫療產品 MDR 認證狀態變更（新增/撤銷）</td><td>RA</td><td>重新評估 CRA/MDR 管轄</td></tr>
+</table>
+
+<!-- 8. 簽核 -->
+<h2>8. 簽核</h2>
+<p>茲確認本 RACI 矩陣所載之各項 CRA 合規活動責任分工。各部門對口窗口已確認其角色與職責。</p>
+
+<table style="font-size:8.5pt;margin-top:10pt">
+<tr><th style="width:8%">代碼</th><th style="width:14%">部門</th><th style="width:16%">對口窗口</th><th style="width:14%">職稱</th><th style="width:12%">日期</th><th style="width:18%">簽名</th><th style="width:18%">備註</th></tr>
+<tr><td><b>MGT</b></td><td>管理層</td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="text" placeholder="日期"></td><td></td><td></td></tr>
+<tr><td><b>PM</b></td><td>專案管理</td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="text" placeholder="日期"></td><td></td><td></td></tr>
+<tr><td><b>RD-HW</b></td><td>硬體研發</td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="text" placeholder="日期"></td><td></td><td></td></tr>
+<tr><td><b>RD-FW</b></td><td>韌體研發</td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="text" placeholder="日期"></td><td></td><td></td></tr>
+<tr><td><b>RD-SW</b></td><td>WRDM 軟體</td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="text" placeholder="日期"></td><td></td><td></td></tr>
+<tr><td><b>QA</b></td><td>品保</td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="text" placeholder="日期"></td><td></td><td>ISO 13485 管理代表</td></tr>
+<tr><td><b>RA</b></td><td>法規事務</td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="text" placeholder="日期"></td><td></td><td>MDR/CRA 雙軌關鍵</td></tr>
+<tr><td><b>PDM</b></td><td>產品管理</td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="text" placeholder="日期"></td><td></td><td></td></tr>
+<tr><td><b>SEC</b></td><td>資安</td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="text" placeholder="日期"></td><td></td><td>PSIRT 歸屬</td></tr>
+<tr><td><b>SCM</b></td><td>採購</td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="text" placeholder="日期"></td><td></td><td></td></tr>
+<tr><td><b>MFG</b></td><td>製造</td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="text" placeholder="日期"></td><td></td><td>SBIP 工廠</td></tr>
+<tr><td><b>MKT</b></td><td>業務</td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="text" placeholder="日期"></td><td></td><td></td></tr>
+<tr><td><b>SUP</b></td><td>客服</td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="text" placeholder="日期"></td><td></td><td></td></tr>
+<tr><td><b>EPT</b></td><td>European Portwell</td><td><input type="text" placeholder="姓名"></td><td><input type="text" placeholder="職稱"></td><td><input type="text" placeholder="日期"></td><td></td><td>荷蘭</td></tr>
+</table>
+
+<div class="footer">
+文件編號：<input type="text" value="THEONE-WINCOMM-CRA-P0-D2-v1.0" style="width:160pt;text-align:center;font-size:7pt;color:#999;border:none;border-bottom:1pt dashed #ccc;background:transparent"> ｜ 機密等級：<input type="text" value="限閱" style="width:40pt;text-align:center;font-size:7pt;color:#999;border:none;border-bottom:1pt dashed #ccc;background:transparent"><br/>
+© <input type="text" value="歐恩壹檢測技術股份有限公司" style="width:160pt;text-align:center;font-size:7pt;color:#999;border:none;border-bottom:1pt dashed #ccc;background:transparent"> — 未經授權不得複製或散佈
+</div>
+
+  <script src="home-fab.js"></script>
+  <script src="state-sync.js"></script>
+</body>
+</html>

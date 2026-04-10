@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CRA Gap Analysis — Department Interview Question Bank</title>
+<style>
+@page{size:A4 landscape;margin:12mm 10mm}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Calibri","Microsoft JhengHei","Noto Sans TC",sans-serif;color:#1a1a1a;line-height:1.55;font-size:10pt;padding:15mm 15mm;max-width:290mm;margin:0 auto;background:#fff}
+h1{font-size:16pt;color:#0f2b5b;text-align:center;margin-bottom:2pt}
+h2{font-size:12pt;color:#0f2b5b;margin:16pt 0 5pt;padding-bottom:3pt;border-bottom:2pt solid #1e40af;page-break-after:avoid}
+h3{font-size:10.5pt;color:#1e40af;margin:10pt 0 4pt;page-break-after:avoid}
+p{margin:2pt 0 5pt}
+table{border-collapse:collapse;width:100%;margin:5pt 0 8pt;font-size:9pt}
+th{background:#0f2b5b;color:#fff;padding:4pt 5pt;text-align:left;font-weight:600;border:1pt solid #0f2b5b}
+td{padding:4pt 5pt;border:1pt solid #bbb;vertical-align:top}
+tr:nth-child(even){background:#f5f7fa}
+.header{text-align:center;border-bottom:3pt solid #0f2b5b;padding-bottom:10pt;margin-bottom:12pt}
+.header .logos{font-size:8.5pt;color:#666;margin-bottom:5pt}
+.header .doc-id{font-size:7.5pt;color:#888;margin-top:5pt}
+.meta td{padding:3pt 5pt;border:1pt solid #ccc}
+.meta td:first-child{background:#f0f4f8;font-weight:bold;width:25%}
+input[type=text]{width:100%;padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+input:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+textarea{width:100%;min-height:28pt;padding:3pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:8.5pt;font-family:inherit;background:#fffff0;resize:vertical}
+textarea:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+select{padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+.note{background:#fffbeb;border-left:3pt solid #f59e0b;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.info{background:#eff6ff;border-left:3pt solid #3b82f6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+
+/* Tags */
+.tag{display:inline-block;padding:1pt 7pt;border-radius:8pt;font-size:7.5pt;font-weight:700;white-space:nowrap}
+.tag-ref{background:#e0e7ff;color:#3730a3}
+.tag-pass{background:#dcfce7;color:#166534}
+.tag-partial{background:#fef9c3;color:#854d0e}
+.tag-fail{background:#fecaca;color:#991b1b}
+.tag-na{background:#e5e7eb;color:#555}
+
+/* Summary dashboard */
+.dash{display:flex;gap:8pt;margin:8pt 0;flex-wrap:wrap}
+.dash .card{flex:1;min-width:90pt;border:1pt solid #e2e8f0;border-radius:6pt;padding:8pt;text-align:center}
+.dash .card .num{font-size:22pt;font-weight:700}
+.dash .card .label{font-size:8pt;color:#666}
+.card-total .num{color:#0f2b5b}
+.card-pass .num{color:#166534}
+.card-partial .num{color:#854d0e}
+.card-fail .num{color:#991b1b}
+.card-na .num{color:#555}
+
+/* Collapsible sections */
+.dept-section{margin:10pt 0;border:1pt solid #e2e8f0;border-radius:6pt;overflow:hidden}
+.dept-header{background:#0f2b5b;color:#fff;padding:8pt 12pt;font-size:11pt;font-weight:700;cursor:pointer;display:flex;justify-content:space-between;align-items:center;user-select:none}
+.dept-header:hover{background:#1e3a6e}
+.dept-header .arrow{transition:transform .2s;font-size:12pt}
+.dept-header .arrow.open{transform:rotate(90deg)}
+.dept-header .dept-count{font-size:8.5pt;font-weight:400;opacity:.8}
+.dept-body{padding:6pt 8pt;display:none}
+.dept-body.show{display:block}
+
+/* Question table */
+.q-tbl{margin:4pt 0}
+.q-tbl th{font-size:8pt;padding:3pt 5pt}
+.q-tbl td{font-size:8.5pt;padding:4pt 5pt}
+.q-tbl .q-num{width:3%;text-align:center;font-weight:700;color:#1e40af}
+.q-tbl .q-text{width:28%}
+.q-tbl .q-ref{width:10%;text-align:center}
+.q-tbl .q-cat{width:9%;text-align:center}
+.q-tbl .q-notes{width:30%}
+.q-tbl .q-guide{width:20%;font-size:7.5pt;color:#666}
+
+/* Tooltip */
+.guide-tip{position:relative;cursor:help;border-bottom:1pt dotted #999}
+.guide-tip .tip-text{display:none;position:absolute;bottom:100%;left:0;background:#333;color:#fff;padding:6pt 8pt;border-radius:4pt;font-size:8pt;width:200pt;z-index:50;line-height:1.4;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.guide-tip:hover .tip-text{display:block}
+
+.footer{text-align:center;font-size:7pt;color:#999;margin-top:16pt;border-top:1pt solid #ddd;padding-top:4pt}
+.print-btn{position:fixed;bottom:20px;right:20px;background:#0f2b5b;color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:100}
+.save-btn{position:fixed;bottom:20px;right:160px;background:#166534;color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:100}
+
+@media print{
+.print-btn,.save-btn{display:none!important}
+input,textarea,select{border:none!important;background:transparent!important}
+.dept-body{display:block!important}
+.dept-section{page-break-inside:avoid}
+body{font-size:8pt;padding:5mm}
+}
+</style>
+</head>
+<body>
+
+<button class="print-btn" onclick="window.print()">&#128424; Print / PDF</button>
+<button class="save-btn" onclick="saveAll()">&#128190; Save</button>
+
+<!-- HEADER -->
+<div class="header">
+<div class="logos"><input type="text" value="TheONE Certification" style="width:40%;text-align:center;font-size:8.5pt;color:#666"> &times; <input type="text" value="Wincomm Corporation" style="width:40%;text-align:center;font-size:8.5pt;color:#666"></div>
+<h1>CRA Gap Analysis<br/>Department Interview Question Bank</h1>
+<p style="font-size:10pt;color:#444">EU Cyber Resilience Act &mdash; Regulation (EU) 2024/2847 &mdash; Phase 1 Interviews</p>
+<div class="doc-id">Doc ID: <input type="text" value="P1-QBank" style="width:60pt;font-size:7.5pt;color:#888;text-align:center"> | Version: <input type="text" value="1.0" style="width:30pt;font-size:7.5pt;color:#888;text-align:center"> | Classification: <input type="text" value="Confidential" style="width:70pt;font-size:7.5pt;color:#888;text-align:center"></div>
+</div>
+
+<!-- META -->
+<table class="meta">
+<tr><td>Document ID</td><td><input type="text" value="THEONE-WINCOMM-CRA-P1-QBANK-v1.0"></td></tr>
+<tr><td>Date</td><td><input type="text" value="2026 /　　/　　"></td></tr>
+<tr><td>Interviewer(s)</td><td><input type="text" value=""></td></tr>
+<tr><td>Interview Period</td><td><input type="text" value="Phase 1 — W2"></td></tr>
+</table>
+
+<div class="note"><b>Instructions:</b> Click each department header to expand/collapse. For each question, select a Category (Compliant / Partial / Gap / N/A), add interview notes, and refer to the guidance column. Use the Save button to persist data to browser localStorage.</div>
+
+<!-- SUMMARY DASHBOARD -->
+<h2>Summary Dashboard</h2>
+<div class="dash">
+<div class="card card-total"><div class="num" id="cnt-total">82</div><div class="label">Total Questions</div></div>
+<div class="card card-pass"><div class="num" id="cnt-pass">0</div><div class="label">Compliant</div></div>
+<div class="card card-partial"><div class="num" id="cnt-partial">0</div><div class="label">Partial</div></div>
+<div class="card card-fail"><div class="num" id="cnt-fail">0</div><div class="label">Gap</div></div>
+<div class="card card-na"><div class="num" id="cnt-na">0</div><div class="label">N/A</div></div>
+</div>
+
+<!-- ================================================================ -->
+<!-- DEPARTMENT 1: RD-FW -->
+<!-- ================================================================ -->
+<div class="dept-section">
+<div class="dept-header" onclick="toggleDept(this)">
+<span><span class="arrow">&#9654;</span> &nbsp;Department 1: RD-FW (Firmware / Embedded Software)</span>
+<span class="dept-count">18 questions</span>
+</div>
+<div class="dept-body">
+<table class="q-tbl">
+<tr><th class="q-num">#</th><th class="q-text">Question</th><th class="q-ref">CRA Reference</th><th class="q-cat">Category</th><th class="q-notes">Interview Notes</th><th class="q-guide">What to Look For</th></tr>
+<tr><td class="q-num">1</td><td>Describe your firmware development process. Is it documented?</td><td><span class="tag tag-ref">Annex I(1), SM-1</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Written SOP; version control; evidence of consistent use; alignment with IEC 62443-4-1 SM-1.</td></tr>
+<tr><td class="q-num">2</td><td>Do you have secure coding guidelines? Which standards (CERT C, MISRA)?</td><td><span class="tag tag-ref">Annex I(1), SI-2</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Named standard (CERT C, MISRA); documented guidelines; developer awareness.</td></tr>
+<tr><td class="q-num">3</td><td>Do you use static analysis tools (SAST) in your build pipeline?</td><td><span class="tag tag-ref">SVV-4, SI-3</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Tool name; CI/CD integration; how findings are triaged; fix rate.</td></tr>
+<tr><td class="q-num">4</td><td>How do you manage third-party software components? Do you maintain a component inventory?</td><td><span class="tag tag-ref">Art.13(5), SM-12</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Inventory list; version tracking; license awareness; update process.</td></tr>
+<tr><td class="q-num">5</td><td>Do you generate SBOM for your products? In what format?</td><td><span class="tag tag-ref">Annex I Part II(1), SM-13</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">SPDX or CycloneDX format; automated generation; coverage completeness.</td></tr>
+<tr><td class="q-num">6</td><td>Is Secure Boot enabled on your products? How is it configured?</td><td><span class="tag tag-ref">Annex I(2)(f), SD-1</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Key management; chain of trust; UEFI Secure Boot configuration; cannot be bypassed.</td></tr>
+<tr><td class="q-num">7</td><td>How are firmware updates delivered to customers? Signed? Automatic?</td><td><span class="tag tag-ref">Annex I Part II(7)(8), SUM-4/6</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Delivery mechanism; digital signature; rollback protection; user notification.</td></tr>
+<tr><td class="q-num">8</td><td>Can security updates be provided separately from functional updates?</td><td><span class="tag tag-ref">Annex I Part II(2), SUM-7</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Ability to decouple security patches; independent deployment timeline.</td></tr>
+<tr><td class="q-num">9</td><td>What is your BIOS vendor? How do you receive their security advisories?</td><td><span class="tag tag-ref">Art.13(5)</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Vendor name; advisory subscription; response SLA; integration into patching.</td></tr>
+<tr><td class="q-num">10</td><td>How do you handle Intel microcode/CPU security updates?</td><td><span class="tag tag-ref">Art.13(5), DM-1</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Intel SA monitoring; microcode integration; BIOS update timeline; customer communication.</td></tr>
+<tr><td class="q-num">11</td><td>Do you perform threat modeling during product design?</td><td><span class="tag tag-ref">SRM-4, SD-1</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Methodology (STRIDE, PASTA); documented outputs; integration into design reviews.</td></tr>
+<tr><td class="q-num">12</td><td>What are the default credentials on your products? Are users forced to change them?</td><td><span class="tag tag-ref">Annex I(2)(b), SD-5</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">No universal defaults; unique-per-device or forced change on first login; CRA prohibits common defaults.</td></tr>
+<tr><td class="q-num">13</td><td>Do you have a process for reviewing code changes for security implications?</td><td><span class="tag tag-ref">SI-1</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Code review process; security-focused checklist; reviewer qualifications.</td></tr>
+<tr><td class="q-num">14</td><td>How do you validate inputs from external interfaces (Ethernet, USB, serial)?</td><td><span class="tag tag-ref">SI-2</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Input validation routines; boundary checks; fuzzing results; known attack surface handling.</td></tr>
+<tr><td class="q-num">15</td><td>What exploitation mitigation techniques are enabled (ASLR, DEP, stack canaries)?</td><td><span class="tag tag-ref">Annex I(2)(k)</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Compiler flags; OS-level mitigations; verification method; coverage across products.</td></tr>
+<tr><td class="q-num">16</td><td>Does the product have debug ports (JTAG, serial console) accessible in production?</td><td><span class="tag tag-ref">Annex I(2)(j), SD-4</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Debug interfaces disabled or protected; no exposed JTAG in production; physical inspection.</td></tr>
+<tr><td class="q-num">17</td><td>How long do you typically provide firmware updates for a product?</td><td><span class="tag tag-ref">Art.13(8), SM-11</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Defined support period; minimum 5 years per CRA; communicated to customers.</td></tr>
+<tr><td class="q-num">18</td><td>Do you have a process for security testing (DAST, fuzzing, penetration testing)?</td><td><span class="tag tag-ref">SVV-4/5/6</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Tools used; frequency; scope; how findings feed into development cycle.</td></tr>
+</table>
+</div>
+</div>
+
+<!-- ================================================================ -->
+<!-- DEPARTMENT 2: RD-HW -->
+<!-- ================================================================ -->
+<div class="dept-section">
+<div class="dept-header" onclick="toggleDept(this)">
+<span><span class="arrow">&#9654;</span> &nbsp;Department 2: RD-HW (Hardware)</span>
+<span class="dept-count">12 questions</span>
+</div>
+<div class="dept-body">
+<table class="q-tbl">
+<tr><th class="q-num">#</th><th class="q-text">Question</th><th class="q-ref">CRA Reference</th><th class="q-cat">Category</th><th class="q-notes">Interview Notes</th><th class="q-guide">What to Look For</th></tr>
+<tr><td class="q-num">1</td><td>How do you select hardware components? Is security a selection criterion?</td><td><span class="tag tag-ref">Art.13(5)</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Selection checklist; security criteria documented; supplier security evaluation.</td></tr>
+<tr><td class="q-num">2</td><td>Do you maintain a hardware BOM with firmware versions?</td><td><span class="tag tag-ref">SM-12, PRE-8</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">BOM includes FW versions; tracked per product revision; links to SBOM.</td></tr>
+<tr><td class="q-num">3</td><td>Are TPM or hardware security modules used in any products?</td><td><span class="tag tag-ref">SD-1</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">TPM presence; version (1.2 vs 2.0); usage for key storage, measured boot.</td></tr>
+<tr><td class="q-num">4</td><td>How is physical access to internal components protected (tamper evidence)?</td><td><span class="tag tag-ref">Annex I(2)(f)</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Tamper-evident seals; chassis intrusion detection; physical security design.</td></tr>
+<tr><td class="q-num">5</td><td>Are debug/JTAG headers removed or disabled in production hardware?</td><td><span class="tag tag-ref">Annex I(2)(j)</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Headers depopulated; fuses blown; not accessible without disassembly.</td></tr>
+<tr><td class="q-num">6</td><td>How do you handle hardware component end-of-life from suppliers?</td><td><span class="tag tag-ref">Art.13(8)</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">EOL tracking process; impact assessment; last-time-buy strategy; alternative sourcing.</td></tr>
+<tr><td class="q-num">7</td><td>What Intel CPU platforms do you use? How do you track Intel security advisories?</td><td><span class="tag tag-ref">Art.13(5)</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Platform list; Intel SA subscription; response timeline; patch integration.</td></tr>
+<tr><td class="q-num">8</td><td>How do you ensure hardware integrity during manufacturing (anti-counterfeit)?</td><td><span class="tag tag-ref">Annex I(2)(f)</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Authorized distributors; incoming inspection; component authentication.</td></tr>
+<tr><td class="q-num">9</td><td>Are there hardware-based security features you could enable but haven't? (Secure Boot, TPM, TXT)</td><td><span class="tag tag-ref">SD-1</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">List of available but unused features; rationale for not enabling; enablement roadmap.</td></tr>
+<tr><td class="q-num">10</td><td>What wireless modules are used (WiFi/BT)? How are their firmware updates managed?</td><td><span class="tag tag-ref">Art.13(5)</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Module vendor and model; FW update mechanism; advisory monitoring.</td></tr>
+<tr><td class="q-num">11</td><td>How is the touchscreen controller firmware managed and updated?</td><td><span class="tag tag-ref">SM-12</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Controller vendor; update process; included in SBOM; vulnerability tracking.</td></tr>
+<tr><td class="q-num">12</td><td>Is there a factory reset mechanism (return to known secure state)?</td><td><span class="tag tag-ref">SD-6</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Reset mechanism; data erasure; returns to secure baseline; user-accessible.</td></tr>
+</table>
+</div>
+</div>
+
+<!-- ================================================================ -->
+<!-- DEPARTMENT 3: QA -->
+<!-- ================================================================ -->
+<div class="dept-section">
+<div class="dept-header" onclick="toggleDept(this)">
+<span><span class="arrow">&#9654;</span> &nbsp;Department 3: QA (Quality / Testing)</span>
+<span class="dept-count">15 questions</span>
+</div>
+<div class="dept-body">
+<table class="q-tbl">
+<tr><th class="q-num">#</th><th class="q-text">Question</th><th class="q-ref">CRA Reference</th><th class="q-cat">Category</th><th class="q-notes">Interview Notes</th><th class="q-guide">What to Look For</th></tr>
+<tr><td class="q-num">1</td><td>Describe your current testing process. Where does security testing fit?</td><td><span class="tag tag-ref">SVV-1~9</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Test process overview; security testing phase; dedicated security test cases.</td></tr>
+<tr><td class="q-num">2</td><td>Do you perform security-specific testing (beyond functional)?</td><td><span class="tag tag-ref">Annex I Part II(3)</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Vulnerability scanning; penetration testing; fuzz testing; security regression.</td></tr>
+<tr><td class="q-num">3</td><td>Do you have security test plans or acceptance criteria?</td><td><span class="tag tag-ref">SVV-8</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Documented test plans; pass/fail criteria for security; traceability to requirements.</td></tr>
+<tr><td class="q-num">4</td><td>Are testers independent from developers for security testing?</td><td><span class="tag tag-ref">SVV-1</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Organizational separation; independent verification; no self-testing of own code.</td></tr>
+<tr><td class="q-num">5</td><td>How do you verify products ship without known exploitable vulnerabilities?</td><td><span class="tag tag-ref">Annex I(2)(a)</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Pre-release vulnerability scan; CVE check against SBOM; sign-off gate.</td></tr>
+<tr><td class="q-num">6</td><td>Do you perform regression testing when applying security patches?</td><td><span class="tag tag-ref">SUM-1</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Regression suite; automated tests; coverage of critical functions after patching.</td></tr>
+<tr><td class="q-num">7</td><td>How is the release/sign-off process managed? Who approves release?</td><td><span class="tag tag-ref">SM-14/15</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Defined approval authority; security sign-off included; documented release checklist.</td></tr>
+<tr><td class="q-num">8</td><td>Do you verify Secure Boot and security configuration on production units?</td><td><span class="tag tag-ref">SD-5</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Production verification step; Secure Boot check in QA; configuration audit.</td></tr>
+<tr><td class="q-num">9</td><td>How do you verify firmware/software integrity before shipping?</td><td><span class="tag tag-ref">SM-6</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Hash verification; image signing check; golden image comparison.</td></tr>
+<tr><td class="q-num">10</td><td>Is there a formal design review process? Does it include security review?</td><td><span class="tag tag-ref">SD-3</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Design review records; security as agenda item; threat model review.</td></tr>
+<tr><td class="q-num">11</td><td>How does ISO 13485 Design Control (&sect;7.3) currently handle security?</td><td><span class="tag tag-ref">Integration</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Security in design inputs; cybersecurity risk in design FMEA; gap for CRA integration.</td></tr>
+<tr><td class="q-num">12</td><td>Do you maintain design verification/validation traceability?</td><td><span class="tag tag-ref">Annex VII</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Requirements traceability matrix; links to test evidence; CRA essential requirements coverage.</td></tr>
+<tr><td class="q-num">13</td><td>How are defects prioritized? Is there a security-specific severity classification?</td><td><span class="tag tag-ref">DM-3</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Severity scale includes security; CVSS usage; SLA for security defects.</td></tr>
+<tr><td class="q-num">14</td><td>What tools do you use for testing? (List: functional, performance, security)</td><td><span class="tag tag-ref">SVV tools</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Tool inventory; security tool gaps; integration into workflow.</td></tr>
+<tr><td class="q-num">15</td><td>How do you handle vulnerabilities found during testing?</td><td><span class="tag tag-ref">DM-4</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Escalation path; fix verification; tracking to closure; disclosure consideration.</td></tr>
+</table>
+</div>
+</div>
+
+<!-- ================================================================ -->
+<!-- DEPARTMENT 4: RA -->
+<!-- ================================================================ -->
+<div class="dept-section">
+<div class="dept-header" onclick="toggleDept(this)">
+<span><span class="arrow">&#9654;</span> &nbsp;Department 4: RA (Regulatory Affairs)</span>
+<span class="dept-count">10 questions</span>
+</div>
+<div class="dept-body">
+<table class="q-tbl">
+<tr><th class="q-num">#</th><th class="q-text">Question</th><th class="q-ref">CRA Reference</th><th class="q-cat">Category</th><th class="q-notes">Interview Notes</th><th class="q-guide">What to Look For</th></tr>
+<tr><td class="q-num">1</td><td>Which products have CE marking? Under which directives?</td><td><span class="tag tag-ref">Art.13(12)</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Product list with CE status; applicable directives; CRA will add new requirement.</td></tr>
+<tr><td class="q-num">2</td><td>Do you have EU Declaration of Conformity (DoC) documents?</td><td><span class="tag tag-ref">Art.13(20)</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Existing DoC templates; process for creating; readiness to add CRA reference.</td></tr>
+<tr><td class="q-num">3</td><td>Which products are classified as medical devices under MDR?</td><td><span class="tag tag-ref">Art.2(2)</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Product classification; MDR vs. CRA applicability; potential exclusions.</td></tr>
+<tr><td class="q-num">4</td><td>How do you maintain technical documentation? Where is it stored?</td><td><span class="tag tag-ref">Art.13(12)(13), Annex VII</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Document management system; retention policy; completeness vs. CRA Annex VII requirements.</td></tr>
+<tr><td class="q-num">5</td><td>Are you aware of CRA conformity assessment procedures (Module A/B+C/H)?</td><td><span class="tag tag-ref">Art.32</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Understanding of applicable module; self-assessment vs. third-party; readiness level.</td></tr>
+<tr><td class="q-num">6</td><td>How do you manage product labeling and identification?</td><td><span class="tag tag-ref">Art.13(15)(16)</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Label content; manufacturer info; product ID; space for CRA-required information.</td></tr>
+<tr><td class="q-num">7</td><td>Where is the support period end date communicated to users?</td><td><span class="tag tag-ref">Art.13(19)</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Packaging, website, or manual; clear end date; visible before purchase.</td></tr>
+<tr><td class="q-num">8</td><td>Do you maintain Annex II user information with products?</td><td><span class="tag tag-ref">Art.13(18)</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">User instructions; security guidance; contact info for vulnerability reporting.</td></tr>
+<tr><td class="q-num">9</td><td>How do you coordinate with European Portwell Technology for EU market access?</td><td><span class="tag tag-ref">Art.18/19</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Importer/distributor roles; responsibility matrix; information flow.</td></tr>
+<tr><td class="q-num">10</td><td>How do you handle product recalls or withdrawals?</td><td><span class="tag tag-ref">Art.13(21)</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Recall procedure; market surveillance notification; corrective action process.</td></tr>
+</table>
+</div>
+</div>
+
+<!-- ================================================================ -->
+<!-- DEPARTMENT 5: SEC/IT -->
+<!-- ================================================================ -->
+<div class="dept-section">
+<div class="dept-header" onclick="toggleDept(this)">
+<span><span class="arrow">&#9654;</span> &nbsp;Department 5: SEC/IT (Security / IT)</span>
+<span class="dept-count">15 questions</span>
+</div>
+<div class="dept-body">
+<table class="q-tbl">
+<tr><th class="q-num">#</th><th class="q-text">Question</th><th class="q-ref">CRA Reference</th><th class="q-cat">Category</th><th class="q-notes">Interview Notes</th><th class="q-guide">What to Look For</th></tr>
+<tr><td class="q-num">1</td><td>Do you have a PSIRT or security incident response capability?</td><td><span class="tag tag-ref">P2-D1, DM-1~7</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">PSIRT charter; team members; defined roles; operational procedures.</td></tr>
+<tr><td class="q-num">2</td><td>How do you currently monitor for vulnerabilities affecting your products?</td><td><span class="tag tag-ref">Annex I Part II(2), RCP-2</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Monitoring sources; frequency; automated vs. manual; SBOM-based matching.</td></tr>
+<tr><td class="q-num">3</td><td>Do you subscribe to Intel PSIRT advisories? Other supplier advisories?</td><td><span class="tag tag-ref">Art.13(5)</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Active subscriptions; coverage of all critical suppliers; intake process.</td></tr>
+<tr><td class="q-num">4</td><td>Do you monitor CVE/NVD databases?</td><td><span class="tag tag-ref">RCP-2</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">NVD/CVE monitoring; automated alerts; relevance filtering; response timeline.</td></tr>
+<tr><td class="q-num">5</td><td>Is there a security@ or dedicated email for vulnerability reports?</td><td><span class="tag tag-ref">Art.13(17)</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Dedicated contact; published on website/products; monitored mailbox; PGP key.</td></tr>
+<tr><td class="q-num">6</td><td>Do you have a vulnerability disclosure policy (public)?</td><td><span class="tag tag-ref">Annex I Part II(5)</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Published policy; scope; safe harbor; timeline commitments; ISO 29147 alignment.</td></tr>
+<tr><td class="q-num">7</td><td>How would you handle an actively exploited vulnerability (AEV) today?</td><td><span class="tag tag-ref">Art.14</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Incident response plan; 24h ENISA notification capability; escalation path.</td></tr>
+<tr><td class="q-num">8</td><td>Do you have ENISA/CSIRT notification capability?</td><td><span class="tag tag-ref">Art.14(7)</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Registration on ENISA platform; designated reporter; template readiness; 24h/72h/14d timelines.</td></tr>
+<tr><td class="q-num">9</td><td>How are security patches prioritized and scheduled?</td><td><span class="tag tag-ref">DM-4, SUM-5</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Prioritization criteria (CVSS); SLA for critical/high/medium; patch cadence.</td></tr>
+<tr><td class="q-num">10</td><td>What vulnerability scanning tools do you use?</td><td><span class="tag tag-ref">SVV-4</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Tool names; scan frequency; scope (network, application, firmware); finding management.</td></tr>
+<tr><td class="q-num">11</td><td>Do you perform penetration testing? How often?</td><td><span class="tag tag-ref">SVV-6</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Internal vs. external; frequency; scope; remediation tracking; retest.</td></tr>
+<tr><td class="q-num">12</td><td>How is the development environment secured?</td><td><span class="tag tag-ref">SM-7</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Access controls; network segmentation; build server hardening; supply chain integrity.</td></tr>
+<tr><td class="q-num">13</td><td>How are code signing keys managed?</td><td><span class="tag tag-ref">SM-8</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">HSM usage; key rotation; access control; ceremony procedures; backup.</td></tr>
+<tr><td class="q-num">14</td><td>Do you have security training programs for developers?</td><td><span class="tag tag-ref">SM-4</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Training curriculum; frequency; attendance records; effectiveness measurement.</td></tr>
+<tr><td class="q-num">15</td><td>How do you track and manage security-related issues?</td><td><span class="tag tag-ref">DM-1~6</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Tracking system; workflow; SLA; metrics; reporting to management.</td></tr>
+</table>
+</div>
+</div>
+
+<!-- ================================================================ -->
+<!-- DEPARTMENT 6: SCM -->
+<!-- ================================================================ -->
+<div class="dept-section">
+<div class="dept-header" onclick="toggleDept(this)">
+<span><span class="arrow">&#9654;</span> &nbsp;Department 6: SCM (Supply Chain / Procurement)</span>
+<span class="dept-count">12 questions</span>
+</div>
+<div class="dept-body">
+<table class="q-tbl">
+<tr><th class="q-num">#</th><th class="q-text">Question</th><th class="q-ref">CRA Reference</th><th class="q-cat">Category</th><th class="q-notes">Interview Notes</th><th class="q-guide">What to Look For</th></tr>
+<tr><td class="q-num">1</td><td>Who are your top 5 component suppliers by security criticality?</td><td><span class="tag tag-ref">Art.13(5)</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Supplier list; criticality ranking; security assessment status.</td></tr>
+<tr><td class="q-num">2</td><td>Do procurement contracts include security requirements?</td><td><span class="tag tag-ref">P2-D5 &sect;7</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Contract clauses; vulnerability notification obligation; SBOM provision; audit rights.</td></tr>
+<tr><td class="q-num">3</td><td>How do you evaluate supplier security capabilities?</td><td><span class="tag tag-ref">P2-D5</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Assessment questionnaire; on-site audit; certification requirements; scoring.</td></tr>
+<tr><td class="q-num">4</td><td>Do suppliers provide SBOM or component security information?</td><td><span class="tag tag-ref">SM-13</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">SBOM received; format; completeness; integration into product SBOM.</td></tr>
+<tr><td class="q-num">5</td><td>How do you receive supplier security advisories?</td><td><span class="tag tag-ref">DM-1</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Communication channel; timeliness; internal routing; action tracking.</td></tr>
+<tr><td class="q-num">6</td><td>What is your process when a supplier reports a security vulnerability?</td><td><span class="tag tag-ref">DM-1~4</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Intake process; impact assessment; remediation timeline; customer notification.</td></tr>
+<tr><td class="q-num">7</td><td>Do you track supplier component end-of-life dates?</td><td><span class="tag tag-ref">Art.13(8)</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">EOL database; proactive monitoring; impact on product support period.</td></tr>
+<tr><td class="q-num">8</td><td>How do you verify component authenticity (anti-counterfeit)?</td><td><span class="tag tag-ref">Annex I(2)(f)</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Authorized channels only; incoming inspection; X-ray/decap for critical; SAE AS6171.</td></tr>
+<tr><td class="q-num">9</td><td>How do you manage open-source components used in products?</td><td><span class="tag tag-ref">Art.13(5)</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">OSS policy; license compliance; vulnerability tracking; update process.</td></tr>
+<tr><td class="q-num">10</td><td>Do you have a supplier audit or assessment program?</td><td><span class="tag tag-ref">P2-D5</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Audit schedule; scope includes security; findings tracking; re-assessment.</td></tr>
+<tr><td class="q-num">11</td><td>What is the Intel CPU/BIOS update delivery process from supplier to your products?</td><td><span class="tag tag-ref">SUM-3</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Delivery chain; lead time; validation steps; integration into product update.</td></tr>
+<tr><td class="q-num">12</td><td>How do you handle emergency security patches from suppliers?</td><td><span class="tag tag-ref">SUM-5</span></td><td><select class="cat-sel"><option value="">--</option><option value="Compliant">Compliant</option><option value="Partial">Partial</option><option value="Gap">Gap</option><option value="N/A">N/A</option></select></td><td><textarea></textarea></td><td class="q-guide">Emergency process; expedited testing; out-of-band release capability; SLA.</td></tr>
+</table>
+</div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+Doc ID: <input type="text" value="THEONE-WINCOMM-CRA-P1-QBANK-v1.0" style="width:200pt;font-size:7pt;color:#999;text-align:center;border:none;background:transparent"> | Classification: Confidential<br/>
+&copy; <input type="text" value="TheONE Certification" style="width:130pt;font-size:7pt;color:#999;text-align:center;border:none;background:transparent"> &mdash; Unauthorized reproduction or distribution prohibited
+</div>
+
+<script>
+/* Collapse/Expand */
+function toggleDept(header){
+ var body=header.nextElementSibling;
+ var arrow=header.querySelector('.arrow');
+ if(body.classList.contains('show')){
+  body.classList.remove('show');
+  arrow.classList.remove('open');
+ }else{
+  body.classList.add('show');
+  arrow.classList.add('open');
+ }
+}
+
+/* Auto-count categories */
+function updateCounts(){
+ var sels=document.querySelectorAll('.cat-sel');
+ var total=sels.length;
+ var pass=0,partial=0,fail=0,na=0;
+ sels.forEach(function(s){
+  var v=s.value;
+  if(v==='Compliant') pass++;
+  else if(v==='Partial') partial++;
+  else if(v==='Gap') fail++;
+  else if(v==='N/A') na++;
+ });
+ document.getElementById('cnt-total').textContent=total;
+ document.getElementById('cnt-pass').textContent=pass;
+ document.getElementById('cnt-partial').textContent=partial;
+ document.getElementById('cnt-fail').textContent=fail;
+ document.getElementById('cnt-na').textContent=na;
+}
+
+document.addEventListener('change',function(e){
+ if(e.target.classList.contains('cat-sel')) updateCounts();
+});
+
+/* localStorage persistence */
+var STORAGE_KEY='wincomm-qbank-v1';
+
+function saveAll(){
+ var data={selects:[],textareas:[],inputs:[]};
+ document.querySelectorAll('.cat-sel').forEach(function(s,i){data.selects[i]=s.value;});
+ document.querySelectorAll('.q-tbl textarea').forEach(function(t,i){data.textareas[i]=t.value;});
+ document.querySelectorAll('input[type=text]').forEach(function(inp,i){data.inputs[i]=inp.value;});
+ localStorage.setItem(STORAGE_KEY,JSON.stringify(data));
+ alert('Data saved successfully.');
+}
+
+function loadAll(){
+ var raw=localStorage.getItem(STORAGE_KEY);
+ if(!raw) return;
+ try{
+  var data=JSON.parse(raw);
+  if(data.selects) document.querySelectorAll('.cat-sel').forEach(function(s,i){if(data.selects[i]!==undefined) s.value=data.selects[i];});
+  if(data.textareas) document.querySelectorAll('.q-tbl textarea').forEach(function(t,i){if(data.textareas[i]!==undefined) t.value=data.textareas[i];});
+  if(data.inputs) document.querySelectorAll('input[type=text]').forEach(function(inp,i){if(data.inputs[i]!==undefined) inp.value=data.inputs[i];});
+  updateCounts();
+ }catch(e){}
+}
+
+window.addEventListener('load',function(){loadAll();updateCounts();});
+</script>
+
+  <script src="home-fab.js"></script>
+  <script src="state-sync.js"></script>
+</body>
+</html>

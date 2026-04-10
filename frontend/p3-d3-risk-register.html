@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>P3-D3 產品風險登錄表</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Calibri","Microsoft JhengHei","Noto Sans TC",sans-serif;color:#1a1a1a;line-height:1.6;font-size:10pt;padding:18mm 15mm;max-width:210mm;margin:0 auto;background:#fff}
+h1{font-size:16pt;color:#0f2b5b;text-align:center;margin-bottom:2pt}
+h2{font-size:12pt;color:#0f2b5b;margin:16pt 0 5pt;padding-bottom:3pt;border-bottom:2pt solid #1e40af;page-break-after:avoid}
+h3{font-size:10.5pt;color:#1e40af;margin:10pt 0 4pt}
+h4{font-size:9.5pt;color:#333;margin:7pt 0 3pt}
+p{margin:2pt 0 5pt}
+table{border-collapse:collapse;width:100%;margin:5pt 0 8pt;font-size:9pt}
+th{background:#0f2b5b;color:#fff;padding:4pt 5pt;text-align:left;font-weight:600;border:1pt solid #0f2b5b}
+td{padding:4pt 5pt;border:1pt solid #bbb;vertical-align:top}
+tr:nth-child(even){background:#f5f7fa}
+.header{text-align:center;border-bottom:3pt solid #0f2b5b;padding-bottom:10pt;margin-bottom:12pt}
+.header .logos{font-size:8.5pt;color:#666;margin-bottom:5pt}
+.header .doc-id{font-size:7.5pt;color:#888;margin-top:5pt}
+.meta td{padding:3pt 5pt;border:1pt solid #ccc}
+.meta td:first-child{background:#f0f4f8;font-weight:bold;width:25%}
+input[type=text],input[type=email]{width:100%;padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+input:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+textarea{width:100%;min-height:35pt;padding:4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:8.5pt;font-family:inherit;background:#fffff0;resize:vertical}
+textarea:focus{border-color:#1e40af;outline:none;background:#eff6ff}
+select{padding:2pt 4pt;border:1pt solid #cbd5e1;border-radius:3pt;font-size:9pt;background:#fffff0;font-family:inherit}
+.note{background:#fffbeb;border-left:3pt solid #f59e0b;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.warn{background:#fef2f2;border-left:3pt solid #ef4444;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.ref{background:#f0fdf4;border-left:3pt solid #22c55e;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt}
+.info{background:#eff6ff;border-left:3pt solid #3b82f6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.cra-ref{background:#faf5ff;border-left:3pt solid #8b5cf6;padding:5pt 7pt;margin:6pt 0;font-size:8.5pt;line-height:1.5}
+.toc div{margin:2pt 0;padding-left:8pt;font-size:9pt}
+.footer{text-align:center;font-size:7pt;color:#999;margin-top:16pt;border-top:1pt solid #ddd;padding-top:4pt}
+.print-btn{position:fixed;bottom:20px;right:20px;background:#0f2b5b;color:#fff;border:none;padding:12px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:100}
+.risk-crit{background:#fecaca;color:#991b1b;font-weight:700;text-align:center}
+.risk-high{background:#fed7aa;color:#9a3412;font-weight:700;text-align:center}
+.risk-med{background:#fef9c3;color:#854d0e;text-align:center}
+.risk-low{background:#dcfce7;color:#166534;text-align:center}
+@media print{
+.print-btn{display:none!important}
+input,textarea,select{border:none!important;background:transparent!important}
+}
+</style>
+</head>
+<body>
+
+<button class="print-btn" onclick="window.print()">&#128424; Print</button>
+
+<!-- COVER -->
+<div class="header">
+<div class="logos"><input type="text" value="歐恩壹檢測技術股份有限公司 TheONE" style="text-align:center;border:none;background:transparent;color:#666;font-size:8.5pt;width:48%"> &times; <input type="text" value="Wincomm Corporation 中美萬泰科技股份有限公司" style="text-align:center;border:none;background:transparent;color:#666;font-size:8.5pt;width:48%"></div>
+<h1>產品風險登錄表<br/>Product Risk Register</h1>
+<p style="font-size:10pt;color:#444">EU Cyber Resilience Act — Art. 13(2)(3)(4), Annex I, Annex VII; EN IEC 62443-4-1:2018/prAA:2026 SRM-4/5/9; BSI TR-03183-1 RH_DOC.1; prEN 40000-1-2 §6.4</p>
+<div class="doc-id">文件編號：P3-D3 ｜ 版本：1.0 ｜ 機密等級：限閱</div>
+</div>
+
+<!-- §1 DOCUMENT CONTROL -->
+<h2>1. 文件控制 Document Control</h2>
+
+<table class="meta">
+<tr><td>文件編號</td><td><input type="text" value="THEONE-WINCOMM-CRA-P3-D3-v1.0"></td></tr>
+<tr><td>評估產品名稱/系列</td><td><input type="text" placeholder="例：WMP-24P Medical Panel PC 系列"></td></tr>
+<tr><td>產品線代碼</td><td><select><option value="">-- 選擇產品線 --</option><option>WMP（醫療面板電腦）</option><option>WPC（Box PC）</option><option>WLP（工業面板電腦）</option><option>WTP（觸控面板電腦）</option><option>WTPE（嵌入式觸控面板）</option><option>WRDM（遠端裝置管理軟體）</option></select></td></tr>
+<tr><td>版本</td><td><input type="text" value="1.0"></td></tr>
+<tr><td>評估執行者</td><td><input type="text" placeholder="姓名 / 職稱"></td></tr>
+<tr><td>評估日期</td><td><input type="text" placeholder="2026 年　月　日"></td></tr>
+<tr><td>下次審查日期</td><td><input type="text" placeholder="2027 年　月　日（或重大變更時）"></td></tr>
+<tr><td>方法依據</td><td><input type="text" value="P3-D2 網路安全風險評估方法文件 v1.0"></td></tr>
+<tr><td>法規依據</td><td><input type="text" value="CRA Art. 13(2)(3)(4), Annex I, Annex VII; prEN 40000-1-2 §6.4; EN IEC 62443-4-1:2018/prAA:2026 SRM-4/5/9; BSI TR-03183-1 RH_DOC.1"></td></tr>
+</table>
+
+<h3>版本歷程</h3>
+<table>
+<tr><th style="width:10%">版本</th><th style="width:14%">日期</th><th style="width:18%">修改者</th><th style="width:18%">審查者</th><th>修改說明</th></tr>
+<tr><td>1.0</td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" value="初版發行（TheONE 顧問協助建立）"></td></tr>
+<tr><td><input type="text" style="width:30pt"></td><td><input type="text" style="width:80pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text" style="width:100pt"></td><td><input type="text"></td></tr>
+</table>
+
+<!-- TOC -->
+<h2>目錄</h2>
+<div class="toc">
+<div><b>1.</b> 文件控制</div>
+<div><b>2.</b> 產品安全上下文摘要</div>
+<div><b>3.</b> 資產登錄表（Asset Register）</div>
+<div><b>4.</b> 威脅登錄表（Threat Register）</div>
+<div><b>5.</b> 風險處理摘要（Risk Treatment Summary）</div>
+<div><b>6.</b> CRA Annex I Part I(2) 適用性判定</div>
+<div><b>7.</b> 適用性聲明（Statement of Applicability）per IEC 62443-4-1 Annex E</div>
+<div><b>8.</b> 核准與簽署</div>
+</div>
+
+<div class="ref"><b>方法參考：</b>本登錄表依據 P3-D2 風險評估方法文件（THEONE-WINCOMM-CRA-P3-D2-v1.0）所定義之方法論填寫。風險評估矩陣、評分標準與處理流程請參閱 P3-D2 §5。</div>
+
+<!-- §2 PRODUCT SECURITY CONTEXT SUMMARY -->
+<h2>2. 產品安全上下文摘要 Product Security Context Summary</h2>
+
+<div class="info"><b>說明：</b>本節摘要來自 P3-D2 §3 產品安全上下文。評估者應確保與 P3-D2 §3 之完整描述保持一致。</div>
+
+<table class="meta">
+<tr><td>產品名稱/系列</td><td><input type="text" placeholder="例：WMP-24P Medical Panel PC 系列"></td></tr>
+<tr><td>CRA 分類</td><td><select><option>Default（自我評估 Module A）</option><option>Important Class I（Annex III）</option><option>Important Class II（Annex III）</option><option>Critical（Annex IV）</option></select></td></tr>
+<tr><td>IPRFU 摘要</td><td><textarea placeholder="簡述預期用途、可合理預見使用及誤用（詳見 P3-D2 §3）。例如：&#10;預期用途：醫療環境病患監控、護理站工作站、手術室資訊顯示&#10;可預見使用：連接至公共網路、未變更預設密碼&#10;可預見誤用：停用安全更新、共用管理員帳號" style="min-height:50pt"></textarea></td></tr>
+<tr><td>IEC 62443-4-1 Annex B<br/>安全上下文類別</td><td>
+Persons: <select><option>適用</option><option>不適用</option></select> &nbsp;
+Physical: <select><option>適用</option><option>不適用</option></select> &nbsp;
+Communication: <select><option>適用</option><option>不適用</option></select>
+</td></tr>
+<tr><td>關鍵介面列表</td><td><textarea placeholder="列出產品的關鍵網路與實體介面：&#10;• Ethernet (RJ-45) x2&#10;• WiFi 802.11ac/ax&#10;• Bluetooth 5.x&#10;• USB 3.0/2.0 x4&#10;• RS-232/422/485 COM ports&#10;• HDMI/DisplayPort&#10;• WRDM management API (HTTPS/443)" style="min-height:45pt"></textarea></td></tr>
+<tr><td>部署環境</td><td><textarea placeholder="描述目標部署環境：&#10;• 醫院隔離網路 / 工業 OT 網路 / 企業 IT 網路&#10;• 物理管制區域（手術室/產線）/ 公共區域（大廳kiosk）&#10;• 整合系統：HIS, PACS, SCADA, MES" style="min-height:40pt"></textarea></td></tr>
+</table>
+
+<!-- §3 ASSET REGISTER -->
+<h2>3. 資產登錄表 Asset Register</h2>
+
+<div class="cra-ref"><b>prEN 40000-1-2 §6.4 / SRM-4：</b>風險評估應先識別需保護的資產及其安全目標（機密性 C、完整性 I、可用性 A）。<br/><b>BSI TR-03183-1 RH_DOC.1：</b>資產分類應涵蓋 Data、Function、Security 三類。</div>
+
+<table>
+<tr>
+<th style="width:7%">Asset ID</th>
+<th style="width:16%">資產名稱</th>
+<th style="width:12%">類別<br/>(BSI Taxonomy)</th>
+<th style="width:5%">C</th>
+<th style="width:5%">I</th>
+<th style="width:5%">A</th>
+<th>備註 Notes</th>
+</tr>
+<tr>
+<td>A-01</td>
+<td><input type="text" value="BIOS/UEFI 韌體"></td>
+<td><select><option>Function</option><option>Data</option><option>Security</option></select></td>
+<td><select><option>M</option><option>H</option><option>L</option></select></td>
+<td><select><option>H</option><option>M</option><option>L</option></select></td>
+<td><select><option>H</option><option>M</option><option>L</option></select></td>
+<td><input type="text" value="系統啟動信任根；篡改將導致全面失控"></td>
+</tr>
+<tr>
+<td>A-02</td>
+<td><input type="text" value="作業系統 (Windows IoT / Linux)"></td>
+<td><select><option>Function</option><option>Data</option><option>Security</option></select></td>
+<td><select><option>M</option><option>H</option><option>L</option></select></td>
+<td><select><option>H</option><option>M</option><option>L</option></select></td>
+<td><select><option>H</option><option>M</option><option>L</option></select></td>
+<td><input type="text" value="核心執行環境；含所有安全控制功能"></td>
+</tr>
+<tr>
+<td>A-03</td>
+<td><input type="text" value="網路通訊模組 (Ethernet/WiFi)"></td>
+<td><select><option selected>Function</option><option>Data</option><option>Security</option></select></td>
+<td><select><option>M</option><option>H</option><option>L</option></select></td>
+<td><select><option>H</option><option>M</option><option>L</option></select></td>
+<td><select><option>H</option><option>M</option><option>L</option></select></td>
+<td><input type="text" value="主要遠端攻擊面；承載管理與資料傳輸"></td>
+</tr>
+<tr>
+<td>A-04</td>
+<td><input type="text" value="USB 介面與控制器"></td>
+<td><select><option selected>Function</option><option>Data</option><option>Security</option></select></td>
+<td><select><option>L</option><option>M</option><option>H</option></select></td>
+<td><select><option>H</option><option>M</option><option>L</option></select></td>
+<td><select><option>M</option><option>H</option><option>L</option></select></td>
+<td><input type="text" value="實體存取攻擊向量；BadUSB/資料竊取風險"></td>
+</tr>
+<tr>
+<td>A-05</td>
+<td><input type="text" value="使用者認證憑證與金鑰"></td>
+<td><select><option selected>Security</option><option>Data</option><option>Function</option></select></td>
+<td><select><option>H</option><option>M</option><option>L</option></select></td>
+<td><select><option>H</option><option>M</option><option>L</option></select></td>
+<td><select><option>M</option><option>H</option><option>L</option></select></td>
+<td><input type="text" value="包含本地帳號、WRDM API 金鑰、TLS 憑證"></td>
+</tr>
+<tr>
+<td>A-06</td>
+<td><input type="text" value="WRDM 遠端管理代理程式"></td>
+<td><select><option selected>Function</option><option>Data</option><option>Security</option></select></td>
+<td><select><option>M</option><option>H</option><option>L</option></select></td>
+<td><select><option>H</option><option>M</option><option>L</option></select></td>
+<td><select><option>H</option><option>M</option><option>L</option></select></td>
+<td><input type="text" value="遠端指令執行能力；被入侵等同取得系統控制"></td>
+</tr>
+<tr>
+<td>A-07</td>
+<td><input type="text" value="OTA 更新機制與簽章金鑰"></td>
+<td><select><option selected>Security</option><option>Data</option><option>Function</option></select></td>
+<td><select><option>H</option><option>M</option><option>L</option></select></td>
+<td><select><option>H</option><option>M</option><option>L</option></select></td>
+<td><select><option>H</option><option>M</option><option>L</option></select></td>
+<td><input type="text" value="CRA Art. 13(6) 要求安全更新機制完整性"></td>
+</tr>
+<tr>
+<td>A-08</td>
+<td><input type="text" value="系統日誌與稽核紀錄"></td>
+<td><select><option selected>Data</option><option>Function</option><option>Security</option></select></td>
+<td><select><option>M</option><option>H</option><option>L</option></select></td>
+<td><select><option>H</option><option>M</option><option>L</option></select></td>
+<td><select><option>M</option><option>H</option><option>L</option></select></td>
+<td><input type="text" value="Annex I (2)(e) 要求記錄安全相關事件"></td>
+</tr>
+<tr>
+<td>A-09</td>
+<td><input type="text" value="Intel ME / 處理器微碼"></td>
+<td><select><option selected>Function</option><option>Data</option><option>Security</option></select></td>
+<td><select><option>M</option><option>H</option><option>L</option></select></td>
+<td><select><option>H</option><option>M</option><option>L</option></select></td>
+<td><select><option>H</option><option>M</option><option>L</option></select></td>
+<td><input type="text" value="Intel CPU 已知弱點歷史；需持續追蹤 Intel SA"></td>
+</tr>
+<tr>
+<td>A-10</td>
+<td><input type="text" value="患者/製程敏感資料（Transit & Rest）"></td>
+<td><select><option selected>Data</option><option>Function</option><option>Security</option></select></td>
+<td><select><option>H</option><option>M</option><option>L</option></select></td>
+<td><select><option>H</option><option>M</option><option>L</option></select></td>
+<td><select><option>M</option><option>H</option><option>L</option></select></td>
+<td><input type="text" value="醫療環境可能含 PHI/PII；工業環境含製程參數"></td>
+</tr>
+</table>
+
+<!-- §4 THREAT REGISTER -->
+<h2>4. 威脅登錄表 Threat Register</h2>
+
+<div class="cra-ref"><b>IEC 62443-4-1 SRM-4（Threat Model）：</b>應對產品進行系統性威脅建模，識別潛在攻擊向量與威脅行為者。<br/><b>SRM-5（Risk Rating）：</b>使用 Likelihood × Impact 矩陣評估風險等級（詳見 P3-D2 §5.3）。<br/><b>SRM-9（Documentation）：</b>風險評估結果應完整記錄並納入技術文件。</div>
+
+<div class="note"><b>評分參考（P3-D2 §5.3）：</b>Likelihood 1=極低, 2=低, 3=中, 4=高, 5=極高 ｜ Impact 1=微小, 2=輕微, 3=中等, 4=嚴重, 5=災難性 ｜ Risk = L × I：1-4 Low, 5-9 Medium, 10-16 High, 17-25 Critical</div>
+
+<table>
+<tr>
+<th style="width:5%">ID</th>
+<th style="width:8%">STRIDE</th>
+<th style="width:14%">威脅描述</th>
+<th style="width:6%">影響資產</th>
+<th style="width:8%">攻擊向量</th>
+<th style="width:4%">L</th>
+<th style="width:4%">I</th>
+<th style="width:5%">Risk</th>
+<th style="width:8%">處理方式</th>
+<th style="width:16%">處理描述</th>
+<th style="width:5%">殘餘風險</th>
+<th style="width:8%">CRA Annex I</th>
+</tr>
+<tr>
+<td>T-01</td>
+<td><select><option>Tampering</option><option>Spoofing</option><option>Repudiation</option><option>Info Disclosure</option><option>DoS</option><option>EoP</option></select></td>
+<td><input type="text" value="Intel CPU 已知弱點（Spectre/Downfall 類）導致記憶體洩漏或提權"></td>
+<td><input type="text" value="A-09" style="width:40pt"></td>
+<td><input type="text" value="Local / Adjacent Network"></td>
+<td><select><option>3</option><option>1</option><option>2</option><option>4</option><option>5</option></select></td>
+<td><select><option>4</option><option>1</option><option>2</option><option>3</option><option>5</option></select></td>
+<td class="risk-high"><input type="text" value="12 High" style="width:45pt;text-align:center;border:none;background:transparent;font-weight:700"></td>
+<td><select><option>Mitigate</option><option>Accept</option><option>Transfer</option><option>Avoid</option></select></td>
+<td><textarea style="min-height:28pt">Intel 微碼更新納入 BIOS 更新流程；啟用 OS 層緩解措施；WRDM 自動推送修補</textarea></td>
+<td><select><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select></td>
+<td><input type="text" value="(2)(a)(d)" style="width:55pt"></td>
+</tr>
+<tr>
+<td>T-02</td>
+<td><select><option>Tampering</option><option>Spoofing</option><option>Repudiation</option><option>Info Disclosure</option><option>DoS</option><option selected>EoP</option></select></td>
+<td><input type="text" value="網路遠端程式碼執行（RCE）透過未修補 OS/服務弱點"></td>
+<td><input type="text" value="A-02, A-03" style="width:40pt"></td>
+<td><input type="text" value="Network"></td>
+<td><select><option>4</option><option>1</option><option>2</option><option>3</option><option>5</option></select></td>
+<td><select><option>5</option><option>1</option><option>2</option><option>3</option><option>4</option></select></td>
+<td class="risk-crit"><input type="text" value="20 Crit" style="width:45pt;text-align:center;border:none;background:transparent;font-weight:700"></td>
+<td><select><option>Mitigate</option><option>Accept</option><option>Transfer</option><option>Avoid</option></select></td>
+<td><textarea style="min-height:28pt">定期安全更新（CRA Art.13(6)）；網路分段建議；關閉非必要服務與埠；主機防火牆預設啟用</textarea></td>
+<td><select><option>Medium</option><option>Low</option><option>High</option><option>Critical</option></select></td>
+<td><input type="text" value="(2)(a)(b)(d)" style="width:55pt"></td>
+</tr>
+<tr>
+<td>T-03</td>
+<td><select><option selected>Tampering</option><option>Spoofing</option><option>Repudiation</option><option>Info Disclosure</option><option>DoS</option><option>EoP</option></select></td>
+<td><input type="text" value="BIOS/UEFI 韌體篡改（透過實體或供應鏈攻擊）"></td>
+<td><input type="text" value="A-01" style="width:40pt"></td>
+<td><input type="text" value="Physical / Supply Chain"></td>
+<td><select><option>2</option><option>1</option><option>3</option><option>4</option><option>5</option></select></td>
+<td><select><option>5</option><option>1</option><option>2</option><option>3</option><option>4</option></select></td>
+<td class="risk-high"><input type="text" value="10 High" style="width:45pt;text-align:center;border:none;background:transparent;font-weight:700"></td>
+<td><select><option>Mitigate</option><option>Accept</option><option>Transfer</option><option>Avoid</option></select></td>
+<td><textarea style="min-height:28pt">啟用 Secure Boot；BIOS 寫入保護（Flash Lock）；供應商安全評估（P2-D5）；生產線完整性驗證</textarea></td>
+<td><select><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select></td>
+<td><input type="text" value="(2)(a)(j)" style="width:55pt"></td>
+</tr>
+<tr>
+<td>T-04</td>
+<td><select><option>Tampering</option><option>Spoofing</option><option>Repudiation</option><option>Info Disclosure</option><option>DoS</option><option selected>EoP</option></select></td>
+<td><input type="text" value="USB 實體攻擊（BadUSB/Rubber Ducky/資料竊取）"></td>
+<td><input type="text" value="A-04" style="width:40pt"></td>
+<td><input type="text" value="Physical"></td>
+<td><select><option>3</option><option>1</option><option>2</option><option>4</option><option>5</option></select></td>
+<td><select><option>4</option><option>1</option><option>2</option><option>3</option><option>5</option></select></td>
+<td class="risk-high"><input type="text" value="12 High" style="width:45pt;text-align:center;border:none;background:transparent;font-weight:700"></td>
+<td><select><option>Mitigate</option><option>Accept</option><option>Transfer</option><option>Avoid</option></select></td>
+<td><textarea style="min-height:28pt">USB 裝置白名單（Device Whitelisting）；BIOS 中停用非必要 USB 埠；使用者手冊安全指引</textarea></td>
+<td><select><option>Medium</option><option>Low</option><option>High</option><option>Critical</option></select></td>
+<td><input type="text" value="(2)(a)(g)" style="width:55pt"></td>
+</tr>
+<tr>
+<td>T-05</td>
+<td><select><option>Tampering</option><option>Spoofing</option><option>Repudiation</option><option>Info Disclosure</option><option selected>DoS</option><option>EoP</option></select></td>
+<td><input type="text" value="網路阻斷服務（DoS/DDoS）導致系統不可用"></td>
+<td><input type="text" value="A-03, A-02" style="width:40pt"></td>
+<td><input type="text" value="Network"></td>
+<td><select><option>3</option><option>1</option><option>2</option><option>4</option><option>5</option></select></td>
+<td><select><option>3</option><option>1</option><option>2</option><option>4</option><option>5</option></select></td>
+<td class="risk-med"><input type="text" value="9 Med" style="width:45pt;text-align:center;border:none;background:transparent;font-weight:700"></td>
+<td><select><option>Mitigate</option><option>Accept</option><option>Transfer</option><option>Avoid</option></select></td>
+<td><textarea style="min-height:28pt">連線速率限制；看門狗自動重啟；部署指引建議網路分段與防火牆保護；關鍵功能離線可用設計</textarea></td>
+<td><select><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select></td>
+<td><input type="text" value="(2)(b)(c)" style="width:55pt"></td>
+</tr>
+<tr>
+<td>T-06</td>
+<td><select><option>Tampering</option><option selected>Spoofing</option><option>Repudiation</option><option>Info Disclosure</option><option>DoS</option><option>EoP</option></select></td>
+<td><input type="text" value="憑證竊取或預設密碼利用取得未授權存取"></td>
+<td><input type="text" value="A-05, A-02" style="width:40pt"></td>
+<td><input type="text" value="Network / Local"></td>
+<td><select><option>4</option><option>1</option><option>2</option><option>3</option><option>5</option></select></td>
+<td><select><option>4</option><option>1</option><option>2</option><option>3</option><option>5</option></select></td>
+<td class="risk-high"><input type="text" value="16 High" style="width:45pt;text-align:center;border:none;background:transparent;font-weight:700"></td>
+<td><select><option>Mitigate</option><option>Accept</option><option>Transfer</option><option>Avoid</option></select></td>
+<td><textarea style="min-height:28pt">CRA Annex I (2)(f) 禁止預設密碼；首次啟動強制變更；帳號鎖定機制；多因素驗證選項</textarea></td>
+<td><select><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select></td>
+<td><input type="text" value="(2)(a)(f)(i)" style="width:55pt"></td>
+</tr>
+<tr>
+<td>T-07</td>
+<td><select><option selected>Tampering</option><option>Spoofing</option><option>Repudiation</option><option>Info Disclosure</option><option>DoS</option><option>EoP</option></select></td>
+<td><input type="text" value="WRDM 管理通道劫持或 API 弱點利用"></td>
+<td><input type="text" value="A-06, A-05" style="width:40pt"></td>
+<td><input type="text" value="Network"></td>
+<td><select><option>3</option><option>1</option><option>2</option><option>4</option><option>5</option></select></td>
+<td><select><option>5</option><option>1</option><option>2</option><option>3</option><option>4</option></select></td>
+<td class="risk-high"><input type="text" value="15 High" style="width:45pt;text-align:center;border:none;background:transparent;font-weight:700"></td>
+<td><select><option>Mitigate</option><option>Accept</option><option>Transfer</option><option>Avoid</option></select></td>
+<td><textarea style="min-height:28pt">TLS 1.2+ 強制加密；API 認證與授權（JWT/mTLS）；WRDM 安全開發（P3-D1 SDLC）；滲透測試</textarea></td>
+<td><select><option>Medium</option><option>Low</option><option>High</option><option>Critical</option></select></td>
+<td><input type="text" value="(2)(a)(b)(h)(i)" style="width:55pt"></td>
+</tr>
+<tr>
+<td>T-08</td>
+<td><select><option selected>Tampering</option><option>Spoofing</option><option>Repudiation</option><option>Info Disclosure</option><option>DoS</option><option>EoP</option></select></td>
+<td><input type="text" value="供應鏈攻擊（第三方元件/韌體/驅動含惡意程式）"></td>
+<td><input type="text" value="A-01, A-02, A-09" style="width:40pt"></td>
+<td><input type="text" value="Supply Chain"></td>
+<td><select><option>2</option><option>1</option><option>3</option><option>4</option><option>5</option></select></td>
+<td><select><option>5</option><option>1</option><option>2</option><option>3</option><option>4</option></select></td>
+<td class="risk-high"><input type="text" value="10 High" style="width:45pt;text-align:center;border:none;background:transparent;font-weight:700"></td>
+<td><select><option>Mitigate</option><option>Accept</option><option>Transfer</option><option>Avoid</option></select></td>
+<td><textarea style="min-height:28pt">SBOM 管理；供應商安全評估（P2-D5）；元件簽章驗證；安全啟動鏈；CRA Art. 13(5) 盡職調查</textarea></td>
+<td><select><option>Medium</option><option>Low</option><option>High</option><option>Critical</option></select></td>
+<td><input type="text" value="(2)(a)(d)(j)" style="width:55pt"></td>
+</tr>
+</table>
+
+<!-- §5 RISK TREATMENT SUMMARY -->
+<h2>5. 風險處理摘要 Risk Treatment Summary</h2>
+
+<div class="info"><b>prEN 40000-1-2 §6.5 / SRM-6：</b>所有被識別的風險應被處理至可接受水準。處理方式包括：緩解（Mitigate）、接受（Accept）、轉移（Transfer）、避免（Avoid）。</div>
+
+<table>
+<tr><th style="width:18%">風險等級</th><th style="width:12%">數量</th><th style="width:15%">Mitigate</th><th style="width:15%">Accept</th><th style="width:15%">Transfer</th><th style="width:15%">Avoid</th></tr>
+<tr>
+<td class="risk-crit">Critical (17-25)</td>
+<td><input type="text" value="1" style="width:30pt;text-align:center"></td>
+<td><input type="text" value="1" style="width:30pt;text-align:center"></td>
+<td><input type="text" value="0" style="width:30pt;text-align:center"></td>
+<td><input type="text" value="0" style="width:30pt;text-align:center"></td>
+<td><input type="text" value="0" style="width:30pt;text-align:center"></td>
+</tr>
+<tr>
+<td class="risk-high">High (10-16)</td>
+<td><input type="text" value="6" style="width:30pt;text-align:center"></td>
+<td><input type="text" value="6" style="width:30pt;text-align:center"></td>
+<td><input type="text" value="0" style="width:30pt;text-align:center"></td>
+<td><input type="text" value="0" style="width:30pt;text-align:center"></td>
+<td><input type="text" value="0" style="width:30pt;text-align:center"></td>
+</tr>
+<tr>
+<td class="risk-med">Medium (5-9)</td>
+<td><input type="text" value="1" style="width:30pt;text-align:center"></td>
+<td><input type="text" value="1" style="width:30pt;text-align:center"></td>
+<td><input type="text" value="0" style="width:30pt;text-align:center"></td>
+<td><input type="text" value="0" style="width:30pt;text-align:center"></td>
+<td><input type="text" value="0" style="width:30pt;text-align:center"></td>
+</tr>
+<tr>
+<td class="risk-low">Low (1-4)</td>
+<td><input type="text" value="0" style="width:30pt;text-align:center"></td>
+<td><input type="text" value="0" style="width:30pt;text-align:center"></td>
+<td><input type="text" value="0" style="width:30pt;text-align:center"></td>
+<td><input type="text" value="0" style="width:30pt;text-align:center"></td>
+<td><input type="text" value="0" style="width:30pt;text-align:center"></td>
+</tr>
+<tr style="font-weight:bold">
+<td style="background:#f0f4f8"><b>合計 Total</b></td>
+<td><input type="text" value="8" style="width:30pt;text-align:center;font-weight:700"></td>
+<td><input type="text" value="8" style="width:30pt;text-align:center;font-weight:700"></td>
+<td><input type="text" value="0" style="width:30pt;text-align:center;font-weight:700"></td>
+<td><input type="text" value="0" style="width:30pt;text-align:center;font-weight:700"></td>
+<td><input type="text" value="0" style="width:30pt;text-align:center;font-weight:700"></td>
+</tr>
+</table>
+
+<div class="warn"><b>注意：</b>CRA 不允許接受（Accept）Critical 等級風險。所有 Critical 與 High 風險必須制定具體緩解措施，並於產品發佈前驗證殘餘風險降至可接受水準。</div>
+
+<!-- §6 CRA ANNEX I PART I(2) APPLICABILITY -->
+<h2>6. CRA Annex I Part I(2) 適用性判定</h2>
+
+<div class="cra-ref"><b>CRA Art. 13(3)：</b>風險評估應指出 Annex I Part I (2) 的安全要求是否適用於該產品，以及如何實施。此節逐項判定各安全要求的適用性。</div>
+
+<table>
+<tr>
+<th style="width:6%">項次</th>
+<th style="width:22%">Annex I Part I(2) 要求</th>
+<th style="width:7%">適用?</th>
+<th style="width:30%">實施描述</th>
+<th style="width:18%">驗證方法</th>
+<th style="width:10%">狀態</th>
+</tr>
+<tr>
+<td>(a)</td>
+<td>適當安全等級的安全配置出廠，含重設能力</td>
+<td><select><option>Y</option><option>N</option><option>TBD</option></select></td>
+<td><textarea placeholder="描述如何實施，例如：&#10;• Secure-by-default BIOS 設定&#10;• OS 安全基線（CIS Benchmark）&#10;• 預設防火牆啟用&#10;• 恢復出廠安全設定功能"></textarea></td>
+<td><input type="text" placeholder="安全配置審查；滲透測試"></td>
+<td><select><option>待實施</option><option>進行中</option><option>已實施</option><option>已驗證</option></select></td>
+</tr>
+<tr>
+<td>(b)</td>
+<td>防止未授權存取（含認證、身分管理或存取控制機制）</td>
+<td><select><option>Y</option><option>N</option><option>TBD</option></select></td>
+<td><textarea placeholder="描述如何實施，例如：&#10;• 使用者帳號權限分離&#10;• BIOS 密碼保護&#10;• WRDM API 認證機制"></textarea></td>
+<td><input type="text" placeholder="存取控制測試；權限驗證"></td>
+<td><select><option>待實施</option><option>進行中</option><option>已實施</option><option>已驗證</option></select></td>
+</tr>
+<tr>
+<td>(c)</td>
+<td>保護資料儲存、傳輸與處理的機密性（加密）</td>
+<td><select><option>Y</option><option>N</option><option>TBD</option></select></td>
+<td><textarea placeholder="描述如何實施，例如：&#10;• TLS 1.2+ 傳輸加密&#10;• 儲存加密（BitLocker/LUKS）&#10;• 敏感設定資料加密"></textarea></td>
+<td><input type="text" placeholder="加密協定掃描；資料流分析"></td>
+<td><select><option>待實施</option><option>進行中</option><option>已實施</option><option>已驗證</option></select></td>
+</tr>
+<tr>
+<td>(d)</td>
+<td>保護資料與功能的完整性（防篡改）</td>
+<td><select><option>Y</option><option>N</option><option>TBD</option></select></td>
+<td><textarea placeholder="描述如何實施，例如：&#10;• Secure Boot 啟動鏈&#10;• 韌體簽章驗證&#10;• WRDM 指令完整性檢查"></textarea></td>
+<td><input type="text" placeholder="Secure Boot 驗證；簽章測試"></td>
+<td><select><option>待實施</option><option>進行中</option><option>已實施</option><option>已驗證</option></select></td>
+</tr>
+<tr>
+<td>(e)</td>
+<td>僅處理功能所必需之資料（資料最小化）</td>
+<td><select><option>Y</option><option>N</option><option>TBD</option></select></td>
+<td><textarea placeholder="描述如何實施，例如：&#10;• WRDM 僅收集管理必要資訊&#10;• 日誌資料最小化策略&#10;• 無不必要的遙測資料收集"></textarea></td>
+<td><input type="text" placeholder="資料流審查；隱私評估"></td>
+<td><select><option>待實施</option><option>進行中</option><option>已實施</option><option>已驗證</option></select></td>
+</tr>
+<tr>
+<td>(f)</td>
+<td>保護可用性（含 DoS 韌性）</td>
+<td><select><option>Y</option><option>N</option><option>TBD</option></select></td>
+<td><textarea placeholder="描述如何實施，例如：&#10;• 看門狗計時器自動復原&#10;• 連線速率限制&#10;• 關鍵功能離線運作能力"></textarea></td>
+<td><input type="text" placeholder="DoS 測試；可用性驗證"></td>
+<td><select><option>待實施</option><option>進行中</option><option>已實施</option><option>已驗證</option></select></td>
+</tr>
+<tr>
+<td>(g)</td>
+<td>最小化對其他裝置/網路的負面影響</td>
+<td><select><option>Y</option><option>N</option><option>TBD</option></select></td>
+<td><textarea placeholder="描述如何實施，例如：&#10;• 網路流量監控與限制&#10;• 主機防火牆預設啟用&#10;• 感染後橫向移動防護"></textarea></td>
+<td><input type="text" placeholder="網路行為分析；隔離測試"></td>
+<td><select><option>待實施</option><option>進行中</option><option>已實施</option><option>已驗證</option></select></td>
+</tr>
+<tr>
+<td>(h)</td>
+<td>最小化攻擊面（含外部介面）</td>
+<td><select><option>Y</option><option>N</option><option>TBD</option></select></td>
+<td><textarea placeholder="描述如何實施，例如：&#10;• 關閉非必要服務與埠&#10;• BIOS 停用未使用介面&#10;• USB 埠存取控制"></textarea></td>
+<td><input type="text" placeholder="埠掃描；攻擊面分析"></td>
+<td><select><option>待實施</option><option>進行中</option><option>已實施</option><option>已驗證</option></select></td>
+</tr>
+<tr>
+<td>(i)</td>
+<td>安全事件記錄與監控能力</td>
+<td><select><option>Y</option><option>N</option><option>TBD</option></select></td>
+<td><textarea placeholder="描述如何實施，例如：&#10;• OS 安全事件日誌&#10;• WRDM 稽核日誌&#10;• 登入失敗記錄&#10;• 日誌完整性保護"></textarea></td>
+<td><input type="text" placeholder="日誌審查；事件觸發測試"></td>
+<td><select><option>待實施</option><option>進行中</option><option>已實施</option><option>已驗證</option></select></td>
+</tr>
+<tr>
+<td>(j)</td>
+<td>安全更新機制（含使用者通知）</td>
+<td><select><option>Y</option><option>N</option><option>TBD</option></select></td>
+<td><textarea placeholder="描述如何實施，例如：&#10;• WRDM OTA 更新推送&#10;• 更新套件簽章驗證&#10;• 更新回復機制&#10;• 使用者更新通知"></textarea></td>
+<td><input type="text" placeholder="更新流程測試；簽章驗證"></td>
+<td><select><option>待實施</option><option>進行中</option><option>已實施</option><option>已驗證</option></select></td>
+</tr>
+<tr>
+<td>(k)</td>
+<td>安全漏洞揭露與處理政策</td>
+<td><select><option>Y</option><option>N</option><option>TBD</option></select></td>
+<td><textarea placeholder="描述如何實施，例如：&#10;• PSIRT 建立（P2-D1）&#10;• CVD 政策發佈（P2-D3）&#10;• security.txt 公開聯絡方式"></textarea></td>
+<td><input type="text" placeholder="政策審查；CVD 流程演練"></td>
+<td><select><option>待實施</option><option>進行中</option><option>已實施</option><option>已驗證</option></select></td>
+</tr>
+<tr>
+<td>(l)</td>
+<td>SBOM 提供（機器可讀格式）</td>
+<td><select><option>Y</option><option>N</option><option>TBD</option></select></td>
+<td><textarea placeholder="描述如何實施，例如：&#10;• CycloneDX / SPDX 格式 SBOM&#10;• 涵蓋 OS 元件、驅動程式、WRDM 相依套件&#10;• 隨產品文件交付"></textarea></td>
+<td><input type="text" placeholder="SBOM 格式驗證；完整性檢查"></td>
+<td><select><option>待實施</option><option>進行中</option><option>已實施</option><option>已驗證</option></select></td>
+</tr>
+<tr>
+<td>(m)</td>
+<td>安全性設定可由使用者操作（安全配置介面）</td>
+<td><select><option>Y</option><option>N</option><option>TBD</option></select></td>
+<td><textarea placeholder="描述如何實施，例如：&#10;• BIOS 安全設定介面&#10;• OS 層安全策略管理&#10;• WRDM 安全配置管理面板&#10;• 使用者指南安全章節"></textarea></td>
+<td><input type="text" placeholder="UI 測試；使用者手冊審查"></td>
+<td><select><option>待實施</option><option>進行中</option><option>已實施</option><option>已驗證</option></select></td>
+</tr>
+</table>
+
+<!-- §7 STATEMENT OF APPLICABILITY (SoA) per IEC 62443-4-1 Annex E -->
+<h2>7. 適用性聲明 Statement of Applicability (SoA)</h2>
+
+<div class="cra-ref"><b>IEC 62443-4-1:2018/prAA:2026 Annex E：</b>適用性聲明應記錄每項安全要求是否適用於本產品，並提供適用/不適用的理由與證據。</div>
+
+<table>
+<tr>
+<th style="width:9%">Req. ID</th>
+<th style="width:16%">要求名稱 Title</th>
+<th style="width:12%">標準參考</th>
+<th style="width:7%">適用?</th>
+<th>理由與證據 Reasoning / Evidence</th>
+</tr>
+<tr>
+<td>SRM-1</td>
+<td>Security risk assessment method</td>
+<td>IEC 62443-4-1 §5.6</td>
+<td><select><option>Y</option><option>N</option></select></td>
+<td><textarea placeholder="已建立風險評估方法論（P3-D2），採用 STRIDE + Likelihood×Impact 矩陣。"></textarea></td>
+</tr>
+<tr>
+<td>SRM-2</td>
+<td>Intended use documentation</td>
+<td>IEC 62443-4-1 §5.7</td>
+<td><select><option>Y</option><option>N</option></select></td>
+<td><textarea placeholder="IPRFU 記載於本文件 §2 及 P3-D2 §3。"></textarea></td>
+</tr>
+<tr>
+<td>SRM-3</td>
+<td>Product security context</td>
+<td>IEC 62443-4-1 §5.8</td>
+<td><select><option>Y</option><option>N</option></select></td>
+<td><textarea placeholder="產品安全上下文記載於本文件 §2，完整版於 P3-D2 §3。"></textarea></td>
+</tr>
+<tr>
+<td>SRM-4</td>
+<td>Threat model</td>
+<td>IEC 62443-4-1 §5.9</td>
+<td><select><option>Y</option><option>N</option></select></td>
+<td><textarea placeholder="威脅模型採用 STRIDE 方法論，結果記載於本文件 §4 威脅登錄表。"></textarea></td>
+</tr>
+<tr>
+<td>SRM-5</td>
+<td>Security risk rating</td>
+<td>IEC 62443-4-1 §5.10</td>
+<td><select><option>Y</option><option>N</option></select></td>
+<td><textarea placeholder="風險評分使用 5×5 矩陣（L×I），定義於 P3-D2 §5.3，結果記載於 §4。"></textarea></td>
+</tr>
+<tr>
+<td>SRM-6</td>
+<td>Security risk treatment</td>
+<td>IEC 62443-4-1 §5.11</td>
+<td><select><option>Y</option><option>N</option></select></td>
+<td><textarea placeholder="風險處理策略記載於 §4 處理方式欄位，摘要見 §5。"></textarea></td>
+</tr>
+<tr>
+<td>SRM-7</td>
+<td>Threat model verification</td>
+<td>IEC 62443-4-1 §5.12</td>
+<td><select><option>Y</option><option>N</option></select></td>
+<td><textarea placeholder="威脅模型將於產品發佈前驗證，並定期審查更新。"></textarea></td>
+</tr>
+<tr>
+<td>SRM-8</td>
+<td>Security risk monitoring</td>
+<td>IEC 62443-4-1 §5.13</td>
+<td><select><option>Y</option><option>N</option></select></td>
+<td><textarea placeholder="透過 PSIRT（P2-D1）持續監控新弱點與威脅；觸發條件定義於 P3-D2 §8。"></textarea></td>
+</tr>
+<tr>
+<td>SRM-9</td>
+<td>Security risk communication</td>
+<td>IEC 62443-4-1 §5.14</td>
+<td><select><option>Y</option><option>N</option></select></td>
+<td><textarea placeholder="風險溝通機制包含：技術文件（Annex VII）、使用者安全指引、CVD 通知（P2-D3/P2-D4）。"></textarea></td>
+</tr>
+</table>
+
+<!-- §8 APPROVAL & SIGN-OFF -->
+<h2>8. 核准與簽署 Approval &amp; Sign-off</h2>
+
+<table class="meta">
+<tr><td style="width:18%">角色</td><td style="width:22%">姓名</td><td style="width:22%">職稱</td><td style="width:18%">日期</td><td style="width:20%">簽章</td></tr>
+<tr>
+<td style="font-weight:bold;background:#f0f4f8">評估執行者<br/>Assessor</td>
+<td><input type="text" placeholder="姓名"></td>
+<td><input type="text" placeholder="例：RD 工程師"></td>
+<td><input type="text" placeholder="日期"></td>
+<td><input type="text" placeholder="簽章/電子簽章"></td>
+</tr>
+<tr>
+<td style="font-weight:bold;background:#f0f4f8">技術審查者<br/>Reviewer</td>
+<td><input type="text" placeholder="姓名"></td>
+<td><input type="text" placeholder="例：PSIRT 主管"></td>
+<td><input type="text" placeholder="日期"></td>
+<td><input type="text" placeholder="簽章/電子簽章"></td>
+</tr>
+<tr>
+<td style="font-weight:bold;background:#f0f4f8">核准者<br/>Approver</td>
+<td><input type="text" placeholder="姓名"></td>
+<td><input type="text" placeholder="例：RD 處長 / 管理代表"></td>
+<td><input type="text" placeholder="日期"></td>
+<td><input type="text" placeholder="簽章/電子簽章"></td>
+</tr>
+</table>
+
+<div class="note"><b>審查要求：</b>本風險登錄表應至少每年審查一次，或於下列事件發生時觸發更新：<br/>
+(1) 新弱點被發現影響本產品；(2) 產品架構或功能重大變更；(3) 部署環境重大變化；(4) 安全事件發生後；(5) 法規或標準要求變更。<br/>
+參考：CRA Art. 13(3)、prEN 40000-1-2 §6.7、IEC 62443-4-1 SRM-7/SRM-8。</div>
+
+<!-- FOOTER -->
+<div class="footer">
+<input type="text" value="歐恩壹檢測技術股份有限公司" style="text-align:center;border:none;background:transparent;color:#999;font-size:7pt;width:45%"> — EU CRA Compliance Consulting Service<br/>
+P3-D3 產品風險登錄表 v1.0 ｜ 機密等級：限閱（Confidential）｜ 未經授權不得複製或散佈
+</div>
+
+  <script src="home-fab.js"></script>
+  <script src="state-sync.js"></script>
+</body>
+</html>
