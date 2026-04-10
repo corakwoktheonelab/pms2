@@ -1,0 +1,18 @@
+{
+  "collection": "@nestjs/schematics",
+  "sourceRoot": "src",
+  "entryFile": "main",
+  "compilerOptions": {
+    "assets": [
+      {
+        "include": "generated/**/*",
+        "watchAssets": true
+      },
+      {
+        "include": "shared/utils/mailer/templates/**/*.hbs",
+        "watchAssets": true
+      }
+    ],
+    "deleteOutDir": true
+  }
+}
