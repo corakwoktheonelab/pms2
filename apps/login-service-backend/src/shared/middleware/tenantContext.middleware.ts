@@ -42,16 +42,7 @@ export class TenantContextMiddleware implements NestMiddleware {
     const connection = await this.tenantDbRoutingService.resolvePrimaryConnection(companyCode);
 
     req.headers['x-tenant-code'] = connection.companyCode;
-    req['tenantPrisma'] = this.tenantDb.getClient({
-      tenantCode: connection.companyCode,
-      version: connection.version,
-      cacheKey: connection.cacheKey,
-      connectionString: connection.connectionString,
-      ssl: connection.ssl,
-      connectTimeoutMs: connection.connectTimeoutMs,
-      poolMin: connection.poolMin,
-      poolMax: connection.poolMax,
-    });
+    req['tenantPrisma'] = this.tenantDb.getClient(connection.connectionString);
 
     next();
   }

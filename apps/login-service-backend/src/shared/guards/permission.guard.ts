@@ -12,11 +12,14 @@ import { PERMISSIONS_KEY } from '../decorators/require-permission.decorator';
 
 interface AuthRequest extends Request {
   user?: {
-    centralUserId: string;
-    tenantCode: string;
-    companyCode: string;
+    id: string;
+    centralUserId?: string;
+    tenantCode?: string;
+    companyCode?: string;
     personalId?: string;
-    permissions: string[];
+    permissions?: string[];
+    jti?: string;
+    tenantInfo?: any;
   };
 }
 

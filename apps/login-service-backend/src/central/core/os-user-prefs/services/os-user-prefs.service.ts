@@ -13,16 +13,7 @@ export class OsUserPrefsService {
 
   private async getClient(companyCode: string) {
     const connection = await this.tenantRouting.resolvePrimaryConnection(companyCode);
-    return this.tenantPrisma.getClient({
-      connectionString: connection.connectionString,
-      cacheKey: connection.cacheKey,
-      ssl: connection.ssl,
-      tenantCode: connection.companyCode,
-      version: connection.version,
-      connectTimeoutMs: connection.connectTimeoutMs,
-      poolMin: connection.poolMin,
-      poolMax: connection.poolMax,
-    });
+    return this.tenantPrisma.getClient(connection.connectionString);
   }
 
   async getRecentApps(centralUserId: string, companyCode: string): Promise<string[]> {

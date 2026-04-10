@@ -18,7 +18,7 @@ import {
 } from '@nestjs/swagger';
 import { ProjectService } from '../service/project.service';
 import { CreateProjectDto, UpdateProjectDto } from '../dto/project.dto';
-import { JwtAuthGuard } from '@/shared/guards/jwt-auth.guard';
+import { JwtAuthGuard } from '@/central/auth/guards/jwt-auth.guard';
 import { TenantIsolationGuard } from '@/shared/guards/tenant-isolation.guard';
 import { PermissionGuard } from '@/shared/guards/permission.guard';
 import { RequirePermission } from '@/shared/decorators/require-permission.decorator';

@@ -851,7 +851,7 @@ async exchangeTicket(
   const ticketData = await this.serviceTicketService.consumeTicket(ticket);
 
   // 👉 mock user（之後會由 ticket lookup）
-  const context = this.buildServiceSessionContext({
+  const context = await this.buildServiceSessionContext({
   serviceKey,
   sid: ticketData.sid,
   userId: ticketData.userId,
@@ -1416,16 +1416,7 @@ async exchangeTicket(
 
     try {
       const connection = await this.tenantRouting.resolvePrimaryConnection(companyCode);
-      const tenantClient = this.tenantPrisma.getClient({
-        connectionString: connection.connectionString,
-        cacheKey: connection.cacheKey,
-        ssl: connection.ssl,
-        tenantCode: connection.companyCode,
-        version: connection.version,
-        connectTimeoutMs: connection.connectTimeoutMs,
-        poolMin: connection.poolMin,
-        poolMax: connection.poolMax,
-      });
+      const tenantClient = this.tenantPrisma.getClient(connection.connectionString);
 
       const rows = await tenantClient.$queryRaw<Array<{ role_name: string | null }>>`
         SELECT r.role_name
@@ -1475,16 +1466,7 @@ async exchangeTicket(
 
     try {
       const connection = await this.tenantRouting.resolvePrimaryConnection(tenantCode);
-      const tenantClient = this.tenantPrisma.getClient({
-        connectionString: connection.connectionString,
-        cacheKey: connection.cacheKey,
-        ssl: connection.ssl,
-        tenantCode: connection.companyCode,
-        version: connection.version,
-        connectTimeoutMs: connection.connectTimeoutMs,
-        poolMin: connection.poolMin,
-        poolMax: connection.poolMax,
-      });
+      const tenantClient = this.tenantPrisma.getClient(connection.connectionString);
 
       const rows = await tenantClient.$queryRaw<
         Array<{ personal_id: string | null; permissions: string[] | null }>

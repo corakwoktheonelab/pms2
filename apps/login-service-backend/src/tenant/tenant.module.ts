@@ -11,6 +11,7 @@ import { TenantConnectionService } from '@/shared/services/tenant-connection.ser
 
 import { TenantPersonalController } from './core/controller/tenant-personal.controller';
 import { TenantPersonalService } from './core/service/tenant-personal.service';
+import { OsEventLogModule } from './core/os-event-log.module';
 import { ProjectModule } from './lims/project/project.module';
 import { PrfModule } from './lims/prf/prf.module';
 import { TestModule } from './lims/test/test.module';
@@ -22,6 +23,7 @@ import { DocumentModule } from './lims/document/document.module';
     TenantRegistryModule,
     CentralPrismaModule,
     TenantPrismaModule,
+    OsEventLogModule,
     ProjectModule,
     PrfModule,
     TestModule,

@@ -8,7 +8,7 @@ import { Reflector } from '@nestjs/core';
 import { Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
 import { AUDIT_LOG_KEY, AuditLogMetadata } from '@/shared/decorators/audit-log.decorator';
-import { AuditLogService } from '@/tenant/core/service/auditLog.service';
+import { AuditLogService } from '@/tenant/core/service/audit-log.service';
 
 @Injectable()
 export class AuditInterceptor implements NestInterceptor {
@@ -33,20 +33,19 @@ export class AuditInterceptor implements NestInterceptor {
       tap(async (responseBody) => {
         await this.auditLogService.record({
           connection: request?.tenantConnection,
-          actorUserId: request?.user?.centralUserId || request?.user?.id || null,
-          action: metadata.action,
-          entity: metadata.entity,
-          entityId: this.resolveEntityId(metadata, request, responseBody),
-          detail: {
+          personalId: request?.user?.centralUserId || request?.user?.id || null,
+          eventType: `${metadata.entity}:${metadata.action}`,
+          eventDetail: {
             method: request?.method,
             path: request?.originalUrl || request?.url,
-            ipAddress: request?.ip || request?.socket?.remoteAddress || null,
-            userAgent: request?.headers?.['user-agent'] || null,
+            entityId: this.resolveEntityId(metadata, request, responseBody),
             params: request?.params || {},
             query: request?.query || {},
             requestBody: request?.body || {},
             response: this.summarizeResponse(responseBody),
           },
+          ip: request?.ip || request?.socket?.remoteAddress || null,
+          userAgent: request?.headers?.['user-agent'] || null,
         });
       }),
     );

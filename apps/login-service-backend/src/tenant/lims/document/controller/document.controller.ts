@@ -14,7 +14,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { DocumentService } from '../service/document.service';
-import { JwtAuthGuard } from '@/shared/guards/jwt-auth.guard';
+import { JwtAuthGuard } from '@/central/auth/guards/jwt-auth.guard';
 import { TenantIsolationGuard } from '../../../../shared/guards/tenant-isolation.guard';
 import { PermissionGuard } from '@/shared/guards/permission.guard';
 import { RequirePermission } from '@/shared/decorators/require-permission.decorator';
