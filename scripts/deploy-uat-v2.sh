@@ -2,7 +2,7 @@
 ###############################################################################
 # deploy-uat-v2.sh — Release-based UAT deployment with rollback support
 #
-# Features over v1:
+# Features:
 #   - Releases stored under releases/<image_tag>
 #   - current / previous symlinks for instant rollback
 #   - Per-VM compose overlay (docker-compose.vm{1,2,3}.yml)
@@ -37,13 +37,16 @@ Options:
   --app-dir <path>       Repo path on target host  (default: /home/theone/src/OS)
   --env-file <path>      Env file                  (default: .env.uat)
   --role <name>          all | vm1_frontend | vm2_service | vm3_core | manifest-tenant-db-hosts
-  --image-tag <tag>      Release tag                (default: YYYYMMDD-HHMMSS)
-  --action <action>      deploy | rollback          (default: deploy)
-  --health-mode <mode>   plain | json               (default: plain)
+  --image-tag <tag>      Release tag               (default: YYYYMMDD-HHMMSS)
+  --action <action>      deploy | rollback         (default: deploy)
+  --health-mode <mode>   plain | json              (default: plain)
 USAGE
       exit 0
       ;;
-    *) echo "ERROR: Unknown argument: $1"; exit 1 ;;
+    *)
+      echo "ERROR: Unknown argument: $1"
+      exit 1
+      ;;
   esac
 done
 
@@ -51,9 +54,11 @@ RELEASES_DIR="$APP_DIR/releases"
 
 # ── resolve env file ────────────────────────────────────────────────────────
 cd "$APP_DIR"
+
 if [[ ! -f "$ENV_FILE" ]]; then
   ENV_FILE="$APP_DIR/$ENV_FILE"
 fi
+
 if [[ ! -f "$ENV_FILE" ]]; then
   echo "ERROR: Env file not found: $ENV_FILE"
   exit 1
@@ -63,19 +68,19 @@ echo "=== UAT v2 $ACTION (role=$ROLE, tag=$IMAGE_TAG, health=$HEALTH_MODE) ==="
 
 # ── health check URLs ──────────────────────────────────────────────────────
 LOGIN_HEALTHCHECK_URL_PRIMARY="${LOGIN_HEALTHCHECK_URL:-http://127.0.0.1:${LOGIN_BACKEND_PORT:-39999}/health}"
-LOGIN_HEALTHCHECK_URL_FALLBACK="http://127.0.0.1:${LOGIN_BACKEND_PORT:-39999}/api/health"
+LOGIN_HEALTHCHECK_URL_FALLBACK="http://127.0.0.1:${LOGIN_BACKEND_PORT:-39999}/api/health}"
 TENANT_HEALTHCHECK_URL="${TENANT_HEALTHCHECK_URL:-http://127.0.0.1:${TENANT_MGMT_BACKEND_PORT:-31001}/health}"
 MONITOR_HEALTHCHECK_URL="${MONITOR_HEALTHCHECK_URL:-http://127.0.0.1:${SYSTEM_MONITOR_BACKEND_PORT:-31003}/health}"
 LOGIN_FE_HEALTHCHECK_URL="${LOGIN_FE_HEALTHCHECK_URL:-http://127.0.0.1:${LOGIN_FRONTEND_PORT:-49999}}"
 OS_FE_HEALTHCHECK_URL="${OS_FE_HEALTHCHECK_URL:-http://127.0.0.1:${OS_FRONTEND_PORT:-40000}}"
 
-# ── compose helper (uses per-VM overlay) ────────────────────────────────────
+# ── compose helpers ────────────────────────────────────────────────────────
 compose_vm() {
-  local vm_file="$1"; shift
+  local vm_file="$1"
+  shift
   docker compose --env-file "$ENV_FILE" -f "infrastructure/docker/$vm_file" "$@"
 }
 
-# ── legacy compose (base+auth+tenant+monitor for 'all' on single host) ─────
 compose_all() {
   docker compose --env-file "$ENV_FILE" \
     -f infrastructure/docker/docker-compose.base.yml \
@@ -88,10 +93,13 @@ compose_all() {
 # ── probe helpers ───────────────────────────────────────────────────────────
 probe_url() {
   local url="$1"
+
   if [[ "$HEALTH_MODE" == "json" ]]; then
     local body
     body="$(curl -fsS --max-time 8 "$url" 2>/dev/null || true)"
-    if [[ -z "$body" ]]; then return 1; fi
+    if [[ -z "$body" ]]; then
+      return 1
+    fi
     echo "$body" | grep -qiE '"status"\s*:\s*"(ok|healthy|up)"'
   else
     curl -fsS --max-time 8 "$url" >/dev/null
@@ -99,20 +107,58 @@ probe_url() {
 }
 
 probe_login_health() {
-  probe_url "$LOGIN_HEALTHCHECK_URL_PRIMARY" && return 0
+  if probe_url "$LOGIN_HEALTHCHECK_URL_PRIMARY"; then
+    return 0
+  fi
+
   probe_url "$LOGIN_HEALTHCHECK_URL_FALLBACK"
+}
+
+wait_for_probe() {
+  local label="$1"
+  local fn_name="$2"
+  local retries="${3:-20}"
+  local interval="${4:-3}"
+
+  for ((i=1; i<=retries; i++)); do
+    if "$fn_name"; then
+      echo "✅ $label ready"
+      return 0
+    fi
+    echo "⏳ waiting $label... ($i/$retries)"
+    sleep "$interval"
+  done
+
+  echo "❌ $label failed to become ready after $retries attempt(s)"
+  return 1
+}
+
+probe_tenant_health() {
+  probe_url "$TENANT_HEALTHCHECK_URL"
+}
+
+probe_monitor_health() {
+  probe_url "$MONITOR_HEALTHCHECK_URL"
+}
+
+probe_login_fe_health() {
+  probe_url "$LOGIN_FE_HEALTHCHECK_URL"
+}
+
+probe_os_fe_health() {
+  probe_url "$OS_FE_HEALTHCHECK_URL"
 }
 
 # ── release / symlink management ────────────────────────────────────────────
 create_release() {
   local release_dir="$RELEASES_DIR/$IMAGE_TAG"
+
   if [[ -d "$release_dir" ]]; then
     echo "WARN: Release $IMAGE_TAG already exists, overwriting"
     rm -rf "$release_dir"
   fi
   mkdir -p "$release_dir"
 
-  # Copy current working tree into release dir (excluding ephemeral dirs)
   rsync -a \
     --exclude='releases' \
     --exclude='node_modules' \
@@ -139,7 +185,6 @@ switch_symlinks() {
   local current_link="$RELEASES_DIR/current"
   local previous_link="$RELEASES_DIR/previous"
 
-  # If current exists, move it to previous
   if [[ -L "$current_link" ]]; then
     local current_target
     current_target="$(readlink -f "$current_link")"
@@ -187,103 +232,183 @@ run_install_and_generate() {
   pnpm prisma generate --schema=packages/prisma/tenant/schema.prisma
 }
 
-# ── migration detection (reused from v1) ────────────────────────────────────
+# ── migration detection ─────────────────────────────────────────────────────
 detect_central_migration_mode() {
   pnpm --dir apps/login-service-backend exec node - <<'NODE'
 const { Client } = require('pg');
+
 (async () => {
   const client = new Client({ connectionString: process.env.CENTRAL_DATABASE_URL });
   await client.connect();
+
   try {
     const { rows } = await client.query(`
       SELECT
-        EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name='_prisma_migrations') AS has_prisma_migrations,
+        EXISTS (
+          SELECT 1
+          FROM information_schema.tables
+          WHERE table_schema='public'
+            AND table_name='_prisma_migrations'
+        ) AS has_prisma_migrations,
         COUNT(*)::int AS user_table_count
       FROM information_schema.tables
-      WHERE table_schema NOT IN ('pg_catalog','information_schema') AND table_type='BASE TABLE'
+      WHERE table_schema NOT IN ('pg_catalog','information_schema')
+        AND table_type='BASE TABLE'
     `);
+
     const row = rows[0] ?? { has_prisma_migrations: false, user_table_count: 0 };
-    if (row.has_prisma_migrations) { console.log('prisma'); return; }
-    if (Number(row.user_table_count ?? 0) > 0) { console.log('legacy'); return; }
+
+    if (row.has_prisma_migrations) {
+      console.log('prisma');
+      return;
+    }
+
+    if (Number(row.user_table_count ?? 0) > 0) {
+      console.log('legacy');
+      return;
+    }
+
     console.log('empty');
-  } finally { await client.end(); }
-})().catch(e => { console.error(e.stack ?? e.message ?? String(e)); process.exit(1); });
+  } finally {
+    await client.end();
+  }
+})().catch((e) => {
+  console.error(e.stack ?? e.message ?? String(e));
+  process.exit(1);
+});
 NODE
 }
 
 detect_tenant_migration_mode() {
   TARGET_DATABASE_URL="$1" \
-    pnpm --dir apps/login-service-backend exec node - <<'NODE'
+  pnpm --dir apps/login-service-backend exec node - <<'NODE'
 const { Client } = require('pg');
+
 (async () => {
   const cs = process.env.TARGET_DATABASE_URL;
   if (!cs) throw new Error('TARGET_DATABASE_URL is not set');
+
   const client = new Client({ connectionString: cs });
   await client.connect();
+
   try {
     const { rows } = await client.query(`
       SELECT
-        EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name='_prisma_migrations') AS has_prisma_migrations,
+        EXISTS (
+          SELECT 1
+          FROM information_schema.tables
+          WHERE table_schema='public'
+            AND table_name='_prisma_migrations'
+        ) AS has_prisma_migrations,
         COUNT(*)::int AS user_table_count
       FROM information_schema.tables
-      WHERE table_schema NOT IN ('pg_catalog','information_schema') AND table_type='BASE TABLE'
+      WHERE table_schema NOT IN ('pg_catalog','information_schema')
+        AND table_type='BASE TABLE'
     `);
+
     const row = rows[0] ?? { has_prisma_migrations: false, user_table_count: 0 };
-    if (row.has_prisma_migrations) { console.log('prisma'); return; }
-    if (Number(row.user_table_count ?? 0) > 0) { console.log('legacy'); return; }
+
+    if (row.has_prisma_migrations) {
+      console.log('prisma');
+      return;
+    }
+
+    if (Number(row.user_table_count ?? 0) > 0) {
+      console.log('legacy');
+      return;
+    }
+
     console.log('empty');
-  } finally { await client.end(); }
-})().catch(e => { console.error(e.stack ?? e.message ?? String(e)); process.exit(1); });
+  } finally {
+    await client.end();
+  }
+})().catch((e) => {
+  console.error(e.stack ?? e.message ?? String(e));
+  process.exit(1);
+});
 NODE
 }
 
 central_saga_tables_exist() {
   pnpm --dir apps/login-service-backend exec node - <<'NODE'
 const { Client } = require('pg');
+
 (async () => {
   const client = new Client({ connectionString: process.env.CENTRAL_DATABASE_URL });
   await client.connect();
+
   try {
     const { rows } = await client.query(`
       SELECT
-        EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name='tenant_provision_saga') AS has_saga,
-        EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name='tenant_provision_saga_step') AS has_saga_step
+        EXISTS (
+          SELECT 1
+          FROM information_schema.tables
+          WHERE table_schema='public'
+            AND table_name='tenant_provision_saga'
+        ) AS has_saga,
+        EXISTS (
+          SELECT 1
+          FROM information_schema.tables
+          WHERE table_schema='public'
+            AND table_name='tenant_provision_saga_step'
+        ) AS has_saga_step
     `);
+
     const row = rows[0] ?? { has_saga: false, has_saga_step: false };
     console.log(row.has_saga && row.has_saga_step ? 'yes' : 'no');
-  } finally { await client.end(); }
-})().catch(e => { console.error(e.stack ?? e.message ?? String(e)); process.exit(1); });
+  } finally {
+    await client.end();
+  }
+})().catch((e) => {
+  console.error(e.stack ?? e.message ?? String(e));
+  process.exit(1);
+});
 NODE
 }
 
 run_central_sql_file() {
   local sql_file="$1"
+
   if [[ ! -f "$sql_file" ]]; then
     echo "ERROR: Central SQL file not found: $sql_file"
     exit 1
   fi
 
   CENTRAL_SQL_FILE="$sql_file" APP_DIR="$APP_DIR" \
-    pnpm --dir apps/login-service-backend exec node - <<'NODE'
+  pnpm --dir apps/login-service-backend exec node - <<'NODE'
 const fs = require('fs');
 const path = require('path');
 const { Client } = require('pg');
+
 (async () => {
   const rawSqlFile = process.env.CENTRAL_SQL_FILE;
   const appDir = process.env.APP_DIR;
-  const sqlFile = rawSqlFile && path.isAbsolute(rawSqlFile) ? rawSqlFile : path.resolve(appDir || process.cwd(), rawSqlFile || '');
+  const sqlFile = rawSqlFile && path.isAbsolute(rawSqlFile)
+    ? rawSqlFile
+    : path.resolve(appDir || process.cwd(), rawSqlFile || '');
+
   if (!sqlFile) throw new Error('CENTRAL_SQL_FILE is not set');
+
   const sql = fs.readFileSync(sqlFile, 'utf8');
   const client = new Client({ connectionString: process.env.CENTRAL_DATABASE_URL });
   await client.connect();
-  try { await client.query(sql); } finally { await client.end(); }
-})().catch(e => { console.error(e.stack ?? e.message ?? String(e)); process.exit(1); });
+
+  try {
+    await client.query(sql);
+  } finally {
+    await client.end();
+  }
+})().catch((e) => {
+  console.error(e.stack ?? e.message ?? String(e));
+  process.exit(1);
+});
 NODE
 }
 
 # ── migrations ──────────────────────────────────────────────────────────────
 run_central_migration() {
   echo "Running central migration"
+
   local mode
   mode="$(detect_central_migration_mode)"
 
@@ -305,7 +430,7 @@ run_central_migration() {
   esac
 }
 
-# ── tenant DB host manifest (fan-out) ──────────────────────────────────────
+# ── tenant DB host manifest ─────────────────────────────────────────────────
 write_tenant_db_host_manifest() {
   mkdir -p tmp
 
@@ -319,23 +444,59 @@ write_tenant_db_host_manifest() {
   hosts="$({
     pnpm --dir apps/login-service-backend exec node - <<'NODE'
 const { Client } = require('pg');
+
 (async () => {
   const client = new Client({ connectionString: process.env.CENTRAL_DATABASE_URL });
   await client.connect();
+
   try {
-    const colRows = await client.query(`SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='tenant_db_endpoint'`);
-    const cols = new Set((colRows.rows || []).map(r => String(r.column_name||'').trim()));
+    const colRows = await client.query(`
+      SELECT column_name
+      FROM information_schema.columns
+      WHERE table_schema='public'
+        AND table_name='tenant_db_endpoint'
+    `);
+    const cols = new Set((colRows.rows || []).map(r => String(r.column_name || '').trim()));
+
     let query = null;
+
     if (cols.has('tenant_id')) {
-      query = `SELECT DISTINCT NULLIF(BTRIM(tde.db_host),'') AS db_host FROM tenant_db_endpoint tde JOIN tenant_registry tr ON tr.id=tde.tenant_id WHERE tde.status='active' AND COALESCE(tde.is_deleted,false)=false AND COALESCE(tr.is_deleted,false)=false AND NULLIF(BTRIM(tde.db_host),'') IS NOT NULL ORDER BY 1`;
+      query = `
+        SELECT DISTINCT NULLIF(BTRIM(tde.db_host),'') AS db_host
+        FROM tenant_db_endpoint tde
+        JOIN tenant_registry tr ON tr.id=tde.tenant_id
+        WHERE tde.status='active'
+          AND COALESCE(tde.is_deleted,false)=false
+          AND COALESCE(tr.is_deleted,false)=false
+          AND NULLIF(BTRIM(tde.db_host),'') IS NOT NULL
+        ORDER BY 1
+      `;
     } else if (cols.has('tenant_code')) {
-      query = `SELECT DISTINCT NULLIF(BTRIM(tde.db_host),'') AS db_host FROM tenant_db_endpoint tde LEFT JOIN tenant_registry tr ON tr.company_code=tde.tenant_code WHERE tde.status='active' AND COALESCE(tde.is_deleted,false)=false AND (tr.id IS NULL OR COALESCE(tr.is_deleted,false)=false) AND NULLIF(BTRIM(tde.db_host),'') IS NOT NULL ORDER BY 1`;
+      query = `
+        SELECT DISTINCT NULLIF(BTRIM(tde.db_host),'') AS db_host
+        FROM tenant_db_endpoint tde
+        LEFT JOIN tenant_registry tr ON tr.company_code=tde.tenant_code
+        WHERE tde.status='active'
+          AND COALESCE(tde.is_deleted,false)=false
+          AND (tr.id IS NULL OR COALESCE(tr.is_deleted,false)=false)
+          AND NULLIF(BTRIM(tde.db_host),'') IS NOT NULL
+        ORDER BY 1
+      `;
     }
+
     if (!query) return;
+
     const rows = await client.query(query);
-    for (const row of rows.rows || []) { if (row.db_host) console.log(String(row.db_host).trim()); }
-  } finally { await client.end(); }
-})().catch(e => { console.error(e.stack ?? e.message ?? String(e)); process.exit(1); });
+    for (const row of rows.rows || []) {
+      if (row.db_host) console.log(String(row.db_host).trim());
+    }
+  } finally {
+    await client.end();
+  }
+})().catch((e) => {
+  console.error(e.stack ?? e.message ?? String(e));
+  process.exit(1);
+});
 NODE
   } || true)"
 
@@ -343,7 +504,7 @@ NODE
   echo "INFO: wrote tmp/tenant-db-hosts.txt"
 }
 
-# ── tenant schema sync ─────────────────────────────────────────────────────
+# ── tenant schema sync ──────────────────────────────────────────────────────
 run_tenant_schema_sync() {
   echo "Running tenant schema sync"
 
@@ -352,77 +513,155 @@ run_tenant_schema_sync() {
     pnpm --dir apps/login-service-backend exec node - <<'NODE'
 const { createDecipheriv } = require('crypto');
 const { Client } = require('pg');
+
 const ENCRYPTED_PREFIX = 'enc:v1:';
 const IV_LENGTH = 12;
 const AUTH_TAG_LENGTH = 16;
+
 function parseEncryptionKey(raw) {
-  const input = String(raw||'').trim();
+  const input = String(raw || '').trim();
   let key;
-  if (/^[0-9a-fA-F]{64}$/.test(input)) { key = Buffer.from(input,'hex'); } else { key = Buffer.from(input,'base64'); }
-  if (key.length !== 32) throw new Error('TENANT_DB_PASSWORD_ENCRYPTION_KEY must decode to exactly 32 bytes');
+  if (/^[0-9a-fA-F]{64}$/.test(input)) {
+    key = Buffer.from(input, 'hex');
+  } else {
+    key = Buffer.from(input, 'base64');
+  }
+  if (key.length !== 32) {
+    throw new Error('TENANT_DB_PASSWORD_ENCRYPTION_KEY must decode to exactly 32 bytes');
+  }
   return key;
 }
+
 function decryptTenantDbPassword(stored) {
-  const value = String(stored||'');
+  const value = String(stored || '');
   if (!value.startsWith(ENCRYPTED_PREFIX)) return value;
+
   const rawKey = process.env.TENANT_DB_PASSWORD_ENCRYPTION_KEY;
-  if (!rawKey) throw new Error('TENANT_DB_PASSWORD_ENCRYPTION_KEY is required to decrypt encrypted DB passwords');
+  if (!rawKey) {
+    throw new Error('TENANT_DB_PASSWORD_ENCRYPTION_KEY is required to decrypt encrypted DB passwords');
+  }
+
   const key = parseEncryptionKey(rawKey);
   const encoded = value.slice(ENCRYPTED_PREFIX.length);
-  const payload = Buffer.from(encoded,'base64url');
-  if (payload.length <= IV_LENGTH + AUTH_TAG_LENGTH) throw new Error('Encrypted DB password payload is invalid');
-  const iv = payload.subarray(0,IV_LENGTH);
-  const authTag = payload.subarray(IV_LENGTH,IV_LENGTH+AUTH_TAG_LENGTH);
-  const ciphertext = payload.subarray(IV_LENGTH+AUTH_TAG_LENGTH);
-  const decipher = createDecipheriv('aes-256-gcm',key,iv);
+  const payload = Buffer.from(encoded, 'base64url');
+
+  if (payload.length <= IV_LENGTH + AUTH_TAG_LENGTH) {
+    throw new Error('Encrypted DB password payload is invalid');
+  }
+
+  const iv = payload.subarray(0, IV_LENGTH);
+  const authTag = payload.subarray(IV_LENGTH, IV_LENGTH + AUTH_TAG_LENGTH);
+  const ciphertext = payload.subarray(IV_LENGTH + AUTH_TAG_LENGTH);
+  const decipher = createDecipheriv('aes-256-gcm', key, iv);
   decipher.setAuthTag(authTag);
-  return Buffer.concat([decipher.update(ciphertext),decipher.final()]).toString('utf8');
+
+  return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
 }
-function resolveDbPassword(row,tenantKey) {
-  const credRef = String(row.credential_ref||'').trim();
+
+function resolveDbPassword(row, tenantKey) {
+  const credRef = String(row.credential_ref || '').trim();
+
   if (credRef.startsWith('env:')) {
     const envName = credRef.slice('env:'.length).trim();
     const envValue = process.env[envName];
-    if (!envName||!envValue) throw new Error(`credential_ref ${credRef} not available for tenant ${tenantKey}`);
+    if (!envName || !envValue) {
+      throw new Error(`credential_ref ${credRef} not available for tenant ${tenantKey}`);
+    }
     return envValue;
   }
-  if (row.db_password == null) throw new Error(`No usable DB credential for tenant ${tenantKey}`);
+
+  if (row.db_password == null) {
+    throw new Error(`No usable DB credential for tenant ${tenantKey}`);
+  }
+
   return decryptTenantDbPassword(row.db_password);
 }
-function buildTenantUrl(row,tenantKey) {
+
+function buildTenantUrl(row, tenantKey) {
   const url = new URL('postgres://localhost');
   url.username = row.db_user ?? '';
-  url.password = resolveDbPassword(row,tenantKey);
+  url.password = resolveDbPassword(row, tenantKey);
   url.hostname = row.db_host;
   url.port = String(row.db_port ?? 5432);
   url.pathname = `/${row.db_name}`;
-  url.searchParams.set('schema','public');
+  url.searchParams.set('schema', 'public');
   url.searchParams.set('sslmode', String(row.ssl_mode ?? 'disable'));
-  url.searchParams.set('connect_timeout', String(Math.max(1,Math.ceil(Number(row.connect_timeout_ms??3000)/1000))));
-  url.searchParams.set('connection_limit', String(Math.max(1,Number(row.pool_max??20))));
+  url.searchParams.set('connect_timeout', String(Math.max(1, Math.ceil(Number(row.connect_timeout_ms ?? 3000) / 1000))));
+  url.searchParams.set('connection_limit', String(Math.max(1, Number(row.pool_max ?? 20))));
   return url.toString();
 }
+
 (async () => {
   const client = new Client({ connectionString: process.env.CENTRAL_DATABASE_URL });
   await client.connect();
+
   try {
-    const colRows = await client.query(`SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='tenant_db_endpoint'`);
-    const cols = new Set((colRows.rows||[]).map(r => String(r.column_name||'').trim()));
+    const colRows = await client.query(`
+      SELECT column_name
+      FROM information_schema.columns
+      WHERE table_schema='public'
+        AND table_name='tenant_db_endpoint'
+    `);
+    const cols = new Set((colRows.rows || []).map(r => String(r.column_name || '').trim()));
+
     let rows = [];
+
     if (cols.has('tenant_id')) {
-      const res = await client.query(`SELECT tde.tenant_id AS tenant_key,tde.db_name,tde.db_user,tde.db_password,tde.credential_ref,tde.db_host,tde.db_port,tde.ssl_mode,tde.connect_timeout_ms,tde.pool_max FROM tenant_db_endpoint tde JOIN tenant_registry tr ON tr.id=tde.tenant_id WHERE COALESCE(tde.is_deleted,false)=false AND tde.status='active' AND COALESCE(tr.is_deleted,false)=false ORDER BY tde.tenant_id ASC`);
+      const res = await client.query(`
+        SELECT
+          tde.tenant_id AS tenant_key,
+          tde.db_name,
+          tde.db_user,
+          tde.db_password,
+          tde.credential_ref,
+          tde.db_host,
+          tde.db_port,
+          tde.ssl_mode,
+          tde.connect_timeout_ms,
+          tde.pool_max
+        FROM tenant_db_endpoint tde
+        JOIN tenant_registry tr ON tr.id=tde.tenant_id
+        WHERE COALESCE(tde.is_deleted,false)=false
+          AND tde.status='active'
+          AND COALESCE(tr.is_deleted,false)=false
+        ORDER BY tde.tenant_id ASC
+      `);
       rows = res.rows || [];
     } else if (cols.has('tenant_code')) {
-      const res = await client.query(`SELECT COALESCE(tr.id,tde.tenant_code) AS tenant_key,tde.db_name,tde.db_user,tde.db_password,tde.credential_ref,tde.db_host,tde.db_port,tde.ssl_mode,tde.connect_timeout_ms,tde.pool_max FROM tenant_db_endpoint tde LEFT JOIN tenant_registry tr ON tr.company_code=tde.tenant_code WHERE COALESCE(tde.is_deleted,false)=false AND tde.status='active' AND (tr.id IS NULL OR COALESCE(tr.is_deleted,false)=false) ORDER BY COALESCE(tr.id,tde.tenant_code) ASC`);
+      const res = await client.query(`
+        SELECT
+          COALESCE(tr.id,tde.tenant_code) AS tenant_key,
+          tde.db_name,
+          tde.db_user,
+          tde.db_password,
+          tde.credential_ref,
+          tde.db_host,
+          tde.db_port,
+          tde.ssl_mode,
+          tde.connect_timeout_ms,
+          tde.pool_max
+        FROM tenant_db_endpoint tde
+        LEFT JOIN tenant_registry tr ON tr.company_code=tde.tenant_code
+        WHERE COALESCE(tde.is_deleted,false)=false
+          AND tde.status='active'
+          AND (tr.id IS NULL OR COALESCE(tr.is_deleted,false)=false)
+        ORDER BY COALESCE(tr.id,tde.tenant_code) ASC
+      `);
       rows = res.rows || [];
     }
+
     for (const row of rows) {
-      const tk = String(row.tenant_key||'').trim();
-      if (!tk||!row.db_host||!row.db_name||!row.db_user) continue;
-      console.log([tk,row.db_name,buildTenantUrl(row,tk)].join('\t'));
+      const tk = String(row.tenant_key || '').trim();
+      if (!tk || !row.db_host || !row.db_name || !row.db_user) continue;
+      console.log([tk, row.db_name, buildTenantUrl(row, tk)].join('\t'));
     }
-  } finally { await client.end(); }
-})().catch(e => { console.error(e.stack ?? e.message ?? String(e)); process.exit(1); });
+  } finally {
+    await client.end();
+  }
+})().catch((e) => {
+  console.error(e.stack ?? e.message ?? String(e));
+  process.exit(1);
+});
 NODE
   } || true)"
 
@@ -435,7 +674,9 @@ NODE
     [[ -z "${tenant_id:-}" ]] && continue
     echo "Syncing $tenant_id ($db_name)"
 
+    local mode
     mode="$(detect_tenant_migration_mode "$tenant_db_url")"
+
     case "$mode" in
       prisma|empty)
         TENANT_DATABASE_URL="$tenant_db_url" pnpm --dir packages/prisma exec prisma db push --config tenant/prisma.config.ts
@@ -461,27 +702,8 @@ deploy_vm1_frontend() {
     cra-reporting-frontend
 
   echo "INFO: waiting for frontend services..."
-
-  # wait login frontend
-  for i in {1..20}; do
-    if probe_url "$LOGIN_FE_HEALTHCHECK_URL"; then
-      echo "✅ login frontend ready"
-      break
-    fi
-    echo "⏳ waiting login frontend..."
-    sleep 2
-  done
-
-  # wait OS frontend
-  for i in {1..20}; do
-    if probe_url "$OS_FE_HEALTHCHECK_URL"; then
-      echo "✅ OS frontend ready"
-      break
-    fi
-    echo "⏳ waiting OS frontend..."
-    sleep 2
-  done
-
+  wait_for_probe "login frontend" probe_login_fe_health 20 2
+  wait_for_probe "OS frontend" probe_os_fe_health 20 2
   echo "INFO: VM1 frontend health OK"
 }
 
@@ -492,26 +714,9 @@ deploy_vm2_service() {
     cra-reporting-backend
 
   echo "INFO: waiting for service backends..."
-
-  # wait loop for tenant backend
-  for i in {1..20}; do
-    if probe_url "$TENANT_HEALTHCHECK_URL"; then
-      echo "✅ tenant backend ready"
-      break
-    fi
-    echo "⏳ waiting tenant backend..."
-    sleep 3
-  done
-
-  # wait loop for monitor backend
-  for i in {1..20}; do
-    if probe_url "$MONITOR_HEALTHCHECK_URL"; then
-      echo "✅ monitor backend ready"
-      break
-    fi
-    echo "⏳ waiting monitor backend..."
-    sleep 3
-  done
+  wait_for_probe "tenant backend" probe_tenant_health 20 3
+  wait_for_probe "monitor backend" probe_monitor_health 20 3
+  echo "INFO: VM2 service health OK"
 }
 
 deploy_vm3_core() {
@@ -522,19 +727,8 @@ deploy_vm3_core() {
   compose_vm docker-compose.vm3.yml up -d --build redis rabbitmq login-service-backend
 
   echo "INFO: waiting for core services..."
-
-  for i in {1..30}; do
-    if probe_login_health; then
-      echo "✅ login backend ready"
-      echo "INFO: VM3 core health OK"
-      return 0
-    fi
-    echo "⏳ waiting login backend..."
-    sleep 3
-  done
-
-  echo "❌ login backend failed to become ready"
-  exit 1
+  wait_for_probe "login backend" probe_login_health 30 3
+  echo "INFO: VM3 core health OK"
 }
 
 deploy_all() {
@@ -546,8 +740,7 @@ deploy_all() {
   compose_all up -d
 
   echo "INFO: waiting for all services..."
-  sleep 10
-  probe_login_health
+  wait_for_probe "login backend" probe_login_health 30 3
   echo "INFO: all services health OK"
 }
 
@@ -564,7 +757,6 @@ do_rollback() {
   echo "=== Rolling back to release: $prev_tag ==="
   switch_symlinks "$prev_tag"
 
-  # Re-enter the previous release dir for compose context
   cd "$RELEASES_DIR/$prev_tag"
 
   case "$ROLE" in
@@ -589,7 +781,6 @@ if [[ "$ACTION" == "rollback" ]]; then
   exit 0
 fi
 
-# ── deploy flow ─────────────────────────────────────────────────────────────
 create_release
 switch_symlinks "$IMAGE_TAG"
 
