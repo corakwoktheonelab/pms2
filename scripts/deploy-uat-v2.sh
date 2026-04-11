@@ -461,9 +461,27 @@ deploy_vm1_frontend() {
     cra-reporting-frontend
 
   echo "INFO: waiting for frontend services..."
-  sleep 8
-  probe_url "$LOGIN_FE_HEALTHCHECK_URL"
-  probe_url "$OS_FE_HEALTHCHECK_URL"
+
+  # wait login frontend
+  for i in {1..20}; do
+    if probe_url "$LOGIN_FE_HEALTHCHECK_URL"; then
+      echo "✅ login frontend ready"
+      break
+    fi
+    echo "⏳ waiting login frontend..."
+    sleep 2
+  done
+
+  # wait OS frontend
+  for i in {1..20}; do
+    if probe_url "$OS_FE_HEALTHCHECK_URL"; then
+      echo "✅ OS frontend ready"
+      break
+    fi
+    echo "⏳ waiting OS frontend..."
+    sleep 2
+  done
+
   echo "INFO: VM1 frontend health OK"
 }
 
@@ -474,10 +492,53 @@ deploy_vm2_service() {
     cra-reporting-backend
 
   echo "INFO: waiting for service backends..."
-  sleep 8
-  probe_url "$TENANT_HEALTHCHECK_URL"
-  probe_url "$MONITOR_HEALTHCHECK_URL"
-  echo "INFO: VM2 service health OK"
+
+  # wait loop for tenant backend
+  for i in {1..20}; do
+    if probe_url "$TENANT_HEALTHCHECK_URL"; then
+      echo "✅ tenant backend ready"
+      break
+    fi
+    echo "⏳ waiting tenant backend..."
+    sleep 3
+  done
+
+  # wait loop for monitor backend
+  for i in {1..20}; do
+    if probe_url "$MONITOR_HEALTHCHECK_URL"; then
+      echo "✅ monitor backend ready"
+      break
+    fi
+    echo "⏳ waiting monitor backend..."
+    sleep 3
+  done
+}deploy_vm2_service() {
+  compose_vm docker-compose.vm2.yml up -d --build \
+    tenant-management-backend \
+    system-monitor-backend \
+    cra-reporting-backend
+
+  echo "INFO: waiting for service backends..."
+
+  # wait loop for tenant backend
+  for i in {1..20}; do
+    if probe_url "$TENANT_HEALTHCHECK_URL"; then
+      echo "✅ tenant backend ready"
+      break
+    fi
+    echo "⏳ waiting tenant backend..."
+    sleep 3
+  done
+
+  # wait loop for monitor backend
+  for i in {1..20}; do
+    if probe_url "$MONITOR_HEALTHCHECK_URL"; then
+      echo "✅ monitor backend ready"
+      break
+    fi
+    echo "⏳ waiting monitor backend..."
+    sleep 3
+  done
 }
 
 deploy_vm3_core() {
@@ -488,7 +549,16 @@ deploy_vm3_core() {
   compose_vm docker-compose.vm3.yml up -d --build redis rabbitmq login-service-backend
 
   echo "INFO: waiting for core services..."
-  sleep 10
+  echo "INFO: waiting for core services..."
+
+for i in {1..30}; do
+  if probe_login_health; then
+    echo "✅ login backend ready"
+    break
+  fi
+  echo "⏳ waiting login backend..."
+  sleep 3
+done
   probe_login_health
   echo "INFO: VM3 core health OK"
 }
