@@ -10,6 +10,8 @@ services:
     container_name: os_auth_tenant_management_backend
     restart: unless-stopped
     environment:
+      RABBITMQ_HOST: ${RABBITMQ_HOST}
+      RABBITMQ_PORT: ${RABBITMQ_PORT}
       PORT: ${TENANT_MGMT_BACKEND_PORT:-31001}
       JWT_SECRET: ${JWT_SECRET:-replace_with_strong_secret}
       CENTRAL_DATABASE_URL: ${CENTRAL_DATABASE_URL:?Set CENTRAL_DATABASE_URL via .env.uat}
