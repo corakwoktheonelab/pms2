@@ -1590,8 +1590,19 @@ function centralAdminOnly(req, res, next) {
 
     const companyCode = String(payload.companyCode || '').toUpperCase();
     const accountType = String(payload.accountType || '').toLowerCase();
-    if (companyCode !== 'ADMIN' || accountType !== 'central_admin') {
-      return res.status(403).json({ message: 'ADMIN + central_admin required' });
+    const displayRoleKey = String(payload.displayRoleKey || '').toLowerCase();
+    const systemRole = String(payload.systemRole || '').toLowerCase();
+    const isCentralAdmin =
+      companyCode === 'ADMIN' &&
+      (
+        !accountType ||
+        accountType === 'central_admin' ||
+        displayRoleKey === 'system_admin' ||
+        systemRole === 'system_admin'
+      );
+
+    if (!isCentralAdmin) {
+      return res.status(403).json({ message: 'ADMIN + central_admin/system_admin required' });
     }
 
     req.user = payload;

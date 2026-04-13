@@ -341,11 +341,12 @@ export default function DashboardPage() {
       if (!serviceKey) return;
 
       const ticket = await issueServiceTicket(serviceKey);
-      if (!ticket || typeof event.source?.postMessage !== 'function') {
+      const sourceWindow = event.source as WindowProxy | null;
+      if (!ticket || !sourceWindow || typeof sourceWindow.postMessage !== 'function') {
         return;
       }
 
-      event.source.postMessage(
+      sourceWindow.postMessage(
         {
           type: 'theone:service',
           action: 'auth',
@@ -376,6 +377,38 @@ export default function DashboardPage() {
     // Extract icon name from URL (e.g., "icons/history.svg" -> "history")
     const iconName = iconUrl.split('/').pop()?.replace('.svg', '') || 'grid';
     return svgIcons[iconName as keyof typeof svgIcons] || svgIcons.grid;
+  };
+
+  const resolveImageIconUrl = (iconUrl: string) => {
+    const value = String(iconUrl || '').trim();
+    if (!value) return '';
+    if (/^(data:|https?:\/\/)/i.test(value)) return value;
+    if (value.startsWith('/services/') || value.startsWith('/assets/')) {
+      return value;
+    }
+    return '';
+  };
+
+  const renderServiceIcon = (iconUrl: string, color: string, sizeClassName: string) => {
+    const imageSrc = resolveImageIconUrl(iconUrl);
+    if (imageSrc) {
+      return (
+        <img
+          src={imageSrc}
+          alt=""
+          draggable={false}
+          className={`${sizeClassName} object-contain`}
+        />
+      );
+    }
+
+    return (
+      <div
+        className={sizeClassName}
+        style={{ color: getColorValue(color) }}
+        dangerouslySetInnerHTML={{ __html: getServiceIcon(iconUrl) }}
+      />
+    );
   };
 
   const getColorValue = (color: string) => {
@@ -785,11 +818,7 @@ export default function DashboardPage() {
               onDoubleClick={() => openService(service)}
             >
               <div className="w-14 h-14 rounded-2xl border border-gray-200 bg-white/80 flex items-center justify-center mx-auto mb-2">
-                <div 
-                  className="w-7 h-7"
-                  style={{ color: getColorValue(service.color) }}
-                  dangerouslySetInnerHTML={{ __html: getServiceIcon(service.iconUrl) }}
-                />
+                {renderServiceIcon(service.iconUrl, service.color, "w-12 h-12")}
               </div>
               <div className="text-center font-bold text-sm">{service.nameEn}</div>
               <div className="text-center text-xs text-gray-500 mt-1">{service.badge}</div>
@@ -826,11 +855,7 @@ export default function DashboardPage() {
               >
                 <div className="flex items-center gap-3">
                   <div className="w-7 h-7 rounded-lg border border-gray-200 bg-white/90 flex items-center justify-center">
-                    <div 
-                      className="w-4 h-4"
-                      style={{ color: getColorValue(windowData.color) }}
-                      dangerouslySetInnerHTML={{ __html: getServiceIcon(windowData.icon) }}
-                    />
+                    {renderServiceIcon(windowData.icon, windowData.color, "w-5 h-5")}
                   </div>
                   <span className="font-extrabold">{windowData.title}</span>
                   <span className="px-2 py-1 rounded-full border border-gray-300 bg-gray-100 text-xs font-bold text-gray-700">

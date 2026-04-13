@@ -112,7 +112,7 @@ OS_DEPLOY_HEALTH_MODE=plain
 
 # RabbitMQ credentials (if not already set)
 RABBITMQ_DEFAULT_USER=admin
-RABBITMQ_DEFAULT_PASS=admin123
+RABBITMQ_DEFAULT_PASS=password
 ```
 
 ## Backward Compatibility

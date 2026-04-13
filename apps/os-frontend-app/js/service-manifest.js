@@ -34,38 +34,129 @@ window.ServiceManifest = (function () {
   }
 
   function normalizeService(service) {
+    const serviceId = normalizeServiceId(service?.appId || service?.id);
     const searchKeywords = Array.isArray(service?.searchKeywords)
       ? service.searchKeywords
           .map((item) => String(item || '').trim())
           .filter(Boolean)
       : [];
 
+    const normalizeStringList = function (input) {
+      return Array.isArray(input)
+        ? input.map((item) => String(item || '').trim()).filter(Boolean)
+        : [];
+    };
+
     return {
-      id: String(service?.appId || service?.id || ''),
-      title: String(service?.title || service?.appId || service?.id || ''),
+      id: serviceId,
+      title: String(service?.title || serviceId || ''),
       badge: service?.badge ? String(service.badge) : '',
       entry: String(service?.entry || ''),
       iconUrl: service?.iconUrl ? String(service.iconUrl) : '',
+      color: service?.color ? String(service.color) : '',
       kind: String(service?.kind || 'micro'),
       serviceKey: service?.serviceKey ? String(service.serviceKey) : '',
       authMode: String(service?.authMode || 'none'),
       requiresCentralAdmin: Boolean(service?.requiresCentralAdmin),
+      allowedAccountTypes: normalizeStringList(service?.allowedAccountTypes),
+      allowedDisplayRoleKeys: normalizeStringList(service?.allowedDisplayRoleKeys),
+      allowedCompanyCodes: normalizeStringList(service?.allowedCompanyCodes),
+      allowedTenantRoleNames: normalizeStringList(service?.allowedTenantRoleNames),
       searchKeywords,
     };
   }
 
+  function normalizeServiceId(value) {
+    const id = String(value || '').trim();
+    if (!id) return '';
+
+    switch (id) {
+      case 'LIMS':
+        return 'lims';
+      case 'DailyReport':
+        return 'daily-report';
+      default:
+        return id;
+    }
+  }
+
+  function getServiceId(service) {
+    return normalizeServiceId(service?.id || service?.appId || '');
+  }
+
+  function mergeServicesWithFallback(services) {
+    const manifestServices = Array.isArray(services) ? services : [];
+    const manifestById = new Map(
+      manifestServices
+        .map((service) => [getServiceId(service), service])
+        .filter(([id]) => id),
+    );
+
+    const merged = [];
+    const seen = new Set();
+
+    state.staticFallback.forEach((service) => {
+      const id = getServiceId(service);
+      if (!id || seen.has(id)) return;
+
+      const manifestService = manifestById.get(id);
+      if (manifestService) {
+        merged.push(manifestService);
+        seen.add(id);
+        return;
+      }
+
+      merged.push(service);
+      seen.add(id);
+    });
+
+    const droppedManifestOnlyIds = manifestServices
+      .map((service) => getServiceId(service))
+      .filter((id) => id && !seen.has(id));
+
+    if (droppedManifestOnlyIds.length) {
+      console.warn(
+        'OS manifest ignored services not present in shared desktop catalog:',
+        droppedManifestOnlyIds,
+      );
+    }
+
+    return merged;
+  }
+
   function applyServices(services, source) {
+    const mergedServices = mergeServicesWithFallback(services);
+
     // Restore i18n keys from static list so local translations keep working
     // even when manifest provides server-translated titles.
-    const staticMap = new Map(state.staticFallback.map((s) => [s.id || s.appId, s]));
-    const merged = (Array.isArray(services) ? services : []).map((svc) => {
-      const stat = staticMap.get(svc.id);
+    const staticMap = new Map(state.staticFallback.map((s) => [getServiceId(s), s]));
+    const merged = mergedServices.map((svc) => {
+      const svcId = getServiceId(svc);
+      const stat = staticMap.get(svcId);
       if (!stat) return svc;
       return Object.assign({}, svc, {
         labelKey:   stat.labelKey   || stat.titleKey  || svc.labelKey   || '',
         captionKey: stat.captionKey || stat.subKey    || svc.captionKey || '',
+        badgeKey:   stat.badgeKey   || svc.badgeKey   || '',
         nameZh: stat.nameZh || '',
         nameEn: stat.nameEn || '',
+        icon: stat.icon || svc.icon || '',
+        iconUrl: stat.iconUrl || svc.iconUrl || '',
+        color: stat.color || svc.color || '',
+        keepWhenManifestMissing: Boolean(stat.keepWhenManifestMissing || svc.keepWhenManifestMissing),
+        requiresCentralAdmin: Boolean(svc.requiresCentralAdmin || stat.requiresCentralAdmin),
+        allowedAccountTypes: Array.isArray(svc.allowedAccountTypes) && svc.allowedAccountTypes.length
+          ? svc.allowedAccountTypes
+          : (Array.isArray(stat.allowedAccountTypes) ? stat.allowedAccountTypes.slice() : []),
+        allowedDisplayRoleKeys: Array.isArray(svc.allowedDisplayRoleKeys) && svc.allowedDisplayRoleKeys.length
+          ? svc.allowedDisplayRoleKeys
+          : (Array.isArray(stat.allowedDisplayRoleKeys) ? stat.allowedDisplayRoleKeys.slice() : []),
+        allowedCompanyCodes: Array.isArray(svc.allowedCompanyCodes) && svc.allowedCompanyCodes.length
+          ? svc.allowedCompanyCodes
+          : (Array.isArray(stat.allowedCompanyCodes) ? stat.allowedCompanyCodes.slice() : []),
+        allowedTenantRoleNames: Array.isArray(svc.allowedTenantRoleNames) && svc.allowedTenantRoleNames.length
+          ? svc.allowedTenantRoleNames
+          : (Array.isArray(stat.allowedTenantRoleNames) ? stat.allowedTenantRoleNames.slice() : []),
       });
     });
 

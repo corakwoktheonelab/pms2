@@ -29,6 +29,25 @@ window.OsEventLog = (function () {
   var FLUSH_INTERVAL_MS = 30000;  // Flush every 30 seconds
   var FLUSH_THRESHOLD = 100;      // Or when hitting 100 entries
 
+  function _eventLogEndpoint() {
+    var port = (window.__getServicePort__ && window.__getServicePort__('login-backend')) || 39999;
+    return window.location.protocol + '//' + window.location.hostname + ':' + port + '/api/os/event-logs';
+  }
+
+  function _authHeaders() {
+    try {
+      var token = String(localStorage.getItem('authToken') || '').trim();
+      if (token) {
+        return {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + token,
+        };
+      }
+    } catch (_) {}
+
+    return { 'Content-Type': 'application/json' };
+  }
+
   // ── Formatted timestamp ────────────────────────────────────────────────────
   function _ts() {
     var d   = new Date();
@@ -107,9 +126,9 @@ window.OsEventLog = (function () {
     var eventsBatch = _pendingEvents.slice();
     _pendingEvents = [];  // Clear pending buffer immediately
 
-    return fetch('/api/os/event-logs', {
+    return fetch(_eventLogEndpoint(), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: _authHeaders(),
       body: JSON.stringify({ events: eventsBatch }),
       credentials: 'include',  // Include cookies for session auth
     })

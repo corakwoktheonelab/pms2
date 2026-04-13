@@ -3,6 +3,7 @@
   - Forwards token validation requests to the backend NestJS service.
 */
 import { NextResponse } from 'next/server';
+import { corsNoContent, withCors } from '../_lib/cors';
 import {
   clearAuthSessionCookie,
   resolveAuthHeader,
@@ -15,10 +16,10 @@ export async function GET(req: Request) {
     const authHeader = resolveAuthHeader(req);
 
     if (!authHeader) {
-      return NextResponse.json(
+      return withCors(req, NextResponse.json(
         { success: false, message: 'Missing Authorization header' },
         { status: 401 }
-      );
+      ));
     }
 
     const res = await fetchBackend('/api/auth/validate', {
@@ -36,7 +37,7 @@ export async function GET(req: Request) {
         { status: 401 }
       );
       clearAuthSessionCookie(response, req);
-      return response;
+      return withCors(req, response);
     }
 
     const response = NextResponse.json({
@@ -47,18 +48,22 @@ export async function GET(req: Request) {
     if (authToken) {
       setAuthSessionCookie(response, authToken, req);
     }
-    return response;
+    return withCors(req, response);
   } catch (err) {
     if (err instanceof BackendUnavailableError) {
-      return NextResponse.json(
+      return withCors(req, NextResponse.json(
         { success: false, message: err.message },
         { status: 503 }
-      );
+      ));
     }
     console.error('Frontend validate route error:', err);
-    return NextResponse.json(
+    return withCors(req, NextResponse.json(
       { success: false, message: 'Validation failed' },
       { status: 500 }
-    );
+    ));
   }
+}
+
+export async function OPTIONS(req: Request) {
+  return corsNoContent(req);
 }

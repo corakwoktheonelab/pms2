@@ -1,5 +1,7 @@
 // ---------------------------------------------------------------------------
-// EQUIPMENT MODULE
+// RESOURCE DOMAIN — Tenant schema module
+// Maps to: packages/prisma/tenant/modules/resource-domain.prisma
+// Tables: equipment, equipment_calibration, equipment_maintenance  
 // ---------------------------------------------------------------------------
 
 model Equipment {
@@ -79,3 +81,6 @@ model EquipmentMaintenance {
 
   @@map("equipment_maintenance")
 }
+// ---------------------------------------------------------------------------
+// END OF RESOURCE DOMAIN 
+// ---------------------------------------------------------------------------

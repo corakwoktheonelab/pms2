@@ -149,7 +149,7 @@ export function LoginForm() {
         });
 
         if (!redirected) {
-          router.push("/dashboard");
+          setIsCheckingSession(false);
         }
       } catch {
         localStorage.removeItem("authToken");
@@ -412,7 +412,7 @@ export function LoginForm() {
           companyCode,
         });
         if (!redirected) {
-          router.push("/dashboard");
+          router.push("/auth/login");
         }
         return;
       }

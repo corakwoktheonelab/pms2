@@ -3,7 +3,7 @@
 -- Compatible with PostgreSQL 18 / Docker
 -- organization = "HQ"
 -- account = admin@central.com
--- password = Admin123!
+-- password = password!
 -- =============================================================
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE EXTENSION IF NOT EXISTS citext;

@@ -12,7 +12,7 @@ services:
       - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-admin}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-admin123}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-password}
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
     healthcheck:
@@ -58,7 +58,7 @@ services:
       REDIS_HOST: os_auth_redis
       REDIS_PORT: "6379"
       REDIS_REQUIRED: "true"
-      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-admin}:${RABBITMQ_DEFAULT_PASS:-admin123}@os_rabbitmq:5672/%2F
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-admin}:${RABBITMQ_DEFAULT_PASS:-password}@os_rabbitmq:5672/%2F
       LOGIN_BACKEND_PORT: ${LOGIN_BACKEND_PORT:-39999}
       TENANT_MGMT_BACKEND_PORT: ${TENANT_MGMT_BACKEND_PORT:-31001}
       TENANT_MGMT_BACKEND_PUBLIC_URL: http://${VM2_HOST:-localhost}:${TENANT_MGMT_BACKEND_PORT:-31001}

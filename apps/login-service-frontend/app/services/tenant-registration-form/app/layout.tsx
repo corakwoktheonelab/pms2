@@ -6,6 +6,7 @@ import './globals.css'
 
 const _geist = Geist({ subsets: ["latin"] });
 const _geistMono = Geist_Mono({ subsets: ["latin"] });
+const ENABLE_VERCEL_ANALYTICS = process.env.NEXT_PUBLIC_ENABLE_VERCEL_ANALYTICS === 'true'
 
 export const metadata: Metadata = {
   title: 'LIMS Tenant Registration',
@@ -39,7 +40,7 @@ export default function RootLayout({
     <html lang="en">
       <body className={`font-sans antialiased`}>
         {children}
-        <Analytics />
+        {ENABLE_VERCEL_ANALYTICS ? <Analytics /> : null}
       </body>
     </html>
   )

@@ -52,6 +52,26 @@
   "svc.adminUsers.label": "系統使用者",
   "svc.adminUsers.caption": "Admin Users",
 
+  "svc.loginHistory.label": "登入紀錄",
+  "svc.loginHistory.caption": "Audit",
+  "svc.loginHistory.badge": "Audit",
+
+  "svc.tenantRegistrationForm.label": "租戶註冊",
+  "svc.tenantRegistrationForm.caption": "Register",
+  "svc.tenantRegistrationForm.badge": "Register",
+
+  "svc.tenantRegistry.label": "租戶註冊清單",
+  "svc.tenantRegistry.caption": "Tenants",
+  "svc.tenantRegistry.badge": "Tenants",
+
+  "svc.tenantLicenses.label": "租戶授權",
+  "svc.tenantLicenses.caption": "Licenses",
+  "svc.tenantLicenses.badge": "Licenses",
+
+  "svc.tenantUserApprovals.label": "租戶使用者審批",
+  "svc.tenantUserApprovals.caption": "Approvals",
+  "svc.tenantUserApprovals.badge": "Approvals",
+
   "svc.settings.label": "系統設定",
   "svc.settings.caption": "Settings",
 
@@ -77,6 +97,9 @@
   "svc.craConsultancy.label": "CRA 顧問服務",
   "svc.craConsultancy.caption": "Consultancy",
   "svc.craConsultancy.badge": "Consultancy",
+  "svc.craConsultancyClient.label": "CRA 客戶進度",
+  "svc.craConsultancyClient.caption": "Client Progress",
+  "svc.craConsultancyClient.badge": "Client",
 
   "svc.systemMonitor.label": "系統監控",
   "svc.systemMonitor.caption": "System Monitor",

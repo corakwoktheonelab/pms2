@@ -1,0 +1,42 @@
+<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="12" y1="10" x2="116" y2="118" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#C8F7E9"/>
+      <stop offset="0.42" stop-color="#8AE0C4"/>
+      <stop offset="0.78" stop-color="#62C6CC"/>
+      <stop offset="1" stop-color="#A8D6FF"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="24" y1="16" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="clip" x1="32" y1="24" x2="76" y2="34" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5ABFA0"/>
+      <stop offset="1" stop-color="#3A9B8A"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="34" y1="32" x2="94" y2="102" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#E6F8F0" stop-opacity="0.55"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-5%" width="120%" height="120%" filterUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#3A8A70" flood-opacity="0.2"/>
+    </filter>
+  </defs>
+  <rect x="10" y="10" width="108" height="108" rx="26" fill="url(#bg)"/>
+  <rect x="16" y="14" width="96" height="96" rx="22" fill="url(#glow)"/>
+  <rect x="12" y="12" width="104" height="104" rx="25" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="1.5" fill="none"/>
+  <g filter="url(#shadow)">
+    <rect x="34" y="32" width="60" height="72" rx="10" fill="url(#panel)"/>
+  </g>
+  <rect x="34" y="32" width="60" height="72" rx="10" stroke="#3A8A70" stroke-width="2.5" fill="none"/>
+  <rect x="50" y="24" width="28" height="14" rx="4" fill="url(#clip)"/>
+  <rect x="56" y="22" width="16" height="6" rx="3" fill="#2A7A6A"/>
+  <circle cx="50" cy="54" r="5" fill="#FFFFFF" fill-opacity="0.5" stroke="#3A8A70" stroke-width="2"/>
+  <path d="M47 54L49 56L53 52" stroke="#3A8A70" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M60 54H82" stroke="#3A8A70" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="50" cy="70" r="5" fill="#FFFFFF" fill-opacity="0.5" stroke="#3A8A70" stroke-width="2"/>
+  <path d="M47 70L49 72L53 68" stroke="#3A8A70" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M60 70H78" stroke="#8ABFAA" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="50" cy="86" r="5" fill="#FFFFFF" fill-opacity="0.5" stroke="#F06292" stroke-width="2"/>
+  <path d="M60 86H74" stroke="#F06292" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

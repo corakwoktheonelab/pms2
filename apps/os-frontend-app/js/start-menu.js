@@ -26,6 +26,9 @@ window.StartMenu = (function () {
     if (iconUrl) {
       return '<img class="smAppIconImg" src="' + iconUrl + '" alt="" draggable="false">';
     }
+    if (app && app.svg) {
+      return app.svg;
+    }
     return '<span class="smAppIconFallback">' + String(appId || "?")[0].toUpperCase() + '</span>';
   }
 

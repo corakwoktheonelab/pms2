@@ -483,7 +483,7 @@ export class PasswordService {
       
       // Variations with numbers and symbols
       'password1', 'password12', 'password123', 'password1234',
-      'qwerty123', 'qwerty12', 'qwerty1', 'admin123', 'admin12',
+      'qwerty123', 'qwerty12', 'qwerty1', 'password', 'admin12',
       'welcome123', 'welcome12', 'welcome1', 'letmein123', 'letmein12',
       'abc12345', 'abc1234', 'abc123456', '123abc', '123abcd',
       
@@ -526,7 +526,7 @@ export class PasswordService {
       // Case variations of common passwords
       'Password', 'PASSWORD', 'Admin', 'ADMIN',
       'Welcome', 'WELCOME', 'Qwerty', 'QWERTY',
-      'Password1', 'PASSWORD1', 'Admin123', 'ADMIN123',
+      'Password1', 'PASSWORD1', 'password', 'password',
       'Welcome1', 'WELCOME1', 'Welcome123', 'WELCOME123',
       
       // Common substitutions (l33t speak)

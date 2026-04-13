@@ -1,5 +1,9 @@
 // ---------------------------------------------------------------------------
-// STANDARD + REQUIRED DOCUMENT
+// QUALITY DOMAIN — Tenant schema module
+// Maps to: packages/prisma/tenant/modules/quality-domain.prisma
+// Tables: standard, required_document_for_standard
+// ---------------------------------------------------------------------------
+//STANDARD + REQUIRED DOCUMENT
 // ---------------------------------------------------------------------------
 
 model Standard {
@@ -40,3 +44,6 @@ model RequiredDocumentForStandard {
 
   @@map("required_document_for_standard")
 }
+// ---------------------------------------------------------------------------
+// END OF QUALITY DOMAIN    
+// ---------------------------------------------------------------------------

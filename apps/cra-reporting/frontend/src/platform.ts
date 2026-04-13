@@ -183,6 +183,12 @@ function getAllowedOrigins() {
     origins.add(new URL(runtimeConfig.loginUrl).origin);
   } catch (_) {}
 
+  try {
+    if (document.referrer) {
+      origins.add(new URL(document.referrer).origin);
+    }
+  } catch (_) {}
+
   pushAuthTrace("allowed-origins", Array.from(origins).join(", ") || "<none>");
 
   return origins;
@@ -280,6 +286,12 @@ function getParentOrigins() {
 
   try {
     origins.add(new URL(runtimeConfig.loginUrl).origin);
+  } catch (_) {}
+
+  try {
+    if (document.referrer) {
+      origins.add(new URL(document.referrer).origin);
+    }
   } catch (_) {}
 
   return Array.from(origins);

@@ -1,26 +1,5 @@
 import { NextResponse } from "next/server";
-
-function withCors(req: Request, res: NextResponse): NextResponse {
-  const origin = req.headers.get("origin");
-  if (!origin) return res;
-
-  try {
-    const originUrl = new URL(origin);
-    const hostHeader = req.headers.get("x-forwarded-host") || req.headers.get("host") || "";
-    const requestHost = hostHeader.split(":")[0].trim();
-    if (!requestHost || originUrl.hostname !== requestHost) return res;
-
-    res.headers.set("Access-Control-Allow-Origin", origin);
-    res.headers.set("Access-Control-Allow-Credentials", "true");
-    res.headers.set("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
-    res.headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
-    res.headers.set("Vary", "Origin");
-  } catch {
-    return res;
-  }
-
-  return res;
-}
+import { corsNoContent, withCors } from "../_lib/cors";
 
 function parseCookies(raw: string | null): Record<string, string> {
   if (!raw) return {};
@@ -80,5 +59,5 @@ export async function POST(req: Request) {
 }
 
 export async function OPTIONS(req: Request) {
-  return withCors(req, new NextResponse(null, { status: 204 }));
+  return corsNoContent(req);
 }

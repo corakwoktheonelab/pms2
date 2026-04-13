@@ -16,6 +16,7 @@ import { Building2, AlertTriangle, Eye, EyeOff, Loader2, CheckCircle2, XCircle, 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { type Locale, locales, useTranslation, translations } from "../lib/i18n"
 import { useAuth } from "@/hooks/useAuth"
+import { redirectToOsFrontend } from "@/lib/os-frontend-redirect"
 
 const countries = [
   { value: "TW", label: "Taiwan / 台灣" },
@@ -175,8 +176,8 @@ export function TenantRegistrationForm() {
   }
 
   const handleBackToAdminPage = () => {
-    // When opened inside OS shell iframe, close this app window instead of routing
-    // to login-service-frontend's own /dashboard.
+    // When opened inside OS shell iframe, close this app window instead of doing
+    // a local route transition inside login-service-frontend.
     try {
       if (window.parent && window.parent !== window) {
         window.parent.postMessage(
@@ -193,7 +194,18 @@ export function TenantRegistrationForm() {
       // Ignore and fall back to local routing.
     }
 
-    router.push("/dashboard")
+    const token = typeof window !== "undefined" ? localStorage.getItem("authToken") : null
+    const ticket = typeof window !== "undefined" ? localStorage.getItem("theone_auth_ticket_v1") : null
+    const redirected = redirectToOsFrontend({
+      token,
+      ticket,
+      email: user?.email,
+      companyCode: user?.companyCode,
+    })
+
+    if (!redirected) {
+      router.push("/auth/login")
+    }
   }
 
   useEffect(() => {

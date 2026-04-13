@@ -188,6 +188,7 @@
     function iconHtml(app) {
       const url = (app.iconUrl || app.icon_url || "").replace(/\{hostname\}/g, location.hostname);
       if (url) return `<img src="${url}" alt="" draggable="false">`;
+      if (app.svg) return app.svg;
       return `<span class="fallback">${(app.nameEn || app.id || "?").charAt(0).toUpperCase()}</span>`;
     }
 

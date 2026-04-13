@@ -1,0 +1,38 @@
+<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="12" y1="10" x2="116" y2="118" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D8E6FF"/>
+      <stop offset="0.42" stop-color="#ADC8FF"/>
+      <stop offset="0.78" stop-color="#8AAEE8"/>
+      <stop offset="1" stop-color="#D0E8FF"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="24" y1="16" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="doc1" x1="30" y1="32" x2="80" y2="100" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#E4ECFF" stop-opacity="0.55"/>
+    </linearGradient>
+    <linearGradient id="doc2" x1="44" y1="26" x2="94" y2="92" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0.82"/>
+      <stop offset="1" stop-color="#DCE6FF" stop-opacity="0.45"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-5%" width="120%" height="120%" filterUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#6B8CC8" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+  <rect x="10" y="10" width="108" height="108" rx="26" fill="url(#bg)"/>
+  <rect x="16" y="14" width="96" height="96" rx="22" fill="url(#glow)"/>
+  <rect x="12" y="12" width="104" height="104" rx="25" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="1.5" fill="none"/>
+  <g filter="url(#shadow)">
+    <path d="M32 38H54L64 48V94C64 96.2091 62.2091 98 60 98H36C33.7909 98 32 96.2091 32 94V38Z" fill="url(#doc1)" rx="4"/>
+    <path d="M48 28H70L82 40V86C82 88.7614 79.7614 91 77 91H52C49.2386 91 47 88.7614 47 86V32C47 29.7909 48.7909 28 51 28H48Z" fill="url(#doc2)" rx="4"/>
+  </g>
+  <path d="M50 30H72L86 44V88C86 91.3137 83.3137 94 80 94H54C50.6863 94 48 91.3137 48 88V34C48 31.7909 49.7909 30 52 30H50Z" stroke="#3D5A99" stroke-width="3" fill="none" stroke-linejoin="round"/>
+  <path d="M72 30V44H86" stroke="#3D5A99" stroke-width="3" fill="none" stroke-linejoin="round"/>
+  <path d="M57 56H77" stroke="#3D5A99" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M57 65H74" stroke="#8AA5D0" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M57 74H70" stroke="#8AA5D0" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M57 48H63" stroke="#F06292" stroke-width="3" stroke-linecap="round"/>
+</svg>
