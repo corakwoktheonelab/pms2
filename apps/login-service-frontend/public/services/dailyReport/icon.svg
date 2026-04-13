@@ -1,0 +1,45 @@
+<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="12" y1="10" x2="116" y2="118" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFE5C8"/>
+      <stop offset="0.42" stop-color="#FFBB80"/>
+      <stop offset="0.78" stop-color="#F09080"/>
+      <stop offset="1" stop-color="#D8AAF0"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="24" y1="16" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="cal" x1="28" y1="28" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#FFF0E0" stop-opacity="0.55"/>
+    </linearGradient>
+    <linearGradient id="header" x1="30" y1="36" x2="98" y2="52" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F06292"/>
+      <stop offset="1" stop-color="#D84080"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-5%" width="120%" height="120%" filterUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#C87050" flood-opacity="0.2"/>
+    </filter>
+  </defs>
+  <rect x="10" y="10" width="108" height="108" rx="26" fill="url(#bg)"/>
+  <rect x="16" y="14" width="96" height="96" rx="22" fill="url(#glow)"/>
+  <rect x="12" y="12" width="104" height="104" rx="25" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="1.5" fill="none"/>
+  <g filter="url(#shadow)">
+    <rect x="28" y="30" width="72" height="72" rx="12" fill="url(#cal)"/>
+  </g>
+  <rect x="28" y="30" width="72" height="72" rx="12" stroke="#8B5A3C" stroke-width="2.5" fill="none"/>
+  <rect x="30" y="36" width="68" height="18" rx="8" fill="url(#header)"/>
+  <path d="M44 26V38" stroke="#8B5A3C" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M84 26V38" stroke="#8B5A3C" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M42 44H48" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M56 44H62" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M70 44H76" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+  <rect x="36" y="60" width="14" height="10" rx="3" fill="#FFFFFF" fill-opacity="0.45" stroke="#8B5A3C" stroke-width="1.5"/>
+  <rect x="56" y="60" width="14" height="10" rx="3" fill="#FFFFFF" fill-opacity="0.45" stroke="#8B5A3C" stroke-width="1.5"/>
+  <rect x="76" y="60" width="14" height="10" rx="3" fill="#FFFFFF" fill-opacity="0.45" stroke="#8B5A3C" stroke-width="1.5"/>
+  <rect x="36" y="76" width="14" height="10" rx="3" fill="#FFFFFF" fill-opacity="0.45" stroke="#8B5A3C" stroke-width="1.5"/>
+  <rect x="56" y="76" width="14" height="10" rx="3" fill="#FFFFFF" fill-opacity="0.45" stroke="#8B5A3C" stroke-width="1.5"/>
+  <rect x="76" y="76" width="14" height="10" rx="3" fill="#F06292" fill-opacity="0.35" stroke="#F06292" stroke-width="1.5"/>
+  <path d="M79 80L81 82L85 78" stroke="#F06292" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

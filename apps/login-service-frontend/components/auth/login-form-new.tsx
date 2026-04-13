@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Eye, EyeOff, RefreshCw } from "lucide-react";
+import { redirectToOsFrontend } from "@/lib/os-frontend-redirect";
 import "@/styles/theone-tokens.css";
 import "@/styles/theone-components.css";
 import "@/styles/login.css";
@@ -315,6 +316,29 @@ export function LoginForm() {
 
       // Login success
       if (data.success && !data.mfaRequired) {
+        const token = data.token || null;
+        const ticket = data.ticket || null;
+        const companyCode = data.user?.companyCode || formData.organization;
+        const loginEmail = data.user?.email || formData.account;
+
+        if (token) {
+          localStorage.setItem("authToken", token);
+        }
+        if (ticket) {
+          localStorage.setItem("theone_auth_ticket_v1", ticket);
+        }
+
+        if (data.user) {
+          localStorage.setItem(
+            "userInfo",
+            JSON.stringify({
+              ...data.user,
+              companyCode,
+              displayName: data.user.displayName || formData.account.split("@")[0],
+            })
+          );
+        }
+
         setFormData({
           organization: "",
           account: "",
@@ -325,7 +349,15 @@ export function LoginForm() {
         setFailedAttempts(0);
         setCooldownUntil(0);
 
-        router.push("/dashboard");
+        const redirected = redirectToOsFrontend({
+          token,
+          ticket,
+          email: loginEmail,
+          companyCode,
+        });
+        if (!redirected) {
+          router.push("/auth/login");
+        }
         return;
       }
 

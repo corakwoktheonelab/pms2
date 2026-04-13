@@ -53,7 +53,7 @@ async function main() {
         'CENTRAL',
         'central_admin',
         'admin@theonelab.com',
-        crypt('admin123', gen_salt('bf')),
+        crypt('password', gen_salt('bf')),
         'active',
         true,
         'Development environment',
@@ -68,7 +68,7 @@ async function main() {
 
     console.log('✅ Central admin user created successfully!');
     console.log('📧 Email: admin@theonelab.com');
-    console.log('🔑 Password: admin123');
+    console.log('🔑 Password: password');
     console.log('🏢 Company Code: CENTRAL');
   } catch (error) {
     console.error('❌ Error seeding central_admin:', error);

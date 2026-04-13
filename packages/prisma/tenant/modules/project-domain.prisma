@@ -1,5 +1,7 @@
 // ---------------------------------------------------------------------------
-// BUSINESS OBJECT
+// PROJECT DOMAIN — Tenant schema module
+// Maps to: packages/prisma/tenant/modules/project-domain.prisma
+// Tables: business_object, project_request_form, prf_status, project, project_status, sub_project, service_and_country_catalog, sub_project_document_template, sub_project_status, sub_project_test_suite, status_history
 // ---------------------------------------------------------------------------
 
 model BusinessObject {
@@ -276,3 +278,6 @@ model StatusHistory {
 
   @@map("status_history")
 }
+// ---------------------------------------------------------------------------
+// END OF PROJECT DOMAIN
+// ---------------------------------------------------------------------------  

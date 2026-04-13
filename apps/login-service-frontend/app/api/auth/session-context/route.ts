@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { corsNoContent, withCors } from "../_lib/cors";
 
 function parseCookies(raw: string | null): Record<string, string> {
   if (!raw) return {};
@@ -28,7 +29,7 @@ export async function GET(req: Request) {
   try {
     const auth = resolveAuthHeader(req);
     if (!auth) {
-      return NextResponse.json({ success: false, message: "Missing authentication session" }, { status: 401 });
+      return withCors(req, NextResponse.json({ success: false, message: "Missing authentication session" }, { status: 401 }));
     }
 
     const res = await fetch(`${process.env.BACKEND_URL}/api/auth/session-context`, {
@@ -39,10 +40,13 @@ export async function GET(req: Request) {
     });
 
     const data = await res.json().catch(() => null);
-    return NextResponse.json(data ?? { success: res.ok }, { status: res.status });
+    return withCors(req, NextResponse.json(data ?? { success: res.ok }, { status: res.status }));
   } catch (error) {
     console.error("session-context route error:", error);
-    return NextResponse.json({ success: false, message: "Failed to fetch session context" }, { status: 500 });
+    return withCors(req, NextResponse.json({ success: false, message: "Failed to fetch session context" }, { status: 500 }));
   }
 }
 
+export async function OPTIONS(req: Request) {
+  return corsNoContent(req);
+}

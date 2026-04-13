@@ -34,6 +34,9 @@ window.DesktopIcons = (function () {
     dragIcon: null,
     offset: { x: 0, y: 0 },
     dragStartCell: null,
+    pointerDown: null,
+    dragMoved: false,
+    justDraggedAppId: null,
     // Stored as { appId: { col, row } }
     iconCells: window.StorageX.getJSON(window.StorageX.LS.ICONS_POS, {}),
   };
@@ -172,10 +175,13 @@ window.DesktopIcons = (function () {
         <div class="iconLabel">${title}</div>
       `;
 
-      el.addEventListener("dblclick", () => window.Windows?.open?.(appId));
-      // Mobile: single tap to open (no drag)
+      // Single click opens service on both desktop and mobile.
+      // Skip immediate click after drag-drop to avoid accidental launches.
       el.addEventListener("click", (e) => {
-        if (window.innerWidth > 600) return;
+        if (state.justDraggedAppId === appId) {
+          e.preventDefault();
+          return;
+        }
         e.preventDefault();
         window.Windows?.open?.(appId);
       });
@@ -188,6 +194,8 @@ window.DesktopIcons = (function () {
         if (window.innerWidth <= 600) return;
         if (e.button === 2) return;
         state.dragIcon = el;
+        state.dragMoved = false;
+        state.pointerDown = { x: e.clientX, y: e.clientY };
         const r = el.getBoundingClientRect();
         state.offset.x = e.clientX - r.left;
         state.offset.y = e.clientY - r.top;
@@ -206,6 +214,14 @@ window.DesktopIcons = (function () {
 
   function onMove(e) {
     if (!state.dragIcon) return;
+    if (state.pointerDown && !state.dragMoved) {
+      const dx = e.clientX - state.pointerDown.x;
+      const dy = e.clientY - state.pointerDown.y;
+      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+        state.dragMoved = true;
+      }
+    }
+    if (!state.dragMoved) return;
     const layerRect = iconLayer.getBoundingClientRect();
     const x = e.clientX - layerRect.left - state.offset.x;
     const y = e.clientY - layerRect.top - state.offset.y;
@@ -221,6 +237,17 @@ window.DesktopIcons = (function () {
     if (!state.dragIcon) return;
     const el = state.dragIcon;
     const appId = el.dataset.app;
+
+    if (!state.dragMoved) {
+      el.style.zIndex = "";
+      el.style.transition = "";
+      state.dragIcon = null;
+      state.dragStartCell = null;
+      state.pointerDown = null;
+      state.dragMoved = false;
+      return;
+    }
+
     const { gx, gy, cols, rows } = gridParams();
 
     const x = parseFloat(el.style.left) || 0;
@@ -256,8 +283,15 @@ window.DesktopIcons = (function () {
     state.iconCells[appId] = { col: target.col, row: target.row };
     saveCells();
 
+    state.justDraggedAppId = appId;
+    setTimeout(() => {
+      if (state.justDraggedAppId === appId) state.justDraggedAppId = null;
+    }, 120);
+
     state.dragIcon = null;
     state.dragStartCell = null;
+    state.pointerDown = null;
+    state.dragMoved = false;
   }
 
   window.addEventListener("mousemove", onMove);

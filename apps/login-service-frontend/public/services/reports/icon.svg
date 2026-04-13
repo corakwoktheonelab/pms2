@@ -1,0 +1,46 @@
+<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="12" y1="10" x2="116" y2="118" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFD6DA"/>
+      <stop offset="0.42" stop-color="#FFADB0"/>
+      <stop offset="0.78" stop-color="#D89ACA"/>
+      <stop offset="1" stop-color="#A0B8FF"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="24" y1="16" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="24" y1="34" x2="104" y2="98" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0.88"/>
+      <stop offset="1" stop-color="#FFE8EC" stop-opacity="0.5"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#5C7AE8"/>
+      <stop offset="1" stop-color="#3D5A99"/>
+    </linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#F8A4C0"/>
+      <stop offset="1" stop-color="#F06292"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-5%" width="120%" height="120%" filterUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#C87090" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+  <rect x="10" y="10" width="108" height="108" rx="26" fill="url(#bg)"/>
+  <rect x="16" y="14" width="96" height="96" rx="22" fill="url(#glow)"/>
+  <rect x="12" y="12" width="104" height="104" rx="25" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="1.5" fill="none"/>
+  <g filter="url(#shadow)">
+    <rect x="24" y="34" width="80" height="64" rx="14" fill="url(#panel)"/>
+  </g>
+  <rect x="24" y="34" width="80" height="64" rx="14" stroke="#C87B96" stroke-opacity="0.4" stroke-width="1.5" fill="none"/>
+  <rect x="37" y="68" width="10" height="22" rx="3" fill="url(#bar1)" fill-opacity="0.7"/>
+  <rect x="52" y="54" width="10" height="36" rx="3" fill="url(#bar2)" fill-opacity="0.8"/>
+  <rect x="67" y="60" width="10" height="30" rx="3" fill="url(#bar1)" fill-opacity="0.7"/>
+  <rect x="82" y="50" width="10" height="40" rx="3" fill="url(#bar2)" fill-opacity="0.8"/>
+  <path d="M34 66L50 56L66 62L82 48L96 42" stroke="#F06292" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <circle cx="34" cy="66" r="3" fill="#F06292"/>
+  <circle cx="50" cy="56" r="3" fill="#F06292"/>
+  <circle cx="66" cy="62" r="3" fill="#F06292"/>
+  <circle cx="82" cy="48" r="3" fill="#F06292"/>
+  <circle cx="96" cy="42" r="3" fill="#F06292"/>
+</svg>

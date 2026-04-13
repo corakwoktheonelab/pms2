@@ -1,4 +1,6 @@
-// Workflow Module
+// Workflow Domain — Tenant schema module
+// Maps to: packages/prisma/tenant/modules/workflow-domain.prisma
+// Tables: workflow_def, workflow_step_def, workflow_instance, workflow_task, workflow_task_def 
 // ============================================================================
 
 // ---------------------------------------------------------------------------
@@ -158,3 +160,6 @@ model workflow_task_def {
   deletedAt DateTime? @map("deleted_at")
   isDeleted Boolean   @default(false) @map("is_deleted")
 }
+// ---------------------------------------------------------------------------
+// END OF WORKFLOW DOMAIN
+// ---------------------------------------------------------------------------

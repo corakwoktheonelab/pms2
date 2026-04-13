@@ -613,10 +613,19 @@ export class OsRegistryService {
     const accountType = this.normalizeToken(userClaims?.accountType);
     const displayRoleKey = this.normalizeToken(userClaims?.displayRoleKey);
     const tenantRoleName = this.normalizeToken(userClaims?.tenantRoleName);
+    const systemRole = this.normalizeToken(userClaims?.systemRole);
+    const isCentralAdmin =
+      companyCode === 'ADMIN' &&
+      (
+        !accountType ||
+        accountType === 'central_admin' ||
+        displayRoleKey === 'system_admin' ||
+        systemRole === 'system_admin'
+      );
 
     if (
       service.requiresCentralAdmin &&
-      !(companyCode === 'ADMIN' && accountType === 'central_admin')
+      !isCentralAdmin
     ) {
       return false;
     }

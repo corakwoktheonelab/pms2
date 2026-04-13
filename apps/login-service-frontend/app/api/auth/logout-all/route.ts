@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { corsNoContent, withCors } from "../_lib/cors";
 import { clearAuthSessionCookie, resolveAuthHeader } from "@/lib/auth-session-cookie";
 import { BackendUnavailableError, fetchBackend, parseJsonSafe } from "@/lib/backend-proxy";
 
@@ -20,19 +21,23 @@ export async function POST(req: Request) {
 
     const response = NextResponse.json(data, { status });
     clearAuthSessionCookie(response, req);
-    return response;
+    return withCors(req, response);
   } catch (error) {
     if (error instanceof BackendUnavailableError) {
-      return NextResponse.json(
+      return withCors(req, NextResponse.json(
         { success: false, message: error.message },
         { status: 503 },
-      );
+      ));
     }
 
     console.error("Logout-all API proxy error:", error);
-    return NextResponse.json(
+    return withCors(req, NextResponse.json(
       { success: false, message: "Failed to logout from all sessions" },
       { status: 500 },
-    );
+    ));
   }
+}
+
+export async function OPTIONS(req: Request) {
+  return corsNoContent(req);
 }

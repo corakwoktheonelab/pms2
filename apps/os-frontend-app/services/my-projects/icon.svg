@@ -1,0 +1,36 @@
+<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="12" y1="10" x2="116" y2="118" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D2F8EF"/>
+      <stop offset="0.42" stop-color="#8EDDC8"/>
+      <stop offset="0.78" stop-color="#72C4DE"/>
+      <stop offset="1" stop-color="#B8CCFF"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="24" y1="16" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="folder" x1="28" y1="44" x2="100" y2="94" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#DEF5ED" stop-opacity="0.55"/>
+    </linearGradient>
+    <linearGradient id="star" x1="62" y1="56" x2="72" y2="80" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFD97A"/>
+      <stop offset="1" stop-color="#FFA447"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-5%" width="120%" height="120%" filterUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#4A9A80" flood-opacity="0.2"/>
+    </filter>
+  </defs>
+  <rect x="10" y="10" width="108" height="108" rx="26" fill="url(#bg)"/>
+  <rect x="16" y="14" width="96" height="96" rx="22" fill="url(#glow)"/>
+  <rect x="12" y="12" width="104" height="104" rx="25" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="1.5" fill="none"/>
+  <g filter="url(#shadow)">
+    <path d="M28 50C28 46.6863 30.6863 44 34 44H50L56 50H92C95.3137 50 98 52.6863 98 56V84C98 87.3137 95.3137 90 92 90H34C30.6863 90 28 87.3137 28 84V50Z" fill="url(#folder)"/>
+  </g>
+  <path d="M28 50C28 46.6863 30.6863 44 34 44H50L56 50H92C95.3137 50 98 52.6863 98 56V84C98 87.3137 95.3137 90 92 90H34C30.6863 90 28 87.3137 28 84V50Z" stroke="#358068" stroke-width="3" fill="none"/>
+  <rect x="36" y="56" width="50" height="28" rx="6" fill="#FFFFFF" fill-opacity="0.38" stroke="#5AA88A" stroke-width="1.5"/>
+  <path d="M42 66H58" stroke="#358068" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M42 73H52" stroke="#8ABFAA" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M64 58L67.1 64.4L74 65.4L69 70.3L70.2 77.2L64 73.9L57.8 77.2L59 70.3L54 65.4L60.9 64.4L64 58Z" fill="url(#star)" stroke="#DF9020" stroke-width="1.5" stroke-linejoin="round"/>
+</svg>

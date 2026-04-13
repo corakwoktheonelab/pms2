@@ -53,9 +53,8 @@ function resolveOsFrontendBaseUrl(): string {
   return normalizedExplicitUrl;
 }
 
-export function redirectToOsFrontend(input: OsFrontendRedirectInput): boolean {
-  if (!input.token) return false;
-
+export function buildOsFrontendRedirectUrl(input: OsFrontendRedirectInput): string | null {
+  if (!input.token) return null;
   const target = new URL(resolveOsFrontendBaseUrl());
   target.searchParams.set("token", input.token);
 
@@ -83,6 +82,29 @@ export function redirectToOsFrontend(input: OsFrontendRedirectInput): boolean {
   const loginBackendPort = backendUrl ? getPort(backendUrl) : null;
   if (loginBackendPort) {
     target.searchParams.set("loginBackendPort", loginBackendPort);
+  }
+
+  return target.toString();
+}
+
+export function redirectToOsFrontend(input: OsFrontendRedirectInput): boolean {
+  if (!input.token) return false;
+
+  const target = new URL(`${window.location.origin}/auth/os-redirect`);
+  target.searchParams.set("token", input.token);
+
+  if (input.ticket) {
+    target.searchParams.set("ticket", input.ticket);
+  }
+  if (input.ticketServiceKey) {
+    target.searchParams.set("ticketServiceKey", input.ticketServiceKey);
+  }
+
+  if (input.email) {
+    target.searchParams.set("email", input.email);
+  }
+  if (input.companyCode) {
+    target.searchParams.set("companyCode", input.companyCode);
   }
 
   // Replace the login page in browser history so a successful sign-in

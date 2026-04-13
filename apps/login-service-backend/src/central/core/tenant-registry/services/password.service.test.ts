@@ -252,8 +252,8 @@ describe('PasswordService', () => {
 
   describe('password requirements by role', () => {
     it('should have different requirements for different roles', () => {
-      const centralAdminPassword = 'CentralAdmin123!';
-      const tenantAdminPassword = 'TenantAdmin123!';
+      const centralAdminPassword = 'Centralpassword!';
+      const tenantAdminPassword = 'Tenantpassword!';
       const tenantUserPassword = 'TenantUser123!';
 
       const centralResult = service.validatePasswordStrength(centralAdminPassword, 'central_admin');

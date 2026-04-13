@@ -1,0 +1,50 @@
+<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="12" y1="10" x2="116" y2="118" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D8ECFF"/>
+      <stop offset="0.42" stop-color="#98C0FF"/>
+      <stop offset="0.78" stop-color="#6D92FF"/>
+      <stop offset="1" stop-color="#C8D0FF"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="24" y1="16" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="flask1" x1="36" y1="32" x2="70" y2="96" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#E0ECFF" stop-opacity="0.55"/>
+    </linearGradient>
+    <linearGradient id="flask2" x1="58" y1="36" x2="96" y2="96" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0.82"/>
+      <stop offset="1" stop-color="#D4E0FF" stop-opacity="0.45"/>
+    </linearGradient>
+    <linearGradient id="liquid1" x1="36" y1="72" x2="66" y2="92" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5C8AE8" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#3D5A99" stop-opacity="0.4"/>
+    </linearGradient>
+    <linearGradient id="liquid2" x1="66" y1="78" x2="94" y2="94" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F06292" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#D84080" stop-opacity="0.4"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-5%" width="120%" height="120%" filterUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#5A7AC8" flood-opacity="0.2"/>
+    </filter>
+  </defs>
+  <rect x="10" y="10" width="108" height="108" rx="26" fill="url(#bg)"/>
+  <rect x="16" y="14" width="96" height="96" rx="22" fill="url(#glow)"/>
+  <rect x="12" y="12" width="104" height="104" rx="25" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="1.5" fill="none"/>
+  <g filter="url(#shadow)">
+    <path d="M44 32H56V60L34 90C32.5 92.6 34.4 96 37.4 96H62.6C65.6 96 67.5 92.6 66 90L56 60V32" fill="url(#flask1)"/>
+    <path d="M72 36H84V62L66 90C64.5 92.6 66.4 96 69.4 96H94.6C97.6 96 99.5 92.6 98 90L84 62V36" fill="url(#flask2)"/>
+  </g>
+  <path d="M44 32H56V60L34 90C32.5 92.6 34.4 96 37.4 96H62.6C65.6 96 67.5 92.6 66 90L56 60V32" stroke="#3D5A99" stroke-width="2.5" fill="none" stroke-linejoin="round"/>
+  <path d="M40 32H60" stroke="#3D5A99" stroke-width="3" stroke-linecap="round"/>
+  <path d="M38 78L62 78C62 78 60 90 50 90C40 90 38 78 38 78Z" fill="url(#liquid1)"/>
+  <path d="M72 36H84V62L66 90C64.5 92.6 66.4 96 69.4 96H94.6C97.6 96 99.5 92.6 98 90L84 62V36" stroke="#3D5A99" stroke-width="2.5" fill="none" stroke-linejoin="round"/>
+  <path d="M68 36H88" stroke="#3D5A99" stroke-width="3" stroke-linecap="round"/>
+  <path d="M70 82L94 82C94 82 92 94 82 94C72 94 70 82 70 82Z" fill="url(#liquid2)"/>
+  <circle cx="48" cy="72" r="2" fill="#FFFFFF" fill-opacity="0.7"/>
+  <circle cx="52" cy="68" r="1.5" fill="#FFFFFF" fill-opacity="0.5"/>
+  <circle cx="80" cy="76" r="2" fill="#FFFFFF" fill-opacity="0.7"/>
+  <circle cx="84" cy="72" r="1.5" fill="#FFFFFF" fill-opacity="0.5"/>
+</svg>

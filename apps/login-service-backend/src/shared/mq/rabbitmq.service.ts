@@ -17,7 +17,7 @@ export class RabbitMQService implements OnModuleInit, OnModuleDestroy {
   private readonly deliveryChannels = new WeakMap<ConsumeMessage, Channel>();
 
   private readonly url =
-    process.env.RABBITMQ_URL || "amqp://admin:admin123@rabbitmq:5672";
+    process.env.RABBITMQ_URL || "amqp://admin:password@rabbitmq:5672";
 
   private readonly exchange =
     process.env.RABBITMQ_AUDIT_EXCHANGE ||

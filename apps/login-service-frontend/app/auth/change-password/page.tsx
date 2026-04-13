@@ -165,7 +165,7 @@ export default function ChangePasswordPage() {
           companyCode: normalizedCompanyCode,
         });
         if (!redirected) {
-          router.push("/dashboard");
+          router.push("/auth/login");
         }
       }, 1200);
     } catch (e: any) {

@@ -19,7 +19,7 @@ export async function POST(req: Request) {
 
     const data = await parseJsonSafe(res);
 
-    // Seed the login-frontend session cookie so downstream shell/dashboard
+    // Seed the login-frontend session cookie so downstream shell routes
     // validation can switch from bearer bootstrap to cookie auth cleanly.
     const response = NextResponse.json(data, { status: res.status });
     const token = typeof data?.token === "string" ? data.token.trim() : "";

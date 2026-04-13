@@ -7,8 +7,6 @@ const RETRYABLE_NETWORK_CODES = new Set([
   "ENOTFOUND",
 ]);
 
-const DEFAULT_PORT = "31001";
-
 export class TenantManagementUnavailableError extends Error {
   readonly attempts: string[];
 
@@ -53,7 +51,10 @@ function hostAlternates(origin: string): string[] {
 function tenantManagementOrigins(): string[] {
   const envOrigins = [
     process.env.TENANT_MGMT_BACKEND_URL,
+    process.env.TENANT_MGMT_BACKEND_INTERNAL_URL,
     process.env.INTERNAL_TENANT_MGMT_BACKEND_URL,
+    process.env.TENANT_MGMT_BASE_URL,
+    process.env.TENANT_MGMT_BACKEND_PUBLIC_URL,
     process.env.NEXT_PUBLIC_TENANT_MGMT_BACKEND_URL,
   ]
     .filter((value): value is string => Boolean(value && value.trim()))
@@ -61,11 +62,15 @@ function tenantManagementOrigins(): string[] {
     .map(safeOrigin)
     .filter((value): value is string => Boolean(value));
 
-  const fallbackPort = process.env.TENANT_MGMT_BACKEND_PORT?.trim() || DEFAULT_PORT;
-  const fallbackOrigins = [
-    `http://localhost:${fallbackPort}`,
-    `http://127.0.0.1:${fallbackPort}`,
-  ];
+  const configuredPort = process.env.TENANT_MGMT_BACKEND_PORT?.trim() || "";
+  const fallbackOrigins = configuredPort
+    ? [
+        `http://tenant-management-backend:${configuredPort}`,
+        `http://host.docker.internal:${configuredPort}`,
+        `http://localhost:${configuredPort}`,
+        `http://127.0.0.1:${configuredPort}`,
+      ]
+    : [];
 
   const allOrigins = [...envOrigins, ...fallbackOrigins].flatMap(hostAlternates);
   return [...new Set(allOrigins)];
@@ -181,7 +186,7 @@ export async function fetchTenantManagement(pathname: string, init?: RequestInit
   }
 
   throw new TenantManagementUnavailableError(
-    "Tenant management service unavailable. Start tenant-management-service and verify TENANT_MGMT_BACKEND_URL.",
+    "Tenant management service unavailable. Start tenant-management-service and verify TENANT_MGMT_BACKEND_URL or TENANT_MGMT_BACKEND_PORT.",
     attemptedUrls,
     lastError,
   );

@@ -1,0 +1,42 @@
+<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="12" y1="10" x2="116" y2="118" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#B8EDFF"/>
+      <stop offset="0.42" stop-color="#86CFFF"/>
+      <stop offset="0.78" stop-color="#6D92FF"/>
+      <stop offset="1" stop-color="#DFC8FF"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="24" y1="16" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="clock" x1="36" y1="34" x2="92" y2="92" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0.88"/>
+      <stop offset="1" stop-color="#E2ECFF" stop-opacity="0.5"/>
+    </linearGradient>
+    <linearGradient id="hand" x1="64" y1="52" x2="78" y2="72" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FF7AAD"/>
+      <stop offset="1" stop-color="#F04080"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-5%" width="120%" height="120%" filterUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#5A7AC8" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+  <rect x="10" y="10" width="108" height="108" rx="26" fill="url(#bg)"/>
+  <rect x="16" y="14" width="96" height="96" rx="22" fill="url(#glow)"/>
+  <rect x="12" y="12" width="104" height="104" rx="25" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="1.5" fill="none"/>
+  <g filter="url(#shadow)">
+    <circle cx="64" cy="64" r="30" fill="url(#clock)"/>
+  </g>
+  <circle cx="64" cy="64" r="30" stroke="#3D5A99" stroke-width="3" fill="none"/>
+  <circle cx="64" cy="64" r="26" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="2" fill="none"/>
+  <path d="M64 44V64H80" stroke="#3D5A99" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M64 52V64L74 70" stroke="url(#hand)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="64" cy="64" r="3.5" fill="#3D5A99"/>
+  <path d="M38 84C38 76.268 44.268 70 52 70" stroke="#3D5A99" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <path d="M38 84L38 76L46 84Z" fill="#3D5A99"/>
+  <circle cx="64" cy="38" r="2" fill="#8AAFDD"/>
+  <circle cx="90" cy="64" r="2" fill="#8AAFDD"/>
+  <circle cx="64" cy="90" r="2" fill="#8AAFDD"/>
+  <circle cx="38" cy="64" r="2" fill="#8AAFDD"/>
+</svg>

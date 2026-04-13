@@ -1,0 +1,46 @@
+<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="12" y1="10" x2="116" y2="118" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#DCCFFF"/>
+      <stop offset="0.42" stop-color="#A2B8FF"/>
+      <stop offset="0.78" stop-color="#72AAE8"/>
+      <stop offset="1" stop-color="#B8F0FF"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="24" y1="16" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="db1" x1="28" y1="30" x2="68" y2="62" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#E4DCFF" stop-opacity="0.55"/>
+    </linearGradient>
+    <linearGradient id="db2" x1="60" y1="58" x2="100" y2="98" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#D8ECFF" stop-opacity="0.5"/>
+    </linearGradient>
+    <linearGradient id="arrow" x1="58" y1="50" x2="70" y2="78" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F06292"/>
+      <stop offset="1" stop-color="#D84080"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-5%" width="120%" height="120%" filterUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#6A5AC8" flood-opacity="0.2"/>
+    </filter>
+  </defs>
+  <rect x="10" y="10" width="108" height="108" rx="26" fill="url(#bg)"/>
+  <rect x="16" y="14" width="96" height="96" rx="22" fill="url(#glow)"/>
+  <rect x="12" y="12" width="104" height="104" rx="25" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="1.5" fill="none"/>
+  <g filter="url(#shadow)">
+    <ellipse cx="48" cy="38" rx="20" ry="8" fill="url(#db1)"/>
+    <path d="M28 38V58C28 62.4183 36.9543 66 48 66C59.0457 66 68 62.4183 68 58V38" fill="url(#db1)"/>
+    <ellipse cx="80" cy="72" rx="20" ry="8" fill="url(#db2)"/>
+    <path d="M60 72V92C60 96.4183 68.9543 100 80 100C91.0457 100 100 96.4183 100 92V72" fill="url(#db2)"/>
+  </g>
+  <ellipse cx="48" cy="38" rx="20" ry="8" stroke="#4A5AAA" stroke-width="2.5" fill="none"/>
+  <path d="M28 38V58C28 62.4183 36.9543 66 48 66C59.0457 66 68 62.4183 68 58V38" stroke="#4A5AAA" stroke-width="2.5" fill="none"/>
+  <path d="M28 48C28 52.4183 36.9543 56 48 56C59.0457 56 68 52.4183 68 48" stroke="#4A5AAA" stroke-width="2" fill="none"/>
+  <ellipse cx="80" cy="72" rx="20" ry="8" stroke="#4A5AAA" stroke-width="2.5" fill="none"/>
+  <path d="M60 72V92C60 96.4183 68.9543 100 80 100C91.0457 100 100 96.4183 100 92V72" stroke="#4A5AAA" stroke-width="2.5" fill="none"/>
+  <path d="M60 82C60 86.4183 68.9543 90 80 90C91.0457 90 100 86.4183 100 82" stroke="#4A5AAA" stroke-width="2" fill="none"/>
+  <path d="M56 54L70 68" stroke="url(#arrow)" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M70 60V68H62" stroke="url(#arrow)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

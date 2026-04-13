@@ -29,7 +29,7 @@ servers:
       username:
         default: admin
       password:
-        default: admin123
+        default: password
       host:
         default: rabbitmq
       port:
