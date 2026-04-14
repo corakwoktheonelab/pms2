@@ -1,7 +1,0 @@
-node_modules/
-dist/
-.next/
-*.log
-.env.local
-.DS_Store
-.generated-prisma/
