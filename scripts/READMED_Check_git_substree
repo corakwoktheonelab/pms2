@@ -1,0 +1,20 @@
+./scripts/subtree-check.sh \
+  microservices \
+  http://10.14.1.14:3003/THEONE-Microservices/CRA-Reporting.git \
+  main \
+  services/cra-reporting
+
+  if differences found 
+
+  ./scripts/subtree-diff-summary.sh \
+  microservices \
+  http://10.14.1.14:3003/THEONE-Microservices/CRA-Reporting.git \
+  main \
+  services/cra-reporting
+
+  ./scripts/subtree-update-safe.sh \
+  microservices \
+  http://10.14.1.14:3003/THEONE-Microservices/CRA-Reporting.git \
+  main \
+  services/cra-reporting \
+  --squash

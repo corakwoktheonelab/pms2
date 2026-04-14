@@ -1,7 +1,11 @@
 # subtree-check.sh - Check for updates in a git subtree remote
 #!/usr/bin/env bash
 set -euo pipefail
-
+# to do the patch 
+# 1. git status clean
+# 2. subtree-check
+# 3. subtree-diff-summary
+#4. ONLY if diff exists → subtree pull
 # Usage:
 #   ./scripts/subtree-check.sh <remote_name> <remote_url> <branch> <prefix>
 #
@@ -37,9 +41,11 @@ echo "Prefix         : $PREFIX"
 echo
 
 # Ensure clean working tree
-if ! git diff --quiet || ! git diff --cached --quiet; then
-  echo "Error: working tree is not clean. Commit or stash first."
-  exit 1
+if [[ "${FORCE:-false}" != "true" ]]; then
+  if ! git diff --quiet || ! git diff --cached --quiet; then
+    echo "Error: working tree is not clean. Use FORCE=true to override."
+    exit 1
+  fi
 fi
 
 # Add remote if missing, otherwise update URL
