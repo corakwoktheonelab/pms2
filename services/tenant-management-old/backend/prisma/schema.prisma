@@ -1,0 +1,224 @@
+// Prisma Schema for Tenant Management Microservice
+// This schema covers only the tables used by the tenant-management-backend.
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ──────────────────────────────────────────────
+
+enum DepartmentStatus {
+  active
+  inactive
+}
+
+enum PersonalStatus {
+  active
+  inactive
+}
+
+enum RoleType {
+  system
+  custom
+}
+
+enum RoleStatus {
+  active
+  inactive
+}
+
+enum PermissionCategory {
+  core
+  workflow
+  hr
+  lims
+}
+
+enum PermissionStatus {
+  active
+  inactive
+}
+
+enum AuditLogAction {
+  create
+  update
+  delete
+  system
+}
+
+// ─── Models ─────────────────────────────────────────────
+
+model TenantUser {
+  id            String   @id @default(dbgenerated("gen_nano_id('tenant_user'::text)"))
+  centralUserId String   @unique @map("central_user_id")
+  role          String
+  status        String   @default("ACTIVE")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime @default(now()) @map("updated_at") @db.Timestamptz
+
+  personal Personal?
+
+  @@map("tenant_user")
+}
+
+model Personal {
+  id           String               @id @default(dbgenerated("gen_nano_id('personal'::text)"))
+  firstName    String               @map("first_name")
+  lastName     String?              @map("last_name")
+  displayName  String?              @map("display_name")
+  status       PersonalStatus @default(active)
+  tenantUserId String?              @unique @map("tenant_user_id")
+  createdBy    String?              @map("created_by")
+  createdAt    DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedBy    String?              @map("updated_by")
+  updatedAt    DateTime?            @map("updated_at") @db.Timestamptz
+  deletedBy    String?              @map("deleted_by")
+  deletedAt    DateTime?            @map("deleted_at") @db.Timestamptz
+  isDeleted    Boolean?             @default(false) @map("is_deleted")
+
+  tenantUser          TenantUser?          @relation(fields: [tenantUserId], references: [id])
+  personalDepartments PersonalDepartment[]
+  userRoles           UserRole[]
+
+  @@map("personal")
+}
+
+model Department {
+  id             String                 @id @default(dbgenerated("gen_nano_id('department'::text)"))
+  departmentName String                 @map("department_name")
+  parentId       String?                @map("parent_id")
+  status         DepartmentStatus @default(active)
+  createdBy      String?                @map("created_by")
+  createdAt      DateTime               @default(now()) @map("created_at") @db.Timestamptz
+  updatedBy      String?                @map("updated_by")
+  updatedAt      DateTime?              @map("updated_at") @db.Timestamptz
+  deletedBy      String?                @map("deleted_by")
+  deletedAt      DateTime?              @map("deleted_at") @db.Timestamptz
+  isDeleted      Boolean?               @default(false) @map("is_deleted")
+
+  parent              Department?          @relation("DepartmentParent", fields: [parentId], references: [id])
+  children            Department[]         @relation("DepartmentParent")
+  personalDepartments PersonalDepartment[]
+
+  @@map("department")
+}
+
+model PersonalDepartment {
+  personalId   String   @map("personal_id")
+  departmentId String   @map("department_id")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  createdBy    String?  @map("created_by")
+
+  personal   Personal   @relation(fields: [personalId], references: [id])
+  department Department @relation(fields: [departmentId], references: [id])
+
+  @@id([personalId, departmentId])
+  @@map("personal_department")
+}
+
+model Role {
+  id        String           @id @default(dbgenerated("gen_nano_id('role'::text)"))
+  roleName  String           @map("role_name")
+  roleType  RoleType   @default(custom) @map("role_type")
+  status    RoleStatus @default(active)
+  createdBy String?          @map("created_by")
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedBy String?          @map("updated_by")
+  updatedAt DateTime?        @map("updated_at") @db.Timestamptz
+  deletedBy String?          @map("deleted_by")
+  deletedAt DateTime?        @map("deleted_at") @db.Timestamptz
+  isDeleted Boolean?         @default(false) @map("is_deleted")
+
+  rolePermissions RolePermission[]
+  userRoles       UserRole[]
+
+  @@map("role")
+}
+
+model Permission {
+  id             String                   @id @default(dbgenerated("gen_nano_id('permission'::text)"))
+  permissionCode String                   @unique @map("permission_code")
+  permissionName String                   @map("permission_name")
+  category       PermissionCategory @default(core)
+  status         PermissionStatus   @default(active)
+  createdBy      String?                  @map("created_by")
+  createdAt      DateTime                 @default(now()) @map("created_at") @db.Timestamptz
+  updatedBy      String?                  @map("updated_by")
+  updatedAt      DateTime?                @map("updated_at") @db.Timestamptz
+  deletedBy      String?                  @map("deleted_by")
+  deletedAt      DateTime?                @map("deleted_at") @db.Timestamptz
+  isDeleted      Boolean?                 @default(false) @map("is_deleted")
+
+  rolePermissions RolePermission[]
+
+  @@map("permission")
+}
+
+model RolePermission {
+  id           String   @id @default(dbgenerated("gen_nano_id('role_permission'::text)"))
+  roleId       String   @map("role_id")
+  permissionId String   @map("permission_id")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  createdBy    String?  @map("created_by")
+
+  role       Role       @relation(fields: [roleId], references: [id])
+  permission Permission @relation(fields: [permissionId], references: [id])
+
+  @@unique([roleId, permissionId])
+  @@map("role_permission")
+}
+
+model UserRole {
+  id         String   @id @default(dbgenerated("gen_nano_id('user_role'::text)"))
+  personalId String   @map("personal_id")
+  roleId     String   @map("role_id")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  createdBy  String?  @map("created_by")
+
+  personal Personal @relation(fields: [personalId], references: [id])
+  role     Role     @relation(fields: [roleId], references: [id])
+
+  @@unique([personalId, roleId])
+  @@map("user_role")
+}
+
+model TenantSettings {
+  id                    String   @id @default(dbgenerated("gen_nano_id('tenant_settings'::text)"))
+  companyCode           String   @map("company_code")
+  maxAccountNo          Int?     @default(50) @map("max_account_no")
+  defaultTimezone       String   @default("Asia/Taipei") @map("default_timezone")
+  defaultLocale         String?  @default("zh-TW") @map("default_locale")
+  projectNumberingRule  String?  @default("PT-YYYY-#####") @map("project_numbering_rule")
+  sampleNumberingRule   String?  @default("SAMPLE-YYYYMM-#####") @map("sample_numbering_rule")
+  equipmentNumberingRule String? @default("EQUIP-YYYY-#####") @map("equipment_numbering_rule")
+  reportNumberingRule   String?  @default("REPORT-YYYYMM-#####") @map("report_numbering_rule")
+  enabledModules        Json     @default("[]") @map("enabled_modules")
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz
+  createdBy             String?  @map("created_by")
+
+  @@map("tenant_settings")
+}
+
+model TenantAuditLog {
+  id          String                @id
+  action      AuditLogAction
+  tableName   String                @map("table_name")
+  recordId    String?               @map("record_id")
+  oldData     Json?                 @map("old_data")
+  newData     Json?                 @map("new_data")
+  ipAddress   String?               @map("ip_address")
+  userAgent   String?               @map("user_agent")
+  description String?
+  performedBy String?               @default("system") @map("performed_by")
+  performedAt DateTime              @default(now()) @map("performed_at") @db.Timestamptz
+  createdAt   DateTime              @default(now()) @map("created_at") @db.Timestamptz
+  createdBy   String?               @default("system") @map("created_by")
+
+  @@map("tenant_audit_logs")
+}
