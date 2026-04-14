@@ -340,10 +340,10 @@ CREATE INDEX IF NOT EXISTS idx_tenant_audit_logs_performed_time
 -- =====================================================================
 -- TENANT SETTINGS (hard delete)
 -- =====================================================================
-DROP TABLE IF EXISTS tenant_setting;
+DROP TABLE IF EXISTS tenant_settings;
 
-CREATE TABLE tenant_setting (
-  id                        VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('tenant_setting'),
+CREATE TABLE tenant_settings (
+  id                        VARCHAR(100) PRIMARY KEY DEFAULT gen_nano_id('tenant_settings'),
   company_code              TEXT NOT NULL,
   max_account_no            INTEGER DEFAULT 50,
   default_timezone          TEXT NOT NULL DEFAULT 'Asia/Taipei',
@@ -358,8 +358,8 @@ CREATE TABLE tenant_setting (
   created_by                VARCHAR(100)
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS idx_tenant_setting_company
-  ON tenant_setting(company_code);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_tenant_settings_company
+  ON tenant_settings(company_code);
 
 
 -- =====================================================================
@@ -2589,7 +2589,7 @@ CREATE TABLE system_identity (
 INSERT INTO system_identity (id, db_role)
 VALUES ('TENANT_ECTEST_DB_v1', 'tenant');
 
-INSERT INTO tenant_setting (
+INSERT INTO tenant_settings (
   id,
   company_code,
   max_account_no,
@@ -2602,7 +2602,7 @@ INSERT INTO tenant_setting (
   created_by
 )
 SELECT
-  gen_nano_id('tenant_setting','ECTEST'),
+  gen_nano_id('tenant_settings','ECTEST'),
   'ECTEST',
   200,                                -- sync with tenant_license.max_users
   'Asia/Taipei',
@@ -2613,7 +2613,7 @@ SELECT
   now(),
   'system'
 WHERE NOT EXISTS (
-  SELECT 1 FROM tenant_setting WHERE company_code = 'ECTEST'
+  SELECT 1 FROM tenant_settings WHERE company_code = 'ECTEST'
 );
 
 INSERT INTO personal (

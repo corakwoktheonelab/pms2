@@ -1,32 +1,14 @@
-/* central-admin.tsx
- * Central Admin Console for managing tenant database connections and users.
- * 
- * Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 3.4, 3.5
- */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
-import { centralAdminAPI } from '@/lib/api';
+import { authAPI, centralAdminAPI } from '@/lib/api';
 
-type TenantSummary = {
-  tenantId: string;
+type TenantEndpoint = {
   tenantCode: string;
-  tenantSeq?: number | null;
-  tenantDisplayId: string;
-  companyName: string | null;
-  companyLocalName?: string | null;
-  contactPersonName?: string | null;
-  contactEmail?: string | null;
-  registrationPlan?: string | null;
-  maxAccounts?: number | null;
-  registryStatus?: string | null;
-  hasEndpoint: boolean;
-  endpointStatus?: 'active' | 'draining' | 'disabled' | null;
-  status?: string | null;
   dbHost: string;
-  dbPort: number | null;
+  dbPort: number;
   dbName: string;
   dbUser: string;
-  userCount?: number | null;
+  status: 'active' | 'draining' | 'disabled';
 };
 
 type TenantUser = {
@@ -38,10 +20,18 @@ type TenantUser = {
   status?: string;
 };
 
-type JwtPayload = {
-  companyCode?: string;
-  accountType?: string;
-  email?: string;
+type SessionContextPayload = {
+  user?: {
+    id?: string;
+    email?: string;
+    companyCode?: string;
+    accountType?: string;
+  };
+  role?: {
+    displayRoleKey?: string;
+    tenantRoleName?: string | null;
+    permissions?: string[];
+  };
 };
 
 type Lang = 'zh-Hant' | 'en' | 'ja' | 'vi' | 'hi';
@@ -56,11 +46,6 @@ const I18N: Record<Lang, Dict> = {
     title: '中央租戶管理控制台',
     signedInAs: '登入帳號',
     listTitle: '租戶清單',
-    tenantIdLabel: '租戶 ID',
-    tenantCodeLabel: '公司代碼',
-    companyLabel: '公司名稱',
-    userCountLabel: '使用者數',
-    registryStatusLabel: 'Registry 狀態',
     connectionTitle: '租戶資料庫連線',
     dbHost: 'DB Host / IP',
     dbPort: 'DB Port',
@@ -79,13 +64,11 @@ const I18N: Record<Lang, Dict> = {
     userRole: '角色',
     userStatus: '狀態',
     noUsers: '此租戶目前沒有使用者資料。',
-    msgLoadTenantsFailed: '讀取租戶清單失敗',
+    msgLoadTenantsFailed: '讀取租戶端點失敗',
     msgLoadUsersFailed: '讀取租戶使用者失敗',
+    msgUsersInactive: '租戶狀態非 active，已略過使用者資料讀取',
     msgSaveFailed: '儲存失敗',
     msgSaveSuccess: '已儲存並完成連線測試',
-    endpointMissing: '尚未建立 tenant_db_endpoint',
-    endpointMissingStatus: 'endpoint missing',
-    endpointMissingHint: '此租戶目前只有 registry 記錄為 active，尚未建立 tenant_db_endpoint 連線設定。可直接在下方填寫並儲存來建立端點。',
   },
   en: {
     loading: 'Loading...',
@@ -95,11 +78,6 @@ const I18N: Record<Lang, Dict> = {
     title: 'Central Tenant Management Console',
     signedInAs: 'Signed in as',
     listTitle: 'Tenant List',
-    tenantIdLabel: 'Tenant ID',
-    tenantCodeLabel: 'Company Code',
-    companyLabel: 'Company',
-    userCountLabel: 'Users',
-    registryStatusLabel: 'Registry Status',
     connectionTitle: 'Tenant DB Connection',
     dbHost: 'DB Host / IP',
     dbPort: 'DB Port',
@@ -118,13 +96,11 @@ const I18N: Record<Lang, Dict> = {
     userRole: 'Role',
     userStatus: 'Status',
     noUsers: 'No users found for this tenant.',
-    msgLoadTenantsFailed: 'Failed to load tenants',
+    msgLoadTenantsFailed: 'Failed to load tenant endpoints',
     msgLoadUsersFailed: 'Failed to load tenant users',
+    msgUsersInactive: 'Tenant is not active, user listing is skipped',
     msgSaveFailed: 'Save failed',
     msgSaveSuccess: 'Saved and tested successfully',
-    endpointMissing: 'No tenant_db_endpoint record yet',
-    endpointMissingStatus: 'endpoint missing',
-    endpointMissingHint: 'This tenant is active in the registry, but no tenant_db_endpoint connection record exists yet. Fill the fields below and save to create it.',
   },
   ja: {
     loading: '読み込み中...',
@@ -134,11 +110,6 @@ const I18N: Record<Lang, Dict> = {
     title: '中央テナント管理コンソール',
     signedInAs: 'ログイン中',
     listTitle: 'テナント一覧',
-    tenantIdLabel: 'テナント ID',
-    tenantCodeLabel: '会社コード',
-    companyLabel: '会社名',
-    userCountLabel: 'ユーザー数',
-    registryStatusLabel: 'Registry 状態',
     connectionTitle: 'テナントDB接続',
     dbHost: 'DB Host / IP',
     dbPort: 'DB Port',
@@ -159,11 +130,9 @@ const I18N: Record<Lang, Dict> = {
     noUsers: 'このテナントにはユーザーがありません。',
     msgLoadTenantsFailed: 'テナント情報の取得に失敗しました',
     msgLoadUsersFailed: 'ユーザー一覧の取得に失敗しました',
+    msgUsersInactive: 'テナントが active ではないため、ユーザー取得をスキップしました',
     msgSaveFailed: '保存に失敗しました',
     msgSaveSuccess: '保存と接続テストに成功しました',
-    endpointMissing: 'tenant_db_endpoint が未作成です',
-    endpointMissingStatus: 'endpoint missing',
-    endpointMissingHint: 'このテナントは registry では active ですが、tenant_db_endpoint 接続設定はまだありません。下の項目を入力して保存すると作成できます。',
   },
   vi: {
     loading: 'Đang tải...',
@@ -173,11 +142,6 @@ const I18N: Record<Lang, Dict> = {
     title: 'Bảng điều khiển quản trị tenant trung tâm',
     signedInAs: 'Đăng nhập bởi',
     listTitle: 'Danh sách tenant',
-    tenantIdLabel: 'Tenant ID',
-    tenantCodeLabel: 'Mã công ty',
-    companyLabel: 'Tên công ty',
-    userCountLabel: 'Số người dùng',
-    registryStatusLabel: 'Trạng thái registry',
     connectionTitle: 'Kết nối DB tenant',
     dbHost: 'DB Host / IP',
     dbPort: 'DB Port',
@@ -196,13 +160,11 @@ const I18N: Record<Lang, Dict> = {
     userRole: 'Vai trò',
     userStatus: 'Trạng thái',
     noUsers: 'Không có người dùng trong tenant này.',
-    msgLoadTenantsFailed: 'Không thể tải danh sách tenant',
+    msgLoadTenantsFailed: 'Không thể tải endpoint tenant',
     msgLoadUsersFailed: 'Không thể tải danh sách người dùng tenant',
+    msgUsersInactive: 'Tenant không ở trạng thái active, đã bỏ qua tải danh sách người dùng',
     msgSaveFailed: 'Lưu thất bại',
     msgSaveSuccess: 'Đã lưu và kiểm tra kết nối thành công',
-    endpointMissing: 'Chưa có bản ghi tenant_db_endpoint',
-    endpointMissingStatus: 'endpoint missing',
-    endpointMissingHint: 'Tenant này đang active trong registry nhưng chưa có bản ghi kết nối tenant_db_endpoint. Có thể nhập thông tin bên dưới rồi lưu để tạo endpoint.',
   },
   hi: {
     loading: 'लोड हो रहा है...',
@@ -212,11 +174,6 @@ const I18N: Record<Lang, Dict> = {
     title: 'केंद्रीय टेनेंट प्रबंधन कंसोल',
     signedInAs: 'लॉगिन उपयोगकर्ता',
     listTitle: 'टेनेंट सूची',
-    tenantIdLabel: 'टेनेंट ID',
-    tenantCodeLabel: 'कंपनी कोड',
-    companyLabel: 'कंपनी',
-    userCountLabel: 'उपयोगकर्ता',
-    registryStatusLabel: 'रजिस्ट्री स्थिति',
     connectionTitle: 'टेनेंट DB कनेक्शन',
     dbHost: 'DB Host / IP',
     dbPort: 'DB Port',
@@ -235,28 +192,13 @@ const I18N: Record<Lang, Dict> = {
     userRole: 'भूमिका',
     userStatus: 'स्थिति',
     noUsers: 'इस टेनेंट में कोई उपयोगकर्ता नहीं मिला।',
-    msgLoadTenantsFailed: 'टेनेंट सूची लोड नहीं हो पाई',
+    msgLoadTenantsFailed: 'टेनेंट एंडपॉइंट लोड नहीं हो पाए',
     msgLoadUsersFailed: 'टेनेंट उपयोगकर्ता लोड नहीं हो पाए',
+    msgUsersInactive: 'टेनेंट active स्थिति में नहीं है, उपयोगकर्ता सूची लोड नहीं की गई',
     msgSaveFailed: 'सेव विफल',
     msgSaveSuccess: 'सेव और कनेक्शन टेस्ट सफल',
-    endpointMissing: 'tenant_db_endpoint रिकॉर्ड अभी नहीं है',
-    endpointMissingStatus: 'endpoint missing',
-    endpointMissingHint: 'यह टेनेंट registry में active है, लेकिन tenant_db_endpoint कनेक्शन रिकॉर्ड अभी बना नहीं है। नीचे जानकारी भरकर सेव करने से endpoint बनाया जा सकता है।',
   },
 };
-
-function parseJwtPayload(token: string | null): JwtPayload | null {
-  if (!token) return null;
-  const parts = token.split('.');
-  if (parts.length < 2) return null;
-  try {
-    const segment = parts[1].replace(/-/g, '+').replace(/_/g, '/');
-    const pad = segment.length % 4 === 0 ? '' : '='.repeat(4 - (segment.length % 4));
-    return JSON.parse(atob(segment + pad));
-  } catch {
-    return null;
-  }
-}
 
 function normalizeLang(raw: string | null | undefined): Lang {
   if (!raw) return 'zh-Hant';
@@ -273,12 +215,13 @@ function normalizeTheme(raw: string | null | undefined): 'light' | 'dark' {
 }
 
 export default function CentralAdminPage() {
-  const [payload, setPayload] = useState<JwtPayload | null>(null);
-  const [authToken, setAuthToken] = useState('');
+  const [sessionContext, setSessionContext] = useState<SessionContextPayload | null>(null);
+  const [sessionResolved, setSessionResolved] = useState(false);
+  const lastTicketRef = useRef<string>('');
   const [lang, setLang] = useState<Lang>('zh-Hant');
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
-  const [tenants, setTenants] = useState<TenantSummary[]>([]);
-  const [selectedTenantId, setSelectedTenantId] = useState<string>('');
+  const [tenants, setTenants] = useState<TenantEndpoint[]>([]);
+  const [selectedTenantCode, setSelectedTenantCode] = useState<string>('');
   const [tenantUsers, setTenantUsers] = useState<TenantUser[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -286,7 +229,7 @@ export default function CentralAdminPage() {
 
   const [form, setForm] = useState({
     dbHost: '',
-    dbPort: '',
+    dbPort: 5432,
     dbName: '',
     dbUser: '',
     dbPassword: '',
@@ -297,22 +240,26 @@ export default function CentralAdminPage() {
 
   const isAuthorized = useMemo(() => {
     return (
-      String(payload?.companyCode || '').toUpperCase() === 'ADMIN' &&
-      String(payload?.accountType || '').toLowerCase() === 'central_admin'
+      String(sessionContext?.user?.companyCode || '').toUpperCase() === 'ADMIN' &&
+      String(sessionContext?.user?.accountType || '').toLowerCase() === 'central_admin'
     );
-  }, [payload]);
+  }, [sessionContext]);
 
-  const selectedTenant = useMemo(
-    () => tenants.find((tenant) => tenant.tenantId === selectedTenantId) || null,
-    [selectedTenantId, tenants],
-  );
+  const loadSessionContext = async () => {
+    try {
+      const response = await authAPI.sessionContext();
+      setSessionContext(response.data?.data || null);
+    } catch {
+      setSessionContext(null);
+    } finally {
+      setSessionResolved(true);
+    }
+  };
 
   useEffect(() => {
-    const token = localStorage.getItem('authToken') || localStorage.getItem('access_token') || '';
-    setAuthToken(token);
-    setPayload(parseJwtPayload(token));
     setLang(normalizeLang(document.documentElement.lang || 'zh-Hant'));
     setTheme(normalizeTheme(document.documentElement.dataset.theme));
+    void loadSessionContext();
   }, []);
 
   useEffect(() => {
@@ -324,19 +271,31 @@ export default function CentralAdminPage() {
   }, [theme]);
 
   useEffect(() => {
+    const parentOrigin = (() => {
+      try {
+        return document.referrer ? new URL(document.referrer).origin : null;
+      } catch {
+        return null;
+      }
+    })();
+
     const onMessage = (event: MessageEvent) => {
+      if (parentOrigin && event.origin !== parentOrigin) return;
       const data = event.data || {};
 
       if (data.type === 'theone:service' && data.action === 'auth') {
         const incoming = data.payload || {};
-        const token = incoming.token;
-        if (token) {
-          localStorage.setItem('authToken', token);
-          localStorage.setItem('access_token', token);
-          sessionStorage.setItem('access_token', token);
-          setAuthToken(token);
-          const parsed = parseJwtPayload(token);
-          if (parsed) setPayload(parsed);
+        const ticket = String(incoming.ticket || '').trim();
+        if (ticket) {
+          if (lastTicketRef.current === ticket) return;
+          lastTicketRef.current = ticket;
+          authAPI
+            .exchange(ticket)
+            .then(() => loadSessionContext())
+            .catch(() => {
+              // If exchange already succeeded earlier, fallback to current session cookie.
+              void loadSessionContext();
+            });
         }
       }
 
@@ -353,36 +312,29 @@ export default function CentralAdminPage() {
     return () => window.removeEventListener('message', onMessage);
   }, []);
 
-  const updateFormFromTenant = (tenant: TenantSummary) => {
-    setForm((prev) => ({
-      ...prev,
-      dbHost: tenant.dbHost || '',
-      dbPort: tenant.dbPort != null ? String(tenant.dbPort) : '',
-      dbName: tenant.dbName || '',
-      dbUser: tenant.dbUser || '',
-      status: tenant.endpointStatus === 'draining' ? 'draining' : 'active',
-      dbPassword: '',
-    }));
-  };
-
   const loadTenants = async () => {
     setLoading(true);
     setMessage('');
     try {
       const response = await centralAdminAPI.listTenants();
-      const list = Array.isArray(response.data) ? (response.data as TenantSummary[]) : [];
+      const list = response.data as TenantEndpoint[];
       setTenants(list);
 
       if (list.length > 0) {
-        const nextTenantId =
-          (selectedTenantId && list.some((item) => item.tenantId === selectedTenantId) ? selectedTenantId : '') ||
-          list[0].tenantId;
-        setSelectedTenantId(nextTenantId);
-        const selected = list.find((item) => item.tenantId === nextTenantId) || list[0];
-        updateFormFromTenant(selected);
-      } else {
-        setSelectedTenantId('');
-        setTenantUsers([]);
+        const preserved = list.find((item) => item.tenantCode === selectedTenantCode);
+        const preferred = preserved || list.find((item) => item.status === 'active') || list[0];
+        const code = preferred.tenantCode;
+        setSelectedTenantCode(code);
+        const selected = list.find((item) => item.tenantCode === code) || preferred;
+        setForm((prev) => ({
+          ...prev,
+          dbHost: selected.dbHost,
+          dbPort: selected.dbPort,
+          dbName: selected.dbName,
+          dbUser: selected.dbUser,
+          status: selected.status === 'draining' ? 'draining' : 'active',
+          dbPassword: '',
+        }));
       }
     } catch (error: any) {
       setMessage(error?.response?.data?.message || text.msgLoadTenantsFailed);
@@ -391,10 +343,17 @@ export default function CentralAdminPage() {
     }
   };
 
-  const loadTenantUsers = async (tenantId: string) => {
+  const loadTenantUsers = async (tenantCode: string) => {
+    const selected = tenants.find((item) => item.tenantCode === tenantCode);
+    if (selected && selected.status !== 'active') {
+      setTenantUsers([]);
+      setMessage(`${text.msgUsersInactive}: ${selected.status}`);
+      return;
+    }
+
     setMessage('');
     try {
-      const response = await centralAdminAPI.listTenantUsers(tenantId);
+      const response = await centralAdminAPI.listTenantUsers(tenantCode);
       setTenantUsers(response.data || []);
     } catch (error: any) {
       setTenantUsers([]);
@@ -406,42 +365,50 @@ export default function CentralAdminPage() {
     if (!isAuthorized) return;
     void loadTenants();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authToken, isAuthorized, lang]);
+  }, [isAuthorized, lang]);
 
   useEffect(() => {
-    if (!selectedTenant?.tenantId || !isAuthorized) return;
-    void loadTenantUsers(selectedTenant.tenantId);
-  }, [selectedTenant, authToken, isAuthorized]);
+    if (!selectedTenantCode || !isAuthorized) return;
+    void loadTenantUsers(selectedTenantCode);
+  }, [selectedTenantCode, isAuthorized, tenants]);
 
-  const onSelectTenant = (tenantId: string) => {
-    setSelectedTenantId(tenantId);
-    const selected = tenants.find((item) => item.tenantId === tenantId);
+  const onSelectTenant = (tenantCode: string) => {
+    setSelectedTenantCode(tenantCode);
+    const selected = tenants.find((item) => item.tenantCode === tenantCode);
     if (!selected) return;
-    updateFormFromTenant(selected);
+
+    setForm((prev) => ({
+      ...prev,
+      dbHost: selected.dbHost,
+      dbPort: selected.dbPort,
+      dbName: selected.dbName,
+      dbUser: selected.dbUser,
+      status: selected.status === 'draining' ? 'draining' : 'active',
+      dbPassword: '',
+    }));
   };
 
   const onSave = async () => {
-    if (!selectedTenant?.tenantId) return;
+    if (!selectedTenantCode) return;
     setSaving(true);
     setMessage('');
     try {
-      const dbPort = Number.parseInt(form.dbPort, 10);
-      await centralAdminAPI.updateTenantConnection(selectedTenant.tenantId, {
-        dbHost: form.dbHost.trim() || undefined,
-        dbPort: Number.isFinite(dbPort) ? dbPort : undefined,
-        dbName: form.dbName.trim() || undefined,
-        dbUser: form.dbUser.trim() || undefined,
+      await centralAdminAPI.updateTenantConnection(selectedTenantCode, {
+        dbHost: form.dbHost,
+        dbPort: Number(form.dbPort),
+        dbName: form.dbName,
+        dbUser: form.dbUser,
         dbPassword: form.dbPassword || undefined,
         status: form.status,
       });
 
-      await centralAdminAPI.testTenantConnection(selectedTenant.tenantId, {
+      await centralAdminAPI.testTenantConnection(selectedTenantCode, {
         dbPassword: form.dbPassword || undefined,
       });
 
       setMessage(text.msgSaveSuccess);
       await loadTenants();
-      await loadTenantUsers(selectedTenant.tenantId);
+      await loadTenantUsers(selectedTenantCode);
     } catch (error: any) {
       setMessage(error?.response?.data?.message || text.msgSaveFailed);
     } finally {
@@ -449,11 +416,11 @@ export default function CentralAdminPage() {
     }
   };
 
-  if (!payload) {
+  if (!sessionResolved) {
     return <div className="to-page">{text.loading}</div>;
   }
 
-  if (!isAuthorized) {
+  if (!sessionContext || !isAuthorized) {
     return (
       <div className="to-page">
         <div className="to-card">
@@ -472,7 +439,7 @@ export default function CentralAdminPage() {
         <div>
           <h1 className="to-page-title">{text.title}</h1>
           <p className="to-page-sub">
-            {text.signedInAs}: {payload.email}
+            {text.signedInAs}: {sessionContext.user?.email || '-'}
           </p>
         </div>
       </div>
@@ -496,35 +463,17 @@ export default function CentralAdminPage() {
           <div className="to-card__body central-admin-tenant-list">
             {tenants.map((tenant) => (
               <button
-                key={tenant.tenantId}
+                key={tenant.tenantCode}
                 type="button"
-                className={`central-admin-tenant-item ${tenant.tenantId === selectedTenantId ? 'is-active' : ''}`}
-                onClick={() => onSelectTenant(tenant.tenantId)}
+                className={`central-admin-tenant-item ${tenant.tenantCode === selectedTenantCode ? 'is-active' : ''}`}
+                onClick={() => onSelectTenant(tenant.tenantCode)}
               >
-                <div className="central-admin-tenant-title">{tenant.companyName || tenant.tenantCode}</div>
+                <div className="central-admin-tenant-title">{tenant.tenantCode}</div>
                 <div className="central-admin-tenant-sub">
-                  {text.tenantIdLabel}: {tenant.tenantDisplayId}
+                  {tenant.dbHost}:{tenant.dbPort}
                 </div>
-                <div className="central-admin-tenant-sub">
-                  {text.tenantCodeLabel}: {tenant.tenantCode}
-                </div>
-                <div className="central-admin-tenant-sub">
-                  {text.userCountLabel}: {tenant.userCount ?? 0}
-                </div>
-                <div className="central-admin-tenant-sub">
-                  {tenant.hasEndpoint ? `${tenant.dbHost}:${tenant.dbPort}` : text.endpointMissing}
-                </div>
-                <span
-                  className="to-badge"
-                  data-tone={
-                    !tenant.hasEndpoint
-                      ? 'warn'
-                      : tenant.endpointStatus === 'active'
-                        ? 'success'
-                        : 'warn'
-                  }
-                >
-                  {tenant.hasEndpoint ? tenant.endpointStatus || '-' : text.endpointMissingStatus}
+                <span className="to-badge" data-tone={tenant.status === 'active' ? 'success' : 'warn'}>
+                  {tenant.status}
                 </span>
               </button>
             ))}
@@ -536,33 +485,6 @@ export default function CentralAdminPage() {
             <h3 className="to-card__title">{text.connectionTitle}</h3>
           </div>
           <div className="to-card__body">
-            {selectedTenant ? (
-              <div className="central-admin-meta-grid">
-                <div className="central-admin-meta-item">
-                  <span className="central-admin-meta-label">{text.tenantIdLabel}</span>
-                  <strong>{selectedTenant.tenantDisplayId}</strong>
-                </div>
-                <div className="central-admin-meta-item">
-                  <span className="central-admin-meta-label">{text.tenantCodeLabel}</span>
-                  <strong>{selectedTenant.tenantCode}</strong>
-                </div>
-                <div className="central-admin-meta-item">
-                  <span className="central-admin-meta-label">{text.companyLabel}</span>
-                  <strong>{selectedTenant.companyName || '-'}</strong>
-                </div>
-                <div className="central-admin-meta-item">
-                  <span className="central-admin-meta-label">{text.registryStatusLabel}</span>
-                  <strong>{selectedTenant.registryStatus || '-'}</strong>
-                </div>
-              </div>
-            ) : null}
-
-            {selectedTenant && !selectedTenant.hasEndpoint ? (
-              <div className="to-hint" style={{ marginBottom: '12px' }}>
-                {text.endpointMissingHint}
-              </div>
-            ) : null}
-
             <div className="central-admin-form-grid">
               <div className="to-field">
                 <label className="to-label">{text.dbHost}</label>
@@ -570,7 +492,6 @@ export default function CentralAdminPage() {
                   className="to-input"
                   value={form.dbHost}
                   onChange={(e) => setForm({ ...form, dbHost: e.target.value })}
-                  disabled={!selectedTenant?.tenantId}
                 />
               </div>
               <div className="to-field">
@@ -579,8 +500,7 @@ export default function CentralAdminPage() {
                   className="to-input"
                   type="number"
                   value={form.dbPort}
-                  onChange={(e) => setForm({ ...form, dbPort: e.target.value })}
-                  disabled={!selectedTenant?.tenantId}
+                  onChange={(e) => setForm({ ...form, dbPort: Number(e.target.value) })}
                 />
               </div>
               <div className="to-field">
@@ -589,7 +509,6 @@ export default function CentralAdminPage() {
                   className="to-input"
                   value={form.dbName}
                   onChange={(e) => setForm({ ...form, dbName: e.target.value })}
-                  disabled={!selectedTenant?.tenantId}
                 />
               </div>
               <div className="to-field">
@@ -598,7 +517,6 @@ export default function CentralAdminPage() {
                   className="to-input"
                   value={form.dbUser}
                   onChange={(e) => setForm({ ...form, dbUser: e.target.value })}
-                  disabled={!selectedTenant?.tenantId}
                 />
               </div>
               <div className="to-field central-admin-span-all">
@@ -608,7 +526,6 @@ export default function CentralAdminPage() {
                   type="password"
                   value={form.dbPassword}
                   onChange={(e) => setForm({ ...form, dbPassword: e.target.value })}
-                  disabled={!selectedTenant?.tenantId}
                 />
                 <div className="to-hint">{text.dbPasswordHint}</div>
               </div>
@@ -618,7 +535,6 @@ export default function CentralAdminPage() {
                   className="to-select"
                   value={form.status}
                   onChange={(e) => setForm({ ...form, status: e.target.value as 'active' | 'draining' })}
-                  disabled={!selectedTenant?.tenantId}
                 >
                   <option value="active">{text.statusActive}</option>
                   <option value="draining">{text.statusDraining}</option>
@@ -631,7 +547,7 @@ export default function CentralAdminPage() {
                 type="button"
                 className="to-btn"
                 data-variant="primary"
-                disabled={saving || !selectedTenant?.tenantId}
+                disabled={saving || !selectedTenantCode}
                 onClick={onSave}
               >
                 {saving ? text.saving : text.saveAndTest}
@@ -640,7 +556,7 @@ export default function CentralAdminPage() {
 
             <div className="central-admin-users-section">
               <h3 className="to-card__title">
-                {text.usersTitle} ({selectedTenant?.tenantCode || '-'} · {tenantUsers.length})
+                {text.usersTitle} ({selectedTenantCode || '-'})
               </h3>
               <div className="to-table-wrap">
                 <table className="to-table">

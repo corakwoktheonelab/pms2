@@ -1,7 +1,6 @@
 {
   "compilerOptions": {
-    "module": "Node16",
-    "moduleResolution": "Node16",
+    "module": "commonjs",
     "target": "ES2021",
     "lib": ["ES2021"],
     "outDir": "./dist",
@@ -14,19 +13,11 @@
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,
-    "baseUrl": ".",
+    "baseUrl": "./src",
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
-
     "paths": {
-      "@/*": ["src/*"],
-
-      "@os/prisma-tools/central": [
-        "../../../packages/prisma/generated/central"
-      ],
-      "@os/prisma-tools/tenant": [
-        "../../../packages/prisma/generated/tenant"
-      ]
+      "@/*": ["./*"]
     }
   },
   "include": ["src"],

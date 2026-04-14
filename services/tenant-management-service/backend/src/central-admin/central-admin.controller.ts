@@ -1,8 +1,3 @@
-/* central-admin.controller.ts
-  * Controller for central administration endpoints, handling tenant management and connection testing. 
-  * It defines API routes for listing tenants, retrieving tenant details, updating tenant connections, and testing tenant connections.
-*/
-
 import {
   Body,
   Controller,
@@ -13,24 +8,11 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
-import {
-  ApiBearerAuth,
-  ApiBody,
-  ApiForbiddenResponse,
-  ApiHeader,
-  ApiOkResponse,
-  ApiOperation,
-  ApiParam,
-  ApiTags,
-  ApiUnauthorizedResponse,
-} from '@nestjs/swagger';
 
 import { CentralAdminGuard } from './central-admin.guard';
 import { CentralAdminService } from './central-admin.service';
 import { UpdateTenantConnectionDto } from './dto/update-tenant-connection.dto';
 
-@ApiTags('中央管理')
-@ApiBearerAuth('JWT')
 @Controller('api/central-admin')
 @UseGuards(CentralAdminGuard)
 export class CentralAdminController {
@@ -41,37 +23,37 @@ export class CentralAdminController {
     return this.centralAdminService.listTenants(headers);
   }
 
-  @Get('tenants/:tenantId')
+  @Get('tenants/:tenantCode')
   getTenant(
     @Headers() headers: Record<string, string | undefined>,
-    @Param('tenantId') tenantId: string,
+    @Param('tenantCode') tenantCode: string,
   ) {
-    return this.centralAdminService.getTenant(headers, tenantId);
+    return this.centralAdminService.getTenant(headers, tenantCode);
   }
 
-  @Patch('tenants/:tenantId/connection')
+  @Patch('tenants/:tenantCode/connection')
   updateTenantConnection(
     @Headers() headers: Record<string, string | undefined>,
-    @Param('tenantId') tenantId: string,
+    @Param('tenantCode') tenantCode: string,
     @Body() body: UpdateTenantConnectionDto,
   ) {
-    return this.centralAdminService.updateTenantConnection(headers, tenantId, body);
+    return this.centralAdminService.updateTenantConnection(headers, tenantCode, body);
   }
 
-  @Post('tenants/:tenantId/test-connection')
+  @Post('tenants/:tenantCode/test-connection')
   testTenantConnection(
     @Headers() headers: Record<string, string | undefined>,
-    @Param('tenantId') tenantId: string,
+    @Param('tenantCode') tenantCode: string,
     @Body() body: { dbPassword?: string; credentialRef?: string },
   ) {
-    return this.centralAdminService.testTenantConnection(headers, tenantId, body);
+    return this.centralAdminService.testTenantConnection(headers, tenantCode, body);
   }
 
-@Get('tenants/:tenantId/users')
-listTenantUsers(
-  @Headers() headers: Record<string, string | undefined>,
-  @Param('tenantId') tenantId: string,
-) {
-  return this.centralAdminService.listTenantUsers(headers, tenantId);
-}
+  @Get('tenants/:tenantCode/users')
+  listTenantUsers(
+    @Headers() headers: Record<string, string | undefined>,
+    @Param('tenantCode') tenantCode: string,
+  ) {
+    return this.centralAdminService.listTenantUsers(headers, tenantCode);
+  }
 }

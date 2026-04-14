@@ -2,80 +2,62 @@ import axios from 'axios';
 
 export const apiClient = axios.create({
   timeout: 10000,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
-function isLikelyDockerServiceHost(hostname: string): boolean {
-  const host = hostname.trim().toLowerCase();
-  if (!host) return false;
-  if (host === 'localhost' || host === '127.0.0.1') return false;
-  if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) return false;
-  return !host.includes('.');
-}
-
-function isBrowserReachableUrl(raw: string): boolean {
-  const value = raw.trim();
+function isLoopbackUrl(raw: string): boolean {
+  const value = String(raw || '').trim();
   if (!value) return false;
-
   try {
-    const parsed = new URL(value);
-    const host = parsed.hostname.trim().toLowerCase();
-
-    if (!host) return false;
-    if (typeof window === 'undefined') return true;
-    if (host === window.location.hostname.toLowerCase()) return true;
-    if (host === 'localhost' || host === '127.0.0.1') return true;
-    if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) return true;
-    if (isLikelyDockerServiceHost(host)) return false;
-    return true;
+    const u = new URL(value);
+    return u.hostname === 'localhost' || u.hostname === '127.0.0.1' || u.hostname === '::1';
   } catch {
-    return false;
+    return value.includes('localhost') || value.includes('127.0.0.1');
   }
 }
 
 function resolveRuntimeBaseUrl(): string {
-  const localDefault = 'http://localhost:3101';
-
   if (typeof window === 'undefined') {
-    return process.env.NEXT_PUBLIC_BACKEND_URL || localDefault;
+    const ssrUrl = String(process.env.NEXT_PUBLIC_BACKEND_URL || '').trim();
+    return ssrUrl || 'http://localhost:31001';
   }
+
+  const servicePort =
+    Number((window as any).__SERVICE_CONFIG__?.services?.['tenant-mgmt-backend']?.port) || 31001;
 
   const runtimeConfigUrl =
     (window as any).__TENANT_MGMT_CONFIG__ &&
     typeof (window as any).__TENANT_MGMT_CONFIG__.backendUrl === 'string'
       ? String((window as any).__TENANT_MGMT_CONFIG__.backendUrl).trim()
       : '';
-  if (isBrowserReachableUrl(runtimeConfigUrl)) {
-    return runtimeConfigUrl;
-  }
+  if (runtimeConfigUrl && !isLoopbackUrl(runtimeConfigUrl)) return runtimeConfigUrl;
 
   const envUrl = String(process.env.NEXT_PUBLIC_BACKEND_URL || '').trim();
-  if (isBrowserReachableUrl(envUrl)) {
+  if (envUrl && !isLoopbackUrl(envUrl)) {
     return envUrl;
   }
 
-  // UAT topology: FE on VM1(10.14.1.22), BE on VM2(10.14.1.21)
-  if (window.location.hostname === '10.14.1.22') {
-    return `${window.location.protocol}//10.14.1.21:31001`;
+  // Legacy UAT topology: FE VM1(10.14.1.22), BE VM2(10.14.1.21:31002)
+  if (window.location.hostname === '10.14.1.22' && servicePort === 31002) {
+    return `${window.location.protocol}//10.14.1.21:${servicePort}`;
   }
 
-  return `${window.location.protocol}//${window.location.hostname}:3101`;
+  // Default: same host as frontend, backend port from service config.
+  return `${window.location.protocol}//${window.location.hostname}:${servicePort}`;
 }
 
 apiClient.interceptors.request.use((config) => {
   config.baseURL = resolveRuntimeBaseUrl();
-
-  if (typeof window !== 'undefined') {
-    const token = localStorage.getItem('authToken') || localStorage.getItem('access_token');
-    if (token) {
-      config.headers = config.headers || {};
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-  }
   return config;
 });
+
+export const authAPI = {
+  exchange: (ticket: string) => apiClient.post('/api/auth/exchange', { ticket }),
+  sessionContext: () => apiClient.get('/api/session/context'),
+};
 
 // Add company code to all requests
 export const setCompanyCode = (companyCode: string) => {
@@ -87,15 +69,6 @@ export const usersAPI = {
   getAll: () => apiClient.get('/api/users'),
   getById: (id: string) => apiClient.get(`/api/users/${id}`),
   create: (data: any) => apiClient.post('/api/users', data),
-  createRequests: (data: any) => apiClient.post('/api/users/requests', data),
-  listRequests: (status?: string) =>
-    apiClient.get('/api/users/requests', {
-      params: status ? { status } : undefined,
-    }),
-  selfApproveRequest: (id: string, data: any) => apiClient.post(`/api/users/requests/${id}/self-approve`, data),
-  activate: (id: string, data: any) => apiClient.post(`/api/users/${id}/activate`, data),
-  deactivate: (id: string, data: any) => apiClient.post(`/api/users/${id}/deactivate`, data),
-  suspend: (id: string, data: any) => apiClient.post(`/api/users/${id}/suspend`, data),
   update: (id: string, data: any) => apiClient.put(`/api/users/${id}`, data),
   delete: (id: string) => apiClient.delete(`/api/users/${id}`),
 };
@@ -103,18 +76,16 @@ export const usersAPI = {
 // Tenant API
 export const tenantAPI = {
   getSettings: () => apiClient.get('/api/tenant/settings'),
-  getDepartments: () => apiClient.get('/api/tenant/department'),
-  getRoles: () => apiClient.get('/api/tenant/role'),
-  createDepartment: (data: any) => apiClient.post('/api/tenant/department', data),
-  createRole: (data: any) => apiClient.post('/api/tenant/role', data),
+  getDepartments: () => apiClient.get('/api/tenant/departments'),
+  getRoles: () => apiClient.get('/api/tenant/roles'),
 };
 
 export const centralAdminAPI = {
   listTenants: () => apiClient.get('/api/central-admin/tenants'),
-  getTenant: (tenantId: string) => apiClient.get(`/api/central-admin/tenants/${tenantId}`),
-  updateTenantConnection: (tenantId: string, data: any) =>
-    apiClient.patch(`/api/central-admin/tenants/${tenantId}/connection`, data),
-  testTenantConnection: (tenantId: string, data: any = {}) =>
-    apiClient.post(`/api/central-admin/tenants/${tenantId}/test-connection`, data),
-  listTenantUsers: (tenantId: string) => apiClient.get(`/api/central-admin/tenants/${tenantId}/users`),
+  getTenant: (tenantCode: string) => apiClient.get(`/api/central-admin/tenants/${tenantCode}`),
+  updateTenantConnection: (tenantCode: string, data: any) =>
+    apiClient.patch(`/api/central-admin/tenants/${tenantCode}/connection`, data),
+  testTenantConnection: (tenantCode: string, data: any = {}) =>
+    apiClient.post(`/api/central-admin/tenants/${tenantCode}/test-connection`, data),
+  listTenantUsers: (tenantCode: string) => apiClient.get(`/api/central-admin/tenants/${tenantCode}/users`),
 };

@@ -10,11 +10,13 @@ services:
     environment:
       - PORT=31001
       - NODE_ENV=production
-      - CENTRAL_DATABASE_URL=${CENTRAL_DATABASE_URL:?Set CENTRAL_DATABASE_URL via .env.local or .env.uat}
+      - CENTRAL_DATABASE_URL=${CENTRAL_DATABASE_URL:-postgresql://postgres:postgres@central_db:5432/central_db?sslmode=disable}
       - CENTRAL_CONTROL_BASE_URL=${CENTRAL_CONTROL_BASE_URL:-http://login-service-backend:39999}
-      - RABBITMQ_URL=${RABBITMQ_URL:-amqp://admin:password@rabbitmq:5672/%2F}
-      - RABBITMQ_TENANT_USER_PROVISION_REQUEST_QUEUE=${RABBITMQ_TENANT_USER_PROVISION_REQUEST_QUEUE:-q.tenant.user.provision.request}
-      - RABBITMQ_TENANT_USER_PROVISION_TIMEOUT_MS=${RABBITMQ_TENANT_USER_PROVISION_TIMEOUT_MS:-30000}
+      - SSO_BACKEND_BASE_URL=${SSO_BACKEND_BASE_URL:-http://login-service-backend:39999}
+      - SERVICE_KEY=${SERVICE_KEY:-tenant-management}
+      - SERVICE_SESSION_COOKIE_NAME=${SERVICE_SESSION_COOKIE_NAME:-svc_sid_tenant_mgmt}
+      - SERVICE_SESSION_COOKIE_MAX_AGE_SECONDS=${SERVICE_SESSION_COOKIE_MAX_AGE_SECONDS:-28800}
+      - SERVICE_SESSION_COOKIE_SECURE=${SERVICE_SESSION_COOKIE_SECURE:-false}
       - JWT_SECRET=${JWT_SECRET:-replace_with_strong_secret}
       - TENANT_DB_PASSWORD_ENCRYPTION_KEY=${TENANT_DB_PASSWORD_ENCRYPTION_KEY}
       - TENANT_DB_CONFIG_POLL_INTERVAL_MS=${TENANT_DB_CONFIG_POLL_INTERVAL_MS:-15000}
@@ -46,8 +48,8 @@ services:
     environment:
       - PORT=41001
       - NODE_ENV=production
-      - NEXT_PUBLIC_BACKEND_URL=${NEXT_PUBLIC_BACKEND_URL:-http://localhost:31001}
-      - RUNTIME_BACKEND_URL=${RUNTIME_BACKEND_URL:-http://localhost:31001}
+      - NEXT_PUBLIC_BACKEND_URL=${NEXT_PUBLIC_BACKEND_URL:-}
+      - RUNTIME_BACKEND_URL=${RUNTIME_BACKEND_URL:-}
     networks:
       - pms-net
     depends_on:
