@@ -1,0 +1,64 @@
+services:
+  # ─── Tenant Management Backend (NestJS) ────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: tenant-management-backend
+    ports:
+      - "${BACKEND_PORT:-31001}:31001"
+    environment:
+      - PORT=31001
+      - NODE_ENV=production
+      - CENTRAL_DATABASE_URL=${CENTRAL_DATABASE_URL:-postgresql://postgres:postgres@central_db:5432/central_db?sslmode=disable}
+      - CENTRAL_CONTROL_BASE_URL=${CENTRAL_CONTROL_BASE_URL:-http://login-service-backend:39999}
+      - SSO_BACKEND_BASE_URL=${SSO_BACKEND_BASE_URL:-http://login-service-backend:39999}
+      - SERVICE_KEY=${SERVICE_KEY:-tenant-management}
+      - SERVICE_SESSION_COOKIE_NAME=${SERVICE_SESSION_COOKIE_NAME:-svc_sid_tenant_mgmt}
+      - SERVICE_SESSION_COOKIE_MAX_AGE_SECONDS=${SERVICE_SESSION_COOKIE_MAX_AGE_SECONDS:-28800}
+      - SERVICE_SESSION_COOKIE_SECURE=${SERVICE_SESSION_COOKIE_SECURE:-false}
+      - JWT_SECRET=${JWT_SECRET:-replace_with_strong_secret}
+      - TENANT_DB_PASSWORD_ENCRYPTION_KEY=${TENANT_DB_PASSWORD_ENCRYPTION_KEY}
+      - TENANT_DB_CONFIG_POLL_INTERVAL_MS=${TENANT_DB_CONFIG_POLL_INTERVAL_MS:-15000}
+      - TENANT_DB_CLIENT_DRAIN_MS=${TENANT_DB_CLIENT_DRAIN_MS:-30000}
+      - TENANT_DB_CLIENT_IDLE_TTL_MS=${TENANT_DB_CLIENT_IDLE_TTL_MS:-600000}
+      - TENANT_DB_ALLOW_LEGACY_FALLBACK=${TENANT_DB_ALLOW_LEGACY_FALLBACK:-false}
+      - POSTGRES_TENANT_A_URL=${POSTGRES_TENANT_A_URL:-postgresql://postgres:postgres@127.0.0.1:5434/tenant_a_db?sslmode=disable&schema=public}
+      - POSTGRES_TENANT_B_URL=${POSTGRES_TENANT_B_URL:-postgresql://postgres:postgres@127.0.0.1:5435/tenant_b_db?sslmode=disable&schema=public}
+      - POSTGRES_TENANT_C_URL=${POSTGRES_TENANT_C_URL:-postgresql://postgres:postgres@127.0.0.1:5436/tenant_c_db?sslmode=disable&schema=public}
+      - DATABASE_URL=${DATABASE_URL:-postgresql://postgres:postgres@127.0.0.1:5434/tenant_a_db?sslmode=disable&schema=public}
+    networks:
+      - pms-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:31001/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # ─── Tenant Management Frontend (Next.js) ──────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: tenant-management-frontend
+    ports:
+      - "${FRONTEND_PORT:-41002}:41001"
+    environment:
+      - PORT=41001
+      - NODE_ENV=production
+      - NEXT_PUBLIC_BACKEND_URL=${NEXT_PUBLIC_BACKEND_URL:-}
+      - RUNTIME_BACKEND_URL=${RUNTIME_BACKEND_URL:-}
+    networks:
+      - pms-net
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+# Use the existing OSS app network (DBs may be on external servers)
+networks:
+  pms-net:
+    external: true
+    name: docker_pms-net

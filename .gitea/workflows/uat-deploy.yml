@@ -1,0 +1,259 @@
+name: UAT Deploy (Tenant-Management)
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Deploy target"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - vm1_frontend
+          - vm2_l2_backend
+          - vm3_l1_backend
+  push:
+    branches: [ "main" ]
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - "docker-compose.vm1.frontend.yml"
+      - "docker-compose.vm2.backend.yml"
+      - "docker-compose.vm2.l2.backend.yml"
+      - "docker-compose.vm3.l1.backend.yml"
+      - ".gitea/workflows/uat-deploy.yml"
+
+jobs:
+  deploy-vm1-frontend:
+    if: github.event_name == 'push' || github.event.inputs.target == 'all' || github.event.inputs.target == 'vm1_frontend'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup SSH key
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.UAT_SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H "${{ secrets.UAT_VM1_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Upload source to VM1
+        run: |
+          tar \
+            --exclude='.git' \
+            --exclude='**/node_modules' \
+            --exclude='**/.next' \
+            --exclude='**/dist' \
+            --exclude='**/.cache' \
+            -czf /tmp/tenant-management.tgz .
+          scp /tmp/tenant-management.tgz "${{ secrets.UAT_SSH_USER }}@${{ secrets.UAT_VM1_HOST }}:/tmp/tenant-management.tgz"
+
+      - name: Deploy VM1 (tenant-management frontend)
+        run: |
+          ssh "${{ secrets.UAT_SSH_USER }}@${{ secrets.UAT_VM1_HOST }}" "
+            set -e
+            AVAIL_KB=\$(df --output=avail / | tail -1 | tr -d ' ')
+            if [ \"\$AVAIL_KB\" -lt 1048576 ]; then
+              echo 'Insufficient disk space on VM1 (<1GB available).'
+              exit 1
+            fi
+            mkdir -p '${{ secrets.UAT_TENANT_MGMT_PATH_VM1 }}'
+            tar -xzf /tmp/tenant-management.tgz -C '${{ secrets.UAT_TENANT_MGMT_PATH_VM1 }}' --strip-components=1
+            cd '${{ secrets.UAT_TENANT_MGMT_PATH_VM1 }}'
+            docker compose -f docker-compose.vm1.frontend.yml up -d --build
+            docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}' | egrep 'tenant-management-frontend' || true
+          "
+
+  deploy-vm2-l2-backend:
+    if: github.event_name == 'push' || github.event.inputs.target == 'all' || github.event.inputs.target == 'vm2_l2_backend'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup SSH key
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.UAT_SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H "${{ secrets.UAT_VM2_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Upload source to VM2
+        run: |
+          tar \
+            --exclude='.git' \
+            --exclude='**/node_modules' \
+            --exclude='**/.next' \
+            --exclude='**/dist' \
+            --exclude='**/.cache' \
+            -czf /tmp/tenant-management.tgz .
+          scp /tmp/tenant-management.tgz "${{ secrets.UAT_SSH_USER }}@${{ secrets.UAT_VM2_HOST }}:/tmp/tenant-management.tgz"
+
+      - name: Deploy VM2 (tenant-management L2 backend)
+        run: |
+          ssh "${{ secrets.UAT_SSH_USER }}@${{ secrets.UAT_VM2_HOST }}" "
+            set -e
+            mkdir -p '${{ secrets.UAT_TENANT_MGMT_PATH_VM2 }}'
+            tar -xzf /tmp/tenant-management.tgz -C '${{ secrets.UAT_TENANT_MGMT_PATH_VM2 }}' --strip-components=1
+            cd '${{ secrets.UAT_TENANT_MGMT_PATH_VM2 }}'
+            test -f .env.uat.vm2 || (echo 'Missing .env.uat.vm2 on VM2' && exit 1)
+            docker compose -f docker-compose.vm2.l2.backend.yml --env-file .env.uat.vm2 up -d --build
+            docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}' | egrep 'tenant-management-backend-l2' || true
+          "
+
+  deploy-vm3-l1-backend:
+    if: github.event_name == 'push' || github.event.inputs.target == 'all' || github.event.inputs.target == 'vm3_l1_backend'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup SSH key
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.UAT_SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H "${{ secrets.UAT_VM3_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Upload source to VM3
+        run: |
+          tar \
+            --exclude='.git' \
+            --exclude='**/node_modules' \
+            --exclude='**/.next' \
+            --exclude='**/dist' \
+            --exclude='**/.cache' \
+            -czf /tmp/tenant-management.tgz .
+          scp /tmp/tenant-management.tgz "${{ secrets.UAT_SSH_USER }}@${{ secrets.UAT_VM3_HOST }}:/tmp/tenant-management.tgz"
+
+      - name: Deploy VM3 (tenant-management L1 backend)
+        run: |
+          ssh "${{ secrets.UAT_SSH_USER }}@${{ secrets.UAT_VM3_HOST }}" "
+            set -e
+            mkdir -p '${{ secrets.UAT_TENANT_MGMT_PATH_VM3 }}'
+            tar -xzf /tmp/tenant-management.tgz -C '${{ secrets.UAT_TENANT_MGMT_PATH_VM3 }}' --strip-components=1
+            cd '${{ secrets.UAT_TENANT_MGMT_PATH_VM3 }}'
+            test -f .env.uat.vm3 || (echo 'Missing .env.uat.vm3 on VM3' && exit 1)
+            docker compose -f docker-compose.vm3.l1.backend.yml --env-file .env.uat.vm3 up -d --build
+            docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}' | egrep 'tenant-management-backend-l1' || true
+          "
+
+  sync-monitor-routing:
+    if: github.event_name == 'push' || github.event.inputs.target == 'all' || github.event.inputs.target == 'vm2_l2_backend' || github.event.inputs.target == 'vm3_l1_backend'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup SSH key
+        run: |
+          if [ -z "${{ secrets.UAT_VM2_HOST }}" ]; then
+            echo "UAT_VM2_HOST not set; skip monitor routing sync"
+            exit 0
+          fi
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.UAT_SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H "${{ secrets.UAT_VM2_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Sync monitor routing profile=uat on VM2
+        run: |
+          if [ -z "${{ secrets.UAT_VM2_HOST }}" ]; then
+            echo "UAT_VM2_HOST not set; skip"
+            exit 0
+          fi
+          ssh "${{ secrets.UAT_SSH_USER }}@${{ secrets.UAT_VM2_HOST }}" "
+            set -e
+            if docker ps --format '{{.Names}}' | grep -q '^system-monitor-backend$'; then
+              if docker exec system-monitor-backend test -f /app/scripts/sync-monitor-routing.js; then
+                docker exec system-monitor-backend node /app/scripts/sync-monitor-routing.js --profile=uat --prune --hostname-template=10.14.1.22 --updated-by=gitea-actions
+              else
+                echo 'sync-monitor-routing.js not found in container; skip sync'
+              fi
+            else
+              echo 'system-monitor-backend container not found on VM2; skip sync'
+            fi
+          "
+
+  guard-central-routing:
+    if: always() && (github.event_name == 'push' || github.event.inputs.target == 'all' || github.event.inputs.target == 'vm1_frontend' || github.event.inputs.target == 'vm2_l2_backend' || github.event.inputs.target == 'vm3_l1_backend')
+    needs: [deploy-vm1-frontend, deploy-vm2-l2-backend, deploy-vm3-l1-backend, sync-monitor-routing]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup SSH key
+        run: |
+          VM4_HOST="${{ secrets.UAT_VM4_HOST }}"
+          if [ -z "$VM4_HOST" ]; then VM4_HOST='10.14.1.17'; fi
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.UAT_SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H "$VM4_HOST" >> ~/.ssh/known_hosts
+
+      - name: Verify canonical tenant routing (UAT)
+        run: |
+          VM4_HOST="${{ secrets.UAT_VM4_HOST }}"
+          if [ -z "$VM4_HOST" ]; then VM4_HOST='10.14.1.17'; fi
+
+          ssh "${{ secrets.UAT_SSH_USER }}@${VM4_HOST}" "
+            set -e
+            docker exec central_db psql -U postgres -d central_db -v ON_ERROR_STOP=1 <<'SQL'
+            DO \$\$
+            DECLARE
+              expected text[] := ARRAY['ECTEST', 'GDC', 'ONE'];
+              active_codes text[];
+              duplicate_target_count integer;
+              legacy_endpoint_count integer;
+              legacy_login_count integer;
+            BEGIN
+              SELECT COALESCE(array_agg(tenant_code ORDER BY tenant_code), ARRAY[]::text[])
+                INTO active_codes
+              FROM tenant_db_endpoint
+              WHERE status = 'active' AND is_deleted = FALSE;
+
+              IF active_codes <> expected THEN
+                RAISE EXCEPTION
+                  'Active tenant_db_endpoint mismatch. expected=% got=%',
+                  expected, active_codes;
+              END IF;
+
+              SELECT COUNT(*) INTO duplicate_target_count
+              FROM (
+                SELECT db_host, db_port, db_name
+                FROM tenant_db_endpoint
+                WHERE status = 'active' AND is_deleted = FALSE
+                GROUP BY db_host, db_port, db_name
+                HAVING COUNT(*) > 1
+              ) dup;
+
+              IF duplicate_target_count > 0 THEN
+                RAISE EXCEPTION 'Duplicate active endpoint targets detected: %', duplicate_target_count;
+              END IF;
+
+              SELECT COUNT(*) INTO legacy_endpoint_count
+              FROM tenant_db_endpoint
+              WHERE is_deleted = FALSE
+                AND tenant_code ~ '^TENANT_[A-Z0-9_]+$';
+
+              IF legacy_endpoint_count > 0 THEN
+                RAISE EXCEPTION
+                  'Legacy TENANT_* endpoint rows detected: %',
+                  legacy_endpoint_count;
+              END IF;
+
+              SELECT COUNT(*) INTO legacy_login_count
+              FROM login
+              WHERE UPPER(company_code) IN ('TENANT_A', 'TENANT_B', 'TENANT_C');
+
+              IF legacy_login_count > 0 THEN
+                RAISE EXCEPTION
+                  'Legacy TENANT_* login company_code rows detected: %',
+                  legacy_login_count;
+              END IF;
+            END
+            \$\$;
+
+            SELECT tenant_code, db_host, db_port, db_name, status
+            FROM tenant_db_endpoint
+            WHERE is_deleted = FALSE
+            ORDER BY tenant_code;
+            SQL
+          "
