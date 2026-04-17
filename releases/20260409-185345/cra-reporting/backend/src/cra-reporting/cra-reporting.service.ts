@@ -11,7 +11,7 @@ import {
   CentralUserStatus,
   LoginStatus,
   Prisma,
-} from '@os/prisma-tools/central';
+} from '@prisma/client';
 import axios from 'axios';
 import * as bcrypt from 'bcrypt';
 import crypto from 'node:crypto';

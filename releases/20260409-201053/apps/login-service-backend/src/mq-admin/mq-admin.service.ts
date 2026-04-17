@@ -6,7 +6,7 @@
  */
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { CentralPrismaService } from '../lib/prisma/central.prisma.service';
-import { Prisma } from '@os/prisma-tools/central'; // ✅ 加呢行
+import { Prisma } from '@prisma/client'; // ✅ 加呢行
 import { MqMessageQueryDto } from './dto/mq-message-query.dto';
 
 @Injectable()

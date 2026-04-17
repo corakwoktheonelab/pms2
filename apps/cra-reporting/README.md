@@ -51,13 +51,13 @@ node generate-config.js
 cd /home/theone/apps/cra-reporting
 cp .env.example .env
 
-npm --prefix backend install
-npm --prefix data-service install
-npm --prefix frontend install
+pnpm--prefix backend install
+pnpm--prefix data-service install
+pnpm--prefix frontend install
 
-npm --prefix backend run start:dev
-npm --prefix data-service run start:dev
-npm --prefix frontend run dev
+pnpm--prefix backend run start:dev
+pnpm--prefix data-service run start:dev
+pnpm--prefix frontend run dev
 ```
 
 By default the frontend now starts in live runtime mode and will not auto-render the fixture workspace after login.

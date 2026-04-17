@@ -28,7 +28,7 @@ COPY apps/login-service-backend ./apps/login-service-backend
 
 WORKDIR /workspace/apps/login-service-backend
 
-RUN npm run build
+RUN pnpm run build
 
 EXPOSE 5002
 

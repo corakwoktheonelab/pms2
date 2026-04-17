@@ -13,7 +13,7 @@ import {
   Prisma,
   TenantProvisionSagaStatus,
   TenantProvisionSagaStepStatus,
-} from '@os/prisma-tools/central';
+} from '../../../../../../../packages/prisma/generated/central';
 import { CentralPrismaService } from '@/lib/prisma/central.prisma.service';
 
 type SagaCheckpointPhase = 'started' | 'completed' | 'failed';
@@ -293,7 +293,7 @@ async lockSaga(
         create: {
           sagaId: input.sagaId,
           stepName: input.stepName,
-          status: TenantProvisionSagaStepStatus.processing,
+          status: TenantProvisionSagaStepStatus.in_progress,
           attemptCount: 1,
           idempotencyKey: this.buildIdempotencyKey(
             input.sagaId,
@@ -305,7 +305,7 @@ async lockSaga(
           updatedBy: input.performedBy ?? null,
         },
         update: {
-          status: TenantProvisionSagaStepStatus.processing,
+          status: TenantProvisionSagaStepStatus.in_progress,
           attemptCount: { increment: 1 },
           inputPayload: stepInputPayload,
           errorMessage: null,

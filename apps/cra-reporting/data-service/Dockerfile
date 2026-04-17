@@ -5,11 +5,11 @@ WORKDIR /app
 RUN apk add --no-cache openssl
 
 COPY package*.json ./
-RUN npm install
+RUN pnpminstall
 
 COPY . .
 
-RUN npm run build
+RUN pnpmrun build
 
 EXPOSE 32005
 

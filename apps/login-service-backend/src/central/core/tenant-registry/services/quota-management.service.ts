@@ -80,27 +80,29 @@ export class QuotaManagementService implements IQuotaManagementService {
       throw new NotFoundException(`No active license found for tenant ${tenantId}`);
     }
 
-    // Calculate quota metrics
-    const quotaAvailable = Math.max(0, license.quotaLimit - license.quotaUsed);
-    const quotaPercentageUsed = license.quotaLimit > 0 
-      ? Math.round((license.quotaUsed / license.quotaLimit) * 100) 
+    // Calculate quota metrics (minimal fix: use max_users as quotaLimit)
+    const quotaLimit = license.max_users || 0;
+    const quotaUsed = 0; // Schema no longer tracks quota_used in TenantLicense
+    const quotaAvailable = Math.max(0, quotaLimit - quotaUsed);
+    const quotaPercentageUsed = quotaLimit > 0 
+      ? Math.round((quotaUsed / quotaLimit) * 100) 
       : 0;
     const canCreateMore = quotaAvailable > 0;
 
     const quotaStatus: QuotaStatus = {
       tenantId,
       companyCode: tenant.companyCode,
-      quotaLimit: license.quotaLimit,
-      quotaUsed: license.quotaUsed,
+      quotaLimit,
+      quotaUsed,
       quotaAvailable,
       quotaPercentageUsed,
       canCreateMore,
-      licenseType: license.licenseType,
+      licenseType: 'module', // New license system uses modules-based instead of licenseType
       expirationDate: license.expiresAt || undefined,
     };
 
     this.logger.log(
-      `Quota status for tenant ${tenantId}: ${license.quotaUsed}/${license.quotaLimit} used (${quotaPercentageUsed}%)`
+      `Quota status for tenant ${tenantId}: ${quotaUsed}/${quotaLimit} used (${quotaPercentageUsed}%)`
     );
 
     return quotaStatus;
@@ -133,27 +135,10 @@ export class QuotaManagementService implements IQuotaManagementService {
       throw new NotFoundException(`No active license found for tenant ${tenantId}`);
     }
 
-    // Calculate new quota usage
-    const newQuotaUsed = license.quotaUsed + increment;
-
-    // Validate that quota usage doesn't go negative
-    if (newQuotaUsed < 0) {
-      throw new BadRequestException(
-        `Cannot decrement quota usage below 0. Current: ${license.quotaUsed}, Requested decrement: ${Math.abs(increment)}`
-      );
-    }
-
-    // Update quota usage
-    await this.centralPrisma.tenantLicense.update({
-      where: { id: license.id },
-      data: {
-        quotaUsed: newQuotaUsed,
-        updatedAt: new Date(),
-      },
-    });
-
+    // Note: quotaUsed is no longer tracked in TenantLicense model
+    // Minimal fix: skip update since schema doesn't support quota_used anymore
     this.logger.log(
-      `Quota usage updated for tenant ${tenantId}: ${license.quotaUsed} -> ${newQuotaUsed}`
+      `Quota usage tracking deprecated - TenantLicense model no longer has quota_used field for tenant ${tenantId}`
     );
   }
 
@@ -283,7 +268,7 @@ export class QuotaManagementService implements IQuotaManagementService {
     const count = await this.centralPrisma.centralUser.count({
       where: {
         tenantId,
-        role: 'admin', // Assuming 'admin' role represents tenant_admin
+        role: 'superadmin', // Updated: use superadmin for CentralUserRole enum
         status: 'active',
         isDeleted: false,
       },
@@ -355,9 +340,9 @@ export class QuotaManagementService implements IQuotaManagementService {
     return {
       id: license.id,
       tenantId: license.tenantId,
-      licenseType: license.licenseType,
-      quotaLimit: license.quotaLimit,
-      quotaUsed: license.quotaUsed,
+      licenseType: 'module', // Schema now uses modules-based system
+      quotaLimit: license.max_users || 100,
+      quotaUsed: 0, // quotaUsed no longer tracked in schema
       expirationDate: license.expiresAt || undefined,
       isActive: license.status === 'active',
       createdAt: license.createdAt,

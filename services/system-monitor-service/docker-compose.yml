@@ -5,11 +5,16 @@ services:
       dockerfile: Dockerfile
     container_name: system-monitor-backend
     ports:
-      - "${BACKEND_PORT:-31003}:31003"
+      - "${SYSTEM_MONITOR_BACKEND_PORT:-31003}:31003"
     environment:
-      - PORT=31003
+      - NODE_ENV=${NODE_ENV}
+      - PORT=${SYSTEM_MONITOR_BACKEND_PORT}
+      - JWT_SECRET=${JWT_SECRET}
+      - LOGIN_HISTORY_URL=${LOGIN_HISTORY_URL}
+      - CENTRAL_DATABASE_URL=${CENTRAL_DATABASE_URL}
+      - MONITOR_PROFILE=${MONITOR_PROFILE}
       - JWT_SECRET=${JWT_SECRET:-replace_with_strong_secret}
-      - LOGIN_HISTORY_URL=${LOGIN_HISTORY_URL:-http://host.docker.internal:39999/api/services/login-history?page=1&limit=50}
+      - LOGIN_HISTORY_URL=${LOGIN_HISTORY_URL:-http://login-service-backend:3999/api/services/login-history?page=1&limit=50}
       - CENTRAL_DATABASE_URL=${CENTRAL_DATABASE_URL:?Set CENTRAL_DATABASE_URL via .env.local or .env.uat}
       - MONITOR_PROFILE=${MONITOR_PROFILE:-development}
       - VM_STORAGE_TARGETS=${VM_STORAGE_TARGETS:-}
@@ -29,10 +34,11 @@ services:
       dockerfile: Dockerfile
     container_name: system-monitor-frontend
     ports:
-      - "${FRONTEND_PORT:-41003}:41003"
+      - "${SYSTEM_MONITOR_FRONTEND_PORT:-41003}:41003"
     environment:
-      - PORT=41003
-      - BACKEND_URL=${BACKEND_URL:-http://10.14.1.21:31003}
+    - NODE_ENV=${NODE_ENV}
+    - PORT=${SYSTEM_MONITOR_FRONTEND_PORT}
+    - BACKEND_URL=${SYSTEM_MONITOR_BACKEND_INTERNAL_URL}
     depends_on:
       - system-monitor-backend
     restart: unless-stopped

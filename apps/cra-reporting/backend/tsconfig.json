@@ -5,20 +5,28 @@
     "lib": ["ES2021"],
     "outDir": "./dist",
     "rootDir": "./src",
+
+    "baseUrl": ".",   // 🔥 修正這行
+
+    "paths": {
+      "@/*": ["src/*"],
+      "@lib/*": ["src/lib/*"],
+      "@os/prisma-tools/central": [
+        "../../../packages/prisma/generated/central"
+      ],
+      "@os/prisma-tools/tenant": [
+        "../../../packages/prisma/generated/tenant"
+      ]
+    },
+
     "strict": false,
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,
     "declaration": true,
-    "declarationMap": true,
     "sourceMap": true,
-    "baseUrl": "./src",
     "experimentalDecorators": true,
-    "emitDecoratorMetadata": true,
-    "paths": {
-      "@/*": ["./*"]
-    }
+    "emitDecoratorMetadata": true
   },
   "include": ["src"],
   "exclude": ["node_modules", "dist"]

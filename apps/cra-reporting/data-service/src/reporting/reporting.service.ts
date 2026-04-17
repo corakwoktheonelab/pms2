@@ -12,7 +12,7 @@ import {
   ReportExportStorageKind,
   ReportSubmissionMode,
   WorkflowState,
-} from '@prisma/client';
+} from '@os/prisma-tools/tenant';
 import { createHash } from 'crypto';
 import {
   Document,

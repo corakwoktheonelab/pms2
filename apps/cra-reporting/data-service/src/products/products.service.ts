@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { createHash } from 'crypto';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '@os/prisma-tools/tenant';
 import { CraTeamService } from '../cra-team/cra-team.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateProductReleaseDto } from './dto/create-product-release.dto';

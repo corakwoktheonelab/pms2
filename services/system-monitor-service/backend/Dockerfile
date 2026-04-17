@@ -1,17 +1,30 @@
+# ===== BUILD STAGE =====
+FROM node:20-alpine AS build
+
+WORKDIR /workspace
+
+RUN apk add --no-cache openssl && corepack enable
+RUN pnpm config set store-dir /pnpm/store
+
+COPY . .
+
+WORKDIR /workspace/apps/cra-reporting/frontend
+
+RUN --mount=type=cache,target=/pnpm/store \
+    pnpm install --no-frozen-lockfile
+
+RUN pnpm build
+
+
+# ===== RUNTIME STAGE =====
 FROM node:20-alpine
+
 WORKDIR /app
-ENV NPM_CONFIG_AUDIT=false
-ENV NPM_CONFIG_FUND=false
-ENV NPM_CONFIG_UPDATE_NOTIFIER=false
-ENV NPM_CONFIG_FETCH_RETRIES=5
-ENV NPM_CONFIG_FETCH_RETRY_FACTOR=2
-ENV NPM_CONFIG_FETCH_RETRY_MINTIMEOUT=20000
-ENV NPM_CONFIG_FETCH_RETRY_MAXTIMEOUT=120000
-COPY package*.json ./
-RUN apk add --no-cache openssh-client
-RUN --mount=type=cache,target=/root/.npm \
-    npm install --omit=dev
-COPY src ./src
-COPY scripts ./scripts
-EXPOSE 31003
-CMD ["npm", "start"]
+
+RUN corepack enable
+
+COPY --from=build /workspace/apps/cra-reporting/frontend/dist ./dist
+
+EXPOSE 41005
+
+CMD ["npx", "serve", "-s", "dist", "-l", "41005"]

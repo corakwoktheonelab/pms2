@@ -5,17 +5,33 @@
   "description": "CRA Reporting SSO session backend",
   "main": "dist/main.js",
   "scripts": {
-    "build": "npm run prisma:generate && nest build",
-    "prisma:generate": "prisma generate",
+    "build": "node node_modules/@nestjs/cli/bin/nest.js build",
     "start": "node dist/main",
-    "start:dev": "nest start --watch",
-    "start:prod": "node dist/main"
+    "start:dev": "node node_modules/@nestjs/cli/bin/nest.js start --watch",
+    "start:prod": "node dist/main",
+       "prisma": "prisma",
+    "prisma:prepare": "pnpm run prisma:prepare:central && pnpm run prisma:prepare:tenant",
+    "prisma:prepare:tenant": "pnpm run prisma:validate:tenant && pnpm run prisma:generate:tenant",
+    "prisma:prepare:central": "pnpm run prisma:validate:central && pnpm run prisma:generate:central",
+    "prisma:generate:tenant": "pnpm --dir ../../../packages/prisma run prisma:generate:tenant",
+    "prisma:generate:central": "pnpm --dir ../../../packages/prisma run prisma:generate:central",
+    "prisma:validate:tenant": "pnpm --dir ../../../packages/prisma run prisma:check:tenant",
+    "prisma:validate:central": "pnpm --dir ../../../packages/prisma run prisma:check:central",
+    "prisma:format:tenant": "pnpm --dir ../../../packages/prisma run prisma:format:tenant",
+    "prisma:format:central": "pnpm --dir ../../../packages/prisma run prisma:format:central",
+    "prisma:migrate:tenant": "pnpm --dir ../../../packages/prisma run prisma:migrate:tenant",
+    "prisma:migrate:central": "pnpm --dir ../../../packages/prisma run prisma:migrate:central",
+    "prisma:studio:tenant": "pnpm --dir ../../../packages/prisma run prisma:studio:tenant"
+
   },
   "dependencies": {
-    "@prisma/client": "^5.22.0",
     "@nestjs/common": "11.1.17",
     "@nestjs/core": "11.1.17",
     "@nestjs/platform-express": "11.1.17",
+    "@nestjs/swagger": "^7.4.2",
+    "@os/prisma-tools": "file:../../../packages/prisma",
+    "@prisma/adapter-pg": "7.4.2",
+    "amqplib": "^0.10.9",
     "axios": "^1.6.8",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.0",
@@ -25,10 +41,12 @@
   "devDependencies": {
     "@nestjs/cli": "11.0.16",
     "@types/express": "5.0.6",
-    "@types/node": "^20.0.0",
-    "prisma": "^5.22.0",
+    "@types/node": "^20.19.39",
     "ts-node": "^10.0.0",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "@types/amqplib": "^0.10.8",
+     "@types/jest": "^30.0.0"
+
   },
   "overrides": {
     "path-to-regexp": "8.4.1"

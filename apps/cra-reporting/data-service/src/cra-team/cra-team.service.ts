@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import type { CraTeamMember, CraTeamRole } from '@prisma/client';
+import type { CraTeamMember, CraTeamRole } from '@os/prisma-tools/tenant';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()

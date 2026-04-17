@@ -5,8 +5,8 @@ name: os-auth
 services:
   login-service-frontend:
     build:
-      context: ../../apps/login-service-frontend
-      dockerfile: Dockerfile
+      context: ../../
+      dockerfile: apps/login-service-frontend/Dockerfile
       args:
         NEXT_PUBLIC_BACKEND_URL: ${BACKEND_PUBLIC_URL:-http://localhost:39999}
         NEXT_PUBLIC_OS_FRONTEND_URL: ${OS_FRONTEND_URL:-http://localhost:40000}
@@ -38,8 +38,8 @@ services:
 
   os-frontend-app:
     build:
-      context: ../../apps/os-frontend-app
-      dockerfile: Dockerfile
+      context: ../../
+      dockerfile: apps/os-frontend-app/Dockerfile
     container_name: os_auth_os_frontend_app
     restart: unless-stopped
     depends_on:

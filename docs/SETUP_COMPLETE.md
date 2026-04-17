@@ -261,7 +261,7 @@ http://localhost:40000
 | "Session expired" on OS-frontend | JWT token has expired | Login again to get new token |
 | CORS error from backend | CORS_ORIGINS not configured | Check backend .env has `CORS_ORIGINS=http://localhost:3100` |
 | Can't connect to database | Wrong port mapping | Verify docker-compose ports match .env database URLs |
-| Frontend stuck on port 3001 | PORT env not applied | Restart with `npm run dev` (includes PORT=3100) |
+| Frontend stuck on port 3001 | PORT env not applied | Restart with `pnpm run dev` (includes PORT=3100) |
 | Backend can't find login record | DB not initialized | Run migrations or check if user exists in DB |
 | Token not passed to OS-frontend | Service not registered | Check services-config.js has os-frontend entry |
 
@@ -315,11 +315,11 @@ http://localhost:40000
 ```bash
 # Start backend dev server
 cd /Users/corakwok/src/OS/login-service-backend
-npm run start:dev
+pnpm run start:dev
 
 # Start frontend dev server  
 cd /Users/corakwok/src/OS/login-service-frontend
-npm run dev
+pnpm run dev
 
 # Start OS Frontend (python http server)
 cd /Users/corakwok/src/OS/os-frontend-app

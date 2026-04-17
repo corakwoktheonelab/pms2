@@ -260,8 +260,8 @@ window.getServiceUrl = function(serviceId, token, userEmail, companyCode) {
 ### 1. **Test Login Flow**
 ```bash
 # Start backend & frontend
-cd /Users/corakwok/src/OS/login-service-backend && npm run start:dev
-cd /Users/corakwok/src/OS/login-service-frontend && npm run dev
+cd /Users/corakwok/src/OS/login-service-backend && pnpm run start:dev
+cd /Users/corakwok/src/OS/login-service-frontend && pnpm run dev
 
 # Open browser
 http://localhost:3100

@@ -115,40 +115,6 @@ WITH desired_services AS (
         '["schema migrations","database migrations","資料庫遷移","migration"]'::jsonb,
         TRUE,
         'shared'
-      ),
-      (
-        'system-settings',
-        NULL::text,
-        'micro',
-        'http://{hostname}:4999/api/services/system-settings',
-        'services/settings/icon.png',
-        'none',
-        17,
-        TRUE,
-        '["central_admin"]'::jsonb,
-        '["system_admin"]'::jsonb,
-        '["ADMIN"]'::jsonb,
-        '[]'::jsonb,
-        '["system settings","settings","系統設定","config"]'::jsonb,
-        TRUE,
-        'shared'
-      ),
-      (
-        'users',
-        NULL::text,
-        'micro',
-        'http://{hostname}:4999/services/users',
-        'services/users/icon.png',
-        'none',
-        18,
-        FALSE,
-        '["tenant_admin"]'::jsonb,
-        '[]'::jsonb,
-        '[]'::jsonb,
-        '[]'::jsonb,
-        '["user management","users","使用者管理","帳號"]'::jsonb,
-        TRUE,
-        'shared'
       )
   ) AS t(
     app_id,
@@ -273,19 +239,7 @@ desired_i18n AS (
       ('schema-migrations', 'en',      'Schema Migrations', 'DB', 'Tenant schema migration status and operations.', '["schema migrations","database migrations","db"]'::jsonb),
       ('schema-migrations', 'ja',      'スキーマ移行', 'DB', 'テナントスキーマ移行の状態と操作。', '["schema migrations","database migrations","db","スキーマ移行"]'::jsonb),
       ('schema-migrations', 'hi',      'स्कीमा माइग्रेशन', 'DB', 'टेनेंट स्कीमा माइग्रेशन की स्थिति और संचालन।', '["schema migrations","database migrations","db","स्कीमा माइग्रेशन"]'::jsonb),
-      ('schema-migrations', 'vi',      'Di chuyển lược đồ', 'DB', 'Trạng thái và thao tác di chuyển lược đồ tenant.', '["schema migrations","database migrations","db","di chuyển lược đồ"]'::jsonb),
-
-      ('system-settings', 'zh-Hant', '系統設定', 'Config', '系統層級設定與控制', '["系統設定","settings","config"]'::jsonb),
-      ('system-settings', 'en',      'System Settings', 'Config', 'System-level settings and controls.', '["system settings","settings","config"]'::jsonb),
-      ('system-settings', 'ja',      'システム設定', 'Config', 'システムレベル設定と制御。', '["system settings","settings","config","システム設定"]'::jsonb),
-      ('system-settings', 'hi',      'सिस्टम सेटिंग्स', 'Config', 'सिस्टम-स्तरीय सेटिंग्स और नियंत्रण।', '["system settings","settings","config","सिस्टम सेटिंग्स"]'::jsonb),
-      ('system-settings', 'vi',      'Cài đặt hệ thống', 'Config', 'Thiết lập và điều khiển cấp hệ thống.', '["system settings","settings","config","cài đặt hệ thống"]'::jsonb),
-
-      ('users', 'zh-Hant', '使用者管理', 'Users', '租戶使用者管理', '["使用者管理","users","account"]'::jsonb),
-      ('users', 'en',      'User Management', 'Users', 'Tenant user management.', '["user management","users","account"]'::jsonb),
-      ('users', 'ja',      'ユーザー管理', 'Users', 'テナントユーザー管理。', '["user management","users","account","ユーザー"]'::jsonb),
-      ('users', 'hi',      'उपयोगकर्ता प्रबंधन', 'Users', 'टेनेंट उपयोगकर्ता प्रबंधन।', '["user management","users","account","उपयोगकर्ता"]'::jsonb),
-      ('users', 'vi',      'Người dùng', 'Users', 'Quản lý người dùng tenant.', '["user management","users","account","người dùng"]'::jsonb)
+      ('schema-migrations', 'vi',      'Di chuyển lược đồ', 'DB', 'Trạng thái và thao tác di chuyển lược đồ tenant.', '["schema migrations","database migrations","db","di chuyển lược đồ"]'::jsonb)
   ) AS t(app_id, locale, title, badge, description, search_keywords)
 )
 INSERT INTO public.os_service_i18n (

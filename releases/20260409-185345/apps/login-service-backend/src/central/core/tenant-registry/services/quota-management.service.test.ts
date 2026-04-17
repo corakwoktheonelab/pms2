@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { QuotaManagementService } from './quota-management.service';
-import { PrismaClient as CentralPrismaClient } from '@os/prisma-tools/central';
+import { PrismaClient as CentralPrismaClient } from '@prisma/client';
 
 // Mock CentralPrismaClient
 const mockCentralPrismaClient = {

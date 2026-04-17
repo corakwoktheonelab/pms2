@@ -32,11 +32,11 @@ fi
 
 # 3️⃣ 安裝依賴（legacy peer deps）
 echo "📦 Installing dependencies..."
-npm install --legacy-peer-deps
+pnpminstall --legacy-peer-deps
 
 # 4️⃣ DEV smoke test（10 秒）
 echo "🚦 Starting DEV smoke test (10s)..."
-npm run dev > /tmp/next-dev.log 2>&1 &
+pnpmrun dev > /tmp/next-dev.log 2>&1 &
 DEV_PID=$!
 
 sleep 10
@@ -54,7 +54,7 @@ sleep 2
 
 # 5️⃣ Production build
 echo "🏗️ Running production build..."
-npm run build
+pnpmrun build
 
 # 6️⃣ 驗證 env 是否 bake 成功
 echo "🔍 Verifying NEXT_PUBLIC_BACKEND_URL in bundle..."
@@ -68,5 +68,5 @@ echo "✅ Environment variables baked correctly"
 
 # 7️⃣ 完成
 echo "🎉 Safe deploy completed successfully"
-echo "👉 You can now run: npm run start / pm2 restart"
+echo "👉 You can now run: pnpmrun start / pm2 restart"
 

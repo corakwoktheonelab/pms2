@@ -232,7 +232,7 @@ The service includes comprehensive unit tests covering:
 
 Run tests:
 ```bash
-npm test -- company-code-validation.service.test.ts
+pnpmtest -- company-code-validation.service.test.ts
 ```
 
 ## Performance Considerations

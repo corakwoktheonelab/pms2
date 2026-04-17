@@ -2,6 +2,15 @@
 
 set -euo pipefail
 
+echo "🔧 Generating Prisma clients..."
+
+pnpm --dir packages/prisma prisma:generate:central
+pnpm --dir packages/prisma prisma:generate:tenant
+
+echo "📦 Installing dependencies..."
+
+pnpm install
+
 COMPOSE=(docker compose --env-file .env.local -f infrastructure/docker/docker-compose.yml)
 
 wait_for_container() {

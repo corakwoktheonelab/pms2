@@ -1,5 +1,5 @@
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '@os/prisma-tools/central';
+import { PrismaClient } from '@prisma/client';
 
 
 

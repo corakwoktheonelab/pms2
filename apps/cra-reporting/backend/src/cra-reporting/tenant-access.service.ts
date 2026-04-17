@@ -142,7 +142,7 @@ export class TenantAccessService {
       return [] as AccessAssignment[];
     }
 
-    const rows = await this.prisma.craUserTenantAccess.findMany({
+    const rows = await this.prisma.client.craUserTenantAccess?.findMany({
       where: {
         status: 'active',
         OR: orClauses,

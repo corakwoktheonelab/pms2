@@ -27,8 +27,8 @@ services:
 
   tenant-management-frontend:
     build:
-      context: ../../services/tenant-management-service/frontend
-      dockerfile: Dockerfile
+      context: ../../
+      dockerfile: services/tenant-management-service/frontend/Dockerfile
     container_name: os_auth_tenant_management_frontend
     restart: unless-stopped
     depends_on:

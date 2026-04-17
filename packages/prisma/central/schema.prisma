@@ -1,42 +1,1946 @@
-/**
- * central.schema.prisma
- * Prisma schema file for the central database in a multi-tenant application.
- * This schema defines models corresponding to the central database tables.
- */
 generator client {
-  provider = "prisma-client-js"
-
-  output = "../generated/central"
-
-  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+  provider        = "prisma-client-js"
+  output          = "../generated/central"
+  previewFeatures = ["partialIndexes"]
+  binaryTargets   = ["native", "linux-musl-openssl-3.0.x"]
 }
 
 datasource db {
   provider     = "postgresql"
   relationMode = "foreignKeys"
-  schemas      = ["public", "mq"]
+  schemas      = ["mq", "public"]
 }
 
-//
-// Central DB models (tenant registry, licenses, global auth, audit)
-// Add your existing models here:
-// - tenant registry
-// - central auth_account (if used)
-// - central audit logs
-// - license tables
-// - billing tables
-// - notifications
-//
-// You can paste your central models under this section.
-//
-// -------------------------------------------------------------
-// ENUMS (match central.sql definitions)
-// -------------------------------------------------------------
-// -------------------------
-// Auth / Account
-// -------------------------
+model Login {
+  id             String                @id @default(dbgenerated("gen_nano_id('login'::text)")) @db.VarChar(50)
+  companyCode    String                @map("company_code")
+  accountType    AccountType           @map("account_type")
+  email          String                @unique @db.Citext
+  passwordHash   String                @map("password_hash")
+  status         LoginStatus           @default(active)
+  mfaSkip        Boolean               @default(false) @map("mfa_skip")
+  mfaSkipReason  String?               @map("mfa_skip_reason")
+  mfaMethod      MfaMethod?            @default(email) @map("mfa_method")
+  lastLoginAt    DateTime?             @map("last_login_at") @db.Timestamptz(6)
+  failedAttempts Int                   @default(0) @map("failed_attempts")
+  lockedAt       DateTime?             @map("locked_at") @db.Timestamptz(6)
+  createdBy      String?               @map("created_by") @db.VarChar(50)
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  loginHistory   CentralLoginHistory[]
+  central_user   CentralUser?
+  mfaTokens      MfaToken[]            @relation("login_mfa_tokens")
+
+  @@index([companyCode, email, accountType], map: "idx_login_company_account_type")
+  @@map("login")
+  @@schema("public")
+}
+
+model MfaToken {
+  id        String   @id @default(dbgenerated("gen_nano_id('mfa_token'::text)"))
+  loginId   String   @map("_id")
+  token     String
+  used      Boolean  @default(false)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy String?  @map("created_by")
+  login     Login    @relation("login_mfa_tokens", fields: [loginId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([loginId], map: "idx_mfa_token_login_id")
+  @@index([token], map: "idx_mfa_token_token")
+  @@index([used], map: "idx_mfa_token_used")
+  @@map("mfa_token")
+  @@schema("public")
+}
+
+model CentralUser {
+  id                                                                                   String                       @id @default(dbgenerated("gen_nano_id('central_user'::text)")) @db.VarChar(100)
+  login_id                                                                             String?                      @unique @db.VarChar(100)
+  username                                                                             String                       @unique
+  email                                                                                String                       @unique
+  displayName                                                                          String?                      @map("display_name")
+  role                                                                                 CentralUserRole              @default(superadmin)
+  status                                                                               CentralUserStatus            @default(active)
+  createdAt                                                                            DateTime                     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                                                                            DateTime                     @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt                                                                            DateTime?                    @map("deleted_at") @db.Timestamptz(6)
+  createdBy                                                                            String?                      @map("created_by") @db.VarChar(100)
+  updatedBy                                                                            String?                      @map("updated_by") @db.VarChar(100)
+  deletedBy                                                                            String?                      @map("deleted_by") @db.VarChar(100)
+  isDeleted                                                                            Boolean                      @default(false) @map("is_deleted")
+  companyCode                                                                          String                       @default("GLOBAL") @map("company_code")
+  fullName                                                                             String?                      @map("full_name")
+  phoneNumber                                                                          String?                      @map("phone_number")
+  tenantId                                                                             String?                      @map("tenant_id") @db.VarChar(100)
+  mfaEnabled                                                                           Boolean                      @default(false) @map("mfa_enabled")
+  failedAttempts                                                                       Int                          @default(0) @map("failed_attempts")
+  lockedAt                                                                             DateTime?                    @map("locked_at") @db.Timestamptz(6)
+  administrativePrivileges                                                             Json?                        @map("administrative_privileges")
+  notes                                                                                String?                      @map("notes")
+  central_login_history                                                                CentralLoginHistory[]
+  central_user_central_user_created_byTocentral_user                                   CentralUser?                 @relation("central_user_created_byTocentral_user", fields: [createdBy], references: [id], onUpdate: NoAction, map: "fk_central_user_created_by")
+  other_central_user_central_user_created_byTocentral_user                             CentralUser[]                @relation("central_user_created_byTocentral_user")
+  central_user_central_user_deleted_byTocentral_user                                   CentralUser?                 @relation("central_user_deleted_byTocentral_user", fields: [deletedBy], references: [id], onUpdate: NoAction, map: "fk_central_user_deleted_by")
+  other_central_user_central_user_deleted_byTocentral_user                             CentralUser[]                @relation("central_user_deleted_byTocentral_user")
+  login                                                                                Login?                       @relation(fields: [login_id], references: [id], onUpdate: NoAction, map: "fk_central_user_login")
+  central_user_central_user_updated_byTocentral_user                                   CentralUser?                 @relation("central_user_updated_byTocentral_user", fields: [updatedBy], references: [id], onUpdate: NoAction, map: "fk_central_user_updated_by")
+  other_central_user_central_user_updated_byTocentral_user                             CentralUser[]                @relation("central_user_updated_byTocentral_user")
+  os_service_i18n_os_service_i18n_created_byTocentral_user                             OsServiceI18n[]              @relation("os_service_i18n_created_byTocentral_user")
+  os_service_i18n_os_service_i18n_deleted_byTocentral_user                             OsServiceI18n[]              @relation("os_service_i18n_deleted_byTocentral_user")
+  os_service_i18n_os_service_i18n_updated_byTocentral_user                             OsServiceI18n[]              @relation("os_service_i18n_updated_byTocentral_user")
+  os_service_registry_os_service_registry_created_byTocentral_user                     OsServiceRegistry[]          @relation("os_service_registry_created_byTocentral_user")
+  os_service_registry_os_service_registry_deleted_byTocentral_user                     OsServiceRegistry[]          @relation("os_service_registry_deleted_byTocentral_user")
+  os_service_registry_os_service_registry_updated_byTocentral_user                     OsServiceRegistry[]          @relation("os_service_registry_updated_byTocentral_user")
+  service_catalog_release_service_catalog_release_created_byTocentral_user             ServiceCatalogRelease[]      @relation("service_catalog_release_created_byTocentral_user")
+  service_catalog_release_service_catalog_release_deleted_byTocentral_user             ServiceCatalogRelease[]      @relation("service_catalog_release_deleted_byTocentral_user")
+  service_catalog_release_service_catalog_release_updated_byTocentral_user             ServiceCatalogRelease[]      @relation("service_catalog_release_updated_byTocentral_user")
+  service_install_operation_service_install_operation_created_byTocentral_user         ServiceInstallOperation[]    @relation("service_install_operation_created_byTocentral_user")
+  service_install_operation_service_install_operation_deleted_byTocentral_user         ServiceInstallOperation[]    @relation("service_install_operation_deleted_byTocentral_user")
+  service_install_operation_service_install_operation_updated_byTocentral_user         ServiceInstallOperation[]    @relation("service_install_operation_updated_byTocentral_user")
+  service_install_operation_log_service_install_operation_log_created_byTocentral_user ServiceInstallOperationLog[] @relation("service_install_operation_log_created_byTocentral_user")
+  service_install_operation_log_service_install_operation_log_deleted_byTocentral_user ServiceInstallOperationLog[] @relation("service_install_operation_log_deleted_byTocentral_user")
+  service_install_operation_log_service_install_operation_log_updated_byTocentral_user ServiceInstallOperationLog[] @relation("service_install_operation_log_updated_byTocentral_user")
+  service_installation_service_installation_created_byTocentral_user                   ServiceInstallation[]        @relation("service_installation_created_byTocentral_user")
+  service_installation_service_installation_deleted_byTocentral_user                   ServiceInstallation[]        @relation("service_installation_deleted_byTocentral_user")
+  service_installation_service_installation_updated_byTocentral_user                   ServiceInstallation[]        @relation("service_installation_updated_byTocentral_user")
+  service_route_binding_service_route_binding_created_byTocentral_user                 ServiceRouteBinding[]        @relation("service_route_binding_created_byTocentral_user")
+  service_route_binding_service_route_binding_deleted_byTocentral_user                 ServiceRouteBinding[]        @relation("service_route_binding_deleted_byTocentral_user")
+  service_route_binding_service_route_binding_updated_byTocentral_user                 ServiceRouteBinding[]        @relation("service_route_binding_updated_byTocentral_user")
+  service_runtime_allocation_service_runtime_allocation_created_byTocentral_user       ServiceRuntimeAllocation[]   @relation("service_runtime_allocation_created_byTocentral_user")
+  service_runtime_allocation_service_runtime_allocation_deleted_byTocentral_user       ServiceRuntimeAllocation[]   @relation("service_runtime_allocation_deleted_byTocentral_user")
+  service_runtime_allocation_service_runtime_allocation_updated_byTocentral_user       ServiceRuntimeAllocation[]   @relation("service_runtime_allocation_updated_byTocentral_user")
+  tenant_license_tenant_license_created_byTocentral_user                               TenantLicense[]              @relation("tenant_license_created_byTocentral_user")
+  tenant_license_tenant_license_deleted_byTocentral_user                               TenantLicense[]              @relation("tenant_license_deleted_byTocentral_user")
+  tenant_license_tenant_license_updated_byTocentral_user                               TenantLicense[]              @relation("tenant_license_updated_byTocentral_user")
+  tenant_registry_tenant_registry_created_byTocentral_user                             TenantRegistry[]             @relation("tenant_registry_created_byTocentral_user")
+  tenant_registry_tenant_registry_deleted_byTocentral_user                             TenantRegistry[]             @relation("tenant_registry_deleted_byTocentral_user")
+  tenant_registry_tenant_registry_updated_byTocentral_user                             TenantRegistry[]             @relation("tenant_registry_updated_byTocentral_user")
+  tenant_schema_migration_tenant_schema_migration_created_byTocentral_user             TenantSchemaMigration[]      @relation("tenant_schema_migration_created_byTocentral_user")
+  tenant_schema_migration_tenant_schema_migration_deleted_byTocentral_user             TenantSchemaMigration[]      @relation("tenant_schema_migration_deleted_byTocentral_user")
+  tenant_schema_migration_tenant_schema_migration_updated_byTocentral_user             TenantSchemaMigration[]      @relation("tenant_schema_migration_updated_byTocentral_user")
+  tenant_user_approval_request_tenant_user_approval_request_created_byTocentral_user   TenantUserApprovalRequest[]  @relation("tenant_user_approval_request_created_byTocentral_user")
+  tenant_user_approval_request_tenant_user_approval_request_deleted_byTocentral_user   TenantUserApprovalRequest[]  @relation("tenant_user_approval_request_deleted_byTocentral_user")
+  approvalRequestsMade                                                                 TenantUserApprovalRequest[]  @relation("approval_requested_by")
+  approvalRequestsReviewed                                                             TenantUserApprovalRequest[]  @relation("approval_reviewed_by")
+  tenant_user_approval_request_tenant_user_approval_request_updated_byTocentral_user   TenantUserApprovalRequest[]  @relation("tenant_user_approval_request_updated_byTocentral_user")
+
+  @@map("central_user")
+  @@schema("public")
+}
+
+model CentralLoginHistory {
+  id                   String       @id @default(dbgenerated("gen_nano_id('central_login_history'::text)")) @db.VarChar(100)
+  loginId              String?      @map("login_id") @db.VarChar(100)
+  ipAddress            String?      @map("ip_address") @db.VarChar(50)
+  centralUserId        String?      @map("central_user_id") @db.VarChar(100)
+  userAgent            String?      @map("user_agent")
+  loginAt              DateTime     @default(now()) @map("login_at") @db.Timestamptz(6)
+  success              Boolean
+  failureReason        String?      @map("failure_reason")
+  createdBy            String?      @map("created_by") @db.VarChar(100)
+  createdAt            DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  attemptedCompanyCode String?      @map("attempted_company_code")
+  attemptedAccount     String?      @map("attempted_account") @db.Citext
+  central_user         CentralUser? @relation(fields: [createdBy], references: [id], onUpdate: NoAction, map: "fk_central_login_history_created_by")
+  login                Login?       @relation(fields: [loginId], references: [id], onUpdate: NoAction, map: "fk_central_login_history_login")
+
+  @@map("central_login_history")
+  @@schema("public")
+}
+
+model TenantUserApprovalRequest {
+  id                                                                 String                   @id @default(dbgenerated("gen_nano_id('tenant_user_approval'::text)")) @db.VarChar(100)
+  tenantId                                                           String?                  @map("tenant_id") @db.VarChar(100)
+  companyCode                                                        String                   @map("company_code")
+  tenantUserId                                                       String                   @map("tenant_user_id")
+  requestedBy                                                        String                   @map("requested_by") @db.VarChar(100)
+  reviewedBy                                                         String?                  @map("reviewed_by") @db.VarChar(100)
+  payload                                                            Json
+  status                                                             TenantUserApprovalStatus @default(pending)
+  reviewedAt                                                         DateTime?                @map("reviewed_at") @db.Timestamptz(6)
+  reviewComment                                                      String?                  @map("review_comment")
+  createdBy                                                          String?                  @map("created_by") @db.VarChar(100)
+  createdAt                                                          DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedBy                                                          String?                  @map("updated_by") @db.VarChar(100)
+  updatedAt                                                          DateTime                 @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedBy                                                          String?                  @map("deleted_by") @db.VarChar(100)
+  deletedAt                                                          DateTime?                @map("deleted_at") @db.Timestamptz(6)
+  isDeleted                                                          Boolean                  @default(false) @map("is_deleted")
+  central_user_tenant_user_approval_request_created_byTocentral_user CentralUser?             @relation("tenant_user_approval_request_created_byTocentral_user", fields: [createdBy], references: [id], onUpdate: NoAction, map: "fk_approval_created_by")
+  central_user_tenant_user_approval_request_deleted_byTocentral_user CentralUser?             @relation("tenant_user_approval_request_deleted_byTocentral_user", fields: [deletedBy], references: [id], onUpdate: NoAction, map: "fk_approval_deleted_by")
+  requester                                                          CentralUser              @relation("approval_requested_by", fields: [requestedBy], references: [id], onUpdate: NoAction, map: "fk_approval_requested_by")
+  reviewer                                                           CentralUser?             @relation("approval_reviewed_by", fields: [reviewedBy], references: [id], onUpdate: NoAction, map: "fk_approval_reviewed_by")
+  tenant                                                             TenantRegistry?          @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_approval_tenant")
+  central_user_tenant_user_approval_request_updated_byTocentral_user CentralUser?             @relation("tenant_user_approval_request_updated_byTocentral_user", fields: [updatedBy], references: [id], onUpdate: NoAction, map: "fk_approval_updated_by")
+
+  @@index([status], map: "idx_approval_status")
+  @@index([tenantId], map: "idx_approval_tenant")
+  @@map("tenant_user_approval_request")
+  @@schema("public")
+}
+
+model TenantRegistry {
+  id                                                    String                      @id @default(dbgenerated("gen_nano_id('tenant_registry'::text)")) @db.VarChar(100)
+  companyCode                                           String                      @unique(map: "idx_tenant_registry_company_code_active", where: raw("(deleted_at IS NULL)")) @map("company_code")
+  company_legal_name                                    String
+  companyLocalName                                      String?                     @map("company_local_name")
+  primary_domain                                        String?
+  countryRegion                                         String?                     @map("country_region")
+  businessAccountNumber                                 String?                     @map("business_account_number")
+  registeredAddress                                     String?                     @map("registered_address")
+  contactPersonName                                     String?                     @map("contact_person_name")
+  contactPosition                                       String?                     @map("contact_position")
+  contact_phone_number                                  String?
+  contactEmail                                          String?                     @map("contact_email")
+  company_website                                       String?
+  plan                                                  TenantPlan
+  max_accounts                                          Int                         @default(10)
+  subscription_years                                    Int
+  storage_quota_gb                                      Int
+  enabled_modules                                       Json                        @default("{}")
+  db_architecture                                       DbArchitecture              @default(standard)
+  db_ownership                                          DbOwnership                 @default(provider)
+  pg_version                                            String?
+  db_name                                               String                      @unique
+  db_host                                               String?
+  db_user                                               String?
+  db_password                                           String?
+  connectionVerifiedAt                                  DateTime?                   @map("connection_verified_at") @db.Timestamptz(6)
+  status                                                TenantStatus                @default(active)
+  provisionedAt                                         DateTime                    @default(now()) @map("provisioned_at") @db.Timestamptz(6)
+  lastHealthCheck                                       DateTime?                   @map("last_health_check") @db.Timestamptz(6)
+  lastNotifiedAt                                        DateTime?                   @map("last_notified_at") @db.Timestamptz(6)
+  createdBy                                             String?                     @map("created_by") @db.VarChar(100)
+  createdAt                                             DateTime                    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedBy                                             String?                     @map("updated_by") @db.VarChar(100)
+  updatedAt                                             DateTime                    @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedBy                                             String?                     @map("deleted_by") @db.VarChar(100)
+  deletedAt                                             DateTime?                   @map("deleted_at") @db.Timestamptz(6)
+  isDeleted                                             Boolean                     @default(false) @map("is_deleted")
+  tenantSeq                                             BigInt?                     @map("tenant_seq")
+  officePhone                                           String?                     @map("office_phone")
+  officeExt                                             String?                     @map("office_ext")
+  mobilePhone                                           String?                     @map("mobile_phone")
+  central_audit_logs                                    CentralAuditLog[]
+  tenant_db_connection                                  tenant_db_connection[]
+  dbEndpoint                                            TenantDbEndpoint?           @relation("tenantregistry_db_endpoint")
+  dbProvision                                           TenantDbProvision?
+  licenses                                              TenantLicense[]             @relation("tenantregistry_licenses")
+  central_user_tenant_registry_created_byTocentral_user CentralUser?                @relation("tenant_registry_created_byTocentral_user", fields: [createdBy], references: [id], onUpdate: NoAction, map: "fk_tenant_registry_created_by")
+  central_user_tenant_registry_deleted_byTocentral_user CentralUser?                @relation("tenant_registry_deleted_byTocentral_user", fields: [deletedBy], references: [id], onUpdate: NoAction, map: "fk_tenant_registry_deleted_by")
+  central_user_tenant_registry_updated_byTocentral_user CentralUser?                @relation("tenant_registry_updated_byTocentral_user", fields: [updatedBy], references: [id], onUpdate: NoAction, map: "fk_tenant_registry_updated_by")
+  migrations                                            TenantSchemaMigration[]     @relation("tenantregistry_migrations")
+  approvalRequests                                      TenantUserApprovalRequest[]
+
+  @@map("tenant_registry")
+  @@schema("public")
+}
+
+model TenantLicense {
+  id                                                   String              @id @default(dbgenerated("gen_nano_id('tenant_license'::text)")) @db.VarChar(100)
+  tenantId                                             String?             @map("tenant_id") @db.VarChar(100)
+  max_users                                            Int?                @default(100)
+  modules                                              Json?               @default("[]")
+  expiresAt                                            DateTime?           @map("expires_at") @db.Timestamptz(6)
+  issuedAt                                             DateTime            @default(now()) @map("issued_at") @db.Timestamptz(6)
+  status                                               TenantLicenseStatus @default(active)
+  createdAt                                            DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                                            DateTime            @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt                                            DateTime?           @map("deleted_at") @db.Timestamptz(6)
+  createdBy                                            String?             @map("created_by") @db.VarChar(100)
+  updatedBy                                            String?             @map("updated_by") @db.VarChar(100)
+  deletedBy                                            String?             @map("deleted_by") @db.VarChar(100)
+  isDeleted                                            Boolean             @default(false) @map("is_deleted")
+  central_user_tenant_license_created_byTocentral_user CentralUser?        @relation("tenant_license_created_byTocentral_user", fields: [createdBy], references: [id], onUpdate: NoAction, map: "fk_tenant_license_created_by")
+  central_user_tenant_license_deleted_byTocentral_user CentralUser?        @relation("tenant_license_deleted_byTocentral_user", fields: [deletedBy], references: [id], onUpdate: NoAction, map: "fk_tenant_license_deleted_by")
+  registry                                             TenantRegistry?     @relation("tenantregistry_licenses", fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_tenant_license_tenant_id")
+  central_user_tenant_license_updated_byTocentral_user CentralUser?        @relation("tenant_license_updated_byTocentral_user", fields: [updatedBy], references: [id], onUpdate: NoAction, map: "fk_tenant_license_updated_by")
+
+  @@map("tenant_license")
+  @@schema("public")
+}
+
+model TenantSchemaMigration {
+  id                                                            String                      @id @default(dbgenerated("gen_nano_id('tenant_schema_migration'::text)")) @db.VarChar(100)
+  tenantId                                                      String                      @map("tenant_id") @db.VarChar(100)
+  companyCode                                                   String                      @map("company_code")
+  migrationName                                                 String                      @map("migration_name")
+  migrationFile                                                 String?                     @map("migration_file")
+  status                                                        TenantSchemaMigrationStatus @default(applied)
+  appliedAt                                                     DateTime                    @default(now()) @map("applied_at") @db.Timestamptz(6)
+  notes                                                         String?
+  appliedBy                                                     String?                     @map("applied_by") @db.VarChar(100)
+  createdAt                                                     DateTime                    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                                                     DateTime                    @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt                                                     DateTime?                   @map("deleted_at") @db.Timestamptz(6)
+  createdBy                                                     String?                     @map("created_by") @db.VarChar(100)
+  updatedBy                                                     String?                     @map("updated_by") @db.VarChar(100)
+  deletedBy                                                     String?                     @map("deleted_by") @db.VarChar(100)
+  isDeleted                                                     Boolean                     @default(false) @map("is_deleted")
+  central_user_tenant_schema_migration_created_byTocentral_user CentralUser?                @relation("tenant_schema_migration_created_byTocentral_user", fields: [createdBy], references: [id], onUpdate: NoAction, map: "fk_tenant_schema_migration_created_by")
+  central_user_tenant_schema_migration_deleted_byTocentral_user CentralUser?                @relation("tenant_schema_migration_deleted_byTocentral_user", fields: [deletedBy], references: [id], onUpdate: NoAction, map: "fk_tenant_schema_migration_deleted_by")
+  registry                                                      TenantRegistry              @relation("tenantregistry_migrations", fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_tenant_schema_migration_tenant_id")
+  central_user_tenant_schema_migration_updated_byTocentral_user CentralUser?                @relation("tenant_schema_migration_updated_byTocentral_user", fields: [updatedBy], references: [id], onUpdate: NoAction, map: "fk_tenant_schema_migration_updated_by")
+
+  @@unique([companyCode, migrationName], map: "idx_tenant_migration_unique")
+  @@map("tenant_schema_migration")
+  @@schema("public")
+}
+
+model TenantDbProvision {
+  id                String                @id @default(dbgenerated("gen_nano_id('tenant_db_provision'::text)")) @db.VarChar(50)
+  tenantId          String                @unique(map: "uq_tenant_db_provision_tenant") @map("tenant_id") @db.VarChar(50)
+  companyCode       String                @map("company_code")
+  dbName            String                @map("db_name")
+  dbHost            String?               @map("db_host")
+  provisionMethod   ProvisionMethod       @default(automated) @map("provision_method")
+  status            TenantProvisionStatus @default(pending)
+  init_sql_version  String?
+  init_sql_checksum String?
+  startedAt         DateTime?             @map("started_at") @db.Timestamptz(6)
+  completedAt       DateTime?             @map("completed_at") @db.Timestamptz(6)
+  failed_at         DateTime?             @db.Timestamptz(6)
+  failure_reason    String?
+  executedBy        String?               @map("executed_by")
+  createdAt         DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime              @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt         DateTime?             @map("deleted_at") @db.Timestamptz(6)
+  createdBy         String?               @map("created_by") @db.VarChar(100)
+  updatedBy         String?               @map("updated_by") @db.VarChar(100)
+  deletedBy         String?               @map("deleted_by") @db.VarChar(100)
+  isDeleted         Boolean               @default(false) @map("is_deleted")
+  tenant            TenantRegistry        @relation(fields: [tenantId], references: [id], onUpdate: NoAction, map: "fk_tenant_db_provision_tenant")
+
+  @@index([companyCode], map: "idx_tenant_db_provision_company_code")
+  @@index([status], map: "idx_tenant_db_provision_status")
+  @@map("tenant_db_provision")
+  @@schema("public")
+}
+
+model TenantProvisionSaga {
+  id               String                    @id @default(dbgenerated("gen_nano_id('tenant_provision_saga'::text)")) @db.VarChar(100)
+  sagaType         String                    @map("saga_type") @db.VarChar(50)
+  requestId        String?                   @map("request_id") @db.VarChar(100)
+  tenantId         String?                   @map("tenant_id") @db.VarChar(100)
+  tenantCode       String?                   @map("tenant_code") @db.VarChar(50)
+  companyCode      String?                   @map("company_code") @db.VarChar(50)
+  status           TenantProvisionSagaStatus @default(running)
+  currentStep      String?                   @map("current_step") @db.VarChar(50)
+  contextPayload   Json?                     @map("context_payload")
+  lastErrorCode    String?                   @map("last_error_code") @db.VarChar(100)
+  lastErrorMessage String?                   @map("last_error_message")
+  retryCount       Int                       @default(0) @map("retry_count")
+  startedAt        DateTime                  @default(now()) @map("started_at") @db.Timestamptz(6)
+  completedAt      DateTime?                 @map("completed_at") @db.Timestamptz(6)
+  failedAt         DateTime?                 @map("failed_at") @db.Timestamptz(6)
+  createdBy        String?                   @map("created_by") @db.VarChar(100)
+  createdAt        DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedBy        String?                   @map("updated_by") @db.VarChar(100)
+  updatedAt        DateTime                  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedBy        String?                   @map("deleted_by") @db.VarChar(100)
+  deletedAt        DateTime?                 @map("deleted_at") @db.Timestamptz(6)
+  isDeleted        Boolean                   @default(false) @map("is_deleted")
+  steps            TenantProvisionSagaStep[]
+
+  @@index([companyCode], map: "idx_tenant_provision_saga_company_code")
+  @@index([requestId], map: "idx_tenant_provision_saga_request_id")
+  @@index([status], map: "idx_tenant_provision_saga_status")
+  @@index([tenantCode], map: "idx_tenant_provision_saga_tenant_code")
+  @@index([tenantId], map: "idx_tenant_provision_saga_tenant_id")
+  @@map("tenant_provision_saga")
+  @@schema("public")
+}
+
+model TenantProvisionSagaStep {
+  id             String                        @id @default(dbgenerated("gen_nano_id('tenant_provision_saga_step'::text)")) @db.VarChar(100)
+  sagaId         String                        @map("saga_id") @db.VarChar(100)
+  stepName       String                        @map("step_name") @db.VarChar(50)
+  status         TenantProvisionSagaStepStatus @default(pending)
+  attemptCount   Int                           @default(0) @map("attempt_count")
+  idempotencyKey String                        @unique @map("idempotency_key") @db.VarChar(200)
+  inputPayload   Json?                         @map("input_payload")
+  outputPayload  Json?                         @map("output_payload")
+  errorMessage   String?                       @map("error_message")
+  startedAt      DateTime?                     @map("started_at") @db.Timestamptz(6)
+  completedAt    DateTime?                     @map("completed_at") @db.Timestamptz(6)
+  failedAt       DateTime?                     @map("failed_at") @db.Timestamptz(6)
+  createdBy      String?                       @map("created_by") @db.VarChar(100)
+  createdAt      DateTime                      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedBy      String?                       @map("updated_by") @db.VarChar(100)
+  updatedAt      DateTime                      @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedBy      String?                       @map("deleted_by") @db.VarChar(100)
+  deletedAt      DateTime?                     @map("deleted_at") @db.Timestamptz(6)
+  isDeleted      Boolean                       @default(false) @map("is_deleted")
+  saga           TenantProvisionSaga           @relation(fields: [sagaId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([sagaId, stepName])
+  @@index([sagaId], map: "idx_tenant_provision_saga_step_saga_id")
+  @@index([status], map: "idx_tenant_provision_saga_step_status")
+  @@index([stepName], map: "idx_tenant_provision_saga_step_name")
+  @@map("tenant_provision_saga_step")
+  @@schema("public")
+}
+
+model TenantDbEndpoint {
+  dbHost              String                 @map("db_host")
+  dbPort              Int                    @default(5432) @map("db_port")
+  dbName              String                 @map("db_name")
+  dbUser              String                 @map("db_user")
+  dbPassword          String?                @map("db_password")
+  credentialRef       String                 @default("inline_encrypted") @map("credential_ref")
+  sslMode             DbSslMode              @default(require) @map("ssl_mode")
+  tlsMinVersion       TlsMinVersion          @default(tlsv1_3) @map("tls_min_version")
+  tlsVerifyServerCert Boolean                @default(true) @map("tls_verify_server_cert")
+  tlsServerName       String?                @map("tls_server_name")
+  caCertRef           String?                @map("ca_cert_ref")
+  tlsCaCertPem        String?                @map("tls_ca_cert_pem")
+  connectTimeoutMs    Int                    @default(3000) @map("connect_timeout_ms")
+  poolMin             Int                    @default(1) @map("pool_min")
+  poolMax             Int                    @default(20) @map("pool_max")
+  status              TenantDbEndpointStatus @default(active)
+  version             BigInt                 @default(1)
+  createdAt           DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy           String?                @map("created_by")
+  updatedAt           DateTime               @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy           String                 @default("system") @map("updated_by")
+  deletedAt           DateTime?              @map("deleted_at") @db.Timestamptz(6)
+  isDeleted           Boolean                @default(false) @map("is_deleted")
+  tenantId            String                 @id @map("tenant_id") @db.VarChar(100)
+  siteCode            String?                @default("UAT") @map("site_code") @db.VarChar(20)
+  registry            TenantRegistry         @relation("tenantregistry_db_endpoint", fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_endpoint_tenant_id")
+
+  @@index([status, isDeleted], map: "idx_tenant_db_endpoint_status")
+  @@index([updatedAt(sort: Desc)], map: "idx_tenant_db_endpoint_updated_at")
+  @@map("tenant_db_endpoint")
+  @@schema("public")
+}
+
+model TenantDbChangeLog {
+  id          String   @id @default(dbgenerated("gen_nano_id('tenant_db_change_log'::text)")) @db.VarChar(100)
+  tenant_code String?  @db.VarChar(32)
+  version     BigInt
+  action      String
+  changedBy   String?  @map("changed_by")
+  changedAt   DateTime @default(now()) @map("changed_at") @db.Timestamptz(6)
+  beforeData  Json?    @map("before_data")
+  afterData   Json?    @map("after_data")
+  tenantId    String?  @map("tenant_id") @db.VarChar(100)
+
+  @@index([tenant_code, changedAt(sort: Desc)], map: "idx_tenant_db_change_log_tenant_changed_at")
+  @@map("tenant_db_change_log")
+  @@schema("public")
+}
+
+model CentralAuditLog {
+  id              String          @id @default(dbgenerated("gen_nano_id('central_audit_logs'::text)")) @db.VarChar(100)
+  tenantId        String?         @map("tenant_id") @db.VarChar(100)
+  event_type      String
+  summary         String?
+  event_time      DateTime        @default(now()) @db.Timestamptz(6)
+  metadata        Json?           @default("{}")
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy       String?         @map("created_by") @db.VarChar(100)
+  isDeleted       Boolean         @default(false) @map("is_deleted")
+  tenant_registry TenantRegistry? @relation(fields: [tenantId], references: [id], onUpdate: NoAction)
+
+  @@map("central_audit_logs")
+  @@schema("public")
+}
+
+model OsServiceRegistry {
+  id                                                        String          @id @default(dbgenerated("gen_nano_id('os_service_registry'::text)")) @db.VarChar(100)
+  serviceKey                                                String?         @map("service_key")
+  appId                                                     String          @unique @map("app_id")
+  kind                                                      String          @default("micro")
+  launchUrl                                                 String          @map("launch_url")
+  iconUrl                                                   String?         @map("icon_url")
+  authMode                                                  String          @default("none") @map("auth_mode")
+  sortOrder                                                 Int             @default(1000) @map("sort_order")
+  requiresCentralAdmin                                      Boolean         @default(false) @map("requires_central_admin")
+  allowedAccountTypes                                       Json            @default("[]") @map("allowed_account_types")
+  allowedDisplayRoleKeys                                    Json            @default("[]") @map("allowed_display_role_keys")
+  allowedCompanyCodes                                       Json            @default("[]") @map("allowed_company_codes")
+  allowedTenantRoleNames                                    Json            @default("[]") @map("allowed_tenant_role_names")
+  searchKeywords                                            Json            @default("[]") @map("search_keywords")
+  isEnabled                                                 Boolean         @default(true) @map("is_enabled")
+  createdBy                                                 String?         @map("created_by") @db.VarChar(100)
+  createdAt                                                 DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedBy                                                 String?         @map("updated_by") @db.VarChar(100)
+  updatedAt                                                 DateTime        @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedBy                                                 String?         @map("deleted_by") @db.VarChar(100)
+  deletedAt                                                 DateTime?       @map("deleted_at") @db.Timestamptz(6)
+  isDeleted                                                 Boolean         @default(false) @map("is_deleted")
+  environmentCode                                           String?         @map("environment_code")
+  translations                                              OsServiceI18n[]
+  central_user_os_service_registry_created_byTocentral_user CentralUser?    @relation("os_service_registry_created_byTocentral_user", fields: [createdBy], references: [id], onUpdate: NoAction, map: "fk_os_service_registry_created_by")
+  central_user_os_service_registry_deleted_byTocentral_user CentralUser?    @relation("os_service_registry_deleted_byTocentral_user", fields: [deletedBy], references: [id], onUpdate: NoAction, map: "fk_os_service_registry_deleted_by")
+  central_user_os_service_registry_updated_byTocentral_user CentralUser?    @relation("os_service_registry_updated_byTocentral_user", fields: [updatedBy], references: [id], onUpdate: NoAction, map: "fk_os_service_registry_updated_by")
+
+  @@index([sortOrder, appId], map: "idx_os_service_registry_active", where: raw("((is_enabled = true) AND (deleted_at IS NULL))"))
+  @@index([serviceKey], map: "idx_os_service_registry_service_key_active", where: raw("((service_key IS NOT NULL) AND (is_enabled = true) AND (deleted_at IS NULL))"))
+  @@map("os_service_registry")
+  @@schema("public")
+}
+
+model OsServiceI18n {
+  id                                                    String            @id @default(dbgenerated("gen_nano_id('os_service_i18n'::text)")) @db.VarChar(100)
+  serviceId                                             String            @map("service_id") @db.VarChar(100)
+  locale                                                String
+  title                                                 String
+  badge                                                 String?
+  description                                           String?
+  searchKeywords                                        Json              @default("[]") @map("search_keywords")
+  createdBy                                             String?           @map("created_by") @db.VarChar(100)
+  createdAt                                             DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedBy                                             String?           @map("updated_by") @db.VarChar(100)
+  updatedAt                                             DateTime          @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedBy                                             String?           @map("deleted_by") @db.VarChar(100)
+  deletedAt                                             DateTime?         @map("deleted_at") @db.Timestamptz(6)
+  isDeleted                                             Boolean           @default(false) @map("is_deleted")
+  central_user_os_service_i18n_created_byTocentral_user CentralUser?      @relation("os_service_i18n_created_byTocentral_user", fields: [createdBy], references: [id], onUpdate: NoAction, map: "fk_os_service_i18n_created_by")
+  central_user_os_service_i18n_deleted_byTocentral_user CentralUser?      @relation("os_service_i18n_deleted_byTocentral_user", fields: [deletedBy], references: [id], onUpdate: NoAction, map: "fk_os_service_i18n_deleted_by")
+  service                                               OsServiceRegistry @relation(fields: [serviceId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_os_service_i18n_service_id")
+  central_user_os_service_i18n_updated_byTocentral_user CentralUser?      @relation("os_service_i18n_updated_byTocentral_user", fields: [updatedBy], references: [id], onUpdate: NoAction, map: "fk_os_service_i18n_updated_by")
+
+  @@unique([serviceId, locale, isDeleted], map: "uq_os_service_i18n_active")
+  @@index([locale, serviceId], map: "idx_os_service_i18n_locale_active", where: raw("(deleted_at IS NULL)"))
+  @@map("os_service_i18n")
+  @@schema("public")
+}
+
+model ServiceCatalogRelease {
+  id                                                            String                @id @default(dbgenerated("gen_nano_id('service_catalog_release'::text)")) @db.VarChar(100)
+  sourceProvider                                                String                @default("gitea") @map("source_provider")
+  repoOwner                                                     String                @map("repo_owner")
+  repoName                                                      String                @map("repo_name")
+  repoFullName                                                  String                @map("repo_full_name")
+  releaseExternalId                                             String?               @map("release_external_id")
+  releaseTag                                                    String                @map("release_tag")
+  releaseName                                                   String?               @map("release_name")
+  releaseBody                                                   String?               @map("release_body")
+  releasePageUrl                                                String?               @map("release_page_url")
+  releaseApiUrl                                                 String?               @map("release_api_url")
+  tarballUrl                                                    String?               @map("tarball_url")
+  zipballUrl                                                    String?               @map("zipball_url")
+  manifestPath                                                  String                @default("theone-service.manifest.json") @map("manifest_path")
+  manifestStatus                                                String                @default("missing") @map("manifest_status")
+  manifestError                                                 String?               @map("manifest_error")
+  manifestJson                                                  Json                  @default("{}") @map("manifest_json")
+  serviceSlug                                                   String?               @map("service_slug")
+  serviceKey                                                    String?               @map("service_key")
+  displayNameZh                                                 String?               @map("display_name_zh")
+  displayNameEn                                                 String?               @map("display_name_en")
+  iconUrl                                                       String?               @map("icon_url")
+  authMode                                                      String?               @map("auth_mode")
+  kind                                                          String?
+  routeMode                                                     String?               @map("route_mode")
+  routeSlug                                                     String?               @map("route_slug")
+  frontendImage                                                 String?               @map("frontend_image")
+  frontendInternalPort                                          Int?                  @map("frontend_internal_port")
+  backendImage                                                  String?               @map("backend_image")
+  backendInternalPort                                           Int?                  @map("backend_internal_port")
+  isPrerelease                                                  Boolean               @default(false) @map("is_prerelease")
+  isDraft                                                       Boolean               @default(false) @map("is_draft")
+  publishedAt                                                   DateTime?             @map("published_at") @db.Timestamptz(6)
+  syncedAt                                                      DateTime              @default(now()) @map("synced_at") @db.Timestamptz(6)
+  createdBy                                                     String?               @map("created_by") @db.VarChar(100)
+  createdAt                                                     DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedBy                                                     String?               @map("updated_by") @db.VarChar(100)
+  updatedAt                                                     DateTime              @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedBy                                                     String?               @map("deleted_by") @db.VarChar(100)
+  deletedAt                                                     DateTime?             @map("deleted_at") @db.Timestamptz(6)
+  isDeleted                                                     Boolean               @default(false) @map("is_deleted")
+  central_user_service_catalog_release_created_byTocentral_user CentralUser?          @relation("service_catalog_release_created_byTocentral_user", fields: [createdBy], references: [id], onUpdate: NoAction, map: "fk_service_catalog_release_created_by")
+  central_user_service_catalog_release_deleted_byTocentral_user CentralUser?          @relation("service_catalog_release_deleted_byTocentral_user", fields: [deletedBy], references: [id], onUpdate: NoAction, map: "fk_service_catalog_release_deleted_by")
+  central_user_service_catalog_release_updated_byTocentral_user CentralUser?          @relation("service_catalog_release_updated_byTocentral_user", fields: [updatedBy], references: [id], onUpdate: NoAction, map: "fk_service_catalog_release_updated_by")
+  installations                                                 ServiceInstallation[]
+
+  @@unique([sourceProvider, repoFullName, releaseTag], map: "uq_service_catalog_release_source_repo_tag_active", where: raw("(is_deleted = false)"))
+  @@index([serviceSlug, publishedAt(sort: Desc)], map: "idx_service_catalog_release_slug_active", where: raw("(deleted_at IS NULL)"))
+  @@map("service_catalog_release")
+  @@schema("public")
+}
+
+model ServiceInstallation {
+  id                                                         String                     @id @default(dbgenerated("gen_nano_id('service_installation'::text)")) @db.VarChar(100)
+  environmentCode                                            String                     @map("environment_code")
+  serviceSlug                                                String                     @map("service_slug")
+  appId                                                      String?                    @map("app_id")
+  serviceKey                                                 String?                    @map("service_key")
+  catalogReleaseId                                           String?                    @map("catalog_release_id") @db.VarChar(100)
+  desiredState                                               String                     @default("installed") @map("desired_state")
+  installStatus                                              String                     @default("draft") @map("install_status")
+  plannedLaunchUrl                                           String?                    @map("planned_launch_url")
+  installValues                                              Json                       @default("{}") @map("install_values")
+  notes                                                      String?
+  lastError                                                  String?                    @map("last_error")
+  createdBy                                                  String?                    @map("created_by") @db.VarChar(100)
+  createdAt                                                  DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedBy                                                  String?                    @map("updated_by") @db.VarChar(100)
+  updatedAt                                                  DateTime                   @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedBy                                                  String?                    @map("deleted_by") @db.VarChar(100)
+  deletedAt                                                  DateTime?                  @map("deleted_at") @db.Timestamptz(6)
+  isDeleted                                                  Boolean                    @default(false) @map("is_deleted")
+  operations                                                 ServiceInstallOperation[]
+  catalogRelease                                             ServiceCatalogRelease?     @relation(fields: [catalogReleaseId], references: [id], onUpdate: NoAction, map: "fk_service_installation_catalog_release_id")
+  central_user_service_installation_created_byTocentral_user CentralUser?               @relation("service_installation_created_byTocentral_user", fields: [createdBy], references: [id], onUpdate: NoAction, map: "fk_service_installation_created_by")
+  central_user_service_installation_deleted_byTocentral_user CentralUser?               @relation("service_installation_deleted_byTocentral_user", fields: [deletedBy], references: [id], onUpdate: NoAction, map: "fk_service_installation_deleted_by")
+  central_user_service_installation_updated_byTocentral_user CentralUser?               @relation("service_installation_updated_byTocentral_user", fields: [updatedBy], references: [id], onUpdate: NoAction, map: "fk_service_installation_updated_by")
+  routeBindings                                              ServiceRouteBinding[]
+  runtimeAllocations                                         ServiceRuntimeAllocation[]
+
+  @@index([environmentCode, serviceSlug, createdAt(sort: Desc)], map: "idx_service_installation_env_slug_active", where: raw("(deleted_at IS NULL)"))
+  @@index([installStatus, desiredState], map: "idx_service_installation_status_active", where: raw("(deleted_at IS NULL)"))
+  @@map("service_installation")
+  @@schema("public")
+}
+
+model ServiceRuntimeAllocation {
+  id                                                               String               @id @default(dbgenerated("gen_nano_id('service_runtime_allocation'::text)")) @db.VarChar(100)
+  installationId                                                   String?              @map("installation_id") @db.VarChar(100)
+  component                                                        String
+  runtimeName                                                      String?              @map("runtime_name")
+  containerName                                                    String?              @map("container_name")
+  internalPort                                                     Int?                 @map("internal_port")
+  hostPort                                                         Int?                 @map("host_port")
+  healthUrl                                                        String?              @map("health_url")
+  healthStatus                                                     String               @default("unknown") @map("health_status")
+  runtimeMetadata                                                  Json                 @default("{}") @map("runtime_metadata")
+  createdBy                                                        String?              @map("created_by") @db.VarChar(100)
+  createdAt                                                        DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedBy                                                        String?              @map("updated_by") @db.VarChar(100)
+  updatedAt                                                        DateTime             @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedBy                                                        String?              @map("deleted_by") @db.VarChar(100)
+  deletedAt                                                        DateTime?            @map("deleted_at") @db.Timestamptz(6)
+  isDeleted                                                        Boolean              @default(false) @map("is_deleted")
+  central_user_service_runtime_allocation_created_byTocentral_user CentralUser?         @relation("service_runtime_allocation_created_byTocentral_user", fields: [createdBy], references: [id], onUpdate: NoAction, map: "fk_service_runtime_allocation_created_by")
+  central_user_service_runtime_allocation_deleted_byTocentral_user CentralUser?         @relation("service_runtime_allocation_deleted_byTocentral_user", fields: [deletedBy], references: [id], onUpdate: NoAction, map: "fk_service_runtime_allocation_deleted_by")
+  installation                                                     ServiceInstallation? @relation(fields: [installationId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_service_runtime_allocation_installation_id")
+  central_user_service_runtime_allocation_updated_byTocentral_user CentralUser?         @relation("service_runtime_allocation_updated_byTocentral_user", fields: [updatedBy], references: [id], onUpdate: NoAction, map: "fk_service_runtime_allocation_updated_by")
+
+  @@index([installationId, component], map: "idx_service_runtime_allocation_installation_active", where: raw("(deleted_at IS NULL)"))
+  @@map("service_runtime_allocation")
+  @@schema("public")
+}
+
+model ServiceRouteBinding {
+  id                                                          String              @id @default(dbgenerated("gen_nano_id('service_route_binding'::text)")) @db.VarChar(100)
+  installationId                                              String              @map("installation_id") @db.VarChar(100)
+  routeMode                                                   String              @default("port") @map("route_mode")
+  routeHost                                                   String?             @map("route_host")
+  routePath                                                   String?             @map("route_path")
+  publicUrl                                                   String?             @map("public_url")
+  ingressProvider                                             String?             @map("ingress_provider")
+  bindingMetadata                                             Json                @default("{}") @map("binding_metadata")
+  isActive                                                    Boolean             @default(true) @map("is_active")
+  createdBy                                                   String?             @map("created_by") @db.VarChar(100)
+  createdAt                                                   DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedBy                                                   String?             @map("updated_by") @db.VarChar(100)
+  updatedAt                                                   DateTime            @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedBy                                                   String?             @map("deleted_by") @db.VarChar(100)
+  deletedAt                                                   DateTime?           @map("deleted_at") @db.Timestamptz(6)
+  isDeleted                                                   Boolean             @default(false) @map("is_deleted")
+  central_user_service_route_binding_created_byTocentral_user CentralUser?        @relation("service_route_binding_created_byTocentral_user", fields: [createdBy], references: [id], onUpdate: NoAction, map: "fk_service_route_binding_created_by")
+  central_user_service_route_binding_deleted_byTocentral_user CentralUser?        @relation("service_route_binding_deleted_byTocentral_user", fields: [deletedBy], references: [id], onUpdate: NoAction, map: "fk_service_route_binding_deleted_by")
+  installation                                                ServiceInstallation @relation(fields: [installationId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_service_route_binding_installation_id")
+  central_user_service_route_binding_updated_byTocentral_user CentralUser?        @relation("service_route_binding_updated_byTocentral_user", fields: [updatedBy], references: [id], onUpdate: NoAction, map: "fk_service_route_binding_updated_by")
+
+  @@index([installationId, routeMode], map: "idx_service_route_binding_installation_active", where: raw("(deleted_at IS NULL)"))
+  @@map("service_route_binding")
+  @@schema("public")
+}
+
+model ServiceInstallOperation {
+  id                                                              String                       @id @default(dbgenerated("gen_nano_id('service_install_operation'::text)")) @db.VarChar(100)
+  installationId                                                  String?                      @map("installation_id") @db.VarChar(100)
+  operationType                                                   String                       @map("operation_type")
+  status                                                          String                       @default("queued")
+  progressPercent                                                 Int                          @default(0) @map("progress_percent")
+  currentStep                                                     String?                      @map("current_step")
+  startedAt                                                       DateTime?                    @map("started_at") @db.Timestamptz(6)
+  finishedAt                                                      DateTime?                    @map("finished_at") @db.Timestamptz(6)
+  errorCode                                                       String?                      @map("error_code")
+  errorMessage                                                    String?                      @map("error_message")
+  recoveryHint                                                    String?                      @map("recovery_hint")
+  rollbackStatus                                                  String                       @default("not_required") @map("rollback_status")
+  rollbackPlan                                                    Json                         @default("{}") @map("rollback_plan")
+  rollbackCompletedAt                                             DateTime?                    @map("rollback_completed_at") @db.Timestamptz(6)
+  metadata                                                        Json                         @default("{}")
+  createdBy                                                       String?                      @map("created_by") @db.VarChar(100)
+  createdAt                                                       DateTime                     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedBy                                                       String?                      @map("updated_by") @db.VarChar(100)
+  updatedAt                                                       DateTime                     @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedBy                                                       String?                      @map("deleted_by") @db.VarChar(100)
+  deletedAt                                                       DateTime?                    @map("deleted_at") @db.Timestamptz(6)
+  isDeleted                                                       Boolean                      @default(false) @map("is_deleted")
+  central_user_service_install_operation_created_byTocentral_user CentralUser?                 @relation("service_install_operation_created_byTocentral_user", fields: [createdBy], references: [id], onUpdate: NoAction, map: "fk_service_install_operation_created_by")
+  central_user_service_install_operation_deleted_byTocentral_user CentralUser?                 @relation("service_install_operation_deleted_byTocentral_user", fields: [deletedBy], references: [id], onUpdate: NoAction, map: "fk_service_install_operation_deleted_by")
+  installation                                                    ServiceInstallation?         @relation(fields: [installationId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_service_install_operation_installation_id")
+  central_user_service_install_operation_updated_byTocentral_user CentralUser?                 @relation("service_install_operation_updated_byTocentral_user", fields: [updatedBy], references: [id], onUpdate: NoAction, map: "fk_service_install_operation_updated_by")
+  logs                                                            ServiceInstallOperationLog[]
+
+  @@index([installationId, createdAt(sort: Desc)], map: "idx_service_install_operation_installation_active", where: raw("(deleted_at IS NULL)"))
+  @@index([status, rollbackStatus, createdAt(sort: Desc)], map: "idx_service_install_operation_status_active", where: raw("(deleted_at IS NULL)"))
+  @@map("service_install_operation")
+  @@schema("public")
+}
+
+model ServiceInstallOperationLog {
+  id                                                                  String                  @id @default(dbgenerated("gen_nano_id('service_install_operation_log'::text)")) @db.VarChar(100)
+  operationId                                                         String                  @map("operation_id") @db.VarChar(100)
+  logOrder                                                            Int                     @default(1) @map("log_order")
+  level                                                               String                  @default("info")
+  phase                                                               String?
+  message                                                             String
+  details                                                             Json                    @default("{}")
+  occurredAt                                                          DateTime                @default(now()) @map("occurred_at") @db.Timestamptz(6)
+  createdBy                                                           String?                 @map("created_by") @db.VarChar(100)
+  createdAt                                                           DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedBy                                                           String?                 @map("updated_by") @db.VarChar(100)
+  updatedAt                                                           DateTime                @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedBy                                                           String?                 @map("deleted_by") @db.VarChar(100)
+  deletedAt                                                           DateTime?               @map("deleted_at") @db.Timestamptz(6)
+  isDeleted                                                           Boolean                 @default(false) @map("is_deleted")
+  central_user_service_install_operation_log_created_byTocentral_user CentralUser?            @relation("service_install_operation_log_created_byTocentral_user", fields: [createdBy], references: [id], onUpdate: NoAction, map: "fk_service_install_operation_log_created_by")
+  central_user_service_install_operation_log_deleted_byTocentral_user CentralUser?            @relation("service_install_operation_log_deleted_byTocentral_user", fields: [deletedBy], references: [id], onUpdate: NoAction, map: "fk_service_install_operation_log_deleted_by")
+  operation                                                           ServiceInstallOperation @relation(fields: [operationId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_service_install_operation_log_operation_id")
+  central_user_service_install_operation_log_updated_byTocentral_user CentralUser?            @relation("service_install_operation_log_updated_byTocentral_user", fields: [updatedBy], references: [id], onUpdate: NoAction, map: "fk_service_install_operation_log_updated_by")
+
+  @@index([operationId, logOrder, occurredAt], map: "idx_service_install_operation_log_operation_active", where: raw("(deleted_at IS NULL)"))
+  @@map("service_install_operation_log")
+  @@schema("public")
+}
+
+model auth_session {
+  session_id       String    @id
+  login_id         String
+  email            String
+  company_code     String
+  issued_at        DateTime  @default(now()) @db.Timestamptz(6)
+  last_activity_at DateTime  @default(now()) @db.Timestamptz(6)
+  expires_at       DateTime  @db.Timestamptz(6)
+  revoked          Boolean   @default(false)
+  revoked_at       DateTime? @db.Timestamptz(6)
+
+  @@index([expires_at], map: "idx_auth_session_expires_at")
+  @@index([login_id], map: "idx_auth_session_login_id")
+  @@schema("public")
+}
+
+// Duplicate product_family and product_maintenance_log removed - use CamelCase versions
+
+// Duplicate product_release removed - use ProductRelease instead
+
+// Duplicate product_timeline_event removed - use ProductTimelineEvent instead
+
+// Duplicate report_artifact removed - use ReportArtifact instead
+
+// Duplicate report_narrative_block removed - use ReportNarrativeBlock instead
+
+// Duplicate report_required_field removed - use ReportRequiredField instead
+
+// Duplicate report_timeline_event removed - use ReportTimelineEvent instead
+
+// Duplicate security_case removed - use SecurityCase instead
+
+model service_file_asset {
+  id                          String                        @id @default(dbgenerated("gen_nano_id('service_file_asset'::text)"))
+  service_key                 String
+  company_code                String
+  owner_user_id               String?
+  owner_email                 String?
+  auth_mode                   String                        @default("service")
+  resource_type               String
+  document_kind               String?
+  status                      String                        @default("PENDING_UPLOAD")
+  bucket_name                 String
+  object_key                  String
+  original_file_name          String
+  content_type                String?
+  declared_size_bytes         BigInt?
+  actual_size_bytes           BigInt?
+  checksum_sha256             String?
+  metadata_json               Json                          @default("{}")
+  completed_at                DateTime?                     @db.Timestamptz(6)
+  created_by                  String?
+  created_at                  DateTime                      @default(now()) @db.Timestamptz(6)
+  updated_by                  String?
+  updated_at                  DateTime                      @default(now()) @db.Timestamptz(6)
+  deleted_by                  String?
+  deleted_at                  DateTime?                     @db.Timestamptz(6)
+  is_deleted                  Boolean                       @default(false)
+  service_file_upload_session service_file_upload_session[]
+
+  @@unique([bucket_name, object_key], map: "uq_service_file_asset_bucket_object")
+  @@index([company_code, resource_type, status, is_deleted], map: "idx_service_file_asset_company_resource_status")
+  @@index([service_key, company_code, status, is_deleted], map: "idx_service_file_asset_service_company_status")
+  @@schema("public")
+}
+
+model Tenant {
+  id                         String                      @id @default(uuid())
+  companyCode                String                      @unique @map("company_code")
+  name                       String
+  status                     String
+  createdAt                  DateTime                    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt                  DateTime                    @updatedAt @map("updated_at") @db.Timestamptz
+  productFamilies            ProductFamily[]
+  productReleases            ProductRelease[]
+  productMaintenance         ProductMaintenanceLog[]
+  productTimeline            ProductTimelineEvent[]
+  bomBaselines               BomBaseline[]
+  bomBaselineReleases        BomBaselineRelease[]
+  bomBaselineComponents      BomBaselineComponent[]
+  bomBaselineExceptions      BomBaselineException[]
+  bomScanLogs                BomScanLog[]
+  bomDocuments               BomDocument[]
+  bomDocumentVersions        BomDocumentVersion[]
+  bomDocumentProductLinks    BomDocumentProductLink[]
+  bomFindingImpactSnapshots  BomFindingImpactSnapshot[]
+  bomDocumentScanRuns        BomDocumentScanRun[]
+  securityCases              SecurityCase[]
+  caseProductReleases        CaseProductRelease[]
+  caseBomBaselines           CaseBomBaseline[]
+  caseReferences             CaseReference[]
+  caseCraDecisions           CaseCraDecision[]
+  caseReportingClocks        CaseReportingClock[]
+  caseUserNotifications      CaseUserNotification[]
+  casePublicAdvisories       CasePublicAdvisory[]
+  caseWorkflowStages         CaseWorkflowStage[]
+  caseTimelineEvents         CaseTimelineEvent[]
+  reportArtifacts            ReportArtifact[]
+  reportRequiredFields       ReportRequiredField[]
+  reportNarrativeBlocks      ReportNarrativeBlock[]
+  reportTimelineEvents       ReportTimelineEvent[]
+  evidenceItems              EvidenceItem[]
+  submissionLogs             SubmissionLog[]
+  reportExportJobs           ReportExportJob[]
+  reportExportFiles          ReportExportFile[]
+  uploadGroupings            UploadGrouping[]
+  uploadGroupingReleases     UploadGroupingRelease[]
+  uploadProductLists         UploadProductList[]
+  uploadProductListItems     UploadProductListItem[]
+  uploadProductListGroupings UploadProductListGrouping[]
+  uploadJobs                 UploadJob[]
+  workspacePreferences       WorkspacePreference[]
+  craTeamMembers             CraTeamMember[]
+  caseDecisionHistory        CaseDecisionHistory[]
+  laneDraftStates            LaneDraftState[]
+  userNoticeDeliveryLogs     UserNoticeDeliveryLog[]
+
+  @@map("tenant")
+  @@schema("public")
+}
+
+model ProductFamily {
+  id              String           @id @default(uuid())
+  tenantId        String           @map("tenant_id")
+  code            String
+  name            String
+  category        String
+  ownerTeam       String?          @map("owner_team")
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+  tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  productReleases ProductRelease[]
+  bomBaselines    BomBaseline[]
+  uploadGroupings UploadGrouping[]
+  securityCases   SecurityCase[]
+
+  @@unique([tenantId, code])
+  @@map("product_family")
+  @@schema("public")
+}
+
+model ProductRelease {
+  id                       String                     @id @default(uuid())
+  tenantId                 String                     @map("tenant_id")
+  productFamilyId          String                     @map("product_family_id")
+  model                    String
+  variant                  String
+  releaseVersion           String                     @map("release_version")
+  supportStatus            String                     @map("support_status")
+  region                   String?
+  ownerTeam                String?                    @map("owner_team")
+  customerDeploymentsCount Int?                       @map("customer_deployments_count")
+  customerDeploymentsText  String?                    @map("customer_deployments_text")
+  exposureSummary          String?                    @map("exposure_summary")
+  evidenceReadinessPercent Int?                       @map("evidence_readiness_percent")
+  notes                    String?
+  supportStartMonth        String?                    @map("support_start_month")
+  supportEndMonth          String?                    @map("support_end_month")
+  intendedUse              String?                    @map("intended_use") @db.Text
+  customerSegment          String?                    @map("customer_segment")
+  expectedUseBasis         String?                    @map("expected_use_basis") @db.Text
+  securitySupportType      String?                    @map("security_support_type")
+  reportingContactEmail    String?                    @map("reporting_contact_email")
+  cvdPolicyUrl             String?                    @map("cvd_policy_url")
+  userUpdateBehavior       String?                    @map("user_update_behavior")
+  autoUpdateBehavior       String?                    @map("auto_update_behavior")
+  sbomLinkageId            String?                    @map("sbom_linkage_id")
+  hbomLinkageId            String?                    @map("hbom_linkage_id")
+  createdAt                DateTime                   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt                DateTime                   @updatedAt @map("updated_at") @db.Timestamptz
+  tenant                   Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  productFamily            ProductFamily              @relation(fields: [productFamilyId], references: [id], onDelete: Cascade)
+  maintenanceLogs          ProductMaintenanceLog[]
+  timelineEvents           ProductTimelineEvent[]
+  baselineLinks            BomBaselineRelease[]
+  bomDocuments             BomDocument[]
+  bomDocumentLinks         BomDocumentProductLink[]
+  bomImpactSnapshots       BomFindingImpactSnapshot[]
+  caseLinks                CaseProductRelease[]
+  evidenceItems            EvidenceItem[]
+  uploadGroupingLinks      UploadGroupingRelease[]
+  uploadProductListItems   UploadProductListItem[]
+
+  @@unique([tenantId, model, releaseVersion, variant])
+  @@map("product_release")
+  @@schema("public")
+}
+
+model CraTeamMember {
+  id          String      @id @default(uuid())
+  tenantId    String      @map("tenant_id")
+  loginId     String?     @map("login_id")
+  userEmail   String      @map("user_email")
+  displayName String?     @map("display_name")
+  craRole     CraTeamRole @map("cra_role")
+  status      String      @default("active")
+  notes       String?
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz
+  tenant      Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, userEmail])
+  @@index([tenantId, craRole, status])
+  @@index([tenantId, loginId, status])
+  @@map("cra_team_member")
+  @@schema("public")
+}
+
+model ProductMaintenanceLog {
+  id               String                    @id @default(uuid())
+  tenantId         String                    @map("tenant_id")
+  productReleaseId String                    @map("product_release_id")
+  loggedAt         DateTime                  @map("logged_at") @db.Timestamptz
+  logType          ProductMaintenanceLogType @map("log_type")
+  title            String
+  detail           String
+  owner            String
+  tone             Tone
+  tenant           Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  productRelease   ProductRelease            @relation(fields: [productReleaseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, productReleaseId, loggedAt])
+  @@map("product_maintenance_log")
+  @@schema("public")
+}
+
+model ProductTimelineEvent {
+  id               String         @id @default(uuid())
+  tenantId         String         @map("tenant_id")
+  productReleaseId String         @map("product_release_id")
+  eventAt          DateTime       @map("event_at") @db.Timestamptz
+  title            String
+  detail           String
+  tone             Tone
+  tenant           Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  productRelease   ProductRelease @relation(fields: [productReleaseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, productReleaseId, eventAt])
+  @@map("product_timeline_event")
+  @@schema("public")
+}
+
+model BomBaseline {
+  id              String                 @id @default(uuid())
+  tenantId        String                 @map("tenant_id")
+  productFamilyId String                 @map("product_family_id")
+  baselineType    BomType                @map("baseline_type")
+  name            String
+  status          String
+  mappingQuality  String                 @map("mapping_quality")
+  coverageSummary String?                @map("coverage_summary")
+  lastUploadAt    DateTime?              @map("last_upload_at") @db.Timestamptz
+  lastScanAt      DateTime?              @map("last_scan_at") @db.Timestamptz
+  ownerTeam       String?                @map("owner_team")
+  notes           String?
+  createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime               @updatedAt @map("updated_at") @db.Timestamptz
+  tenant          Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  productFamily   ProductFamily          @relation(fields: [productFamilyId], references: [id], onDelete: Cascade)
+  releaseLinks    BomBaselineRelease[]
+  components      BomBaselineComponent[]
+  exceptions      BomBaselineException[]
+  scanLogs        BomScanLog[]
+  bomDocuments    BomDocument[]
+  caseLinks       CaseBomBaseline[]
+
+  @@index([tenantId, productFamilyId])
+  @@map("bom_baseline")
+  @@schema("public")
+}
+
+model BomBaselineRelease {
+  id               String         @id @default(uuid())
+  tenantId         String         @map("tenant_id")
+  bomBaselineId    String         @map("bom_baseline_id")
+  productReleaseId String         @map("product_release_id")
+  tenant           Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  bomBaseline      BomBaseline    @relation(fields: [bomBaselineId], references: [id], onDelete: Cascade)
+  productRelease   ProductRelease @relation(fields: [productReleaseId], references: [id], onDelete: Cascade)
+
+  @@unique([bomBaselineId, productReleaseId])
+  @@map("bom_baseline_release")
+  @@schema("public")
+}
+
+model BomBaselineComponent {
+  id               String      @id @default(uuid())
+  tenantId         String      @map("tenant_id")
+  bomBaselineId    String      @map("bom_baseline_id")
+  componentName    String      @map("component_name")
+  componentVersion String?     @map("component_version")
+  componentType    String?     @map("component_type")
+  tenant           Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  bomBaseline      BomBaseline @relation(fields: [bomBaselineId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, bomBaselineId])
+  @@map("bom_baseline_component")
+  @@schema("public")
+}
+
+model BomBaselineException {
+  id            String      @id @default(uuid())
+  tenantId      String      @map("tenant_id")
+  bomBaselineId String      @map("bom_baseline_id")
+  exceptionType String      @map("exception_type")
+  summary       String
+  status        String
+  owner         String?
+  openedAt      DateTime?   @map("opened_at") @db.Timestamptz
+  closedAt      DateTime?   @map("closed_at") @db.Timestamptz
+  tenant        Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  bomBaseline   BomBaseline @relation(fields: [bomBaselineId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, bomBaselineId])
+  @@map("bom_baseline_exception")
+  @@schema("public")
+}
+
+model BomScanLog {
+  id            String      @id @default(uuid())
+  tenantId      String      @map("tenant_id")
+  bomBaselineId String      @map("bom_baseline_id")
+  scannedAt     DateTime    @map("scanned_at") @db.Timestamptz
+  status        String
+  summary       String
+  tone          Tone
+  tenant        Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  bomBaseline   BomBaseline @relation(fields: [bomBaselineId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, bomBaselineId, scannedAt])
+  @@map("bom_scan_log")
+  @@schema("public")
+}
+
+model BomDocument {
+  id                String                     @id @default(uuid())
+  tenantId          String                     @map("tenant_id")
+  bomNumber         String?                    @map("bom_number")
+  logicalBomKey     String?                    @map("logical_bom_key")
+  versionLabel      String?                    @map("version_label")
+  isCurrentVersion  Boolean                    @default(true) @map("is_current_version")
+  productReleaseId  String?                    @map("product_release_id")
+  bomBaselineId     String?                    @map("bom_baseline_id")
+  documentKind      BomType                    @map("document_kind")
+  storageKind       BomDocumentStorageKind     @map("storage_kind")
+  fileName          String?                    @map("file_name")
+  originalFileName  String?                    @map("original_file_name")
+  contentType       String?                    @map("content_type")
+  mimeType          String?                    @map("mime_type")
+  documentFormat    String?                    @map("document_format")
+  rawJson           Json?                      @map("raw_json")
+  rawText           String?                    @map("raw_text") @db.Text
+  sourceUrl         String?                    @map("source_url")
+  storageProvider   String?                    @default("LEGACY_DIRECT") @map("storage_provider")
+  fileAssetId       String?                    @map("file_asset_id")
+  uploadSessionId   String?                    @map("upload_session_id")
+  bucketName        String?                    @map("bucket_name")
+  objectKey         String?                    @map("object_key")
+  etag              String?
+  uploadStatus      BomDocumentUploadStatus    @default(UPLOADED) @map("upload_status")
+  uploadedAt        DateTime?                  @map("uploaded_at") @db.Timestamptz
+  checksumSha256    String?                    @map("checksum_sha256")
+  sizeBytes         Int?                       @map("size_bytes")
+  externalReference String?                    @map("external_reference")
+  scannerStatus     String?                    @map("scanner_status")
+  scannerSummary    String?                    @map("scanner_summary")
+  lastScannedAt     DateTime?                  @map("last_scanned_at") @db.Timestamptz
+  notes             String?
+  createdAt         DateTime                   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime                   @updatedAt @map("updated_at") @db.Timestamptz
+  tenant            Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  productRelease    ProductRelease?            @relation(fields: [productReleaseId], references: [id], onDelete: SetNull)
+  bomBaseline       BomBaseline?               @relation(fields: [bomBaselineId], references: [id], onDelete: SetNull)
+  versions          BomDocumentVersion[]
+  productLinks      BomDocumentProductLink[]
+  impactSnapshots   BomFindingImpactSnapshot[]
+  scanRuns          BomDocumentScanRun[]
+
+  @@unique([bucketName, objectKey])
+  @@unique([tenantId, documentKind, bomNumber, versionLabel])
+  @@index([tenantId, documentKind, bomNumber])
+  @@index([tenantId, logicalBomKey, isCurrentVersion])
+  @@index([tenantId, productReleaseId, documentKind, isCurrentVersion])
+  @@index([tenantId, documentKind, createdAt])
+  @@index([tenantId, uploadStatus, createdAt])
+  @@index([tenantId, storageProvider, uploadStatus, createdAt])
+  @@index([tenantId, fileAssetId])
+  @@map("bom_document")
+  @@schema("public")
+}
+
+model BomDocumentVersion {
+  id                String      @id @default(uuid())
+  tenantId          String      @map("tenant_id")
+  bomDocumentId     String      @map("bom_document_id")
+  versionOrder      Int         @default(1) @map("version_order")
+  versionLabel      String?     @map("version_label")
+  storageProvider   String?     @map("storage_provider")
+  fileAssetId       String?     @map("file_asset_id")
+  uploadSessionId   String?     @map("upload_session_id")
+  bucketName        String?     @map("bucket_name")
+  objectKey         String?     @map("object_key")
+  fileName          String?     @map("file_name")
+  originalFileName  String?     @map("original_file_name")
+  mimeType          String?     @map("mime_type")
+  contentType       String?     @map("content_type")
+  documentFormat    String?     @map("document_format")
+  sizeBytes         Int?        @map("size_bytes")
+  checksumSha256    String?     @map("checksum_sha256")
+  etag              String?
+  externalReference String?     @map("external_reference")
+  scannerStatus     String?     @map("scanner_status")
+  scannerSummary    String?     @map("scanner_summary")
+  uploadedAt        DateTime?   @map("uploaded_at") @db.Timestamptz
+  createdAt         DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  tenant            Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  bomDocument       BomDocument @relation(fields: [bomDocumentId], references: [id], onDelete: Cascade)
+
+  @@unique([bomDocumentId, versionOrder])
+  @@index([tenantId, bomDocumentId, versionOrder])
+  @@map("bom_document_version")
+  @@schema("public")
+}
+
+model BomDocumentProductLink {
+  id               String         @id @default(uuid())
+  tenantId         String         @map("tenant_id")
+  bomDocumentId    String         @map("bom_document_id")
+  productReleaseId String         @map("product_release_id")
+  linkageRole      String?        @map("linkage_role")
+  linkageSource    String?        @map("linkage_source")
+  linkageStatus    String         @default("ACTIVE") @map("linkage_status")
+  linkedByUserId   String?        @map("linked_by_user_id")
+  linkedAt         DateTime       @default(now()) @map("linked_at") @db.Timestamptz
+  unlinkedAt       DateTime?      @map("unlinked_at") @db.Timestamptz
+  notes            String?
+  tenant           Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  bomDocument      BomDocument    @relation(fields: [bomDocumentId], references: [id], onDelete: Cascade)
+  productRelease   ProductRelease @relation(fields: [productReleaseId], references: [id], onDelete: Cascade)
+
+  @@unique([bomDocumentId, productReleaseId])
+  @@index([tenantId, productReleaseId, linkageStatus])
+  @@index([tenantId, bomDocumentId, linkageStatus])
+  @@map("bom_document_product_link")
+  @@schema("public")
+}
+
+model BomFindingImpactSnapshot {
+  id                   String              @id @default(uuid())
+  tenantId             String              @map("tenant_id")
+  bomDocumentId        String              @map("bom_document_id")
+  productReleaseId     String              @map("product_release_id")
+  bomDocumentScanRunId String?             @map("bom_document_scan_run_id")
+  securityCaseId       String?             @map("security_case_id")
+  snapshotType         String              @default("SCAN_FINDING") @map("snapshot_type")
+  sourceReference      String?             @map("source_reference")
+  snapshotPayload      Json?               @map("snapshot_payload")
+  capturedAt           DateTime            @default(now()) @map("captured_at") @db.Timestamptz
+  tenant               Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  bomDocument          BomDocument         @relation(fields: [bomDocumentId], references: [id], onDelete: Cascade)
+  productRelease       ProductRelease      @relation(fields: [productReleaseId], references: [id], onDelete: Cascade)
+  bomDocumentScanRun   BomDocumentScanRun? @relation(fields: [bomDocumentScanRunId], references: [id], onDelete: SetNull)
+  securityCase         SecurityCase?       @relation(fields: [securityCaseId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, bomDocumentId, capturedAt])
+  @@index([tenantId, securityCaseId, capturedAt])
+  @@index([tenantId, bomDocumentScanRunId, capturedAt])
+  @@map("bom_finding_impact_snapshot")
+  @@schema("public")
+}
+
+model BomDocumentScanRun {
+  id              String                     @id @default(uuid())
+  tenantId        String                     @map("tenant_id")
+  bomDocumentId   String                     @map("bom_document_id")
+  requestedAt     DateTime                   @default(now()) @map("requested_at") @db.Timestamptz
+  completedAt     DateTime?                  @map("completed_at") @db.Timestamptz
+  status          String
+  scannerBaseUrl  String?                    @map("scanner_base_url")
+  responsePayload Json?                      @map("response_payload")
+  errorMessage    String?                    @map("error_message")
+  tenant          Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  bomDocument     BomDocument                @relation(fields: [bomDocumentId], references: [id], onDelete: Cascade)
+  impactSnapshots BomFindingImpactSnapshot[]
+
+  @@index([tenantId, bomDocumentId, requestedAt])
+  @@map("bom_document_scan_run")
+  @@schema("public")
+}
+
+model SecurityCase {
+  id                              String                     @id @default(uuid())
+  tenantId                        String                     @map("tenant_id")
+  productFamilyId                 String?                    @map("product_family_id")
+  caseKey                         String                     @map("case_key")
+  caseTitle                       String?                    @map("case_title")
+  caseSummary                     String?                    @map("case_summary") @db.Text
+  intakeSourceType                String?                    @map("intake_source_type")
+  intakeReceivedAt                DateTime?                  @map("intake_received_at") @db.Timestamptz
+  intakeReferenceId               String?                    @map("intake_reference_id")
+  sourceContact                   String?                    @map("source_contact")
+  sourceSummary                   String?                    @map("source_summary") @db.Text
+  evidenceConfidence              String?                    @map("evidence_confidence")
+  qualificationState              String                     @default("ASSESSMENT") @map("qualification_state")
+  reportingPathType               String                     @default("NONE") @map("reporting_path_type")
+  currentLaneType                 String?                    @map("current_lane_type")
+  currentOwnerUserId              String?                    @map("current_owner_user_id")
+  psirtOwnerUserId                String?                    @map("psirt_owner_user_id")
+  productOwnerUserId              String?                    @map("product_owner_user_id")
+  complianceOwnerUserId           String?                    @map("compliance_owner_user_id")
+  nextDeadlineRule                String?                    @map("next_deadline_rule")
+  reclassifiedFlag                Boolean                    @default(false) @map("reclassified_flag")
+  reclassificationReason          String?                    @map("reclassification_reason") @db.Text
+  vulnerabilityId                 String?                    @map("vulnerability_id")
+  severity                        CaseSeverity
+  status                          String
+  reportabilityStatus             String                     @map("reportability_status")
+  awarenessAt                     DateTime?                  @map("awareness_at") @db.Timestamptz
+  awarenessLockedAt               DateTime?                  @map("awareness_locked_at") @db.Timestamptz
+  awarenessBasis                  String?                    @map("awareness_basis") @db.Text
+  awarenessConfirmedAt            DateTime?                  @map("awareness_confirmed_at") @db.Timestamptz
+  awarenessConfirmedBy            String?                    @map("awareness_confirmed_by")
+  triageAt                        DateTime?                  @map("triage_at") @db.Timestamptz
+  nextStatutoryDeadlineText       String?                    @map("next_statutory_deadline_text")
+  ownerTeam                       String?                    @map("owner_team")
+  caseType                        CaseType                   @map("case_type")
+  discoverySource                 String?                    @map("discovery_source")
+  mainEstablishmentCountryCode    String?                    @map("main_establishment_country_code")
+  coordinatingCsirtCode           String?                    @map("coordinating_csirt_code")
+  reportingRoute                  String?                    @map("reporting_route")
+  exploitabilitySummary           String?                    @map("exploitability_summary")
+  customerImpactSummary           String?                    @map("customer_impact_summary")
+  mitigationPlan                  String?                    @map("mitigation_plan")
+  workaround                      String?
+  fixAvailableAt                  DateTime?                  @map("fix_available_at") @db.Timestamptz
+  incidentNotificationSubmittedAt DateTime?                  @map("incident_notification_submitted_at") @db.Timestamptz
+  communicationStatus             String?                    @map("communication_status")
+  authorityStatus                 String?                    @map("authority_status")
+  evidenceStatus                  String?                    @map("evidence_status")
+  nextAction                      String?                    @map("next_action")
+  nextDueAt                       DateTime?                  @map("next_due_at") @db.Timestamptz
+  createdAt                       DateTime                   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt                       DateTime                   @updatedAt @map("updated_at") @db.Timestamptz
+  tenant                          Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  productFamily                   ProductFamily?             @relation(fields: [productFamilyId], references: [id], onDelete: SetNull)
+  productLinks                    CaseProductRelease[]
+  baselineLinks                   CaseBomBaseline[]
+  references                      CaseReference[]
+  craDecision                     CaseCraDecision?
+  reportingClocks                 CaseReportingClock[]
+  userNotification                CaseUserNotification?
+  publicAdvisory                  CasePublicAdvisory?
+  workflowStages                  CaseWorkflowStage[]
+  timelineEvents                  CaseTimelineEvent[]
+  reportArtifacts                 ReportArtifact[]
+  evidenceItems                   EvidenceItem[]
+  submissionLogs                  SubmissionLog[]
+  decisionHistory                 CaseDecisionHistory[]
+  laneDraftStates                 LaneDraftState[]
+  userNoticeDeliveryLogs          UserNoticeDeliveryLog[]
+  bomImpactSnapshots              BomFindingImpactSnapshot[]
+
+  @@unique([tenantId, caseKey])
+  @@unique([tenantId, vulnerabilityId])
+  @@index([tenantId, qualificationState, updatedAt])
+  @@index([tenantId, reportingPathType, nextDueAt])
+  @@index([tenantId, currentLaneType, nextDueAt])
+  @@map("security_case")
+  @@schema("public")
+}
+
+model CaseProductRelease {
+  id               String         @id @default(uuid())
+  tenantId         String         @map("tenant_id")
+  securityCaseId   String         @map("security_case_id")
+  productReleaseId String         @map("product_release_id")
+  tenant           Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  securityCase     SecurityCase   @relation(fields: [securityCaseId], references: [id], onDelete: Cascade)
+  productRelease   ProductRelease @relation(fields: [productReleaseId], references: [id], onDelete: Cascade)
+
+  @@unique([securityCaseId, productReleaseId])
+  @@map("case_product_release")
+  @@schema("public")
+}
+
+model CaseBomBaseline {
+  id             String       @id @default(uuid())
+  tenantId       String       @map("tenant_id")
+  securityCaseId String       @map("security_case_id")
+  bomBaselineId  String       @map("bom_baseline_id")
+  tenant         Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  securityCase   SecurityCase @relation(fields: [securityCaseId], references: [id], onDelete: Cascade)
+  bomBaseline    BomBaseline  @relation(fields: [bomBaselineId], references: [id], onDelete: Cascade)
+
+  @@unique([securityCaseId, bomBaselineId])
+  @@map("case_bom_baseline")
+  @@schema("public")
+}
+
+model CaseReference {
+  id             String       @id @default(uuid())
+  tenantId       String       @map("tenant_id")
+  securityCaseId String       @map("security_case_id")
+  referenceText  String       @map("reference_text")
+  referenceUrl   String?      @map("reference_url")
+  tenant         Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  securityCase   SecurityCase @relation(fields: [securityCaseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, securityCaseId])
+  @@map("case_reference")
+  @@schema("public")
+}
+
+model CaseCraDecision {
+  id                     String       @id @default(uuid())
+  tenantId               String       @map("tenant_id")
+  securityCaseId         String       @unique @map("security_case_id")
+  classification         String
+  reportable             Boolean
+  rationale              String
+  evidence               String
+  qualificationState     String?      @map("qualification_state")
+  reportingPathType      String?      @map("reporting_path_type")
+  evidenceBasis          String?      @map("evidence_basis") @db.Text
+  reclassifiedFrom       String?      @map("reclassified_from")
+  reclassifiedTo         String?      @map("reclassified_to")
+  reclassificationReason String?      @map("reclassification_reason") @db.Text
+  decidedByUserId        String?      @map("decided_by_user_id")
+  approvedBy             String?      @map("approved_by")
+  decidedAt              DateTime?    @map("decided_at") @db.Timestamptz
+  awarenessLockedAt      DateTime?    @map("awareness_locked_at") @db.Timestamptz
+  tenant                 Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  securityCase           SecurityCase @relation(fields: [securityCaseId], references: [id], onDelete: Cascade)
+
+  @@map("case_cra_decision")
+  @@schema("public")
+}
+
+model CaseReportingClock {
+  id               String             @id @default(uuid())
+  tenantId         String             @map("tenant_id")
+  securityCaseId   String             @map("security_case_id")
+  clockType        ReportingClockType @map("clock_type")
+  state            WorkflowState
+  laneState        String?            @map("lane_state")
+  editableNow      Boolean            @default(false) @map("editable_now")
+  currentPackageId String?            @map("current_package_id")
+  sequenceOrder    Int                @default(0) @map("sequence_order")
+  owner            String
+  startsAt         DateTime?          @map("starts_at") @db.Timestamptz
+  dueAt            DateTime?          @map("due_at") @db.Timestamptz
+  internalTargetAt DateTime?          @map("internal_target_at") @db.Timestamptz
+  dueText          String?            @map("due_text")
+  submittedAt      DateTime?          @map("submitted_at") @db.Timestamptz
+  overdueAt        DateTime?          @map("overdue_at") @db.Timestamptz
+  legalBasis       String?            @map("legal_basis")
+  completedAt      DateTime?          @map("completed_at") @db.Timestamptz
+  detail           String
+  tenant           Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  securityCase     SecurityCase       @relation(fields: [securityCaseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, securityCaseId, clockType])
+  @@index([tenantId, securityCaseId, sequenceOrder])
+  @@index([tenantId, laneState, dueAt])
+  @@index([tenantId, editableNow, dueAt])
+  @@map("case_reporting_clock")
+  @@schema("public")
+}
+
+model CaseUserNotification {
+  id                String        @id @default(uuid())
+  tenantId          String        @map("tenant_id")
+  securityCaseId    String        @unique @map("security_case_id")
+  state             WorkflowState
+  noticePackageId   String?       @map("notice_package_id")
+  approvalState     String?       @map("approval_state")
+  publishState      String?       @map("publish_state")
+  publishedAt       DateTime?     @map("published_at") @db.Timestamptz
+  publishedByUserId String?       @map("published_by_user_id")
+  ownerUserId       String?       @map("owner_user_id")
+  owner             String
+  target            String
+  channel           String
+  dueAt             DateTime?     @map("due_at") @db.Timestamptz
+  dueText           String?       @map("due_text")
+  completedAt       DateTime?     @map("completed_at") @db.Timestamptz
+  approvedBy        String?       @map("approved_by")
+  detail            String
+  tenant            Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  securityCase      SecurityCase  @relation(fields: [securityCaseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, publishState, dueAt])
+  @@map("case_user_notification")
+  @@schema("public")
+}
+
+model CasePublicAdvisory {
+  id             String        @id @default(uuid())
+  tenantId       String        @map("tenant_id")
+  securityCaseId String        @unique @map("security_case_id")
+  state          WorkflowState
+  owner          String
+  audience       String
+  channel        String
+  targetRelease  String?       @map("target_release")
+  publishedAt    DateTime?     @map("published_at") @db.Timestamptz
+  publishedText  String?       @map("published_text")
+  rolloutStatus  String?       @map("rollout_status")
+  detail         String
+  tenant         Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  securityCase   SecurityCase  @relation(fields: [securityCaseId], references: [id], onDelete: Cascade)
+
+  @@map("case_public_advisory")
+  @@schema("public")
+}
+
+model CaseWorkflowStage {
+  id             String        @id @default(uuid())
+  tenantId       String        @map("tenant_id")
+  securityCaseId String        @map("security_case_id")
+  stageKey       String        @map("stage_key")
+  label          String
+  state          WorkflowState
+  owner          String
+  detail         String
+  dueText        String?       @map("due_text")
+  completedAt    DateTime?     @map("completed_at") @db.Timestamptz
+  evidence       String?
+  sortOrder      Int           @default(0) @map("sort_order")
+  tenant         Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  securityCase   SecurityCase  @relation(fields: [securityCaseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, securityCaseId, sortOrder])
+  @@map("case_workflow_stage")
+  @@schema("public")
+}
+
+model CaseTimelineEvent {
+  id             String       @id @default(uuid())
+  tenantId       String       @map("tenant_id")
+  securityCaseId String       @map("security_case_id")
+  eventAt        DateTime     @map("event_at") @db.Timestamptz
+  title          String
+  detail         String
+  tone           Tone
+  tenant         Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  securityCase   SecurityCase @relation(fields: [securityCaseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, securityCaseId, eventAt])
+  @@map("case_timeline_event")
+  @@schema("public")
+}
+
+model ReportArtifact {
+  id                          String                  @id @default(uuid())
+  tenantId                    String                  @map("tenant_id")
+  securityCaseId              String                  @map("security_case_id")
+  reportType                  ReportArtifactType      @map("report_type")
+  laneType                    String?                 @map("lane_type")
+  packageRole                 String                  @default("STATUTORY_REPORT") @map("package_role")
+  packageRevision             Int                     @default(1) @map("package_revision")
+  isCurrentRevision           Boolean                 @default(true) @map("is_current_revision")
+  supersedesReportArtifactId  String?                 @map("supersedes_report_artifact_id")
+  approvedByUserId            String?                 @map("approved_by_user_id")
+  approvalNote                String?                 @map("approval_note")
+  submittedSnapshotLocked     Boolean                 @default(false) @map("submitted_snapshot_locked")
+  reportId                    String?                 @map("report_id")
+  reportSequence              Int                     @default(1) @map("report_sequence")
+  status                      String
+  reportLanguage              String?                 @map("report_language")
+  reportSchemaVersion         String?                 @map("report_schema_version")
+  templateVersion             String?                 @map("template_version")
+  deadlineText                String?                 @map("deadline_text")
+  deadlineAt                  DateTime?               @map("deadline_at") @db.Timestamptz
+  authorityScope              String?                 @map("authority_scope")
+  owner                       String
+  packageReadiness            String?                 @map("package_readiness")
+  summary                     String?
+  submissionMode              ReportSubmissionMode?   @map("submission_mode")
+  draftPayloadJson            Json?                   @map("draft_payload_json")
+  canonicalPayloadJson        Json?                   @map("canonical_payload_json")
+  approvedAt                  DateTime?               @map("approved_at") @db.Timestamptz
+  submittedAt                 DateTime?               @map("submitted_at") @db.Timestamptz
+  externalSubmissionReference String?                 @map("external_submission_reference")
+  receiptUrl                  String?                 @map("receipt_url")
+  createdAt                   DateTime                @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt                   DateTime                @updatedAt @map("updated_at") @db.Timestamptz
+  tenant                      Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  securityCase                SecurityCase            @relation(fields: [securityCaseId], references: [id], onDelete: Cascade)
+  requiredFields              ReportRequiredField[]
+  narrativeBlocks             ReportNarrativeBlock[]
+  timelineEvents              ReportTimelineEvent[]
+  submissionLogs              SubmissionLog[]
+  exportJobs                  ReportExportJob[]
+  exportFiles                 ReportExportFile[]
+  userNoticeDeliveryLogs      UserNoticeDeliveryLog[]
+
+  @@unique([tenantId, reportId])
+  @@index([tenantId, securityCaseId, reportType])
+  @@index([tenantId, securityCaseId, laneType, isCurrentRevision])
+  @@index([tenantId, reportType, status, createdAt])
+  @@index([tenantId, packageRole, isCurrentRevision])
+  @@map("report_artifact")
+  @@schema("public")
+}
+
+model ReportRequiredField {
+  id               String         @id @default(uuid())
+  tenantId         String         @map("tenant_id")
+  reportArtifactId String         @map("report_artifact_id")
+  label            String
+  required         Boolean        @default(true)
+  sortOrder        Int            @default(0) @map("sort_order")
+  tenant           Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  reportArtifact   ReportArtifact @relation(fields: [reportArtifactId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, reportArtifactId, sortOrder])
+  @@map("report_required_field")
+  @@schema("public")
+}
+
+model ReportNarrativeBlock {
+  id               String         @id @default(uuid())
+  tenantId         String         @map("tenant_id")
+  reportArtifactId String         @map("report_artifact_id")
+  title            String
+  body             String         @db.Text
+  sortOrder        Int            @default(0) @map("sort_order")
+  tenant           Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  reportArtifact   ReportArtifact @relation(fields: [reportArtifactId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, reportArtifactId, sortOrder])
+  @@map("report_narrative_block")
+  @@schema("public")
+}
+
+model ReportTimelineEvent {
+  id               String         @id @default(uuid())
+  tenantId         String         @map("tenant_id")
+  reportArtifactId String         @map("report_artifact_id")
+  eventAt          DateTime       @map("event_at") @db.Timestamptz
+  title            String
+  detail           String
+  tone             Tone
+  tenant           Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  reportArtifact   ReportArtifact @relation(fields: [reportArtifactId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, reportArtifactId, eventAt])
+  @@map("report_timeline_event")
+  @@schema("public")
+}
+
+model EvidenceItem {
+  id               String          @id @default(uuid())
+  tenantId         String          @map("tenant_id")
+  securityCaseId   String          @map("security_case_id")
+  productReleaseId String?         @map("product_release_id")
+  title            String
+  evidenceType     String          @map("evidence_type")
+  status           String
+  owner            String
+  updatedAt        DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+  source           String?
+  summary          String?
+  tenant           Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  securityCase     SecurityCase    @relation(fields: [securityCaseId], references: [id], onDelete: Cascade)
+  productRelease   ProductRelease? @relation(fields: [productReleaseId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, securityCaseId, updatedAt])
+  @@map("evidence_item")
+  @@schema("public")
+}
+
+model SubmissionLog {
+  id                String          @id @default(uuid())
+  tenantId          String          @map("tenant_id")
+  securityCaseId    String          @map("security_case_id")
+  reportArtifactId  String?         @map("report_artifact_id")
+  artefactType      String          @map("artefact_type")
+  laneType          String?         @map("lane_type")
+  packageRevision   Int?            @map("package_revision")
+  recordedByUserId  String?         @map("recorded_by_user_id")
+  destination       String
+  submissionChannel String?         @map("submission_channel")
+  targetEndpoint    String?         @map("target_endpoint")
+  submittedAt       DateTime?       @map("submitted_at") @db.Timestamptz
+  submittedText     String?         @map("submitted_text")
+  acknowledgedAt    DateTime?       @map("acknowledged_at") @db.Timestamptz
+  acknowledgedText  String?         @map("acknowledged_text")
+  receiptId         String?         @map("receipt_id")
+  platformReference String?         @map("platform_reference")
+  receiptHash       String?         @map("receipt_hash")
+  status            String
+  owner             String
+  responseSummary   String?         @map("response_summary")
+  notes             String?
+  tenant            Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  securityCase      SecurityCase    @relation(fields: [securityCaseId], references: [id], onDelete: Cascade)
+  reportArtifact    ReportArtifact? @relation(fields: [reportArtifactId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, securityCaseId, submittedAt])
+  @@index([tenantId, securityCaseId, laneType, submittedAt])
+  @@index([tenantId, reportArtifactId, submittedAt])
+  @@map("submission_log")
+  @@schema("public")
+}
+
+model ReportExportJob {
+  id                      String                @id @default(uuid())
+  tenantId                String                @map("tenant_id")
+  reportArtifactId        String                @map("report_artifact_id")
+  exportFormat            ReportExportFormat    @map("export_format")
+  packageRevision         Int?                  @map("package_revision")
+  requestedByAssignmentId String?               @map("requested_by_assignment_id")
+  status                  ReportExportJobStatus
+  templateVersion         String?               @map("template_version")
+  payloadHash             String?               @map("payload_hash")
+  startedAt               DateTime?             @map("started_at") @db.Timestamptz
+  completedAt             DateTime?             @map("completed_at") @db.Timestamptz
+  errorMessage            String?               @map("error_message")
+  createdAt               DateTime              @default(now()) @map("created_at") @db.Timestamptz
+  tenant                  Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  reportArtifact          ReportArtifact        @relation(fields: [reportArtifactId], references: [id], onDelete: Cascade)
+  files                   ReportExportFile[]
+
+  @@index([tenantId, reportArtifactId, createdAt])
+  @@map("report_export_job")
+  @@schema("public")
+}
+
+model ReportExportFile {
+  id                   String                  @id @default(uuid())
+  tenantId             String                  @map("tenant_id")
+  reportArtifactId     String                  @map("report_artifact_id")
+  reportExportJobId    String                  @map("report_export_job_id")
+  fileFormat           ReportExportFormat      @map("file_format")
+  packageRevision      Int?                    @map("package_revision")
+  isCurrentForRevision Boolean                 @default(true) @map("is_current_for_revision")
+  fileName             String                  @map("file_name")
+  mimeType             String                  @map("mime_type")
+  storageKind          ReportExportStorageKind @map("storage_kind")
+  bucketName           String?                 @map("bucket_name")
+  objectKey            String?                 @map("object_key")
+  checksumSha256       String?                 @map("checksum_sha256")
+  sizeBytes            Int?                    @map("size_bytes")
+  createdAt            DateTime                @default(now()) @map("created_at") @db.Timestamptz
+  tenant               Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  reportArtifact       ReportArtifact          @relation(fields: [reportArtifactId], references: [id], onDelete: Cascade)
+  reportExportJob      ReportExportJob         @relation(fields: [reportExportJobId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, reportArtifactId, createdAt])
+  @@map("report_export_file")
+  @@schema("public")
+}
+
+model CaseDecisionHistory {
+  id                     String       @id @default(uuid())
+  tenantId               String       @map("tenant_id")
+  securityCaseId         String       @map("security_case_id")
+  fromQualificationState String?      @map("from_qualification_state")
+  toQualificationState   String       @map("to_qualification_state")
+  fromReportingPathType  String?      @map("from_reporting_path_type")
+  toReportingPathType    String       @map("to_reporting_path_type")
+  reason                 String?      @db.Text
+  evidenceBasis          String?      @map("evidence_basis") @db.Text
+  decidedByUserId        String?      @map("decided_by_user_id")
+  decidedAt              DateTime     @default(now()) @map("decided_at") @db.Timestamptz
+  tenant                 Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  securityCase           SecurityCase @relation(fields: [securityCaseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, securityCaseId, decidedAt])
+  @@map("case_decision_history")
+  @@schema("public")
+}
+
+model LaneDraftState {
+  id              String       @id @default(uuid())
+  tenantId        String       @map("tenant_id")
+  securityCaseId  String       @map("security_case_id")
+  laneType        String       @map("lane_type")
+  draftJson       Json         @map("draft_json")
+  updatedByUserId String?      @map("updated_by_user_id")
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  tenant          Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  securityCase    SecurityCase @relation(fields: [securityCaseId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, securityCaseId, laneType])
+  @@index([tenantId, updatedAt])
+  @@map("lane_draft_state")
+  @@schema("public")
+}
+
+model UserNoticeDeliveryLog {
+  id                String          @id @default(uuid())
+  tenantId          String          @map("tenant_id")
+  securityCaseId    String          @map("security_case_id")
+  reportArtifactId  String?         @map("report_artifact_id")
+  deliveryChannel   String          @map("delivery_channel")
+  deliveryTarget    String          @map("delivery_target")
+  publishedAt       DateTime?       @map("published_at") @db.Timestamptz
+  publishedByUserId String?         @map("published_by_user_id")
+  status            String
+  notes             String?         @db.Text
+  tenant            Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  securityCase      SecurityCase    @relation(fields: [securityCaseId], references: [id], onDelete: Cascade)
+  reportArtifact    ReportArtifact? @relation(fields: [reportArtifactId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, securityCaseId, publishedAt])
+  @@map("user_notice_delivery_log")
+  @@schema("public")
+}
+
+model UploadGrouping {
+  id               String                      @id @default(uuid())
+  tenantId         String                      @map("tenant_id")
+  productFamilyId  String                      @map("product_family_id")
+  category         String
+  owner            String
+  note             String?
+  tenant           Tenant                      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  productFamily    ProductFamily               @relation(fields: [productFamilyId], references: [id], onDelete: Cascade)
+  releaseLinks     UploadGroupingRelease[]
+  productListLinks UploadProductListGrouping[]
+  uploadJobs       UploadJob[]
+
+  @@index([tenantId, productFamilyId])
+  @@map("upload_grouping")
+  @@schema("public")
+}
+
+model UploadGroupingRelease {
+  id               String         @id @default(uuid())
+  tenantId         String         @map("tenant_id")
+  uploadGroupingId String         @map("upload_grouping_id")
+  productReleaseId String         @map("product_release_id")
+  tenant           Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  uploadGrouping   UploadGrouping @relation(fields: [uploadGroupingId], references: [id], onDelete: Cascade)
+  productRelease   ProductRelease @relation(fields: [productReleaseId], references: [id], onDelete: Cascade)
+
+  @@unique([uploadGroupingId, productReleaseId])
+  @@map("upload_grouping_release")
+  @@schema("public")
+}
+
+model UploadProductList {
+  id            String                      @id @default(uuid())
+  tenantId      String                      @map("tenant_id")
+  label         String
+  owner         String
+  summary       String?
+  tenant        Tenant                      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  items         UploadProductListItem[]
+  groupingLinks UploadProductListGrouping[]
+  uploadJobs    UploadJob[]
+
+  @@index([tenantId, label])
+  @@map("upload_product_list")
+  @@schema("public")
+}
+
+model UploadProductListItem {
+  id                  String            @id @default(uuid())
+  tenantId            String            @map("tenant_id")
+  uploadProductListId String            @map("upload_product_list_id")
+  productReleaseId    String            @map("product_release_id")
+  tenant              Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  uploadProductList   UploadProductList @relation(fields: [uploadProductListId], references: [id], onDelete: Cascade)
+  productRelease      ProductRelease    @relation(fields: [productReleaseId], references: [id], onDelete: Cascade)
+
+  @@unique([uploadProductListId, productReleaseId])
+  @@map("upload_product_list_item")
+  @@schema("public")
+}
+
+model UploadProductListGrouping {
+  id                  String            @id @default(uuid())
+  tenantId            String            @map("tenant_id")
+  uploadProductListId String            @map("upload_product_list_id")
+  uploadGroupingId    String            @map("upload_grouping_id")
+  tenant              Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  uploadProductList   UploadProductList @relation(fields: [uploadProductListId], references: [id], onDelete: Cascade)
+  uploadGrouping      UploadGrouping    @relation(fields: [uploadGroupingId], references: [id], onDelete: Cascade)
+
+  @@unique([uploadProductListId, uploadGroupingId])
+  @@map("upload_product_list_grouping")
+  @@schema("public")
+}
+
+model UploadJob {
+  id                  String             @id @default(uuid())
+  tenantId            String             @map("tenant_id")
+  uploadProductListId String?            @map("upload_product_list_id")
+  uploadGroupingId    String?            @map("upload_grouping_id")
+  uploadType          BomType            @map("upload_type")
+  fileName            String             @map("file_name")
+  status              String
+  uploadedAt          DateTime           @default(now()) @map("uploaded_at") @db.Timestamptz
+  owner               String
+  summary             String?
+  tenant              Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  uploadProductList   UploadProductList? @relation(fields: [uploadProductListId], references: [id], onDelete: SetNull)
+  uploadGrouping      UploadGrouping?    @relation(fields: [uploadGroupingId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, uploadedAt])
+  @@map("upload_job")
+  @@schema("public")
+}
+
+model WorkspacePreference {
+  id        String   @id @default(uuid())
+  tenantId  String?  @map("tenant_id")
+  scope     String
+  key       String
+  value     Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  tenant    Tenant?  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, scope, key])
+  @@map("workspace_preference")
+  @@schema("public")
+}
+
+model service_file_upload_session {
+  id                   String             @id @default(dbgenerated("gen_nano_id('service_file_upload_session'::text)"))
+  asset_id             String
+  service_key          String
+  company_code         String
+  status               String             @default("OPEN")
+  expires_at           DateTime           @db.Timestamptz(6)
+  completed_at         DateTime?          @db.Timestamptz(6)
+  request_payload_json Json               @default("{}")
+  validation_error     String?
+  created_at           DateTime           @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime           @default(now()) @db.Timestamptz(6)
+  service_file_asset   service_file_asset @relation(fields: [asset_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([asset_id, status, expires_at], map: "idx_service_file_upload_session_asset_status")
+  @@index([service_key, company_code, status, expires_at], map: "idx_service_file_upload_session_service_company_status")
+  @@schema("public")
+}
+
+// Duplicate submission_log removed - use SubmissionLog instead
+
+model tenant_db_connection {
+  id                     String         @id @default(dbgenerated("gen_nano_id('tenant_db_connection'::text)")) @db.VarChar(100)
+  tenant_id              String         @db.VarChar(100)
+  company_code           String
+  connection_name        String         @default("primary")
+  db_host                String
+  db_port                Int            @default(5432)
+  db_name                String
+  db_user                String
+  db_password            String
+  db_schema              String         @default("public")
+  ssl_mode               DbSslMode      @default(require)
+  tls_min_version        TlsMinVersion  @default(tlsv1_3)
+  tls_verify_server_cert Boolean        @default(true)
+  tls_server_name        String?
+  tls_ca_cert_pem        String?
+  version                BigInt         @default(1)
+  connection_verified_at DateTime?      @db.Timestamptz(6)
+  is_active              Boolean        @default(true)
+  is_deleted             Boolean        @default(false)
+  created_by             String?        @db.VarChar(100)
+  created_at             DateTime       @default(now()) @db.Timestamptz(6)
+  updated_by             String?        @db.VarChar(100)
+  updated_at             DateTime       @default(now()) @db.Timestamptz(6)
+  deleted_by             String?        @db.VarChar(100)
+  deleted_at             DateTime?      @db.Timestamptz(6)
+  tenant_registry        TenantRegistry @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([company_code, connection_name, is_deleted], map: "uq_tenant_db_connection_company_conn_deleted")
+  @@index([company_code, is_active, is_deleted], map: "idx_tenant_db_connection_company_active")
+  @@index([tenant_id], map: "idx_tenant_db_connection_tenant_id")
+  @@schema("public")
+}
+
+// Duplicate upload_grouping removed - use UploadGrouping instead
+
+// Duplicate upload_grouping_release removed - use UploadGroupingRelease instead
+
+// Duplicate upload_job removed - use UploadJob instead
+
+// Duplicate upload_product_list removed - use UploadProductList instead
+
+// Duplicate upload_product_list_grouping removed - use UploadProductListGrouping instead
+
+// Duplicate upload_product_list_item removed - use UploadProductListItem instead
+
+// Duplicate workspace_preference removed - use WorkspacePreference instead
+
+model CraWorkspacePreference {
+  id        String   @id @default(uuid())
+  scope     String
+  key       String
+  value     Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([scope, key])
+  @@map("cra_workspace_preference")
+  @@schema("public")
+}
+
+model CraUserTenantAccess {
+  id                String   @id @default(uuid())
+  userEmail         String   @map("user_email")
+  userSub           String?  @map("user_sub")
+  sourceCompanyCode String?  @map("source_company_code")
+  accountType       String?  @map("account_type")
+  targetCompanyCode String   @map("target_company_code")
+  accessRole        String?  @map("access_role")
+  isDefault         Boolean  @default(false) @map("is_default")
+  status            String   @default("active")
+  notes             String?
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([userEmail, targetCompanyCode], map: "cra_user_tenant_access_user_email_target_company_code_key")
+  @@index([userEmail, status], map: "cra_user_tenant_access_user_email_status_idx")
+  @@index([userSub, status])
+  @@index([targetCompanyCode, status])
+  @@map("cra_user_tenant_access")
+  @@schema("public")
+}
+
 enum LoginStatus {
   active
+  inactive
   locked
   failed
   disabled
@@ -50,6 +1954,7 @@ enum AccountType {
   central_admin
   tenant_admin
   tenant_user
+  tenant_client
 
   @@map("account_type_enum")
   @@schema("public")
@@ -57,27 +1962,18 @@ enum AccountType {
 
 enum MfaMethod {
   email
-  totp
   sms
+  totp
 
   @@map("mfa_method_enum")
   @@schema("public")
 }
 
-enum UserType {
-  superadmin
-  clientAdmin
-  client
-
-  @@map("user_type_enum")
-  @@schema("public")
-}
-
 enum CentralUserRole {
   superadmin
-  admin
-  auditor
-  operator
+  central_admin
+  tenant_admin
+  tenant_user
 
   @@map("central_user_role_enum")
   @@schema("public")
@@ -104,7 +2000,6 @@ enum TenantSchemaMigrationStatus {
 enum TenantStatus {
   active
   suspended
-  provisioning
   terminated
 
   @@map("tenant_status_enum")
@@ -169,7 +2064,6 @@ enum TenantProvisionSagaStatus {
   running
   completed
   failed
-  cancelled
 
   @@map("tenant_provision_saga_status_enum")
   @@schema("public")
@@ -177,10 +2071,9 @@ enum TenantProvisionSagaStatus {
 
 enum TenantProvisionSagaStepStatus {
   pending
-  processing
+  in_progress
   completed
   failed
-  skipped
 
   @@map("tenant_provision_saga_step_status_enum")
   @@schema("public")
@@ -221,6 +2114,138 @@ enum TenantDbEndpointStatus {
   @@schema("public")
 }
 
+enum BomDocumentStorageKind {
+  INLINE_JSON
+  INLINE_TEXT
+  EXTERNAL_URL
+  OBJECT_STORAGE
+
+  @@schema("public")
+}
+
+enum BomDocumentUploadStatus {
+  PENDING_UPLOAD
+  UPLOADED
+  FAILED
+
+  @@schema("public")
+}
+
+enum BomType {
+  SBOM
+  HBOM
+
+  @@schema("public")
+}
+
+enum CaseSeverity {
+  CRITICAL
+  HIGH
+  MEDIUM
+
+  @@schema("public")
+}
+
+enum CaseType {
+  ACTIVELY_EXPLOITED_VULNERABILITY
+  SEVERE_INCIDENT
+  OTHER_VULNERABILITY
+
+  @@schema("public")
+}
+
+enum ProductMaintenanceLogType {
+  SCAN
+  TRIAGE
+  MITIGATION
+  SUBMISSION
+  CUSTOMER_NOTICE
+  ADVISORY
+
+  @@schema("public")
+}
+
+enum ReportArtifactType {
+  EARLY_WARNING_24H
+  NOTIFICATION_72H
+  FINAL_REPORT
+  USER_NOTIFICATION_DRAFT
+
+  @@schema("public")
+}
+
+enum ReportingClockType {
+  EARLY_WARNING_24H
+  NOTIFICATION_72H
+  FINAL_REPORT
+
+  @@schema("public")
+}
+
+enum Tone {
+  NAVY
+  TEAL
+  ROSE
+  AMBER
+  GREEN
+
+  @@schema("public")
+}
+
+enum WorkflowState {
+  DONE
+  ACTIVE
+  PENDING
+  NOT_NEEDED
+
+  @@schema("public")
+}
+
+enum CraTeamRole {
+  admin
+  member
+  viewer
+
+  @@map("cra_team_role")
+  @@schema("public")
+}
+
+enum ReportSubmissionMode {
+  DIRECT
+  STAGED
+  DRAFT
+
+  @@map("report_submission_mode")
+  @@schema("public")
+}
+
+enum ReportExportFormat {
+  PDF
+  DOCX
+  XLSX
+
+  @@map("report_export_format")
+  @@schema("public")
+}
+
+enum ReportExportJobStatus {
+  QUEUED
+  PROCESSING
+  COMPLETED
+  FAILED
+
+  @@map("report_export_job_status")
+  @@schema("public")
+}
+
+enum ReportExportStorageKind {
+  CLOUD
+  LOCAL
+
+  @@map("report_export_storage_kind")
+  @@schema("public")
+}
+
 enum MqStatus {
   queued
   published
@@ -232,562 +2257,6 @@ enum MqStatus {
   @@map("mq_status")
   @@schema("mq")
 }
-
-model Login {
-  id          String      @id @default(dbgenerated("gen_nano_id('login')"))
-  companyCode String      @map("company_code")
-  accountType AccountType @map("account_type")
-
-  email        String
-  passwordHash String      @map("password_hash")
-  status       LoginStatus @default(active)
-
-  mfaSkip       Boolean    @default(false) @map("mfa_skip")
-  mfaSkipReason String?    @map("mfa_skip_reason")
-  mfaMethod     MfaMethod? @default(email) @map("mfa_method")
-
-  lastLoginAt    DateTime? @map("last_login_at") // ✅ THIS LINE
-  failedAttempts Int       @default(0) @map("failed_attempts")
-  lockedAt       DateTime? @map("locked_at")
-
-  createdBy String?  @map("created_by")
-  createdAt DateTime @default(now()) @map("created_at")
-
-  mfaTokens    MfaToken[]            @relation("login_mfa_tokens")
-  loginHistory CentralLoginHistory[]
-
-  @@unique([companyCode, email], map: "login_company_code_email_key")
-  @@map("login")
-  @@schema("public")
-}
-
-model MfaToken {
-  id String @id @default(dbgenerated("gen_nano_id('mfa_token')"))
-
-  loginId String @map("_id")
-
-  login Login @relation("login_mfa_tokens", fields: [loginId], references: [id], onDelete: Cascade)
-
-  token     String
-  used      Boolean  @default(false)
-  expiresAt DateTime @map("expires_at")
-
-  createdAt DateTime @default(now()) @map("created_at")
-  createdBy String?  @map("created_by")
-
-  @@index([loginId])
-  @@index([token])
-  @@index([used])
-  @@map("mfa_token")
-  @@schema("public")
-}
-
-// ---------------------------------------------------------------------------
-// LOGIN HISTORY
-// ---------------------------------------------------------------------------
-
-model AuditLog {
-  id          String   @id @default(dbgenerated("gen_nano_id('audit_logs')"))
-  userId      String?  @map("user_id")
-  action      String
-  tableName   String   @map("table_name")
-  eventType   String   @map("event_type")
-  eventDetail Json?    @map("event_detail")
-  ipAddress   String?  @map("ip_address")
-  userAgent   String?  @map("user_agent")
-  createdAt   DateTime @default(now()) @map("created_at")
-
-  @@map("audit_logs")
-  @@schema("public")
-}
-
-// Example central models (match your existing tables):
-model CentralUser {
-  id          String  @id @default(dbgenerated("gen_nano_id('central_user')"))
-  username    String  @unique
-  companyCode String  @map("company_code")
-  email       String
-  displayName String? @map("display_name")
-
-  // Enhanced fields for tenant-user-creation spec
-  fullName    String? @map("full_name")
-  phoneNumber String? @map("phone_number")
-  tenantId    String? @map("tenant_id") // Reference to tenant for tenant_admin users
-
-  mfaEnabled     Boolean           @default(false) @map("mfa_enabled")
-  role           CentralUserRole   @default(superadmin)
-  failedAttempts Int               @default(0) @map("failed_attempts")
-  lockedAt       DateTime?         @map("locked_at")
-  status         CentralUserStatus @default(active)
-
-  // Enhanced administrative privileges for central_admin users
-  administrativePrivileges Json?   @map("administrative_privileges") @db.JsonB
-  notes                    String? @map("notes")
-
-  createdBy String?   @map("created_by")
-  createdAt DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
-  updatedBy String?   @map("updated_by")
-  updatedAt DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
-  deletedBy String?   @map("deleted_by")
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
-  isDeleted Boolean   @default(false) @map("is_deleted")
-
-  loginHistory         CentralLoginHistory[]
-  approvalRequestsMade TenantUserApprovalRequest[] @relation("approval_requested_by")
-
-  approvalRequestsReviewed TenantUserApprovalRequest[] @relation("approval_reviewed_by")
-
-  @@unique([companyCode, email], map: "central_user_company_code_email_key")
-  @@index([companyCode, email], map: "idx_central_user_company_email")
-  @@map("central_user")
-  @@schema("public")
-}
-
-model CentralLoginHistory {
-  id                   String  @id @default(dbgenerated("gen_nano_id('central_login_history')"))
-  loginId              String? @map("login_id")
-  login                Login?  @relation(fields: [loginId], references: [id], onDelete: SetNull)
-  centralUserId        String? @map("central_user_id")
-  attemptedCompanyCode String? @map("attempted_company_code")
-  attemptedAccount     String? @map("attempted_account")
-
-  ipAddress String?  @map("ip_address")
-  userAgent String?  @map("user_agent")
-  loginAt   DateTime @default(dbgenerated("now()")) @map("login_at") @db.Timestamptz
-
-  success       Boolean
-  failureReason String? @map("failure_reason")
-
-  createdBy String?  @map("created_by")
-  createdAt DateTime @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
-
-  centralUser CentralUser? @relation(fields: [centralUserId], references: [id])
-
-  @@index([centralUserId])
-  @@index([loginAt])
-  @@index([attemptedCompanyCode])
-  @@index([attemptedAccount])
-  @@map("central_login_history")
-  @@schema("public")
-}
-
-model TenantUserApprovalRequest {
-  id String @id @default(dbgenerated("gen_nano_id('tenant_user_approval_request','central')"))
-
-  tenantId    String @map("tenant_id")
-  companyCode String @map("company_code")
-
-  tenantUserId String @map("tenant_user_id")
-
-  requestedBy String  @map("requested_by")
-  reviewedBy  String? @map("reviewed_by")
-
-  payload Json
-  status  TenantUserApprovalStatus @default(pending)
-
-  reviewedAt    DateTime? @map("reviewed_at")
-  reviewComment String?   @map("review_comment")
-
-  // Enhanced batch processing support
-  batchId String? @map("batch_id")
-
-  createdBy String?   @map("created_by")
-  createdAt DateTime  @default(now()) @map("created_at")
-  updatedBy String?   @map("updated_by")
-  updatedAt DateTime  @default(now()) @map("updated_at")
-  deletedBy String?   @map("deleted_by")
-  deletedAt DateTime? @map("deleted_at")
-  isDeleted Boolean   @default(false) @map("is_deleted")
-
-  tenant    TenantRegistry @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  requester CentralUser    @relation("approval_requested_by", fields: [requestedBy], references: [id])
-  reviewer  CentralUser?   @relation("approval_reviewed_by", fields: [reviewedBy], references: [id])
-
-  @@index([status])
-  @@index([tenantId])
-  @@index([companyCode])
-  @@index([batchId])
-  @@map("tenant_user_approval_request")
-  @@schema("public")
-}
-
-model TenantRegistry {
-  // -------------------------------------------------------------------
-  // Identity
-  // -------------------------------------------------------------------
-  id          String @id @default(dbgenerated("gen_nano_id('tenant_registry')"))
-  companyCode String @unique @map("company_code")
-
-  // Enhanced company information fields for tenant-user-creation spec
-  companyLegalNameEn    String @map("company_legal_name_en")
-  companyLocalName      String @map("company_local_name")
-  businessAccountNumber String @unique @map("business_account_number")
-  primaryDomainName     String @map("primary_domain_name")
-  countryRegion         String @map("country_region")
-
-  registeredAddress String @map("registered_address")
-
-  // -------------------------------------------------------------------
-  // Contact (operational)
-  // -------------------------------------------------------------------
-  contactPersonName String  @map("contact_person_name")
-  contactPosition   String? @map("contact_position")
-  telephoneNumber   String  @map("telephone_number")
-  officePhone       String? @map("office_phone")
-  officeExt         String? @map("office_ext")
-  mobilePhone       String? @map("mobile_phone")
-  contactEmail      String? @map("contact_email")
-  website           String? @map("website")
-
-  // -------------------------------------------------------------------
-  // Subscription / Commercial - Enhanced for tenant-user-creation
-  // -------------------------------------------------------------------
-  registrationPlan           TenantPlan @map("registration_plan")
-  subscriptionPeriod         String     @map("subscription_period")
-  numberOfAuthorizedAccounts Int        @map("number_of_authorized_accounts")
-
-  coreServices Json @default("{}") @map("core_services") @db.JsonB
-  /**
-   * {
-   * "projectManagementSystem": true,
-   * "basicWorkflowManagementSystem": true
-   * }
-   */
-
-  additionalServices Json @default("{}") @map("additional_services") @db.JsonB
-  /**
-   * {
-   * "documentManagementSystem": false,
-   * "equipmentManagementSystem": false,
-   * "sampleManagementSystem": false,
-   * "testSuiteManagementSystem": false,
-   * "customizeWorkflowManagementSystem": false
-   * }
-   */
-
-  // -------------------------------------------------------------------
-  // Database / Provisioning - Enhanced for tenant-user-creation
-  // -------------------------------------------------------------------
-  tenantDbName              String @map("tenant_db_name")
-  databaseHostingType       String @map("database_hosting_type") // 'self-hosted' | 'service-provider'
-  databaseConnectionDetails Json?  @map("database_connection_details") @db.JsonB
-  preferredLanguage         String @map("preferred_language")
-
-  tenantSeq BigInt? @unique @map("tenant_seq")
-
-  connectionVerifiedAt DateTime? @map("connection_verified_at")
-
-  // -------------------------------------------------------------------
-  // Status / Lifecycle
-  // -------------------------------------------------------------------
-  status TenantStatus @default(provisioning)
-
-  provisionedAt   DateTime  @default(dbgenerated("now()")) @map("provisioned_at")
-  lastHealthCheck DateTime? @map("last_health_check")
-  lastNotifiedAt  DateTime? @map("last_notified_at")
-
-  // Enhanced notes field
-  notes String? @map("notes")
-
-  createdBy String?   @map("created_by")
-  createdAt DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
-  updatedBy String?   @map("updated_by")
-  updatedAt DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
-  deletedBy String?   @map("deleted_by")
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
-  isDeleted Boolean   @default(false) @map("is_deleted")
-
-  // -------------------------------------------------------------------
-  // Relations
-  // -------------------------------------------------------------------
-
-  approvalRequests TenantUserApprovalRequest[]
-  licenses         TenantLicense[]             @relation("tenantregistry_licenses")
-  migrations       TenantSchemaMigration[]     @relation("tenantregistry_migrations")
-  dbProvision      TenantDbProvision?
-  dbEndpoint       TenantDbEndpoint?           @relation("tenantregistry_db_endpoint")
-
-  @@map("tenant_registry")
-  @@schema("public")
-}
-
-model TenantLicense {
-  id       String @id @default(dbgenerated("gen_nano_id('tenant_license')"))
-  tenantId String @map("tenant_id")
-
-  registry TenantRegistry @relation("tenantregistry_licenses", fields: [tenantId], references: [id], onDelete: Cascade)
-
-  // Enhanced quota management fields for tenant-user-creation spec
-  licenseType String @map("license_type")
-  quotaLimit  Int    @default(100) @map("quota_limit")
-  quotaUsed   Int    @default(0) @map("quota_used")
-
-  modules   Json?               @default("[]")
-  issuedAt  DateTime            @map("issued_at") @db.Timestamptz
-  expiresAt DateTime?           @map("expires_at") @db.Timestamptz
-  status    TenantLicenseStatus @default(active)
-
-  // audit fields …
-  createdBy String?   @map("created_by")
-  createdAt DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
-  updatedBy String?   @map("updated_by")
-  updatedAt DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
-  deletedBy String?   @map("deleted_by")
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
-  isDeleted Boolean   @default(false) @map("is_deleted")
-
-  @@map("tenant_license")
-  @@schema("public")
-}
-
-model TenantSchemaMigration {
-  id            String         @id @default(dbgenerated("gen_nano_id('tenant_schema_migration')")) @db.VarChar(100)
-  registry      TenantRegistry @relation("tenantregistry_migrations", fields: [tenantId], references: [id], onDelete: Cascade)
-  tenantId      String         @map("tenant_id")
-  companyCode   String         @map("company_code")
-  migrationName String         @map("migration_name")
-  migrationFile String?        @map("migration_file")
-
-  appliedAt DateTime @default(dbgenerated("now()")) @map("applied_at") @db.Timestamptz
-  appliedBy String?  @map("applied_by")
-
-  notes String?
-
-  status TenantSchemaMigrationStatus @default(pending)
-
-  // == Standard audit fields ==
-  createdBy String?   @map("created_by") @db.VarChar(100)
-  createdAt DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
-  updatedBy String?   @map("updated_by") @db.VarChar(100)
-  updatedAt DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
-  deletedBy String?   @map("deleted_by") @db.VarChar(100)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
-  isDeleted Boolean   @default(false) @map("is_deleted")
-
-  @@map("tenant_schema_migration")
-  @@schema("public")
-}
-
-model TenantDbProvision {
-  id String @id @default(dbgenerated("gen_nano_id('tenant_db_provision')"))
-
-  tenantId    String @map("tenant_id")
-  companyCode String @map("company_code")
-
-  dbName String @map("db_name")
-  dbHost String @map("db_host")
-
-  provisionMethod ProvisionMethod       @map("provision_method")
-  status          TenantProvisionStatus
-
-  startedAt   DateTime? @map("started_at")
-  completedAt DateTime? @map("completed_at")
-
-  executedBy String? @map("executed_by")
-
-  createdBy String?  @map("created_by")
-  createdAt DateTime @default(now()) @map("created_at")
-
-  updatedBy String?  @map("updated_by")
-  updatedAt DateTime @default(now()) @map("updated_at")
-
-  deletedBy String?   @map("deleted_by")
-  deletedAt DateTime? @map("deleted_at")
-  isDeleted Boolean   @default(false) @map("is_deleted")
-
-  // 🔗 RELATION (this is why TenantRegistry references it)
-  tenant TenantRegistry @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-
-  @@unique([tenantId])
-  @@index([companyCode])
-  @@index([status])
-  @@map("tenant_db_provision")
-  @@schema("public")
-}
-
-model TenantProvisionSaga {
-  id String @id @default(dbgenerated("gen_nano_id('tenant_provision_saga')"))
-
-  sagaType    String  @map("saga_type") @db.VarChar(50)
-  requestId   String? @map("request_id")
-  tenantId    String? @map("tenant_id")
-  tenantCode  String? @map("tenant_code")
-  companyCode String? @map("company_code")
-
-  status      TenantProvisionSagaStatus @default(running)
-  currentStep String?                   @map("current_step") @db.VarChar(50)
-
-  contextPayload   Json?   @map("context_payload") @db.JsonB
-  lastErrorCode    String? @map("last_error_code")
-  lastErrorMessage String? @map("last_error_message")
-  retryCount       Int     @default(0) @map("retry_count")
-
-  startedAt   DateTime  @default(dbgenerated("now()")) @map("started_at") @db.Timestamptz
-  completedAt DateTime? @map("completed_at") @db.Timestamptz
-  failedAt    DateTime? @map("failed_at") @db.Timestamptz
-
-  createdBy String?   @map("created_by")
-  createdAt DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
-  updatedBy String?   @map("updated_by")
-  updatedAt DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
-  deletedBy String?   @map("deleted_by")
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
-  isDeleted Boolean   @default(false) @map("is_deleted")
-
-  steps TenantProvisionSagaStep[]
-
-  @@index([requestId])
-  @@index([tenantId])
-  @@index([tenantCode])
-  @@index([companyCode])
-  @@index([status])
-  @@map("tenant_provision_saga")
-  @@schema("public")
-}
-
-model TenantProvisionSagaStep {
-  id String @id @default(dbgenerated("gen_nano_id('tenant_provision_saga_step')"))
-
-  sagaId String @map("saga_id")
-
-  stepName String                        @map("step_name") @db.VarChar(50)
-  status   TenantProvisionSagaStepStatus @default(pending)
-
-  attemptCount   Int     @default(0) @map("attempt_count")
-  idempotencyKey String  @map("idempotency_key")
-  inputPayload   Json?   @map("input_payload") @db.JsonB
-  outputPayload  Json?   @map("output_payload") @db.JsonB
-  errorMessage   String? @map("error_message")
-
-  startedAt   DateTime? @map("started_at") @db.Timestamptz
-  completedAt DateTime? @map("completed_at") @db.Timestamptz
-  failedAt    DateTime? @map("failed_at") @db.Timestamptz
-
-  createdBy String?   @map("created_by")
-  createdAt DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
-  updatedBy String?   @map("updated_by")
-  updatedAt DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
-  deletedBy String?   @map("deleted_by")
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
-  isDeleted Boolean   @default(false) @map("is_deleted")
-
-  saga TenantProvisionSaga @relation(fields: [sagaId], references: [id], onDelete: Cascade)
-
-  @@unique([sagaId, stepName], map: "uq_tenant_provision_saga_step")
-  @@unique([idempotencyKey], map: "uq_tenant_provision_saga_step_idempotency")
-  @@index([sagaId], map: "idx_tenant_provision_saga_step_saga_id")
-  @@index([status], map: "idx_tenant_provision_saga_step_status")
-  @@index([stepName], map: "idx_tenant_provision_saga_step_name")
-  @@map("tenant_provision_saga_step")
-  @@schema("public")
-}
-
-
-
-model TenantDbEndpoint {
-  tenantId String @id @map("tenant_id") @db.VarChar(100)
-
-  dbHost        String  @map("db_host")
-  dbPort        Int     @default(5432) @map("db_port")
-  dbName        String  @map("db_name")
-  dbUser        String  @map("db_user")
-  dbPassword    String? @map("db_password")
-  credentialRef String  @default("inline_encrypted") @map("credential_ref")
-
-  sslMode             DbSslMode              @default(require) @map("ssl_mode")
-  tlsMinVersion       TlsMinVersion          @default(tlsv1_3) @map("tls_min_version")
-  tlsVerifyServerCert Boolean                @default(true) @map("tls_verify_server_cert")
-  tlsServerName       String?                @map("tls_server_name")
-  caCertRef           String?                @map("ca_cert_ref")
-  tlsCaCertPem        String?                @map("tls_ca_cert_pem")
-  connectTimeoutMs    Int                    @default(3000) @map("connect_timeout_ms")
-  poolMin             Int                    @default(1) @map("pool_min")
-  poolMax             Int                    @default(20) @map("pool_max")
-  status              TenantDbEndpointStatus @default(active)
-  version             BigInt                 @default(1)
-  siteCode String @default("UAT") @map("site_code")
-
-
-  createdAt DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
-  createdBy String?   @map("created_by")
-  updatedAt DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
-  updatedBy String    @default("system") @map("updated_by")
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
-  deletedBy String?   @map("deleted_by")
-  isDeleted Boolean   @default(false) @map("is_deleted")
-
-  registry TenantRegistry @relation("tenantregistry_db_endpoint", fields: [tenantId], references: [id], onDelete: Cascade)
-
-  @@index([status, isDeleted], map: "idx_tenant_db_endpoint_status")
-  @@index([updatedAt(sort: Desc)], map: "idx_tenant_db_endpoint_updated_at")
-  @@map("tenant_db_endpoint")
-  @@schema("public")
-}
-
-model TenantDbChangeLog {
-  id String @id @default(dbgenerated("gen_nano_id('tenant_db_change_log')"))
-
-  tenantId   String   @map("tenant_id") @db.VarChar(100)
-  version    BigInt
-  action     String
-  changedBy  String?  @map("changed_by")
-  changedAt  DateTime @default(dbgenerated("now()")) @map("changed_at") @db.Timestamptz
-  beforeData Json?    @map("before_data") @db.JsonB
-  afterData  Json?    @map("after_data") @db.JsonB
-
-  @@index([tenantId, changedAt(sort: Desc)], map: "idx_tenant_db_change_log_tenant_changed_at")
-  @@map("tenant_db_change_log")
-  @@schema("public")
-}
-
-model CentralAuditLog {
-  id       String  @id @default(dbgenerated("gen_nano_id('central_audit_logs')")) @db.VarChar(100)
-  tenantId String? @map("tenant_id")
-
-  // Enhanced audit fields for tenant-user-creation spec
-  userId       String? @map("user_id")
-  action       String
-  entityType   String  @map("entity_type")
-  entityId     String? @map("entity_id")
-  workflowType String  @map("workflow_type")
-
-  // Legacy fields for backward compatibility
-  tableName String  @map("table_name")
-  recordId  String? @map("record_id")
-  oldData   Json?   @map("old_data")
-  newData   Json?   @map("new_data")
-
-  // Enhanced metadata and compliance
-  details         Json?    @map("details") @db.JsonB
-  complianceFlags String[] @map("compliance_flags")
-
-  description String?
-  performedBy String?  @map("performed_by")
-  performedAt DateTime @default(dbgenerated("now()")) @map("performed_at") @db.Timestamptz
-
-  ipAddress String? @map("ip_address")
-  userAgent String? @map("user_agent")
-  sessionId String? @map("session_id")
-
-  // == Standard audit fields ==
-  createdBy String?   @map("created_by") @db.VarChar(100)
-  createdAt DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
-  updatedBy String?   @map("updated_by") @db.VarChar(100)
-  updatedAt DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
-  deletedBy String?   @map("deleted_by") @db.VarChar(100)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
-  isDeleted Boolean   @default(false) @map("is_deleted")
-
-  @@index([tenantId])
-  @@index([performedAt])
-  @@index([userId])
-  @@index([workflowType])
-  @@index([action])
-  @@map("central_audit_logs")
-  @@schema("public")
-}
-
-
 
 model MqRequestLog {
   requestId       String   @id @default(dbgenerated("gen_nano_id('mq_req')"))
@@ -1016,253 +2485,4 @@ model MqInbox {
   @@index([requestId], map: "idx_mq_inbox_request_id")
   @@map("mq_inbox")
   @@schema("mq")
-}
-
-model OsServiceRegistry {
-  id                     String    @id @default(dbgenerated("gen_nano_id('os_service_registry')")) @db.VarChar(100)
-  environmentCode        String    @default("shared") @map("environment_code")
-  serviceKey             String?   @map("service_key")
-  appId                  String    @map("app_id")
-  kind                   String    @default("micro")
-  launchUrl              String    @map("launch_url")
-  iconUrl                String?   @map("icon_url")
-  authMode               String    @default("none") @map("auth_mode")
-  sortOrder              Int       @default(1000) @map("sort_order")
-  requiresCentralAdmin   Boolean   @default(false) @map("requires_central_admin")
-  allowedAccountTypes    Json      @default("[]") @map("allowed_account_types") @db.JsonB
-  allowedDisplayRoleKeys Json      @default("[]") @map("allowed_display_role_keys") @db.JsonB
-  allowedCompanyCodes    Json      @default("[]") @map("allowed_company_codes") @db.JsonB
-  allowedTenantRoleNames Json      @default("[]") @map("allowed_tenant_role_names") @db.JsonB
-  searchKeywords         Json      @default("[]") @map("search_keywords") @db.JsonB
-  isEnabled              Boolean   @default(true) @map("is_enabled")
-  createdBy              String?   @map("created_by") @db.VarChar(100)
-  createdAt              DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
-  updatedBy              String?   @map("updated_by") @db.VarChar(100)
-  updatedAt              DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
-  deletedBy              String?   @map("deleted_by") @db.VarChar(100)
-  deletedAt              DateTime? @map("deleted_at") @db.Timestamptz
-  isDeleted              Boolean   @default(false) @map("is_deleted")
-
-  translations OsServiceI18n[]
-
-  @@unique([environmentCode, appId], map: "uq_os_service_registry_environment_app")
-  @@index([environmentCode, serviceKey], map: "idx_os_service_registry_env_service_key")
-  @@index([environmentCode, isEnabled, isDeleted, sortOrder], map: "idx_os_service_registry_env_enabled_sort")
-  @@map("os_service_registry")
-  @@schema("public")
-}
-
-model OsServiceI18n {
-  id             String    @id @default(dbgenerated("gen_nano_id('os_service_i18n')")) @db.VarChar(100)
-  serviceId      String    @map("service_id") @db.VarChar(100)
-  locale         String
-  title          String
-  badge          String?
-  description    String?
-  searchKeywords Json      @default("[]") @map("search_keywords") @db.JsonB
-  createdBy      String?   @map("created_by") @db.VarChar(100)
-  createdAt      DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
-  updatedBy      String?   @map("updated_by") @db.VarChar(100)
-  updatedAt      DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
-  deletedBy      String?   @map("deleted_by") @db.VarChar(100)
-  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz
-  isDeleted      Boolean   @default(false) @map("is_deleted")
-
-  service OsServiceRegistry @relation(fields: [serviceId], references: [id], onDelete: Cascade)
-
-  @@unique([serviceId, locale, isDeleted], map: "uq_os_service_i18n_service_locale_deleted")
-  @@index([locale, isDeleted], map: "idx_os_service_i18n_locale_deleted")
-  @@map("os_service_i18n")
-  @@schema("public")
-}
-
-model ServiceCatalogRelease {
-  id                   String    @id @default(dbgenerated("gen_nano_id('service_catalog_release')")) @db.VarChar(100)
-  sourceProvider       String    @default("gitea") @map("source_provider")
-  repoOwner            String    @map("repo_owner")
-  repoName             String    @map("repo_name")
-  repoFullName         String    @map("repo_full_name")
-  releaseExternalId    String?   @map("release_external_id")
-  releaseTag           String    @map("release_tag")
-  releaseName          String?   @map("release_name")
-  releaseBody          String?   @map("release_body")
-  releasePageUrl       String?   @map("release_page_url")
-  releaseApiUrl        String?   @map("release_api_url")
-  tarballUrl           String?   @map("tarball_url")
-  zipballUrl           String?   @map("zipball_url")
-  manifestPath         String    @default("theone-service.manifest.json") @map("manifest_path")
-  manifestStatus       String    @default("missing") @map("manifest_status")
-  manifestError        String?   @map("manifest_error")
-  manifestJson         Json      @default("{}") @map("manifest_json") @db.JsonB
-  serviceSlug          String?   @map("service_slug")
-  serviceKey           String?   @map("service_key")
-  displayNameZh        String?   @map("display_name_zh")
-  displayNameEn        String?   @map("display_name_en")
-  iconUrl              String?   @map("icon_url")
-  authMode             String?   @map("auth_mode")
-  kind                 String?
-  routeMode            String?   @map("route_mode")
-  routeSlug            String?   @map("route_slug")
-  frontendImage        String?   @map("frontend_image")
-  frontendInternalPort Int?      @map("frontend_internal_port")
-  backendImage         String?   @map("backend_image")
-  backendInternalPort  Int?      @map("backend_internal_port")
-  isPrerelease         Boolean   @default(false) @map("is_prerelease")
-  isDraft              Boolean   @default(false) @map("is_draft")
-  publishedAt          DateTime? @map("published_at") @db.Timestamptz
-  syncedAt             DateTime  @default(dbgenerated("now()")) @map("synced_at") @db.Timestamptz
-  createdBy            String?   @map("created_by") @db.VarChar(100)
-  createdAt            DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
-  updatedBy            String?   @map("updated_by") @db.VarChar(100)
-  updatedAt            DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
-  deletedBy            String?   @map("deleted_by") @db.VarChar(100)
-  deletedAt            DateTime? @map("deleted_at") @db.Timestamptz
-  isDeleted            Boolean   @default(false) @map("is_deleted")
-
-  installations ServiceInstallation[]
-
-  @@unique([sourceProvider, repoFullName, releaseTag, isDeleted], map: "uq_service_catalog_release_source_repo_tag_deleted")
-  @@index([serviceSlug, publishedAt], map: "idx_service_catalog_release_service_slug_published_at")
-  @@map("service_catalog_release")
-  @@schema("public")
-}
-
-model ServiceInstallation {
-  id               String    @id @default(dbgenerated("gen_nano_id('service_installation')")) @db.VarChar(100)
-  environmentCode  String    @map("environment_code")
-  serviceSlug      String    @map("service_slug")
-  appId            String?   @map("app_id")
-  serviceKey       String?   @map("service_key")
-  catalogReleaseId String?   @map("catalog_release_id") @db.VarChar(100)
-  desiredState     String    @default("installed") @map("desired_state")
-  installStatus    String    @default("draft") @map("install_status")
-  plannedLaunchUrl String?   @map("planned_launch_url")
-  installValues    Json      @default("{}") @map("install_values") @db.JsonB
-  notes            String?
-  lastError        String?   @map("last_error")
-  createdBy        String?   @map("created_by") @db.VarChar(100)
-  createdAt        DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
-  updatedBy        String?   @map("updated_by") @db.VarChar(100)
-  updatedAt        DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
-  deletedBy        String?   @map("deleted_by") @db.VarChar(100)
-  deletedAt        DateTime? @map("deleted_at") @db.Timestamptz
-  isDeleted        Boolean   @default(false) @map("is_deleted")
-
-  catalogRelease     ServiceCatalogRelease?    @relation(fields: [catalogReleaseId], references: [id], onDelete: SetNull)
-  runtimeAllocations ServiceRuntimeAllocation[]
-  routeBindings      ServiceRouteBinding[]
-  operations         ServiceInstallOperation[]
-
-  @@index([environmentCode, serviceSlug, isDeleted], map: "idx_service_installation_environment_service_deleted")
-  @@index([installStatus, desiredState, isDeleted], map: "idx_service_installation_status_state_deleted")
-  @@map("service_installation")
-  @@schema("public")
-}
-
-model ServiceRuntimeAllocation {
-  id              String    @id @default(dbgenerated("gen_nano_id('service_runtime_allocation')")) @db.VarChar(100)
-  installationId  String    @map("installation_id") @db.VarChar(100)
-  component       String
-  runtimeName     String?   @map("runtime_name")
-  containerName   String?   @map("container_name")
-  internalPort    Int?      @map("internal_port")
-  hostPort        Int?      @map("host_port")
-  healthUrl       String?   @map("health_url")
-  healthStatus    String    @default("unknown") @map("health_status")
-  runtimeMetadata Json      @default("{}") @map("runtime_metadata") @db.JsonB
-  createdBy       String?   @map("created_by") @db.VarChar(100)
-  createdAt       DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
-  updatedBy       String?   @map("updated_by") @db.VarChar(100)
-  updatedAt       DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
-  deletedBy       String?   @map("deleted_by") @db.VarChar(100)
-  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz
-  isDeleted       Boolean   @default(false) @map("is_deleted")
-
-  installation ServiceInstallation @relation(fields: [installationId], references: [id], onDelete: Cascade)
-
-  @@index([installationId, component, isDeleted], map: "idx_service_runtime_allocation_install_component_deleted")
-  @@map("service_runtime_allocation")
-  @@schema("public")
-}
-
-model ServiceRouteBinding {
-  id              String    @id @default(dbgenerated("gen_nano_id('service_route_binding')")) @db.VarChar(100)
-  installationId  String    @map("installation_id") @db.VarChar(100)
-  routeMode       String    @default("port") @map("route_mode")
-  routeHost       String?   @map("route_host")
-  routePath       String?   @map("route_path")
-  publicUrl       String?   @map("public_url")
-  ingressProvider String?   @map("ingress_provider")
-  bindingMetadata Json      @default("{}") @map("binding_metadata") @db.JsonB
-  isActive        Boolean   @default(true) @map("is_active")
-  createdBy       String?   @map("created_by") @db.VarChar(100)
-  createdAt       DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
-  updatedBy       String?   @map("updated_by") @db.VarChar(100)
-  updatedAt       DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
-  deletedBy       String?   @map("deleted_by") @db.VarChar(100)
-  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz
-  isDeleted       Boolean   @default(false) @map("is_deleted")
-
-  installation ServiceInstallation @relation(fields: [installationId], references: [id], onDelete: Cascade)
-
-  @@index([installationId, routeMode, isDeleted], map: "idx_service_route_binding_install_mode_deleted")
-  @@map("service_route_binding")
-  @@schema("public")
-}
-
-model ServiceInstallOperation {
-  id                  String    @id @default(dbgenerated("gen_nano_id('service_install_operation')")) @db.VarChar(100)
-  installationId      String?   @map("installation_id") @db.VarChar(100)
-  operationType       String    @map("operation_type")
-  status              String    @default("queued")
-  progressPercent     Int       @default(0) @map("progress_percent")
-  currentStep         String?   @map("current_step")
-  startedAt           DateTime? @map("started_at") @db.Timestamptz
-  finishedAt          DateTime? @map("finished_at") @db.Timestamptz
-  errorCode           String?   @map("error_code")
-  errorMessage        String?   @map("error_message")
-  recoveryHint        String?   @map("recovery_hint")
-  rollbackStatus      String    @default("not_required") @map("rollback_status")
-  rollbackPlan        Json      @default("{}") @map("rollback_plan") @db.JsonB
-  rollbackCompletedAt DateTime? @map("rollback_completed_at") @db.Timestamptz
-  metadata            Json      @default("{}") @db.JsonB
-  createdBy           String?   @map("created_by") @db.VarChar(100)
-  createdAt           DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
-  updatedBy           String?   @map("updated_by") @db.VarChar(100)
-  updatedAt           DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
-  deletedBy           String?   @map("deleted_by") @db.VarChar(100)
-  deletedAt           DateTime? @map("deleted_at") @db.Timestamptz
-  isDeleted           Boolean   @default(false) @map("is_deleted")
-
-  installation ServiceInstallation?        @relation(fields: [installationId], references: [id], onDelete: Cascade)
-  logs         ServiceInstallOperationLog[]
-
-  @@index([installationId, isDeleted, createdAt], map: "idx_service_install_operation_install_deleted_created")
-  @@index([status, rollbackStatus, isDeleted, createdAt], map: "idx_service_install_operation_status_rollback_deleted_created")
-  @@map("service_install_operation")
-  @@schema("public")
-}
-
-model ServiceInstallOperationLog {
-  id          String    @id @default(dbgenerated("gen_nano_id('service_install_operation_log')")) @db.VarChar(100)
-  operationId String    @map("operation_id") @db.VarChar(100)
-  logOrder    Int       @default(1) @map("log_order")
-  level       String    @default("info")
-  phase       String?
-  message     String
-  details     Json      @default("{}") @db.JsonB
-  occurredAt  DateTime  @default(dbgenerated("now()")) @map("occurred_at") @db.Timestamptz
-  createdBy   String?   @map("created_by") @db.VarChar(100)
-  createdAt   DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
-  updatedBy   String?   @map("updated_by") @db.VarChar(100)
-  updatedAt   DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
-  deletedBy   String?   @map("deleted_by") @db.VarChar(100)
-  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
-  isDeleted   Boolean   @default(false) @map("is_deleted")
-
-  operation ServiceInstallOperation @relation(fields: [operationId], references: [id], onDelete: Cascade)
-
-  @@index([operationId, logOrder, isDeleted], map: "idx_service_install_operation_log_op_order_deleted")
-  @@map("service_install_operation_log")
-  @@schema("public")
 }

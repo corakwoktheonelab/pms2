@@ -450,8 +450,8 @@ pnpm prisma:generate:tenant
 
 ```
 cd apps/login-service-backend
-npm run prisma:validate:central
-npm run prisma:validate:tenant
+pnpmrun prisma:validate:central
+pnpmrun prisma:validate:tenant
 ```
 
 ---
@@ -472,14 +472,14 @@ apps/login-service-backend/scripts/migrations
 
 ```
 cd apps/login-service-backend
-npm run prisma:migrate:central
+pnpmrun prisma:migrate:central
 ```
 
 Tenant migration：
 
 ```
 cd apps/login-service-backend
-npm run prisma:migrate:tenant
+pnpmrun prisma:migrate:tenant
 ```
 
 ---

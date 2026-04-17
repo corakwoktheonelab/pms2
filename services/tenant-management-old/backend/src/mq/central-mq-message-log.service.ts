@@ -4,7 +4,7 @@
 
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient as CentralPrismaClient } from '@os/prisma-tools/central';
+import { PrismaClient as CentralPrismaClient } from '@prisma/client';
 
 type RecordQueuedInput = {
   requestId: string;

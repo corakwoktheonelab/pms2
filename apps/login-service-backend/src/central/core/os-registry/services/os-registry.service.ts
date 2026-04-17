@@ -793,10 +793,8 @@ export class OsRegistryService {
 
   private registryUniqueWhere(environmentCode: string, appId: string) {
     return {
-      environmentCode_appId: {
-        environmentCode,
-        appId,
-      },
+      environmentCode,
+      appId,
     } as const;
   }
 

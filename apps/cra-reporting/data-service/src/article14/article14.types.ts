@@ -1,4 +1,4 @@
-import { CaseType, ReportArtifactType } from '@prisma/client';
+import { CaseType, ReportArtifactType } from '@os/prisma-tools/tenant';
 
 export const ARTICLE14_PATH_TYPES = ['AEV', 'SEVERE_INCIDENT', 'NONE'] as const;
 export const ARTICLE14_QUALIFICATION_STATES = [

@@ -13,7 +13,7 @@ import {
   Prisma,
   TenantProvisionSagaStatus,
   TenantProvisionSagaStepStatus,
-} from '@os/prisma-tools/central';
+} from '@prisma/client';
 import { CentralPrismaService } from '@/lib/prisma/central.prisma.service';
 
 type SagaCheckpointPhase = 'started' | 'completed' | 'failed';

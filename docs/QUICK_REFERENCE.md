@@ -23,11 +23,11 @@ docker-compose up -d
 
 # Terminal 2: Start backend
 cd /Users/corakwok/src/OS/login-service-backend
-npm run start:dev
+pnpm run start:dev
 
 # Terminal 3: Start frontend
 cd /Users/corakwok/src/OS/login-service-frontend
-npm run dev
+pnpm run dev
 
 # Terminal 4: Start OS Frontend
 cd /Users/corakwok/src/OS/os-frontend-app
@@ -150,7 +150,7 @@ cd /Users/corakwok/src/OS/docker
 docker-compose down
 
 # Kill node processes
-pkill -f "npm run dev\|npm run start"
+pkill -f "pnpm run dev\|pnpm run start"
 
 # Kill Python server
 pkill -f "http.server 40000"
@@ -193,7 +193,7 @@ kill -9 PID_NUMBER
 
 ### Issue: CORS error
 1. Check backend .env has correct CORS_ORIGINS
-2. Restart backend: kill and restart npm run start:dev
+2. Restart backend: kill and restart pnpm run start:dev
 3. Try: `curl -H "Origin: http://localhost:3100" http://localhost:5002/health`
 
 ### Issue: Token not being passed to OS-frontend

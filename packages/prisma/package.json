@@ -1,43 +1,79 @@
 {
-  "name": "@os/prisma-tools",
+    "name": "@os/prisma-tools",
   "private": true,
-   "version": "1.0.0",
-  "main": "index.js",
-  "types": "index.d.ts",
-   "exports": {
+
+  "exports": {
+    ".": "./generated/central/index.js",
+
     "./central": {
       "types": "./generated/central/index.d.ts",
       "default": "./generated/central/index.js"
     },
+
     "./tenant": {
       "types": "./generated/tenant/index.d.ts",
       "default": "./generated/tenant/index.js"
     }
   },
-   "typesVersions": {
+
+  "typesVersions": {
     "*": {
       "central": ["generated/central/index.d.ts"],
       "tenant": ["generated/tenant/index.d.ts"]
     }
+  
   },
-  "packageManager": "pnpm@10.18.3",
-  "devDependencies": {
-    "prisma": "7.4.2"
-  },
+ 
   "scripts": {
+
     "prisma:format:central": "prisma format --config central/prisma.config.ts",
-    "prisma:generate:central": "prisma generate --config central/prisma.config.ts && pnpm install",
+    "prisma:generate:central": "prisma generate --config central/prisma.config.ts",
     "prisma:validate:central": "prisma validate --config central/prisma.config.ts",
-    "prisma:migrate:central": "prisma migrate dev --config central/prisma.config.ts",
+
     "prisma:format:tenant": "prisma format --config tenant/prisma.config.ts",
-    "prisma:generate:tenant": "prisma generate --config tenant/prisma.config.ts && pnpm install",
+    "prisma:generate:tenant": "prisma generate --config tenant/prisma.config.ts",
     "prisma:validate:tenant": "prisma validate --config tenant/prisma.config.ts",
-    "prisma:migrate:tenant": "prisma migrate dev --config tenant/prisma.config.ts",
-    "prisma:studio:tenant": "prisma studio --config tenant/prisma.config.ts"
-   
+
+    "prisma:check": "pnpm prisma:check:central && pnpm prisma:check:tenant",
+    "prisma:check:central": "prisma validate --config central/prisma.config.ts && prisma generate --config central/prisma.config.ts",
+    "prisma:check:tenant": "prisma validate --config tenant/prisma.config.ts && prisma generate --config tenant/prisma.config.ts",
+  
+    "docker:up": "pnpm docker:up:all",
+    "docker:up:all": "docker compose --env-file ${WORKSPACE_ENV_FILE:-.env.local} -f infrastructure/docker/docker-compose.base.yml -f infrastructure/docker/docker-compose.auth.yml -f infrastructure/docker/docker-compose.tenant.yml -f infrastructure/docker/docker-compose.monitor.yml up -d --build",
+    "docker:up:base": "docker compose --env-file ${WORKSPACE_ENV_FILE:-.env.local} -f infrastructure/docker/docker-compose.base.yml up -d",
+    "docker:up:auth": "docker compose --env-file ${WORKSPACE_ENV_FILE:-.env.local} -f infrastructure/docker/docker-compose.base.yml -f infrastructure/docker/docker-compose.auth.yml up -d login-service-backend login-service-frontend os-frontend-app cra-reporting-backend cra-reporting-frontend",
+    "docker:up:tenant": "docker compose --env-file ${WORKSPACE_ENV_FILE:-.env.local} -f infrastructure/docker/docker-compose.base.yml -f infrastructure/docker/docker-compose.auth.yml -f infrastructure/docker/docker-compose.tenant.yml up -d tenant-management-backend tenant-management-frontend",
+    "docker:up:monitor": "docker compose --env-file ${WORKSPACE_ENV_FILE:-.env.local} -f infrastructure/docker/docker-compose.base.yml -f infrastructure/docker/docker-compose.auth.yml -f infrastructure/docker/docker-compose.tenant.yml -f infrastructure/docker/docker-compose.monitor.yml up -d system-monitor-backend system-monitor-frontend",
+    "docker:down": "docker compose --env-file ${WORKSPACE_ENV_FILE:-.env.local} -f infrastructure/docker/docker-compose.base.yml -f infrastructure/docker/docker-compose.auth.yml -f infrastructure/docker/docker-compose.tenant.yml -f infrastructure/docker/docker-compose.monitor.yml down",
+    "docker:ps": "docker compose --env-file ${WORKSPACE_ENV_FILE:-.env.local} -f infrastructure/docker/docker-compose.base.yml -f infrastructure/docker/docker-compose.auth.yml -f infrastructure/docker/docker-compose.tenant.yml -f infrastructure/docker/docker-compose.monitor.yml ps",
+    "docker:logs": "docker compose --env-file ${WORKSPACE_ENV_FILE:-.env.local} -f infrastructure/docker/docker-compose.base.yml -f infrastructure/docker/docker-compose.auth.yml -f infrastructure/docker/docker-compose.tenant.yml -f infrastructure/docker/docker-compose.monitor.yml logs -f"
+  
   },
+  "services":{
+     "rabbitmq":{
+      "profiles": ["rabbitmq"]
+     },
+   
+    "login-service":{
+        "profiles": ["auth"]
+      },
+      "tenant-management": {
+        "profiles": ["tenant"]
+      },
+      "system-monitor": {
+        "profiles": ["monitor"]
+    }
+  },
+   
+  
   "dependencies": {
-    "@prisma/client": "7.4.2",
-    "@prisma/client-runtime-utils": "7.4.2"
+    
+    "amqplib": "^0.10.9",
+    "prisma": "^7.7.0",
+    "@prisma/client": "7.7.0",
+    "@prisma/client-runtime-utils": "7.7.0"
+  },
+  "devDependencies": {
+    "@types/amqplib": "^0.10.8"
   }
 }

@@ -7,8 +7,8 @@
 */
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient as CentralPrismaClient } from '@os/prisma-tools/central';
-import { PrismaClient as TenantPrismaClient } from '@os/prisma-tools/tenant';
+import { PrismaClient as CentralPrismaClient } from '@prisma/client';
+import { PrismaClient as TenantPrismaClient } from '@prisma/client';
 import { decryptTenantDbPassword } from './tenant-db-password.crypto';
 
 type TenantDbConfig = {

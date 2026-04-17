@@ -1,21 +1,30 @@
+# ===== BUILD STAGE =====
 FROM node:20-alpine AS build
-WORKDIR /app
-COPY package*.json ./
-RUN npm install
-COPY assets ./assets
-COPY public ./public
-COPY src ./src
-COPY styles ./styles
-COPY index.html ./index.html
-COPY tsconfig.json ./tsconfig.json
-COPY vite.config.ts ./vite.config.ts
-RUN npm run build
 
+WORKDIR /workspace
+
+RUN apk add --no-cache openssl && corepack enable
+RUN pnpm config set store-dir /pnpm/store
+
+COPY . .
+
+WORKDIR /workspace/apps/cra-reporting/frontend
+
+RUN --mount=type=cache,target=/pnpm/store \
+    pnpm install --no-frozen-lockfile
+
+RUN pnpm build
+
+
+# ===== RUNTIME STAGE =====
 FROM node:20-alpine
+
 WORKDIR /app
-COPY package*.json ./
-RUN npm install --omit=dev
-COPY server.js ./server.js
-COPY --from=build /app/dist ./dist
+
+RUN corepack enable
+
+COPY --from=build /workspace/apps/cra-reporting/frontend/dist ./dist
+
 EXPOSE 41005
-CMD ["npm", "start"]
+
+CMD ["npx", "serve", "-s", "dist", "-l", "41005"]

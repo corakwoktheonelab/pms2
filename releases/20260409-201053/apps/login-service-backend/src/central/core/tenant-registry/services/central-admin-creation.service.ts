@@ -2,7 +2,7 @@
  * @description: 中央管理员创建服务，处理中央管理员用户的创建和相关操作
  */
 import { Injectable, ConflictException, BadRequestException, InternalServerErrorException, Logger, NotFoundException, Inject, forwardRef } from '@nestjs/common';
-import { Prisma } from '@os/prisma-tools/central';
+import { Prisma } from '@prisma/client';
 import { CentralPrismaService } from '../../../../lib/prisma/central.prisma.service';
 import { PasswordService } from './password.service';
 import { DatabaseConnectionService } from './database-connection.service';

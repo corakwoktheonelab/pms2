@@ -5,11 +5,11 @@ services:
       dockerfile: Dockerfile
     container_name: system-monitor-backend
     ports:
-      - "${BACKEND_PORT:-31003}:31003"
+      - "${SYSTEM_MONITOR_BACKEND_PORT:-31003}:31003"
     environment:
-      - PORT=31003
+      - PORT=${SYSTEM_MONITOR_BACKEND_PORT:-31003}
       - JWT_SECRET=${JWT_SECRET:-replace_with_strong_secret}
-      - LOGIN_HISTORY_URL=${LOGIN_HISTORY_URL:-http://host.docker.internal:39999/api/services/login-history?page=1&limit=50}
+      - LOGIN_HISTORY_URL=${LOGIN_HISTORY_URL:-http://login-service-backend:3999/api/services/login-history?page=1&limit=50}
       - CENTRAL_DATABASE_URL=${CENTRAL_DATABASE_URL:?Set CENTRAL_DATABASE_URL via .env.local or .env.uat}
       - MONITOR_PROFILE=${MONITOR_PROFILE:-uat}
       - VM_STORAGE_TARGETS=${VM_STORAGE_TARGETS:-}

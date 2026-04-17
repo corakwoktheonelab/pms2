@@ -92,10 +92,10 @@ jobs:
           node-version: 20
 
       - name: Install Dependencies
-        run: npm install
+        run: pnpminstall
 
       - name: Build
-        run: npm run build
+        run: pnpmrun build
 
       - name: Build Docker Image
         run: |

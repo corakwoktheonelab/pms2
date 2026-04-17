@@ -5,11 +5,11 @@ L2 backend for consultancy portal with SSO ticket exchange and tenant-isolated d
 ## Run
 
 1. Install dependencies
-   - `npm install`
+   - `pnpminstall`
 2. Prepare env
    - copy `.env.example` to `.env` and fill values
 3. Start
-   - `npm start`
+   - `pnpmstart`
 
 ## Smoke Test
 
@@ -19,7 +19,7 @@ Run one command to verify:
 - cross-tenant isolation
 
 Command:
-- `npm run smoke`
+- `pnpmrun smoke`
 
 Optional overrides:
 - `BACKEND_URL` (default `http://127.0.0.1:31006`)

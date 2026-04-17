@@ -1,19 +1,39 @@
 FROM node:20-alpine
 
-WORKDIR /app
+WORKDIR /workspace
 
-RUN apk add --no-cache openssl
+RUN apk add --no-cache openssl && corepack enable
+RUN pnpm config set store-dir /pnpm/store
 
-COPY package*.json ./
-RUN npm install
+COPY package.json ./
+COPY pnpm-workspace.yaml ./
+COPY pnpm-lock.yaml ./
 
-COPY . .
+COPY packages/prisma ./packages/prisma
+COPY apps/cra-reporting/backend ./apps/cra-reporting/backend
 
-RUN npm run build
+# 🔥 install（不要 frozen）
+RUN --mount=type=cache,target=/pnpm/store \
+    pnpm install --no-frozen-lockfile
 
-EXPOSE 31005
+# 🔥 Prisma generate with error handling
+WORKDIR /workspace/packages/prisma
 
-ENV NODE_ENV=production
-ENV PORT=31005
+ENV CENTRAL_DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy"
+ENV TENANT_DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy"
 
-CMD ["npm", "run", "start:prod"]
+RUN pnpm prisma:generate:central && \
+    echo "✅ Central Prisma client generated" && \
+    ls -la generated/central/ | head -5 && \
+    pnpm prisma:generate:tenant && \
+    echo "✅ Tenant Prisma client generated" && \
+    ls -la generated/tenant/ | head -5
+
+# 🔥 Verify generated files are accessible from cra-reporting context
+RUN ls -la /workspace/packages/prisma/generated/central/*.ts 2>/dev/null | head -3 || echo "⚠️ No .ts files in central"
+
+# 🔥 build CRA backend
+WORKDIR /workspace/apps/cra-reporting/backend
+RUN pnpm run build
+
+CMD ["pnpm", "run", "start:prod"]

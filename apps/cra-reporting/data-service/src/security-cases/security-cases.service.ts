@@ -9,7 +9,7 @@ import {
   Prisma,
   ReportArtifactType,
   WorkflowState,
-} from '@prisma/client';
+} from '@os/prisma-tools/tenant';
 import { PrismaService } from '../prisma/prisma.service';
 import { CraTeamService } from '../cra-team/cra-team.service';
 import {

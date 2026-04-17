@@ -1087,10 +1087,8 @@ export class ServiceMarketplaceService {
       const existingRegistry = installation.appId
         ? await this.prisma.osServiceRegistry.findUnique({
             where: {
-              environmentCode_appId: {
-                environmentCode: installation.environmentCode,
-                appId: installation.appId,
-              },
+              environmentCode: installation.environmentCode,
+              appId: installation.appId,
             },
           })
         : null;
@@ -1717,10 +1715,8 @@ export class ServiceMarketplaceService {
           existing.appId
             ? await tx.osServiceRegistry.findUnique({
                 where: {
-                  environmentCode_appId: {
-                    environmentCode: existing.environmentCode,
-                    appId: existing.appId,
-                  },
+                  environmentCode: existing.environmentCode,
+                  appId: existing.appId,
                 },
               })
             : null;

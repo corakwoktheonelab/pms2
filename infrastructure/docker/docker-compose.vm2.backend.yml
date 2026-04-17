@@ -1,8 +1,8 @@
 services:
   login-service-backend:
     build:
-      context: ../login-service-backend
-      dockerfile: Dockerfile
+      context: ../../
+      dockerfile: apps/login-service-backend/Dockerfile
     container_name: login-service-backend
     restart: unless-stopped
     env_file:
@@ -37,8 +37,8 @@ services:
 
   consultancy-portal-backend:
     build:
-      context: ../../consultancy-portal/backend
-      dockerfile: Dockerfile
+      context: ../../
+      dockerfile: consultancy-portal/backend/Dockerfile
     container_name: consultancy-portal-backend
     restart: unless-stopped
     env_file:

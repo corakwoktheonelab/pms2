@@ -3,7 +3,7 @@
 */  
 import { randomUUID } from 'node:crypto';
 import { Injectable, NotFoundException, Inject, forwardRef } from '@nestjs/common';
-import { Prisma } from '@os/prisma-tools/central';
+import { Prisma } from '@prisma/client';
 import { CentralPrismaService } from '@/lib/prisma/central.prisma.service';
 import { CentralAdminCreationService } from '../services/central-admin-creation.service';
 import { TenantProvisionSagaRepository } from './tenant-provision-saga.repository';

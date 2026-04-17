@@ -7,7 +7,7 @@
 
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '@os/prisma-tools/tenant';
+import { PrismaClient } from '@prisma/client';
 type CachedTenantClient = { client: PrismaClient };
 
 @Injectable()

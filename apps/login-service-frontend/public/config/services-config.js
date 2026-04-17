@@ -67,18 +67,6 @@ window.ServicesConfig = [
     roles: ["central_admin"],
     color: "purple"
   },
-
-  {
-    id: "system-settings",
-    nameZh: "系統設定",
-    nameEn: "System Settings",
-    badge: "Config",
-    iconUrl: "/services/settings/icon.png",
-    entry: "/api/services/system-settings",
-    kind: "internal",
-    roles: ["central_admin"],
-    color: "gray"
-  },
   {
     id: "system-monitor",
     nameZh: "系統監控",
@@ -90,19 +78,7 @@ window.ServicesConfig = [
     roles: ["central_admin"],
     color: "teal"
   },
-
   // Tenant Admin Services
-  {
-    id: "users",
-    nameZh: "使用者管理",
-    nameEn: "User Management",
-    badge: "Users",
-    iconUrl: "/services/users/icon.png",
-    entry: "/api/services/users",
-    kind: "internal",
-    roles: ["tenant_admin"],
-    color: "navy"
-  },
   {
     id: "projects",
     nameZh: "專案管理",

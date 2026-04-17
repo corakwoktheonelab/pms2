@@ -7,7 +7,7 @@
  */
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '@os/prisma-tools/central';
+import { PrismaClient } from '@prisma/client';
 import { Logger } from '@nestjs/common';
 
 @Injectable()

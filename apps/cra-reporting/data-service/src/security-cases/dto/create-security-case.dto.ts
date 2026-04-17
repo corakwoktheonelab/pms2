@@ -6,7 +6,7 @@ import {
   IsOptional,
   IsString,
 } from 'class-validator';
-import { CaseSeverity, CaseType } from '@prisma/client';
+import { CaseSeverity, CaseType } from '@os/prisma-tools/tenant';
 
 export class CreateSecurityCaseDto {
   @IsOptional()

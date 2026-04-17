@@ -1,8 +1,8 @@
 services:
   login-service-frontend:
     build:
-      context: ../login-service-frontend
-      dockerfile: Dockerfile
+      context: ../../
+      dockerfile: apps/login-service-frontend/Dockerfile
     container_name: login-service-frontend
     restart: unless-stopped
     ports:
@@ -18,8 +18,8 @@ services:
 
   os-frontend:
     build:
-      context: ../os-frontend-app
-      dockerfile: Dockerfile
+      context: ../../
+      dockerfile: apps/os-frontend-app/Dockerfile
     container_name: os-frontend
     restart: unless-stopped
     ports:
@@ -29,8 +29,8 @@ services:
 
   consultancy-portal-frontend:
     build:
-      context: ../../consultancy-portal/frontend
-      dockerfile: Dockerfile
+      context: ../../
+      dockerfile: consultancy-portal/frontend/Dockerfile
     container_name: consultancy-portal-frontend
     restart: unless-stopped
     ports:
@@ -38,8 +38,8 @@ services:
 
   consultancy-client-frontend:
     build:
-      context: ../../consultancy-portal/client-frontend
-      dockerfile: Dockerfile
+      context: ../../
+      dockerfile: consultancy-portal/client-frontend/Dockerfile
     container_name: consultancy-client-frontend
     restart: unless-stopped
     ports:

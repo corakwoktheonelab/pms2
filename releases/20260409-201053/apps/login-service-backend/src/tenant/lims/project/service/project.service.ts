@@ -7,7 +7,7 @@
 
 // src/tenant/lims/project/service/project.service.ts
 import { Injectable } from '@nestjs/common';
-import { PrismaClient } from '@os/prisma-tools/tenant';
+import { PrismaClient } from '@prisma/client';
 
 @Injectable()
 export class ProjectService {

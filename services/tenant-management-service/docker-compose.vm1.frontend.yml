@@ -5,10 +5,11 @@ services:
       dockerfile: Dockerfile
     container_name: tenant-management-frontend
     ports:
-      - "${FRONTEND_PORT:-41002}:41001"
+      - "${TENANT_MGMT_FRONTEND_PORT:-41002}:41001"
+      
     environment:
-      - PORT=41001
-      - NODE_ENV=production
+      - PORT=${TENANT_MGMT_FRONTEND_PORT:-41001}
+      - NODE_ENV=${NODE_ENV:-production}
       - NEXT_PUBLIC_BACKEND_URL=${NEXT_PUBLIC_BACKEND_URL:-http://10.14.1.21:31002}
       - RUNTIME_BACKEND_URL=${RUNTIME_BACKEND_URL:-http://10.14.1.21:31002}
     restart: unless-stopped

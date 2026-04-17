@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '@os/prisma-tools/tenant';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()

@@ -1,31 +1,34 @@
 FROM node:20-alpine
 
-WORKDIR /app
+WORKDIR /workspace
 
-# Install OpenSSL for Prisma engine
-RUN apk add --no-cache openssl
+ARG CENTRAL_DATABASE_URL
+ENV CENTRAL_DATABASE_URL=$CENTRAL_DATABASE_URL
 
-# Copy package files
-COPY package*.json ./
+RUN apk add --no-cache openssl && corepack enable
+RUN pnpm config set store-dir /pnpm/store
 
-# Install dependencies
-RUN npm install
+COPY package.json ./
+COPY pnpm-workspace.yaml ./
+COPY pnpm-lock.yaml ./
 
-# Copy source code
-COPY . .
+COPY packages/prisma ./packages/prisma
+COPY services/tenant-management-service/backend ./services/tenant-management-service/backend
 
-# Generate Prisma client
-RUN npx prisma generate
+ENV NODE_ENV=development
+ENV CI=true
 
-# Build the application
-RUN npm run build
+# 1️⃣ install (包含 devDeps)
+RUN --mount=type=cache,target=/pnpm/store \
+    pnpm install --prefer-frozen-lockfile
 
-# Expose port
-EXPOSE 31001
+# 2️⃣ build
+RUN pnpm --filter tenant-management-backend run build
 
-# Set environment
-ENV NODE_ENV=production
-ENV PORT=31001
+# 3️⃣ prune（🔥 重點）
+RUN pnpm prune --prod
 
-# Start the application
-CMD ["npm", "run", "start:prod"]
+# 4️⃣ runtime path
+WORKDIR /workspace/services/tenant-management-service/backend
+
+CMD ["pnpm", "run", "start:prod"]

@@ -2,7 +2,7 @@ Legacy Prisma files archived from `apps/login-service-backend/prisma`.
 
 Status:
 - Inactive
-- Not used by `npm run build`
+- Not used by `pnpm run build`
 - Not used by Prisma generate / validate / migrate commands
 - Kept temporarily for comparison during the Prisma 7 consolidation
 

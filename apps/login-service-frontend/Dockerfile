@@ -1,7 +1,13 @@
 # LIMS Frontend Dockerfile
 FROM node:20-alpine
 
-WORKDIR /app
+WORKDIR /workspace
+
+# Enable pnpm
+RUN corepack enable
+
+# Set pnpm cache
+RUN pnpm config set store-dir /pnpm/store
 
 ARG NEXT_PUBLIC_BACKEND_URL=http://localhost:5002
 ARG NEXT_PUBLIC_OS_FRONTEND_URL=http://localhost:40000
@@ -17,18 +23,28 @@ ENV NEXT_PUBLIC_PROVIDER_DB_PORT_DEFAULT=${NEXT_PUBLIC_PROVIDER_DB_PORT_DEFAULT}
 ENV NPM_CONFIG_AUDIT=false
 ENV NPM_CONFIG_FUND=false
 ENV NPM_CONFIG_UPDATE_NOTIFIER=false
-ENV NPM_CONFIG_FETCH_RETRIES=5
-ENV NPM_CONFIG_FETCH_RETRY_FACTOR=2
-ENV NPM_CONFIG_FETCH_RETRY_MINTIMEOUT=20000
-ENV NPM_CONFIG_FETCH_RETRY_MAXTIMEOUT=120000
 
-COPY package*.json ./
-RUN --mount=type=cache,target=/root/.npm \
-    npm ci --legacy-peer-deps
+# Copy workspace root files
+COPY package.json ./
+COPY pnpm-workspace.yaml ./
+COPY pnpm-lock.yaml ./
 
-COPY . .
-RUN npm run build
+# Copy workspace packages
+COPY packages/prisma ./packages/prisma
+COPY apps/login-service-frontend ./apps/login-service-frontend
+
+# Install dependencies
+RUN --mount=type=cache,target=/pnpm/store \
+    pnpm install --frozen-lockfile
+
+# Remove nested workspace config
+RUN rm -f ./apps/login-service-frontend/pnpm-workspace.yaml
+
+# Build frontend
+WORKDIR /workspace/apps/login-service-frontend
+
+RUN pnpm run build
 
 EXPOSE 3100
 
-CMD ["npm", "run", "start"]
+CMD ["pnpm", "run", "start"]

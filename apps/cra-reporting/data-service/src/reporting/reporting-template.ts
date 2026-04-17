@@ -2,7 +2,7 @@ import {
   CaseType,
   ReportArtifactType,
   WorkflowState,
-} from '@prisma/client';
+} from '@os/prisma-tools/tenant';
 
 type ProductScopeInput = {
   id: string;

@@ -1,20 +1,32 @@
+# 🚫 node modules
+node_modules
+.pnpm-store
+
+# 🚫 git
 .git
 .gitignore
+
+# 🚫 logs
+*.log
+
+# 🚫 OS junk
 .DS_Store
 
-**/node_modules
-**/.next
-**/dist
-**/build
-**/.turbo
-**/coverage
-**/.cache
+# 🚫 build output
+dist
+build
 
-infrastructure/docker/docker-data
-infrastructure/docker/init
-!infrastructure/docker/init/
-!infrastructure/docker/init/tenant_template_final/
-!infrastructure/docker/init/tenant_template_final/**
-_merge_backup
-_remote_snapshot
-_sync_auth_*
+# 🚫 prisma generated (optional)
+**/generated
+
+# 🚫 env (視情況)
+.env
+.env.*
+
+# 🚫 🔥 你最重要（避免污染 build）
+releases/
+temp_dev/
+
+# 🚫 docker artifacts
+Dockerfile*
+docker-compose*.yml

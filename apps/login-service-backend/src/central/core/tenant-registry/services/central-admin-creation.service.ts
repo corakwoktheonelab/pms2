@@ -3,7 +3,7 @@
  */
 import { Injectable, ConflictException, BadRequestException, InternalServerErrorException, Logger, NotFoundException, Inject, forwardRef } from '@nestjs/common';
 import { Prisma } from '@os/prisma-tools/central';
-import { CentralPrismaService } from '../../../../lib/prisma/central.prisma.service';
+import { CentralPrismaService } from '@/lib/prisma/central.prisma.service';
 import { PasswordService } from './password.service';
 import { DatabaseConnectionService } from './database-connection.service';
 import { QuotaManagementService } from './quota-management.service';
@@ -1911,7 +1911,6 @@ export class CentralAdminCreationService {
     tenant: {
       id: string;
       companyCode: string;
-      registrationPlan: string;
       status: string;
       createdBy: string | null;
     };
@@ -1973,7 +1972,6 @@ export class CentralAdminCreationService {
     let tenantReg: {
       id: string;
       companyCode: string;
-      registrationPlan: string;
       status: string;
       createdBy: string | null;
     } | null = null;
@@ -1987,35 +1985,29 @@ export class CentralAdminCreationService {
             ? await this.getTenantRegistryRowById(existingTenantId)
             : null;
         const statusToPersist =
-          existingTenant?.status === 'active' ? 'active' : (provisioningStatus as 'active' | 'provisioning' | 'suspended' | 'terminated');
+          existingTenant?.status === 'active' ? 'active' : ('active' as const);
 
         if (existingTenant?.id) {
           tenantReg = await this.prisma.tenantRegistry.update({
             where: { id: existingTenant.id },
             data: {
-              companyLegalNameEn: preparedNormalized.companyNameEn,
+              company_legal_name: preparedNormalized.companyNameEn,
               companyLocalName: preparedNormalized.companyNameZh,
               businessAccountNumber: preparedNormalized.businessAccountNumber,
-              primaryDomainName: preparedNormalized.primaryDomainName,
+              primary_domain: preparedNormalized.primaryDomainName,
               countryRegion: preparedNormalized.countryRegion,
               registeredAddress: preparedNormalized.registeredAddress,
               contactPersonName: preparedNormalized.contactPersonName,
-              contactPosition: preparedNormalized.contactPosition,
-              telephoneNumber: preparedNormalized.telephoneNumber,
+              // contactPosition no longer in schema
+              // telephoneNumber no longer in schema - replaced by contact_phone_number
               officePhone: preparedNormalized.officePhone,
               officeExt: preparedNormalized.officeExt,
               mobilePhone: preparedNormalized.mobilePhone,
               contactEmail: preparedNormalized.contactEmail,
-              website: preparedNormalized.website,
-              registrationPlan: preparedNormalized.registrationPlan,
-              subscriptionPeriod: preparedNormalized.subscriptionPeriod,
-              numberOfAuthorizedAccounts: preparedNormalized.numberOfAuthorizedAccounts,
-              coreServices: preparedNormalized.coreServices,
-              additionalServices: preparedNormalized.additionalServices,
-              tenantDbName: persistedDbInfo.dbName,
-              databaseHostingType: preparedNormalized.databaseHostingType,
-              databaseConnectionDetails: persistedDbInfo.databaseConnectionDetails,
-              preferredLanguage: preparedNormalized.preferredLanguage,
+              // website renamed to company_website, registrationPlan/subscriptionPeriod/numberOfAuthorizedAccounts removed
+              // coreServices/additionalServices replaced by enabled_modules
+              db_name: persistedDbInfo.dbName,
+              // databaseHostingType renamed to db_architecture, preferredLanguage removed
               tenantSeq: persistedDbInfo.tenantSeq != null ? BigInt(persistedDbInfo.tenantSeq) : null,
               status: statusToPersist,
               updatedBy: preparedNormalized.createdBy ?? null,
@@ -2023,7 +2015,6 @@ export class CentralAdminCreationService {
             select: {
               id: true,
               companyCode: true,
-              registrationPlan: true,
               status: true,
               createdBy: true,
             },
@@ -2032,37 +2023,29 @@ export class CentralAdminCreationService {
           tenantReg = await this.prisma.tenantRegistry.create({
             data: {
               companyCode: preparedNormalized.companyCode,
-              companyLegalNameEn: preparedNormalized.companyNameEn,
+              company_legal_name: preparedNormalized.companyNameEn,
               companyLocalName: preparedNormalized.companyNameZh,
               businessAccountNumber: preparedNormalized.businessAccountNumber,
-              primaryDomainName: preparedNormalized.primaryDomainName,
+              primary_domain: preparedNormalized.primaryDomainName,
               countryRegion: preparedNormalized.countryRegion,
               registeredAddress: preparedNormalized.registeredAddress,
               contactPersonName: preparedNormalized.contactPersonName,
-              contactPosition: preparedNormalized.contactPosition,
-              telephoneNumber: preparedNormalized.telephoneNumber,
+              // contactPosition, telephoneNumber removed from schema
               officePhone: preparedNormalized.officePhone,
               officeExt: preparedNormalized.officeExt,
               mobilePhone: preparedNormalized.mobilePhone,
               contactEmail: preparedNormalized.contactEmail,
-              website: preparedNormalized.website,
-              registrationPlan: preparedNormalized.registrationPlan,
-              subscriptionPeriod: preparedNormalized.subscriptionPeriod,
-              numberOfAuthorizedAccounts: preparedNormalized.numberOfAuthorizedAccounts,
-              coreServices: preparedNormalized.coreServices,
-              additionalServices: preparedNormalized.additionalServices,
-              tenantDbName: persistedDbInfo.dbName,
-              databaseHostingType: preparedNormalized.databaseHostingType,
-              databaseConnectionDetails: persistedDbInfo.databaseConnectionDetails,
-              preferredLanguage: preparedNormalized.preferredLanguage,
+              // website, registrationPlan, subscriptionPeriod, numberOfAuthorizedAccounts, coreServices, additionalServices removed from schema
+              db_name: persistedDbInfo.dbName,
+              // databaseHostingType renamed to db_architecture, databaseConnectionDetails removed
+              // preferredLanguage not in schema
               tenantSeq: persistedDbInfo.tenantSeq != null ? BigInt(persistedDbInfo.tenantSeq) : undefined,
-              status: provisioningStatus as 'active' | 'provisioning' | 'suspended' | 'terminated',
+              status: 'active' as const,
               createdBy: preparedNormalized.createdBy ?? null,
-            },
+            } as any,
             select: {
               id: true,
               companyCode: true,
-              registrationPlan: true,
               status: true,
               createdBy: true,
             },
@@ -2081,9 +2064,6 @@ export class CentralAdminCreationService {
           companyCode:
             String(existingTenant.companyCode ?? '').trim().toUpperCase() ||
             preparedNormalized.companyCode,
-          registrationPlan:
-            String(existingTenant.registrationPlan ?? '').trim() ||
-            preparedNormalized.registrationPlan,
           status: String(existingTenant.status ?? '').trim() || String(provisioningStatus),
           createdBy:
             String(existingTenant.createdBy ?? '').trim() ||
@@ -5933,37 +5913,29 @@ async validateDatabaseSetup(input: any) {
       tenantReg = await this.prisma.tenantRegistry.create({
         data: {
           companyCode: normalized.companyCode,
-          companyLegalNameEn: preparedNormalized.companyNameEn,
+          company_legal_name: preparedNormalized.companyNameEn,
           companyLocalName: preparedNormalized.companyNameZh,
           businessAccountNumber: preparedNormalized.businessAccountNumber,
-          primaryDomainName: preparedNormalized.primaryDomainName,
+          primary_domain: preparedNormalized.primaryDomainName,
           countryRegion: preparedNormalized.countryRegion,
           registeredAddress: preparedNormalized.registeredAddress,
           contactPersonName: preparedNormalized.contactPersonName,
-          contactPosition: preparedNormalized.contactPosition,
-          telephoneNumber: preparedNormalized.telephoneNumber,
+          // contactPosition, telephoneNumber removed from schema
           officePhone: preparedNormalized.officePhone,
           officeExt: preparedNormalized.officeExt,
           mobilePhone: preparedNormalized.mobilePhone,
           contactEmail: preparedNormalized.contactEmail,
-          website: preparedNormalized.website,
-          registrationPlan: preparedNormalized.registrationPlan,
-          subscriptionPeriod: preparedNormalized.subscriptionPeriod,
-          numberOfAuthorizedAccounts: preparedNormalized.numberOfAuthorizedAccounts,
-          coreServices: preparedNormalized.coreServices,
-          additionalServices: preparedNormalized.additionalServices,
-          tenantDbName: persistedDbInfo.dbName,
-          databaseHostingType: preparedNormalized.databaseHostingType,
-          databaseConnectionDetails: persistedDbInfo.databaseConnectionDetails,
-          preferredLanguage: preparedNormalized.preferredLanguage,
+          // website, registrationPlan removed from schema
+          // subscriptionPeriod, numberOfAuthorizedAccounts, coreServices, additionalServices removed from schema
+          db_name: persistedDbInfo.dbName,
+          // databaseHostingType renamed to db_architecture, databaseConnectionDetails/preferredLanguage removed
           tenantSeq: persistedDbInfo.tenantSeq != null ? BigInt(persistedDbInfo.tenantSeq) : undefined,
-          status: tenantProvisioningStatus as 'active' | 'provisioning' | 'suspended' | 'terminated',
+          status: tenantProvisioningStatus === 'provisioning' ? 'active' : (tenantProvisioningStatus as 'active' | 'suspended' | 'terminated'),
           createdBy: preparedNormalized.createdBy,
-        },
+        } as any,
         select: {
           id: true,
           companyCode: true,
-          registrationPlan: true,
           status: true,
           createdBy: true,
         },

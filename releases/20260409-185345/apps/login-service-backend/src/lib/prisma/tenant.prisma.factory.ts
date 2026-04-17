@@ -1,6 +1,6 @@
 // src/lib/prisma/tenant.prisma.factory.ts
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '@os/prisma-tools/tenant';
+import { PrismaClient } from '@prisma/client';
 
 const clients: Record<string, PrismaClient> = {};
 

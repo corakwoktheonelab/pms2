@@ -1,8 +1,14 @@
 packages:
   - apps/*
+  - apps/*/*
   - services/*
   - packages/*
-  - cra-reporting/*
+ 
 
 onlyBuiltDependencies:
   - '@nestjs/core'
+  - '@prisma/engines'
+  - bcrypt
+  - prisma
+  - sharp
+  - unrs-resolver

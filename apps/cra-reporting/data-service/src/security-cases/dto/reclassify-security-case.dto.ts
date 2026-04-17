@@ -1,5 +1,5 @@
 import { IsEnum, IsOptional, IsString } from 'class-validator';
-import { CaseType } from '@prisma/client';
+import { CaseType } from '@os/prisma-tools/tenant';
 
 export class ReclassifySecurityCaseDto {
   @IsEnum(CaseType)

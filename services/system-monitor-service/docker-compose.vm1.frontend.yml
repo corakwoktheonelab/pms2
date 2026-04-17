@@ -5,8 +5,9 @@ services:
       dockerfile: Dockerfile
     container_name: system-monitor-frontend
     ports:
-      - "${FRONTEND_PORT:-41003}:41003"
+      - "${SYSTEM_MONITOR_FRONTEND_PORT:-41003}:41003"
     environment:
-      - PORT=41003
-      - BACKEND_URL=${BACKEND_URL:-http://10.14.1.21:31003}
+      - NODE_ENV=${NODE_ENV}
+      - PORT=${SYSTEM_MONITOR_FRONTEND_PORT:-41003}
+      - BACKEND_URL=${SYSTEM_MONITOR_BACKEND_INTERNAL_URL:-http://host.docker.internal:31003}
     restart: unless-stopped

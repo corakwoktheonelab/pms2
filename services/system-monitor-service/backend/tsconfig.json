@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"],
+      "@lib/*": ["src/lib/*"],
+      "@os/prisma-tools/central": [
+        "../../../packages/prisma/generated/central"
+      ],
+      "@os/prisma-tools/tenant": [
+        "../../packages/prisma/generated/tenant"
+      ]
+    }
+  }
+}

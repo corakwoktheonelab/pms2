@@ -1,5 +1,5 @@
 import { IsEnum, IsOptional, IsString, IsUrl } from 'class-validator';
-import { ReportSubmissionMode } from '@prisma/client';
+import { ReportSubmissionMode } from '@os/prisma-tools/tenant';
 
 export class SubmitReportArtifactDto {
   @IsOptional()

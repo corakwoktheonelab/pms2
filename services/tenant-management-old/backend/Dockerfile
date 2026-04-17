@@ -2,6 +2,9 @@ FROM node:20-alpine
 
 WORKDIR /workspace
 
+ARG CENTRAL_DATABASE_URL
+ENV CENTRAL_DATABASE_URL=$CENTRAL_DATABASE_URL
+
 RUN apk add --no-cache openssl && corepack enable
 ENV NPM_CONFIG_AUDIT=false
 ENV NPM_CONFIG_FUND=false
@@ -12,7 +15,7 @@ ENV NPM_CONFIG_FETCH_RETRY_MINTIMEOUT=20000
 ENV NPM_CONFIG_FETCH_RETRY_MAXTIMEOUT=120000
 RUN pnpm config set store-dir /pnpm/store
 
-COPY .env ./.env
+
 COPY packages/prisma/package.json ./packages/prisma/package.json
 COPY services/tenant-management-service/backend/package*.json ./services/tenant-management-service/backend/
 

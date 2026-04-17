@@ -143,10 +143,10 @@ cd /Users/corakwok/src/OS/docker && docker-compose up -d
 cd /Users/corakwok/src/OS/docker && docker-compose down
 
 # Restart backend
-cd /Users/corakwok/src/OS/login-service-backend && npm run start:dev
+cd /Users/corakwok/src/OS/login-service-backend && pnpm run start:dev
 
 # Restart frontend
-cd /Users/corakwok/src/OS/login-service-frontend && npm run dev
+cd /Users/corakwok/src/OS/login-service-frontend && pnpm run dev
 ```
 
 ---

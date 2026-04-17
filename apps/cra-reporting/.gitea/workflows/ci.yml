@@ -47,8 +47,8 @@ jobs:
 
       - name: Install dependencies (${{ matrix.name }})
         working-directory: ${{ matrix.workdir }}
-        run: npm ci
+        run: pnpmci
 
       - name: Build (${{ matrix.name }})
         working-directory: ${{ matrix.workdir }}
-        run: npm run build
+        run: pnpmrun build
